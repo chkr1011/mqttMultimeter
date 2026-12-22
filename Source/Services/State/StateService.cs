@@ -42,11 +42,14 @@ public sealed class StateService(JsonSerializerService jsonSerializerService, st
 
     /// <summary>
     /// Sets and writes one key, for data which must not wait until the app closes.
+    /// The file is written on a worker thread.
     /// </summary>
     public Task Save<TData>(string key, TData? data)
     {
         Set(key, data);
-        return WriteFile(key, _state[key]);
+
+        var value = _state[key];
+        return Task.Run(() => WriteFile(key, value));
     }
 
     public void Set<TData>(string key, TData? data)

@@ -95,6 +95,7 @@ public sealed class App : Application, IAsyncDisposable
             .AddSingleton<TopicExplorerPageViewModel>()
             .AddSingleton<InflightPageViewModel>()
             .AddSingleton<LogPageViewModel>()
+            .AddSingleton<SettingsSectionViewModel, LogSettingsViewModel>()
             .AddSingleton<SettingsPageViewModel>()
             .AddSingleton<InfoPageViewModel>()
             .AddSingleton<MainViewModel>()

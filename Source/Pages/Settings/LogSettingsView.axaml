@@ -1,0 +1,26 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:settings="clr-namespace:mqttMultimeter.Pages.Settings"
+             x:DataType="settings:LogSettingsViewModel"
+             x:Class="mqttMultimeter.Pages.Settings.LogSettingsView">
+    <StackPanel Spacing="5">
+        <StackPanel Orientation="Horizontal">
+            <Label Classes="caption"
+                   VerticalAlignment="Center"
+                   Content="Level" />
+            <ComboBox Width="150"
+                      Classes="value"
+                      ItemsSource="{CompiledBinding Levels}"
+                      SelectedItem="{CompiledBinding SelectedLevel}" />
+        </StackPanel>
+
+        <CheckBox IsChecked="{CompiledBinding IsFileEnabled}"
+                  Content="Write the log to a file" />
+
+        <TextBlock TextWrapping="Wrap"
+                   Text="{CompiledBinding FileStatus}" />
+
+        <Button Command="{CompiledBinding ApplyCommand}"
+                Content="Apply" />
+    </StackPanel>
+</UserControl>

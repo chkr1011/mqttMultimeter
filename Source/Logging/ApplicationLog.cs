@@ -27,6 +27,7 @@ public sealed class ApplicationLog : IDisposable
     {
         var entries = new ReplaySubject<ApplicationLogEntry>(Math.Max(settings.PageEntries, 1));
         Entries = entries.AsObservable();
+        Folder = folder;
         _fileDestination = new FileDestination(folder);
 
         _logger = new LoggerConfiguration()
@@ -52,6 +53,11 @@ public sealed class ApplicationLog : IDisposable
     public IObservable<ApplicationLogEntry> Entries { get; }
 
     public string? FileFailure => _fileDestination.Failure;
+
+    /// <summary>
+    /// Where the log files are.
+    /// </summary>
+    public string Folder { get; }
 
     public ILoggerFactory LoggerFactory { get; }
 
