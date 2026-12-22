@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Linq;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
@@ -12,7 +11,9 @@ namespace mqttMultimeter.Services.Updates;
 
 public sealed class AppUpdateService : BackgroundService, IAsyncDisposable
 {
-    static readonly TimeSpan CheckInterval = TimeSpan.FromMinutes(5);
+    // Releases are rare, and GitHub allows only 60 anonymous requests per hour and IP address,
+    // which all users behind the same router share.
+    static readonly TimeSpan CheckInterval = TimeSpan.FromHours(4);
 
     readonly IAppPackage _appPackage;
     readonly JsonSerializerService _jsonSerializerService;
@@ -66,16 +67,18 @@ public sealed class AppUpdateService : BackgroundService, IAsyncDisposable
         {
             using var request = new HttpRequestMessage
             {
-                RequestUri = new Uri("https://api.github.com/repos/chkr1011/mqttMultimeter/releases")
+                RequestUri = new Uri("https://api.github.com/repos/chkr1011/mqttMultimeter/releases/latest")
             };
 
             request.Headers.UserAgent.ParseAdd("mqttMultimeter");
 
             using var response = await httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
-            var releasesJson = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+            response.EnsureSuccessStatusCode();
 
-            var releases = _jsonSerializerService.Deserialize<Releases>(releasesJson);
-            var latestReleaseName = releases?.First().Name ?? string.Empty;
+            var releaseJson = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+
+            var latestRelease = _jsonSerializerService.Deserialize<Release>(releaseJson);
+            var latestReleaseName = latestRelease?.Name ?? string.Empty;
 
             // Remove the "v" from the version from GitHub. Then it can be safely parsed.
             LatestVersion = Version.Parse(latestReleaseName.TrimStart('v'));
