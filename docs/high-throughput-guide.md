@@ -741,6 +741,7 @@ ingestion pipeline uses fixed, field-tested defaults:
 | Consumer delay | `0 ms` | No artificial per-message sleep; batching handles UI pressure. |
 | UI buffer window | `200 ms` | Caps UI updates at ~5 batches/second; benchmarks show this cuts UI-thread load nearly in half compared to `100 ms` at 50,000 items while avoiding freezes at 30K+ msg/s. |
 | Counter refresh | `200 ms` | Smooth status-bar feedback without wasting UI cycles. |
+| TCP buffer | `1 MB` | The MQTTnet default of 8 KB limits the download when the round trip is long. Not used for WebSocket. |
 
 Only two user-facing options are exposed under **Message Processing** (saved per server):
 
