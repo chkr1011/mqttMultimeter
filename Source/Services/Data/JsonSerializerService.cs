@@ -5,6 +5,12 @@ namespace mqttMultimeter.Services.Data;
 
 public sealed class JsonSerializerService
 {
+    // A null for a list that is never null is an error here and not later where the list is used.
+    readonly JsonSerializerOptions _deserializationOptions = new()
+    {
+        RespectNullableAnnotations = true
+    };
+
     readonly JsonSerializerOptions _serializationOptions = new()
     {
         WriteIndented = true
@@ -20,7 +26,7 @@ public sealed class JsonSerializerService
 
     public TGraph? Deserialize<TGraph>(string json)
     {
-        return JsonSerializer.Deserialize<TGraph>(json);
+        return JsonSerializer.Deserialize<TGraph>(json, _deserializationOptions);
     }
 
     public string Format(string json)

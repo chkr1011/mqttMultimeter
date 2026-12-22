@@ -62,6 +62,7 @@
                            Content="MQTT protocol version" />
                     <ComboBox Grid.Column="4"
                               Classes="value"
+                              VerticalAlignment="Center"
                               ItemsSource="{Binding  ServerOptions.ProtocolVersions}"
                               SelectedItem="{Binding ServerOptions.SelectedProtocolVersion}">
                         <ComboBox.ItemTemplate>

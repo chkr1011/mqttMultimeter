@@ -57,6 +57,7 @@ public sealed class StateService(JsonSerializerService jsonSerializerService)
         catch (Exception exception)
         {
             Debug.WriteLine(exception);
+            KeepDamagedFile(key);
         }
 
         return false;
@@ -143,10 +144,7 @@ public sealed class StateService(JsonSerializerService jsonSerializerService)
                 catch (JsonException exception)
                 {
                     Debug.WriteLine(exception);
-
-                    var damagedFile = stateFile + ".damaged";
-                    File.Move(stateFile, damagedFile, true);
-                    DamagedFiles.Add(damagedFile);
+                    KeepDamagedFile(key);
                 }
             }
         }
@@ -156,6 +154,21 @@ public sealed class StateService(JsonSerializerService jsonSerializerService)
         }
 
         _isLoaded = true;
+    }
+
+    void KeepDamagedFile(string key)
+    {
+        var path = Path.Combine(GeneratePath(), key + ".json");
+        var damagedFile = path + ".damaged";
+
+        // Do not replace a file that was kept earlier.
+        for (var number = 2; File.Exists(damagedFile); number++)
+        {
+            damagedFile = $"{path}.damaged{number}";
+        }
+
+        File.Move(path, damagedFile);
+        DamagedFiles.Add(damagedFile);
     }
 
     static void Migrate(string destinationPath)
