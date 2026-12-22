@@ -13,6 +13,7 @@ concurrency:
 
 env:
   VERSION: "1.11.0.${{github.run_number}}"
+  PUBLISH_OPTIONS: "-p:Configuration=Release -p:UseAppHost=true -p:PublishSingleFile=true -p:PublishReadyToRun=false -p:IncludeNativeLibrariesForSelfExtract=true --self-contained true"
 
 jobs:
   # The .app bundle needs macOS tools and Unix file permissions. One job builds both
@@ -32,7 +33,7 @@ jobs:
       - name: Build dmg files
         run: |
           for arch in x64 arm64; do
-            dotnet publish Source/mqttMultimeter.csproj -r osx-$arch -p:UseAppHost=true -p:Configuration=Release -p:PublishSingleFile=true -p:PublishReadyToRun=false -p:IncludeNativeLibrariesForSelfExtract=true -p:IncludeAllContentForSelfExtract=true --self-contained true -p:Version=$VERSION -p:AssemblyVersion=$VERSION
+            dotnet publish Source/mqttMultimeter.csproj -r osx-$arch $PUBLISH_OPTIONS -p:IncludeAllContentForSelfExtract=true -p:Version=$VERSION -p:AssemblyVersion=$VERSION
             ./Packaging/macos/build-dmg.sh Source/bin/Release/osx-$arch/publish $VERSION mqttMultimeter-macOS-$arch.dmg
           done
 
@@ -54,7 +55,51 @@ jobs:
           path: mqttMultimeter-macOS-*.dmg
 
   build:
+    name: build (${{ matrix.name }})
     # windows-latest is required due to some resource stuff.
+    runs-on: windows-latest
+
+    strategy:
+      # A problem on one platform does not hide the result of the others.
+      fail-fast: false
+      matrix:
+        include:
+          - { name: windows-x86, rid: win-x86 }
+          - { name: windows-x64, rid: win-x64 }
+          - { name: windows-arm64, rid: win-arm64 }
+          - { name: macOS-x64, rid: osx-x64, options: '-p:IncludeAllContentForSelfExtract=true' }
+          - { name: macOS-arm64, rid: osx-arm64, options: '-p:IncludeAllContentForSelfExtract=true' }
+          - { name: linux-x64, rid: linux-x64 }
+          - { name: linux-arm, rid: linux-arm }
+          - { name: linux-arm64, rid: linux-arm64 }
+
+    steps:
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Checkout Code
+        uses: actions/checkout@v6
+
+      - name: Build
+        shell: bash
+        run: dotnet publish Source/mqttMultimeter.csproj -r ${{ matrix.rid }} $PUBLISH_OPTIONS ${{ matrix.options }} -p:Version=$VERSION -p:AssemblyVersion=$VERSION
+
+      - name: Zip build
+        uses: vimtor/action-zip@v1
+        with:
+          files: Source\bin\Release\${{ matrix.rid }}\publish\
+          dest: mqttMultimeter-${{ matrix.name }}.zip
+
+      - name: Collect build
+        uses: actions/upload-artifact@v5
+        with:
+          name: mqttMultimeter-${{ matrix.name }}
+          path: ${{ github.workspace }}\mqttMultimeter-${{ matrix.name }}.zip
+
+  # Builds the three Windows versions itself. That is faster than waiting for the build jobs.
+  store:
     runs-on: windows-latest
 
     steps:
@@ -66,131 +111,14 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v6
 
-      - name: Install dependencies
-        run: dotnet restore Source\mqttMultimeter.sln
+      - name: Build Windows versions
+        shell: bash
+        run: |
+          for arch in x86 x64 arm64; do
+            dotnet publish Source/mqttMultimeter.csproj -r win-$arch $PUBLISH_OPTIONS -p:Version=$VERSION -p:AssemblyVersion=$VERSION
+          done
 
-      # Build applications
-      - name: Build win-x86
-        run: dotnet publish Source\mqttMultimeter.csproj -r win-x86 -p:UseAppHost=true -p:Configuration=Release -p:PublishSingleFile=true -p:PublishReadyToRun=false -p:IncludeNativeLibrariesForSelfExtract=true --self-contained true -p:Version=${{ env.VERSION }} -p:AssemblyVersion=${{ env.VERSION }}
-
-      - name: Zip win-x86 build
-        uses: vimtor/action-zip@v1
-        with:
-          files: Source\bin\Release\win-x86\publish\
-          dest: mqttMultimeter-windows-x86.zip
-
-      - name: Collect win-x86 artifacts
-        uses: actions/upload-artifact@v5
-        with:
-          name: mqttMultimeter-windows-x86
-          path: ${{ github.workspace }}\mqttMultimeter-windows-x86.zip
-
-      - name: Build win-x64
-        run: dotnet publish Source\mqttMultimeter.csproj -r win-x64 -p:UseAppHost=true -p:Configuration=Release -p:PublishSingleFile=true -p:PublishReadyToRun=false -p:IncludeNativeLibrariesForSelfExtract=true --self-contained true -p:Version=${{ env.VERSION }} -p:AssemblyVersion=${{ env.VERSION }}
-
-      - name: Zip win-x64 build
-        uses: vimtor/action-zip@v1
-        with:
-          files: Source\bin\Release\win-x64\publish\
-          dest: mqttMultimeter-windows-x64.zip
-
-      - name: Collect win-x64 artifacts
-        uses: actions/upload-artifact@v5
-        with:
-          name: mqttMultimeter-windows-x64
-          path: ${{ github.workspace }}\mqttMultimeter-windows-x64.zip
-
-      - name: Build win-arm64
-        run: dotnet publish Source\mqttMultimeter.csproj -r win-arm64 -p:UseAppHost=true -p:Configuration=Release -p:PublishSingleFile=true -p:PublishReadyToRun=false -p:IncludeNativeLibrariesForSelfExtract=true --self-contained true -p:Version=${{ env.VERSION }} -p:AssemblyVersion=${{ env.VERSION }}
-
-      - name: Zip win-arm64 build
-        uses: vimtor/action-zip@v1
-        with:
-          files: Source\bin\Release\win-arm64\publish\
-          dest: mqttMultimeter-windows-arm64.zip
-
-      - name: Collect win-arm64 artifacts
-        uses: actions/upload-artifact@v5
-        with:
-          name: mqttMultimeter-windows-arm64
-          path: ${{ github.workspace }}\mqttMultimeter-windows-arm64.zip
-
-      - name: Build osx-x64
-        run: dotnet publish Source\mqttMultimeter.csproj -r osx-x64 -p:UseAppHost=true -p:Configuration=Release -p:PublishSingleFile=true -p:PublishReadyToRun=false -p:IncludeNativeLibrariesForSelfExtract=true -p:IncludeAllContentForSelfExtract=true --self-contained true -p:Version=${{ env.VERSION }} -p:AssemblyVersion=${{ env.VERSION }}
-
-      - name: Zip osx-x64 build
-        uses: vimtor/action-zip@v1
-        with:
-          files: Source\bin\Release\osx-x64\publish\
-          dest: mqttMultimeter-macOS-x64.zip
-
-      - name: Collect osx-x64 artifacts
-        uses: actions/upload-artifact@v5
-        with:
-          name: mqttMultimeter-macOS-x64
-          path: ${{ github.workspace }}\mqttMultimeter-macOS-x64.zip
-
-      - name: Build osx-arm64
-        run: dotnet publish Source\mqttMultimeter.csproj -r osx-arm64 -p:UseAppHost=true -p:Configuration=Release -p:PublishSingleFile=true -p:PublishReadyToRun=false -p:IncludeNativeLibrariesForSelfExtract=true -p:IncludeAllContentForSelfExtract=true --self-contained true -p:Version=${{ env.VERSION }} -p:AssemblyVersion=${{ env.VERSION }}
-
-      - name: Zip osx-arm64 build
-        uses: vimtor/action-zip@v1
-        with:
-          files: Source\bin\Release\osx-arm64\publish\
-          dest: mqttMultimeter-macOS-arm64.zip
-
-      - name: Collect osx-arm64 artifacts
-        uses: actions/upload-artifact@v5
-        with:
-          name: mqttMultimeter-macOS-arm64
-          path: ${{ github.workspace }}\mqttMultimeter-macOS-arm64.zip
-
-      - name: Build linux-x64
-        run: dotnet publish Source\mqttMultimeter.csproj -r linux-x64 -p:UseAppHost=true -p:Configuration=Release -p:PublishSingleFile=true -p:PublishReadyToRun=false -p:IncludeNativeLibrariesForSelfExtract=true --self-contained true -p:Version=${{ env.VERSION }} -p:AssemblyVersion=${{ env.VERSION }}
-
-      - name: Zip linux-x64 build
-        uses: vimtor/action-zip@v1
-        with:
-          files: Source\bin\Release\linux-x64\publish\
-          dest: mqttMultimeter-linux-x64.zip
-
-      - name: Collect linux-x64 artifacts
-        uses: actions/upload-artifact@v5
-        with:
-          name: mqttMultimeter-linux-x64
-          path: ${{ github.workspace }}\mqttMultimeter-linux-x64.zip
-
-      - name: Build linux-arm
-        run: dotnet publish Source\mqttMultimeter.csproj -r linux-arm -p:UseAppHost=true -p:Configuration=Release -p:PublishSingleFile=true -p:PublishReadyToRun=false -p:IncludeNativeLibrariesForSelfExtract=true --self-contained true -p:Version=${{ env.VERSION }} -p:AssemblyVersion=${{ env.VERSION }}
-
-      - name: Zip linux-arm build
-        uses: vimtor/action-zip@v1
-        with:
-          files: Source\bin\Release\linux-arm\publish\
-          dest: mqttMultimeter-linux-arm.zip
-
-      - name: Collect linux-arm artifacts
-        uses: actions/upload-artifact@v5
-        with:
-          name: mqttMultimeter-linux-arm
-          path: ${{ github.workspace }}\mqttMultimeter-linux-arm.zip
-
-      - name: Build linux-arm64
-        run: dotnet publish Source\mqttMultimeter.csproj -r linux-arm64 -p:UseAppHost=true -p:Configuration=Release -p:PublishSingleFile=true -p:PublishReadyToRun=false -p:IncludeNativeLibrariesForSelfExtract=true --self-contained true -p:Version=${{ env.VERSION }} -p:AssemblyVersion=${{ env.VERSION }}
-
-      - name: Zip linux-arm64 build
-        uses: vimtor/action-zip@v1
-        with:
-          files: Source\bin\Release\linux-arm64\publish\
-          dest: mqttMultimeter-linux-arm64.zip
-
-      - name: Collect linux-arm artifacts
-        uses: actions/upload-artifact@v5
-        with:
-          name: mqttMultimeter-linux-arm64
-          path: ${{ github.workspace }}\mqttMultimeter-linux-arm64.zip
-
-      # Microsoft Store. The identity comes from the reserved app name in Partner Center.
+      # The identity comes from the reserved app name in Partner Center.
       # Until those repository variables exist, placeholders keep the packaging verified.
       - name: Build Microsoft Store bundle
         shell: pwsh
@@ -226,8 +154,8 @@ jobs:
   # without the dmg files. Running the failed job again creates it anew with them,
   # as long as nothing newer was pushed.
   release:
-    needs: [build, macos-dmg]
-    if: ${{ !cancelled() && github.event_name == 'push' && needs.build.result == 'success' }}
+    needs: [build, store, macos-dmg]
+    if: ${{ !cancelled() && github.event_name == 'push' && needs.build.result == 'success' && needs.store.result == 'success' }}
     runs-on: ubuntu-latest
 
     steps:
