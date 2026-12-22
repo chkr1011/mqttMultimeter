@@ -106,6 +106,14 @@
                         </TabItem.Header>
                     </TabItem>
 
+                    <!-- Settings -->
+                    <TabItem Content="{CompiledBinding SettingsPage, Mode=OneTime}"
+                             ToolTip.Tip="Settings">
+                        <TabItem.Header>
+                            <PathIcon Data="{StaticResource options_regular}" />
+                        </TabItem.Header>
+                    </TabItem>
+
                     <!-- Info -->
                     <TabItem Content="{CompiledBinding InfoPage, Mode=OneTime}"
                              ToolTip.Tip="Info">
