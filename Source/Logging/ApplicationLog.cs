@@ -54,6 +54,8 @@ public sealed class ApplicationLog : IDisposable
 
     public string? FileFailure => _fileDestination.Failure;
 
+    public bool HasDroppedFileEntries => _fileDestination.HasDroppedEntries;
+
     /// <summary>
     /// Where the log files are.
     /// </summary>

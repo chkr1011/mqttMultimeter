@@ -2,9 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reactive.Disposables;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using mqttMultimeter.Logging;
+using mqttMultimeter.Pages.Settings;
+using mqttMultimeter.Services.Data;
+using mqttMultimeter.Services.State;
 using Xunit;
 
 namespace mqttMultimeter.Tests;
@@ -157,6 +162,82 @@ public sealed class ApplicationLogTests : IDisposable
                 logger.LogInformation("{Name} {Number}", name, number);
             }
         }
+    }
+
+    [Fact]
+    public void Entries_which_do_not_fit_into_the_queue_are_reported()
+    {
+        using var log = new ApplicationLog(new LoggingSettings(), _folder);
+        var logger = log.LoggerFactory.CreateLogger("Test");
+
+        using (BlockFile())
+        {
+            // The queue takes 10,000 entries.
+            for (var number = 0; number < 10_100; number++)
+            {
+                logger.LogInformation("Entry {Number}", number);
+            }
+        }
+
+        Assert.True(log.HasDroppedFileEntries);
+        Assert.Null(log.FileFailure);
+
+        var settingsPage = new LogSettingsViewModel(log, new StateService(new JsonSerializerService(), _folder));
+        Assert.EndsWith("some entries are missing because the disk was too slow.", settingsPage.FileStatus);
+
+        log.Apply(log.Settings);
+        Assert.False(log.HasDroppedFileEntries);
+    }
+
+    [Fact]
+    public async Task Logging_does_not_wait_while_the_file_is_closed()
+    {
+        var settings = new LoggingSettings();
+        using var log = new ApplicationLog(settings, _folder);
+        var logger = log.LoggerFactory.CreateLogger("Test");
+        Task apply;
+
+        using (BlockFile())
+        {
+            logger.LogInformation("Before");
+            apply = Task.Run(() => log.Apply(settings with { FileEnabled = false }));
+            await Task.Delay(200);
+
+            await Task.Run(() => logger.LogInformation("While closing")).WaitAsync(TimeSpan.FromSeconds(3));
+            Assert.False(apply.IsCompleted);
+        }
+
+        await apply;
+        Assert.Contains(ReadLines(_folder), line => line.EndsWith("Before"));
+    }
+
+    /// <summary>
+    /// Makes writing the file wait like a slow disk does, for at most ten seconds. The file sink uses this
+    /// mutex to share the file between processes.
+    /// </summary>
+    IDisposable BlockFile()
+    {
+        var name = Path.Combine(_folder, "mqttMultimeter.log").Replace(Path.DirectorySeparatorChar, ':') + ".serilog";
+        var blocked = new ManualResetEventSlim();
+        var release = new ManualResetEventSlim();
+
+        // A mutex belongs to its thread.
+        var thread = new Thread(() =>
+        {
+            using var mutex = new Mutex(false, name);
+            mutex.WaitOne();
+            blocked.Set();
+            release.Wait();
+            mutex.ReleaseMutex();
+        });
+        thread.Start();
+        blocked.Wait();
+
+        return Disposable.Create(() =>
+        {
+            release.Set();
+            thread.Join();
+        });
     }
 
     static List<ApplicationLogEntry> Read(ApplicationLog log)

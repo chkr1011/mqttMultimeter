@@ -74,6 +74,10 @@ public sealed class LogSettingsViewModel : SettingsSectionViewModel
         {
             FileStatus = $"The log file cannot be written: {failure}";
         }
+        else if (_applicationLog.HasDroppedFileEntries)
+        {
+            FileStatus = $"The log is written to {_applicationLog.Folder}, but some entries are missing because the disk was too slow.";
+        }
         else
         {
             FileStatus = $"The log is written to {_applicationLog.Folder}";
