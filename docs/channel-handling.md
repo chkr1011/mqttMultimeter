@@ -179,6 +179,14 @@ timer is created on connect and stopped/disposed on disconnect.
 If buffered keeps growing or drops are increasing, consider adjusting capacity,
 full mode, or delays.
 
+### Drops in the application log
+
+Drops are not logged one by one: under load that would be thousands of entries per
+second. `DropReporter` counts them and logs one warning per second for dropped
+messages and one for dropped packet inspections, each with the number of drops since
+the previous one. A second without drops logs nothing. Disconnecting logs what is
+still unreported.
+
 ## Packet inspection and keep-alive
 
 The packet inspection channel behaves differently from the message channel to protect
@@ -215,9 +223,11 @@ To prevent accidental disconnections:
 3. **Non-blocking writes.** The handler uses `TryWrite`, which never blocks. If the
    channel is full, the packet is simply dropped.
 
-4. **Drops are logged.** When packet enqueueing fails due to overload, the drop is
-    logged. Note that the status bar **Dropped** counter tracks message-channel drops;
-    packet-inspection drops are not included in that counter.
+4. **Drops are counted.** When packet enqueueing fails due to overload, the drop is
+    counted and reported in the summary described under
+    [Drops in the application log](#drops-in-the-application-log). Note that the status
+    bar **Dropped** counter tracks message-channel drops; packet-inspection drops are not
+    included in that counter.
 
 ### MQTTnet source code analysis
 
@@ -355,6 +365,8 @@ while (await reader.WaitToReadAsync(ct).ConfigureAwait(false))
 
 - **`Interlocked`**: Use when multiple threads may increment the same counter
   concurrently, because `counter++` is three operations that could interleave.
+  `DropReporter` uses it for its own counters: the MQTT threads increment them while
+  a timer thread reads and resets them.
 
 ## DynamicData SourceList for UI collections
 
@@ -485,7 +497,7 @@ MQTTnet callback
 ### Session lifecycle
 
 On **Connect**:
-1. `StartChannelProcessing()` creates channels + consumer tasks.
+1. `StartChannelProcessing()` creates channels + consumer tasks and starts the `DropReporter`.
 2. `StartReactiveStreams()` creates `Subject<T>` + `Publish().RefCount()` observables.
 3. Session events (`MessageStreamConnected`, etc.) fire, passing the `IObservable<T>`.
 4. Each subscriber builds its pipeline and stores the subscription in a `CompositeDisposable`.
@@ -494,7 +506,8 @@ On **Disconnect**:
 1. `StopReactiveStreams()` calls `OnCompleted()` + `Dispose()` on subjects.
 2. Session events (`MessageStreamDisconnected`, etc.) fire.
 3. Each subscriber disposes its `CompositeDisposable`.
-4. `StopChannelProcessingAsync()` cancels consumer tasks and completes channels.
+4. `StopChannelProcessingAsync()` cancels consumer tasks, completes channels and stops
+   the `DropReporter`, which logs the drops not reported yet.
 
 ### Why .Select() before .Buffer()
 
