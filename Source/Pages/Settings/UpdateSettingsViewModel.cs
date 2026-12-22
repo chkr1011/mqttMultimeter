@@ -44,7 +44,7 @@ public sealed class UpdateSettingsViewModel : SettingsSectionViewModel
                 return;
             }
 
-            _appUpdateService.Settings = _appUpdateService.Settings with { CheckIntervalHours = (int)value };
+            _appUpdateService.Settings = _appUpdateService.Settings with { CheckIntervalHours = (int)Math.Round(value.Value, MidpointRounding.AwayFromZero) };
             this.RaisePropertyChanged();
         }
     }
