@@ -1,4 +1,5 @@
 using System;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -28,27 +29,44 @@ using ViewLocator = mqttMultimeter.Common.ViewLocator;
 
 namespace mqttMultimeter;
 
-public sealed class App : Application
+public sealed class App : Application, IAsyncDisposable
 {
+    static ILogger<App>? _logger;
     static MainViewModel? _mainViewModel;
 
+    readonly ApplicationLog _applicationLog;
+    readonly ServiceProvider _serviceProvider;
     readonly StateService _stateService;
     
     readonly ILoggerFactory _loggerFactory;
-    readonly ILogger<App> _logger;
 
     public App()
     {
-        
-        _loggerFactory = LoggerFactory.Create(builder =>
+        // Created by hand because the log settings are read before the container exists.
+        var jsonSerializerService = new JsonSerializerService();
+        _stateService = new StateService(jsonSerializerService);
+
+        LoggingSettings? loggingSettings = null;
+        Exception? loggingSettingsFailure = null;
+        try
         {
-#if DEBUG
-            builder.SetMinimumLevel(LogLevel.Debug);
-            builder.AddDebug();
-#endif
-        });
+            _stateService.TryGet(LoggingSettings.StateKey, out loggingSettings);
+        }
+        catch (Exception exception)
+        {
+            loggingSettingsFailure = exception;
+        }
+
+        _applicationLog = new ApplicationLog(loggingSettings ?? new LoggingSettings(), StateService.GetFolder("Logs"));
+        _loggerFactory = _applicationLog.LoggerFactory;
         
         _logger = _loggerFactory.CreateLogger<App>();
+        if (loggingSettingsFailure != null)
+        {
+            _logger.LogError(loggingSettingsFailure, "Reading the log settings failed, the defaults are used");
+        }
+
+        AppDomain.CurrentDomain.UnhandledException += OnCrash;
         TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
         Dispatcher.UIThread.UnhandledException += OnUnhandledException;
         RxApp.DefaultExceptionHandler = new LogObserverExceptionHandler(_logger);
@@ -59,12 +77,12 @@ public sealed class App : Application
         });
         #endif
         
-        var serviceProvider = new ServiceCollection()
+        _serviceProvider = new ServiceCollection()
             // Services
             .AddSingleton<MqttClientService>()
             .AddSingleton<AppUpdateService>()
-            .AddSingleton<JsonSerializerService>()
-            .AddSingleton<StateService>()
+            .AddSingleton(jsonSerializerService)
+            .AddSingleton(_stateService)
             .AddSingleton<InflightPageItemExportService>()
             // Pages
             .AddSingleton<ConnectionPageViewModel>()
@@ -77,20 +95,40 @@ public sealed class App : Application
             .AddSingleton<InfoPageViewModel>()
             .AddSingleton<MainViewModel>()
             .AddTransient(typeof(ILogger<>), typeof(Logger<>))
-            .AddSingleton(_loggerFactory)
+            // The container only disposes what it creates itself, which includes the result of a factory.
+            .AddSingleton<ILoggerFactory>(_ => _loggerFactory)
+            .AddSingleton(_ => _applicationLog)
             .BuildServiceProvider();
+
+        // Services are disposed in the reverse order of creation. Creating the log first keeps it open until the end.
+        _serviceProvider.GetRequiredService<ApplicationLog>();
+
+        var info = _serviceProvider.GetRequiredService<InfoPageViewModel>();
+        _logger.LogInformation("Starting mqttMultimeter {AppVersion} on {OperatingSystem} with .NET {DotNetVersion}, Avalonia {AvaloniaVersion} and MQTTnet {MqttNetVersion}",
+            info.CurrentAppVersion,
+            RuntimeInformation.OSDescription,
+            info.DotNetVersion,
+            info.AvaloniaVersion,
+            info.MqttNetVersion);
 
         var viewLocator = new ViewLocator();
         DataTemplates.Add(viewLocator);
 
-        serviceProvider.GetRequiredService<AppUpdateService>().EnableUpdateChecks();
-        _stateService = serviceProvider.GetRequiredService<StateService>();
-        _mainViewModel = serviceProvider.GetService<MainViewModel>();
+        _serviceProvider.GetRequiredService<AppUpdateService>().EnableUpdateChecks();
+        _mainViewModel = _serviceProvider.GetService<MainViewModel>();
         
        
     }
 
     
+    /// <summary>
+    /// Disposes every service that the container has created.
+    /// </summary>
+    public ValueTask DisposeAsync()
+    {
+        return _serviceProvider.DisposeAsync();
+    }
+
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
@@ -127,6 +165,8 @@ public sealed class App : Application
 
     public static void ShowException(Exception exception)
     {
+        _logger!.LogError(exception, "An error is shown to the user");
+
         var viewModel = new ErrorBoxViewModel
         {
             Message = exception.Message,
@@ -148,9 +188,16 @@ public sealed class App : Application
     }
     
     
+    void OnCrash(object sender, UnhandledExceptionEventArgs e)
+    {
+        _logger!.LogCritical(e.ExceptionObject as Exception, "The app crashed");
+
+        // The process ends now and nothing else will close the log.
+        _applicationLog.Dispose();
+    }
+
     void OnUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
-        _logger.LogError(e.Exception, "Unhandled exception");
         ShowException(e.Exception);
         e.Handled = true;
     }
@@ -162,7 +209,7 @@ public sealed class App : Application
         // on. Third party libraries raise these routinely - Avalonia's X11 backend for
         // example fails to reach com.canonical.AppMenu.Registrar on desktops without a
         // global menu - and an error overlay for each one would just interrupt the user.
-        _logger.LogError(e.Exception, "Unobserved task exception");
+        _logger!.LogError(e.Exception, "Unobserved task exception");
         e.SetObserved();
     }
 

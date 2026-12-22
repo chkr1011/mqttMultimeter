@@ -13,7 +13,7 @@ public class LogObserverExceptionHandler(ILogger logger) : IObserver<Exception>
         if (Debugger.IsAttached)
             Debugger.Break();
 
-        logger.LogError(value, "MyRxHandler Error");
+        logger.LogError(value, "Unhandled error in an observable");
         RxSchedulers.MainThreadScheduler.Schedule(() =>
         {
             throw value;
@@ -25,7 +25,7 @@ public class LogObserverExceptionHandler(ILogger logger) : IObserver<Exception>
         if (Debugger.IsAttached)
             Debugger.Break();
         
-        logger.LogError(error, "MyRxHandler OnError");
+        logger.LogError(error, "Unhandled error in an observable");
 
         RxSchedulers.MainThreadScheduler.Schedule(() =>
         {
