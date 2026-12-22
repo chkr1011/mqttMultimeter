@@ -79,6 +79,7 @@ public sealed class App : Application, IAsyncDisposable
             .AddSingleton<InflightPageViewModel>()
             .AddSingleton<LogPageViewModel>()
             .AddSingleton<SettingsPageViewModel>()
+            .AddSingleton<SettingsSectionViewModel, UpdateSettingsViewModel>()
             .AddSingleton<InfoPageViewModel>()
             .AddSingleton<MainViewModel>()
             .AddTransient(typeof(ILogger<>), typeof(Logger<>))

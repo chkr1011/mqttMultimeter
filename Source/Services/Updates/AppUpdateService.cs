@@ -1,29 +1,39 @@
 ﻿using System;
+using System.Diagnostics;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using mqttMultimeter.Services.Data;
+using mqttMultimeter.Services.State;
 using mqttMultimeter.Services.Updates.Model;
 
 namespace mqttMultimeter.Services.Updates;
 
 public sealed class AppUpdateService : BackgroundService, IAsyncDisposable
 {
-    // Releases are rare, and GitHub allows only 60 anonymous requests per hour and IP address,
-    // which all users behind the same router share.
-    static readonly TimeSpan CheckInterval = TimeSpan.FromHours(4);
-
     readonly IAppPackage _appPackage;
     readonly JsonSerializerService _jsonSerializerService;
     readonly ILogger<AppUpdateService> _logger;
+    readonly SemaphoreSlim _settingsChanged = new(0);
 
-    public AppUpdateService(JsonSerializerService jsonSerializerService, IAppPackage appPackage, ILogger<AppUpdateService> logger)
+    volatile UpdateSettings _settings;
+
+    public AppUpdateService(JsonSerializerService jsonSerializerService,
+        IAppPackage appPackage,
+        StateService stateService,
+        ILogger<AppUpdateService> logger)
     {
+        ArgumentNullException.ThrowIfNull(stateService);
+
         _appPackage = appPackage ?? throw new ArgumentNullException(nameof(appPackage));
         _jsonSerializerService = jsonSerializerService ?? throw new ArgumentNullException(nameof(jsonSerializerService));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+
+        stateService.TryGet(UpdateSettings.Key, out UpdateSettings? settings);
+        _settings = settings ?? new UpdateSettings();
+        stateService.Saving += (_, e) => e.StateService.Set(UpdateSettings.Key, _settings);
 
         CurrentVersion = typeof(Program).Assembly.GetName().Version!;
     }
@@ -33,6 +43,19 @@ public sealed class AppUpdateService : BackgroundService, IAsyncDisposable
     public bool IsUpdateAvailable { get; private set; }
 
     public Version? LatestVersion { get; private set; }
+
+    /// <summary>
+    /// Changes take effect at once. They only cause a check when one is due.
+    /// </summary>
+    public UpdateSettings Settings
+    {
+        get => _settings;
+        set
+        {
+            _settings = value ?? throw new ArgumentNullException(nameof(value));
+            _settingsChanged.Release();
+        }
+    }
 
     /// <summary>
     /// Called by the container. <see cref="BackgroundService.Dispose" /> only requests the
@@ -53,12 +76,28 @@ public sealed class AppUpdateService : BackgroundService, IAsyncDisposable
         }
 
         using var httpClient = new HttpClient();
-        using var timer = new PeriodicTimer(CheckInterval);
+        long? lastCheck = null;
 
-        do
+        while (true)
         {
-            await CheckForUpdate(httpClient, stoppingToken).ConfigureAwait(false);
-        } while (await timer.WaitForNextTickAsync(stoppingToken).ConfigureAwait(false));
+            var settings = _settings;
+            var wait = Timeout.InfiniteTimeSpan;
+
+            if (settings.IsCheckEnabled)
+            {
+                wait = lastCheck == null ? TimeSpan.Zero : settings.CheckInterval - Stopwatch.GetElapsedTime(lastCheck.Value);
+
+                if (wait <= TimeSpan.Zero)
+                {
+                    await CheckForUpdate(httpClient, stoppingToken).ConfigureAwait(false);
+                    lastCheck = Stopwatch.GetTimestamp();
+                    continue;
+                }
+            }
+
+            // Ends when the next check is due or when the settings have changed.
+            await _settingsChanged.WaitAsync(wait, stoppingToken).ConfigureAwait(false);
+        }
     }
 
     async Task CheckForUpdate(HttpClient httpClient, CancellationToken cancellationToken)

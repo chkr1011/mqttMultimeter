@@ -1,0 +1,28 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:settings="clr-namespace:mqttMultimeter.Pages.Settings"
+             xmlns:updates="clr-namespace:mqttMultimeter.Services.Updates"
+             x:DataType="settings:UpdateSettingsViewModel"
+             x:Class="mqttMultimeter.Pages.Settings.UpdateSettingsView">
+    <Panel>
+        <TextBlock IsVisible="{CompiledBinding IsPackaged}"
+                   TextWrapping="Wrap"
+                   Text="The store that installed this app also updates it." />
+
+        <StackPanel IsVisible="{CompiledBinding !IsPackaged}"
+                    Orientation="Horizontal"
+                    Spacing="10">
+            <CheckBox IsChecked="{CompiledBinding IsCheckEnabled}"
+                      Content="Check for updates at startup and every" />
+            <NumericUpDown MinWidth="120"
+                           VerticalAlignment="Center"
+                           FormatString="0"
+                           Minimum="{CompiledBinding Source={x:Static updates:UpdateSettings.MinCheckIntervalHours}}"
+                           Maximum="{CompiledBinding Source={x:Static updates:UpdateSettings.MaxCheckIntervalHours}}"
+                           IsEnabled="{CompiledBinding IsCheckEnabled}"
+                           Value="{CompiledBinding CheckIntervalHours}" />
+            <TextBlock VerticalAlignment="Center"
+                       Text="hours" />
+        </StackPanel>
+    </Panel>
+</UserControl>
