@@ -5,87 +5,145 @@
     <Style Selector="StackPanel.tool_bar">
         <Setter Property="Orientation"
                 Value="Horizontal" />
+        <Setter Property="Spacing"
+                Value="2" />
         <Setter Property="Background"
                 Value="{DynamicResource AppSurfaceBrush}" />
         <Setter Property="Height"
-                Value="30" />
+                Value="36" />
     </Style>
 
     <Style Selector="Grid.tool_bar">
         <Setter Property="Background"
                 Value="{DynamicResource AppSurfaceBrush}" />
         <Setter Property="Height"
-                Value="30" />
+                Value="36" />
     </Style>
 
     <Style Selector="TextBox.tool_bar_text_box">
+        <Setter Property="CornerRadius"
+                Value="6" />
         <Setter Property="BorderThickness"
-                Value="0" />
+                Value="1" />
         <Setter Property="Padding"
-                Value="10,0" />
+                Value="8,0" />
+        <Setter Property="Margin"
+                Value="4,4" />
         <Setter Property="VerticalAlignment"
                 Value="Stretch" />
         <Setter Property="MinHeight"
-                Value="10" />
+                Value="26" />
     </Style>
 
     <Style Selector="ToggleButton.tool_bar_button">
         <Setter Property="Background"
                 Value="Transparent" />
+        <Setter Property="BorderThickness"
+                Value="0" />
+        <Setter Property="CornerRadius"
+                Value="6" />
+        <Setter Property="Padding"
+                Value="0" />
+        <Setter Property="Margin"
+                Value="2,0" />
         <Setter Property="MinWidth"
                 Value="0" />
+        <Setter Property="MinHeight"
+                Value="0" />
         <Setter Property="Height"
-                Value="30" />
+                Value="28" />
         <Setter Property="Width"
-                Value="30" />
+                Value="28" />
+        <Setter Property="VerticalAlignment"
+                Value="Center" />
+    </Style>
+
+    <Style Selector="ToggleButton.tool_bar_button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background"
+                Value="{DynamicResource AppToolbarButtonHoverBrush}" />
+    </Style>
+
+    <Style Selector="ToggleButton.tool_bar_button:checked /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background"
+                Value="{DynamicResource AppToolbarButtonCheckedBrush}" />
+        <Setter Property="Foreground"
+                Value="{DynamicResource AppToolbarButtonCheckedForegroundBrush}" />
+    </Style>
+
+    <Style Selector="ToggleButton.tool_bar_button:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background"
+                Value="{DynamicResource AppToolbarButtonCheckedBrush}" />
+        <Setter Property="Foreground"
+                Value="{DynamicResource AppToolbarButtonCheckedForegroundBrush}" />
     </Style>
 
     <Style Selector="ToggleButton.tool_bar_button PathIcon">
         <Setter Property="Width"
-                Value="18" />
+                Value="15" />
         <Setter Property="Height"
-                Value="18" />
+                Value="15" />
     </Style>
 
     <Style Selector="ToggleButton.tool_bar_button Image">
         <Setter Property="Width"
-                Value="18" />
+                Value="15" />
         <Setter Property="Height"
-                Value="18" />
+                Value="15" />
     </Style>
 
     <Style Selector="Button.tool_bar_button">
         <Setter Property="Background"
                 Value="Transparent" />
+        <Setter Property="BorderThickness"
+                Value="0" />
+        <Setter Property="CornerRadius"
+                Value="6" />
+        <Setter Property="Padding"
+                Value="0" />
+        <Setter Property="Margin"
+                Value="2,0" />
         <Setter Property="MinWidth"
                 Value="0" />
+        <Setter Property="MinHeight"
+                Value="0" />
         <Setter Property="Height"
-                Value="30" />
+                Value="28" />
         <Setter Property="Width"
-                Value="30" />
+                Value="28" />
+        <Setter Property="VerticalAlignment"
+                Value="Center" />
+    </Style>
+
+    <Style Selector="Button.tool_bar_button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background"
+                Value="{DynamicResource AppToolbarButtonHoverBrush}" />
     </Style>
 
     <Style Selector="Button.tool_bar_button PathIcon">
         <Setter Property="Width"
-                Value="18" />
+                Value="15" />
         <Setter Property="Height"
-                Value="18" />
+                Value="15" />
     </Style>
 
     <Style Selector="Button.tool_bar_button Image">
         <Setter Property="Width"
-                Value="18" />
+                Value="15" />
         <Setter Property="Height"
-                Value="18" />
+                Value="15" />
     </Style>
 
     <Style Selector="ComboBox.tool_bar_combo_box">
+        <Setter Property="CornerRadius"
+                Value="6" />
         <Setter Property="BorderThickness"
-                Value="0" />
+                Value="1" />
         <Setter Property="Padding"
-                Value="10,0" />
+                Value="8,2" />
         <Setter Property="Margin"
-                Value="0" />
+                Value="2,4" />
+        <Setter Property="MinHeight"
+                Value="26" />
     </Style>
 
     <Style Selector="Label.tool_bar_label">
@@ -100,7 +158,7 @@
                 Value="1" />
         <Setter Property="Height" Value="NaN" />
         <Setter Property="Margin"
-                Value="2,6" />
+                Value="6,8" />
         <Setter Property="Background"
                 Value="{DynamicResource AppToolBarSeparatorBrush}" />
     </Style>

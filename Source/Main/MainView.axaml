@@ -14,16 +14,32 @@
         <Style Selector="Border.status_bar_connected">
             <Setter Property="Background"
                     Value="{DynamicResource StatusBarConnectedBackgroundBrush}" />
+            <Setter Property="BorderBrush"
+                    Value="{DynamicResource StatusBarConnectedBorderBrush}" />
         </Style>
 
         <Style Selector="Border.status_bar_not_connected">
             <Setter Property="Background"
                     Value="{DynamicResource StatusBarDisconnectedBackgroundBrush}" />
+            <Setter Property="BorderBrush"
+                    Value="{DynamicResource StatusBarDisconnectedBorderBrush}" />
+        </Style>
+
+        <Style Selector="Border.status_dot_connected">
+            <Setter Property="Background"
+                    Value="{DynamicResource StatusBarConnectedBorderBrush}" />
+        </Style>
+
+        <Style Selector="Border.status_dot_disconnected">
+            <Setter Property="Background"
+                    Value="{DynamicResource StatusBarDisconnectedBorderBrush}" />
         </Style>
 
         <Style Selector="Border.update_available">
             <Setter Property="Background"
                     Value="{DynamicResource StatusBarUpdateBackgroundBrush}" />
+            <Setter Property="CornerRadius"
+                    Value="4" />
             <Setter Property="TextBlock.Foreground"
                     Value="{DynamicResource StatusBarUpdateForegroundBrush}" />
         </Style>
@@ -34,7 +50,7 @@
             <Setter Property="Foreground"
                     Value="{DynamicResource StatusWarningForegroundBrush}" />
             <Setter Property="Padding"
-                    Value="4,0" />
+                    Value="6,1" />
         </Style>
     </UserControl.Styles>
 
@@ -128,6 +144,13 @@
                             Margin="10,0,10,0">
                         <StackPanel Orientation="Horizontal"
                                     VerticalAlignment="Stretch">
+                            <Border Width="8"
+                                    Height="8"
+                                    CornerRadius="4"
+                                    Margin="0,0,8,0"
+                                    VerticalAlignment="Center"
+                                    Classes.status_dot_connected="{Binding ConnectionPage.IsConnected}"
+                                    Classes.status_dot_disconnected="{Binding !ConnectionPage.IsConnected}" />
                             <TextBlock Text="Connection:"
                                        Margin="0,0,5,0"
                                        VerticalAlignment="Center" />
@@ -150,6 +173,12 @@
                                        Width="220" />
                             <ToggleButton x:Name="ConnectionToggle"
                                           Margin="10,0,0,0"
+                                          Height="22"
+                                          MinHeight="22"
+                                          Padding="8,0"
+                                          CornerRadius="4"
+                                          FontSize="12"
+                                          VerticalAlignment="Center"
                                           HorizontalContentAlignment="Center"
                                           IsEnabled="{Binding !ConnectionPage.IsConnecting}"
                                           IsChecked="{Binding ConnectionPage.IsConnected, Mode=OneWay}"
