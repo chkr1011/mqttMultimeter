@@ -31,12 +31,20 @@ public sealed class UpdateSettingsViewModel : SettingsSectionViewModel
         }
     }
 
-    public int CheckIntervalHours
+    /// <summary>
+    /// Null while the user has emptied the input field. The last value stays in use then.
+    /// </summary>
+    public decimal? CheckIntervalHours
     {
         get => _appUpdateService.Settings.CheckIntervalHours;
         set
         {
-            _appUpdateService.Settings = _appUpdateService.Settings with { CheckIntervalHours = value };
+            if (value == null)
+            {
+                return;
+            }
+
+            _appUpdateService.Settings = _appUpdateService.Settings with { CheckIntervalHours = (int)value };
             this.RaisePropertyChanged();
         }
     }

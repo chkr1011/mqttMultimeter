@@ -223,20 +223,33 @@ jobs:
 
   # Release Management. Pull requests from forks have no permission to do this.
   # GitHub cancels the macOS job when it finds no free runner. The draft is then created
-  # without the dmg files. Running the failed job again creates it anew with them.
+  # without the dmg files. Running the failed job again creates it anew with them,
+  # as long as nothing newer was pushed.
   release:
     needs: [build, macos-dmg]
     if: ${{ !cancelled() && github.event_name == 'push' && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
 
     steps:
+      # The wait for a macOS runner differs a lot, so an older run can get here after a newer one.
+      # It must not replace the newer draft.
+      - name: Find latest commit
+        id: latest
+        run: |
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" --jq .sha)
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Download builds
+        if: steps.latest.outputs.sha == github.sha
         uses: actions/download-artifact@v6
         with:
           pattern: mqttMultimeter-*
           merge-multiple: true
 
       - name: Delete release drafts
+        if: steps.latest.outputs.sha == github.sha
         uses: hugo19941994/delete-draft-releases@v1.0.1
         with:
           threshold: 1s
@@ -244,6 +257,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Create Release
+        if: steps.latest.outputs.sha == github.sha
         uses: softprops/action-gh-release@v1
         #if: startsWith(github.ref, 'refs/tags/')
         with:
