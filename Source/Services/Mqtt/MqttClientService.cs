@@ -23,8 +23,10 @@ using MQTTnet.Exceptions;
 
 namespace mqttMultimeter.Services.Mqtt;
 
-public class MqttClientService
+public class MqttClientService : IAsyncDisposable
 {
+    static readonly TimeSpan ShutdownTimeout = TimeSpan.FromSeconds(2);
+
     readonly ILogger<MqttClientService> _logger;
     readonly MqttNetEventLogger _mqttNetEventLogger = new();
 
@@ -257,6 +259,39 @@ public class MqttClientService
         await _mqttClient!.DisconnectAsync().ConfigureAwait(false);
         StopReactiveStreams();
         await StopChannelProcessingAsync().ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Called by the container when the app closes. Says goodbye to the broker, which would
+    /// otherwise see a lost connection and publish the last will. The pages are not notified
+    /// because they are going away as well.
+    /// </summary>
+    public async ValueTask DisposeAsync()
+    {
+        if (_mqttClient == null)
+        {
+            return;
+        }
+
+        DetachClientHandlers();
+
+        if (_mqttClient.IsConnected)
+        {
+            try
+            {
+                using var timeout = new CancellationTokenSource(ShutdownTimeout);
+                await _mqttClient.DisconnectAsync(new MqttClientDisconnectOptions(), timeout.Token).ConfigureAwait(false);
+            }
+            catch (Exception exception)
+            {
+                _logger.LogWarning(exception, "Disconnecting while closing the app failed.");
+            }
+        }
+
+        await StopChannelProcessingAsync().ConfigureAwait(false);
+
+        _mqttClient.Dispose();
+        _mqttClient = null;
     }
 
     public async Task<MqttClientPublishResult> Publish(MqttApplicationMessage message, CancellationToken cancellationToken)

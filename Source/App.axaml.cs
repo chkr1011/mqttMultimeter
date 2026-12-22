@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -32,7 +33,7 @@ public sealed class App : Application
 {
     static MainViewModel? _mainViewModel;
 
-    readonly AppUpdateService _appUpdateService;
+    readonly ServiceProvider _serviceProvider;
     readonly StateService _stateService;
     
     readonly ILoggerFactory _loggerFactory;
@@ -60,7 +61,7 @@ public sealed class App : Application
         });
         #endif
         
-        var serviceProvider = new ServiceCollection()
+        _serviceProvider = new ServiceCollection()
             // Services
             .AddSingleton<MqttClientService>()
             .AddSingleton<AppUpdateService>()
@@ -79,16 +80,15 @@ public sealed class App : Application
             .AddSingleton<InfoPageViewModel>()
             .AddSingleton<MainViewModel>()
             .AddTransient(typeof(ILogger<>), typeof(Logger<>))
-            .AddSingleton(_loggerFactory)
+            // The container only disposes what it creates itself, which includes the result of a factory.
+            .AddSingleton<ILoggerFactory>(_ => _loggerFactory)
             .BuildServiceProvider();
 
         var viewLocator = new ViewLocator();
         DataTemplates.Add(viewLocator);
 
-        _appUpdateService = serviceProvider.GetRequiredService<AppUpdateService>();
-        _appUpdateService.EnableUpdateChecks();
-        _stateService = serviceProvider.GetRequiredService<StateService>();
-        _mainViewModel = serviceProvider.GetService<MainViewModel>();
+        _stateService = _serviceProvider.GetRequiredService<StateService>();
+        _mainViewModel = _serviceProvider.GetService<MainViewModel>();
         
        
     }
@@ -115,7 +115,9 @@ public sealed class App : Application
                 _stateService.Write().GetAwaiter().GetResult();
             };
 
-            desktop.Exit += (_, _) => _appUpdateService.Dispose();
+            // Disposes every service that the container has created. The event is synchronous,
+            // so block here. The services do not need the UI thread for it.
+            desktop.Exit += (_, _) => _serviceProvider.DisposeAsync().AsTask().GetAwaiter().GetResult();
 
             desktop.MainWindow = mainWindow;
         }
@@ -126,6 +128,9 @@ public sealed class App : Application
                 DataContext = _mainViewModel
             };
         }
+
+        // Returns at once, the checks run in the background.
+        _serviceProvider.GetRequiredService<AppUpdateService>().StartAsync(CancellationToken.None);
 
         base.OnFrameworkInitializationCompleted();
     }
