@@ -75,7 +75,12 @@ public sealed class ApplicationLogTests : IDisposable
             Assert.Null(log.FileFailure);
         }
 
-        Assert.Collection(ReadLines(folder), line => Assert.EndsWith("[DBG] Test: Before", line), line => Assert.EndsWith("[INF] Test: After", line));
+        // Each time the file is opened it says so.
+        Assert.Collection(ReadLines(folder),
+            line => Assert.EndsWith("FileDestination: The log file is open", line),
+            line => Assert.EndsWith("[DBG] Test: Before", line),
+            line => Assert.EndsWith("FileDestination: The log file is open", line),
+            line => Assert.EndsWith("[INF] Test: After", line));
     }
 
     [Fact]
@@ -102,7 +107,26 @@ public sealed class ApplicationLogTests : IDisposable
             Assert.Null(log.FileFailure);
         }
 
-        Assert.EndsWith("Written", Assert.Single(ReadLines(folder)));
+        Assert.Collection(ReadLines(folder), line => Assert.EndsWith("The log file is open", line), line => Assert.EndsWith("Written", line));
+    }
+
+    [Fact]
+    public void An_unwritable_folder_is_reported_right_after_applying_without_an_entry()
+    {
+        var blocker = Path.Combine(_folder, "Blocker");
+        var folder = Path.Combine(blocker, "Logs");
+        File.WriteAllText(blocker, string.Empty);
+
+        var settings = new LoggingSettings { MinimumLevel = LogLevel.Error };
+        using var log = new ApplicationLog(settings, folder);
+
+        Assert.NotNull(log.FileFailure);
+
+        File.Delete(blocker);
+        log.Apply(settings);
+
+        Assert.Null(log.FileFailure);
+        Assert.Empty(Read(log));
     }
 
     [Fact]
@@ -121,7 +145,8 @@ public sealed class ApplicationLogTests : IDisposable
 
         Assert.Equal(1_000, lines.Count(line => line.Contains("Test: First ")));
         Assert.Equal(1_000, lines.Count(line => line.Contains("Test: Second ")));
-        Assert.Equal(2_000, lines.Length);
+        // Plus the line of each instance which says that it opened the file.
+        Assert.Equal(2_002, lines.Length);
 
         static void Write(ApplicationLog log, string name)
         {

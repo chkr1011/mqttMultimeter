@@ -92,6 +92,9 @@ public sealed class FileDestination(string folder) : ILogEventSink, ILoggingFail
                     retainedFileCountLimit: Math.Max(settings.RetainedFiles, 1)),
                 this)
             .CreateLogger();
+
+        // The sink opens the file at its first entry. This one makes a failure show right away.
+        _file.ForContext<FileDestination>().Information("The log file is open");
     }
 
     void ILoggingFailureListener.OnLoggingFailed(object sender, LoggingFailureKind kind, string message, IReadOnlyCollection<LogEvent>? events, Exception? exception)
