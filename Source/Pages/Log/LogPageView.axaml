@@ -17,6 +17,7 @@
             <!-- The list which is shown -->
             <ComboBox Width="140"
                       Classes="tool_bar_combo_box"
+                      VerticalAlignment="Stretch"
                       ItemsSource="{Binding Sources}"
                       SelectedItem="{Binding SelectedSource}">
                 <ComboBox.ItemTemplate>
