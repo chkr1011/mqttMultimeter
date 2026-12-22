@@ -12,6 +12,7 @@ using mqttMultimeter.Pages.Publish;
 using mqttMultimeter.Pages.Subscriptions;
 using mqttMultimeter.Pages.TopicExplorer;
 using mqttMultimeter.Services.Mqtt;
+using mqttMultimeter.Services.Theme;
 using MQTTnet;
 using ReactiveUI;
 using ReactiveUI.Primitives;
@@ -21,6 +22,7 @@ namespace mqttMultimeter.Main;
 public sealed class MainViewModel : BaseViewModel
 {
     readonly MqttClientService _mqttClientService;
+    readonly ThemeService _themeService;
 
     DispatcherTimer? _counterTimer;
     long _receivedCounter;
@@ -39,9 +41,11 @@ public sealed class MainViewModel : BaseViewModel
         PacketInspectorPageViewModel packetInspectorPage,
         InfoPageViewModel infoPage,
         LogPageViewModel logPage,
-        MqttClientService mqttClientService)
+        MqttClientService mqttClientService,
+        ThemeService themeService)
     {
         _mqttClientService = mqttClientService ?? throw new ArgumentNullException(nameof(mqttClientService));
+        _themeService = themeService ?? throw new ArgumentNullException(nameof(themeService));
 
         ConnectionPage = AttachEvents(connectionPage);
         PublishPage = AttachEvents(publishPage);
@@ -60,12 +64,21 @@ public sealed class MainViewModel : BaseViewModel
         _mqttClientService.MessageStreamConnected += OnCounterStreamConnected;
         _mqttClientService.MessageStreamDisconnected += OnCounterStreamDisconnected;
 
+        _themeService.ThemeChanged += OnThemeChanged;
+
         ToggleConnectionCommand = ReactiveCommand.CreateFromTask(ToggleConnectionAsync);
+        ToggleThemeCommand = ReactiveCommand.Create(_themeService.ToggleTheme);
     }
 
     public event EventHandler? ActivatePageRequested;
 
     public ReactiveCommand<RxVoid, RxVoid> ToggleConnectionCommand { get; }
+
+    public ReactiveCommand<RxVoid, RxVoid> ToggleThemeCommand { get; }
+
+    public bool IsDarkTheme => _themeService.IsDarkTheme;
+
+    public string ThemeToggleTooltip => IsDarkTheme ? "Switch to Light theme" : "Switch to Dark theme";
 
     public ConnectionPageViewModel ConnectionPage { get; }
 
@@ -161,6 +174,12 @@ public sealed class MainViewModel : BaseViewModel
     }
 
     void OnCounterTimerTick(object? sender, EventArgs e) => UpdateCounter();
+
+    void OnThemeChanged(object? sender, EventArgs e)
+    {
+        this.RaisePropertyChanged(nameof(IsDarkTheme));
+        this.RaisePropertyChanged(nameof(ThemeToggleTooltip));
+    }
 
     void UpdateCounter()
     {

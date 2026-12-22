@@ -13,26 +13,26 @@
     <UserControl.Styles>
         <Style Selector="Border.status_bar_connected">
             <Setter Property="Background"
-                    Value="{StaticResource AppLightGreen}" />
+                    Value="{DynamicResource StatusBarConnectedBackgroundBrush}" />
         </Style>
 
         <Style Selector="Border.status_bar_not_connected">
             <Setter Property="Background"
-                    Value="DarkRed" />
+                    Value="{DynamicResource StatusBarDisconnectedBackgroundBrush}" />
         </Style>
 
         <Style Selector="Border.update_available">
             <Setter Property="Background"
-                    Value="Orange" />
+                    Value="{DynamicResource StatusBarUpdateBackgroundBrush}" />
             <Setter Property="TextBlock.Foreground"
-                    Value="Black" />
+                    Value="{DynamicResource StatusBarUpdateForegroundBrush}" />
         </Style>
 
         <Style Selector="TextBlock.status_warning">
             <Setter Property="Background"
-                    Value="DarkRed" />
+                    Value="{DynamicResource StatusWarningBackgroundBrush}" />
             <Setter Property="Foreground"
-                    Value="White" />
+                    Value="{DynamicResource StatusWarningForegroundBrush}" />
             <Setter Property="Padding"
                     Value="4,0" />
         </Style>
@@ -122,7 +122,7 @@
                     Classes.status_bar_not_connected="{Binding !ConnectionPage.IsConnected}"
                     Grid.Row="1">
 
-                <Grid ColumnDefinitions="*,Auto,Auto,Auto">
+                <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto">
                     <!-- The connection selector and actions -->
                     <Border Grid.Column="0"
                             Margin="10,0,10,0">
@@ -203,8 +203,23 @@
                         </StackPanel>
                     </Border>
 
+                    <!-- The theme toggle button -->
+                    <Separator Grid.Column="3" />
+
+                    <Button Grid.Column="4"
+                            Classes="status_bar_button"
+                            Command="{CompiledBinding ToggleThemeCommand}"
+                            ToolTip.Tip="{CompiledBinding ThemeToggleTooltip}">
+                        <Panel>
+                            <PathIcon Data="{StaticResource weather_sunny_regular}"
+                                      IsVisible="{CompiledBinding IsDarkTheme}" />
+                            <PathIcon Data="{StaticResource weather_moon_regular}"
+                                      IsVisible="{CompiledBinding !IsDarkTheme}" />
+                        </Panel>
+                    </Button>
+
                     <!-- The version string -->
-                    <Border Grid.Column="4"
+                    <Border Grid.Column="5"
                             Classes.update_available="{CompiledBinding InfoPage.IsUpdateAvailable}"
                             Margin="10,0,-10,0"
                             Padding="10,0">
