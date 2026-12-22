@@ -17,6 +17,7 @@ using mqttMultimeter.Pages.Inflight.Export;
 using mqttMultimeter.Services.Mqtt;
 using MQTTnet;
 using ReactiveUI;
+using ReactiveUI.Binding;
 
 namespace mqttMultimeter.Pages.Inflight;
 
@@ -48,10 +49,11 @@ public sealed class InflightPageViewModel : BasePageViewModel
             .Throttle(TimeSpan.FromMilliseconds(800))
             .Select(BuildFilter);
 
-        _itemsSource.Connect() 
-            .Filter(filter)
-            .Sort(SortExpressionComparer<InflightPageItemViewModel>.Ascending(t => t.Number))
-            .ObserveOn(RxApp.MainThreadScheduler)
+        ReactiveUI.Primitives.LinqExtensions.ObserveOn(
+                _itemsSource.Connect()
+                    .Filter(filter)
+                    .Sort(SortExpressionComparer<InflightPageItemViewModel>.Ascending(t => t.Number)),
+                RxSchedulers.MainThreadScheduler)
             .Bind(out _items)
             .Subscribe();
 
@@ -158,12 +160,13 @@ public sealed class InflightPageViewModel : BasePageViewModel
         _streamCleanup.Dispose();
         _streamCleanup = new CompositeDisposable();
 
-        var subscription = args.Stream
-            .Where(e => IsRecordingEnabled)
-            .Select(e => CreateItemViewModel(e.ApplicationMessage))  // transform on stream thread
-            .Buffer(TimeSpan.FromMilliseconds(args.BufferMs))
-            .Where(batch => batch.Count > 0)
-            .ObserveOn(RxApp.MainThreadScheduler)                   // only the insert hits the UI thread
+        var subscription = ReactiveUI.Primitives.LinqExtensions.ObserveOn(
+                args.Stream
+                    .Where(e => IsRecordingEnabled)
+                    .Select(e => CreateItemViewModel(e.ApplicationMessage))  // transform on stream thread
+                    .Buffer(TimeSpan.FromMilliseconds(args.BufferMs))
+                    .Where(batch => batch.Count > 0),
+                RxSchedulers.MainThreadScheduler)                          // only the insert hits the UI thread
             .Subscribe(
                 batch => InsertItemBatch(batch, args.MaxUiItems),
                 ex => _logger.LogError(ex, "Error in message stream."));

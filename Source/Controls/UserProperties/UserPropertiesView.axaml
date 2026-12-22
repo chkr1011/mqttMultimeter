@@ -3,7 +3,8 @@
              xmlns:controls="clr-namespace:mqttMultimeter.Controls"
              Design.Width="800"
              Design.Height="450"
-             x:Class="mqttMultimeter.Controls.UserPropertiesView">
+             x:Class="mqttMultimeter.Controls.UserPropertiesView"
+             x:DataType="controls:UserPropertiesViewModel">
     <Design.DataContext>
         <controls:UserPropertiesViewModel />
     </Design.DataContext>
@@ -39,7 +40,7 @@
 
                                 <!-- The name. -->
                                 <TextBox Grid.Column="0"
-                                         Watermark="Name"
+                                         PlaceholderText="Name"
                                          Classes="code_text"
                                          IsReadOnly="{Binding Owner.IsReadOnly}"
                                          Text="{Binding Name, Mode=TwoWay}" />
@@ -52,7 +53,7 @@
 
                                 <!-- The value. -->
                                 <TextBox Grid.Column="2"
-                                         Watermark="Value"
+                                         PlaceholderText="Value"
                                          Classes="code_text"
                                          IsReadOnly="{Binding Owner.IsReadOnly}"
                                          Text="{Binding Value, Mode=TwoWay}" />

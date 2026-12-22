@@ -99,7 +99,7 @@
                       Classes="grid_splitter_vertical" />
 
         <!-- Message details -->
-        <ContentPresenter Content="{Binding ElementName=PART_Items, Path=SelectedItem.InflightItem}"
+        <ContentPresenter Content="{Binding ElementName=PART_Items, Path=((topicExplorer:TopicExplorerItemMessageViewModel)SelectedItem).InflightItem}"
                           Grid.Row="3">
             <ContentPresenter.ContentTemplate>
                 <DataTemplate DataType="{x:Type inflight:InflightPageItemViewModel}">

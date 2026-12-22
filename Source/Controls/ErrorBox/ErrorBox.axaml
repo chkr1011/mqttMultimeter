@@ -5,7 +5,8 @@
              Design.Height="340"
              Width="640"
              Height="320"
-             x:Class="mqttMultimeter.Controls.ErrorBox">
+             x:Class="mqttMultimeter.Controls.ErrorBox"
+             x:DataType="controls:ErrorBoxViewModel">
     <Design.DataContext>
         <controls:ErrorBoxViewModel />
     </Design.DataContext>
