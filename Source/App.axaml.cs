@@ -22,6 +22,7 @@ using mqttMultimeter.Pages.TopicExplorer;
 using mqttMultimeter.Services.Data;
 using mqttMultimeter.Services.Mqtt;
 using mqttMultimeter.Services.State;
+using mqttMultimeter.Services.Theme;
 using mqttMultimeter.Services.Updates;
 using ReactiveUI;
 using ViewLocator = mqttMultimeter.Common.ViewLocator;
@@ -33,6 +34,7 @@ public sealed class App : Application
     static MainViewModel? _mainViewModel;
 
     readonly StateService _stateService;
+    readonly ThemeService _themeService;
     
     internal static readonly ILoggerFactory SharedLoggerFactory = LoggerFactory.Create(builder =>
     {
@@ -64,6 +66,7 @@ public sealed class App : Application
             .AddSingleton<AppUpdateService>()
             .AddSingleton<JsonSerializerService>()
             .AddSingleton<StateService>()
+            .AddSingleton<ThemeService>()
             .AddSingleton<InflightPageItemExportService>()
             // Pages
             .AddSingleton<ConnectionPageViewModel>()
@@ -84,6 +87,7 @@ public sealed class App : Application
 
         serviceProvider.GetRequiredService<AppUpdateService>().EnableUpdateChecks();
         _stateService = serviceProvider.GetRequiredService<StateService>();
+        _themeService = serviceProvider.GetRequiredService<ThemeService>();
         _mainViewModel = serviceProvider.GetService<MainViewModel>();
         
        
@@ -97,7 +101,7 @@ public sealed class App : Application
 
     public override void OnFrameworkInitializationCompleted()
     {
-        Current!.RequestedThemeVariant = ThemeVariant.Dark;
+        _themeService.ApplyTheme();
         
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {

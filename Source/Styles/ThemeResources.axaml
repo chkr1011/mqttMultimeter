@@ -1,0 +1,68 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Default">
+            <SolidColorBrush x:Key="AppBackgroundBrush">#F9F9F9</SolidColorBrush>
+            <SolidColorBrush x:Key="AppSurfaceBrush">#EFEFEF</SolidColorBrush>
+            <SolidColorBrush x:Key="AppHeaderSurfaceBrush">#E2E2E2</SolidColorBrush>
+            <SolidColorBrush x:Key="AppDividerBrush">#CCCCCC</SolidColorBrush>
+            <SolidColorBrush x:Key="AppOverlayBrush">#88000000</SolidColorBrush>
+            <SolidColorBrush x:Key="AppSidebarHoverBrush">#DFDFDF</SolidColorBrush>
+            <SolidColorBrush x:Key="AppSidebarSelectedBrush">#D0D0D0</SolidColorBrush>
+            <SolidColorBrush x:Key="AppSubtleForegroundBrush">#5F5F5F</SolidColorBrush>
+            <SolidColorBrush x:Key="AppToolBarSeparatorBrush">#44000000</SolidColorBrush>
+            <SolidColorBrush x:Key="AppHexBoxBackgroundBrush">#FFFFFF</SolidColorBrush>
+            <SolidColorBrush x:Key="AppBadgeBackgroundBrush">#E0E0E0</SolidColorBrush>
+            <SolidColorBrush x:Key="AppBadgeForegroundBrush">#1A1A1A</SolidColorBrush>
+            <SolidColorBrush x:Key="AppRetainBadgeBackgroundBrush">#FF69B4</SolidColorBrush>
+            <SolidColorBrush x:Key="AppRetainBadgeForegroundBrush">#000000</SolidColorBrush>
+            <SolidColorBrush x:Key="AppSuccessForegroundBrush">#1B7A2B</SolidColorBrush>
+            <SolidColorBrush x:Key="AppWarningForegroundBrush">#B45309</SolidColorBrush>
+            <SolidColorBrush x:Key="StatusBarBackgroundBrush">#E0E0E0</SolidColorBrush>
+            <SolidColorBrush x:Key="StatusBarConnectedBackgroundBrush">#C8E6C9</SolidColorBrush>
+            <SolidColorBrush x:Key="StatusBarDisconnectedBackgroundBrush">#FFCDD2</SolidColorBrush>
+            <SolidColorBrush x:Key="StatusBarForegroundBrush">#1A1A1A</SolidColorBrush>
+            <SolidColorBrush x:Key="StatusBarSeparatorBrush">#55000000</SolidColorBrush>
+            <SolidColorBrush x:Key="StatusBarUpdateBackgroundBrush">#F59E0B</SolidColorBrush>
+            <SolidColorBrush x:Key="StatusBarUpdateForegroundBrush">#000000</SolidColorBrush>
+            <SolidColorBrush x:Key="StatusWarningBackgroundBrush">#B91C1C</SolidColorBrush>
+            <SolidColorBrush x:Key="StatusWarningForegroundBrush">#FFFFFF</SolidColorBrush>
+            <SolidColorBrush x:Key="LogInformationBrush">#1B7A2B</SolidColorBrush>
+            <SolidColorBrush x:Key="LogWarningBrush">#B45309</SolidColorBrush>
+            <SolidColorBrush x:Key="LogErrorBrush">#C62828</SolidColorBrush>
+            <SolidColorBrush x:Key="LogVerboseBrush">#616161</SolidColorBrush>
+        </ResourceDictionary>
+
+        <ResourceDictionary x:Key="Dark">
+            <SolidColorBrush x:Key="AppBackgroundBrush">#212121</SolidColorBrush>
+            <SolidColorBrush x:Key="AppSurfaceBrush">#262626</SolidColorBrush>
+            <SolidColorBrush x:Key="AppHeaderSurfaceBrush">#1A1A1A</SolidColorBrush>
+            <SolidColorBrush x:Key="AppDividerBrush">#111111</SolidColorBrush>
+            <SolidColorBrush x:Key="AppOverlayBrush">#BB333333</SolidColorBrush>
+            <SolidColorBrush x:Key="AppSidebarHoverBrush">#3A3A3A</SolidColorBrush>
+            <SolidColorBrush x:Key="AppSidebarSelectedBrush">#4A4647</SolidColorBrush>
+            <SolidColorBrush x:Key="AppSubtleForegroundBrush">#99FFFFFF</SolidColorBrush>
+            <SolidColorBrush x:Key="AppToolBarSeparatorBrush">#44FFFFFF</SolidColorBrush>
+            <SolidColorBrush x:Key="AppHexBoxBackgroundBrush">#66000000</SolidColorBrush>
+            <SolidColorBrush x:Key="AppBadgeBackgroundBrush">#212121</SolidColorBrush>
+            <SolidColorBrush x:Key="AppBadgeForegroundBrush">#FFFFFF</SolidColorBrush>
+            <SolidColorBrush x:Key="AppRetainBadgeBackgroundBrush">#FF69B4</SolidColorBrush>
+            <SolidColorBrush x:Key="AppRetainBadgeForegroundBrush">#000000</SolidColorBrush>
+            <SolidColorBrush x:Key="AppSuccessForegroundBrush">#81C784</SolidColorBrush>
+            <SolidColorBrush x:Key="AppWarningForegroundBrush">#FFB74D</SolidColorBrush>
+            <SolidColorBrush x:Key="StatusBarBackgroundBrush">#1A1A1A</SolidColorBrush>
+            <SolidColorBrush x:Key="StatusBarConnectedBackgroundBrush">#1E4620</SolidColorBrush>
+            <SolidColorBrush x:Key="StatusBarDisconnectedBackgroundBrush">#6E1414</SolidColorBrush>
+            <SolidColorBrush x:Key="StatusBarForegroundBrush">#FFFFFF</SolidColorBrush>
+            <SolidColorBrush x:Key="StatusBarSeparatorBrush">#66FFFFFF</SolidColorBrush>
+            <SolidColorBrush x:Key="StatusBarUpdateBackgroundBrush">#D97706</SolidColorBrush>
+            <SolidColorBrush x:Key="StatusBarUpdateForegroundBrush">#000000</SolidColorBrush>
+            <SolidColorBrush x:Key="StatusWarningBackgroundBrush">#8B0000</SolidColorBrush>
+            <SolidColorBrush x:Key="StatusWarningForegroundBrush">#FFFFFF</SolidColorBrush>
+            <SolidColorBrush x:Key="LogInformationBrush">#81C784</SolidColorBrush>
+            <SolidColorBrush x:Key="LogWarningBrush">#FFD54F</SolidColorBrush>
+            <SolidColorBrush x:Key="LogErrorBrush">#EF5350</SolidColorBrush>
+            <SolidColorBrush x:Key="LogVerboseBrush">#BDBDBD</SolidColorBrush>
+        </ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
+</ResourceDictionary>

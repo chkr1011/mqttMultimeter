@@ -6,6 +6,7 @@
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceInclude Source="/Assets/VectorIcons.axaml" />
+                <ResourceInclude Source="/Styles/ThemeResources.axaml" />
             </ResourceDictionary.MergedDictionaries>
 
             <!-- 
@@ -16,8 +17,6 @@
             - Fallback = Courier New
             -->
             <FontFamily x:Key="MonospaceFontFamily">Ubuntu Mono,Lucida Console,SF Mono,Courier New</FontFamily>
-            
-            <SolidColorBrush x:Key="AppLightGreen">#2200EE00</SolidColorBrush>
 
             <system:Double x:Key="ControlContentThemeFontSize">12</system:Double>
 
@@ -133,7 +132,7 @@
 
         <Style Selector="Window">
             <Setter Property="Background"
-                    Value="#212121" />
+                    Value="{DynamicResource AppBackgroundBrush}" />
         </Style>
     </Application.Styles>
 </Application>
