@@ -41,7 +41,7 @@ The protocol implementation is based on the _MQTTnet_ project. The application u
 
 The *Log* page shows two lists: the log of the application, and the log of the MQTT client, which is only recorded on demand.
 
-The application log is also written to `mqttMultimeter.log` in this folder. A full file starts a new one, and the oldest files are deleted.
+The application log is also written to `mqttMultimeter.log` in this folder. When it is full, the log continues in `mqttMultimeter_001.log`, `mqttMultimeter_002.log` and so on. The highest number is the newest file, and the oldest files are deleted.
 
 | OS           | Folder                                                                                  |
 |--------------|-----------------------------------------------------------------------------------------|

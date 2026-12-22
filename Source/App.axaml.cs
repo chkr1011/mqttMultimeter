@@ -69,7 +69,7 @@ public sealed class App : Application, IAsyncDisposable
         _logger = _loggerFactory.CreateLogger<App>();
         if (loggingSettingsFailure != null)
         {
-            _logger.LogWarning(loggingSettingsFailure, "Reading the log settings failed, the defaults are used");
+            _logger.LogWarning(loggingSettingsFailure, "Reading the saved state failed, the default log settings are used");
         }
 
         AppDomain.CurrentDomain.UnhandledException += OnCrash;

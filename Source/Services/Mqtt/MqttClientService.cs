@@ -708,13 +708,18 @@ public class MqttClientService
         if (eventArgs.ClientWasConnected)
         {
             // This is also the value when the broker sent no reason, which MQTT 3 never does.
-            if (eventArgs.Reason == MqttClientDisconnectReason.NormalDisconnection)
+            if (eventArgs.Reason != MqttClientDisconnectReason.NormalDisconnection)
             {
-                _logger.LogConnectionClosedWithoutReason();
+                _logger.LogConnectionLost(eventArgs.Exception, eventArgs.Reason);
+            }
+            // For example when the broker does not answer a ping in time. The client closes the connection then.
+            else if (eventArgs.Exception != null)
+            {
+                _logger.LogConnectionFailed(eventArgs.Exception, eventArgs.Exception.Message);
             }
             else
             {
-                _logger.LogConnectionLost(eventArgs.Reason);
+                _logger.LogConnectionClosedWithoutReason();
             }
         }
 
@@ -829,10 +834,13 @@ internal static partial class MqttClientServiceExtensions
     public static partial void LogConnected(this ILogger<MqttClientService> logger);
 
     [LoggerMessage(EventId = 9, Level = LogLevel.Warning, Message = "Lost the connection to the MQTT broker. Reason: {Reason}")]
-    public static partial void LogConnectionLost(this ILogger<MqttClientService> logger, MqttClientDisconnectReason reason);
+    public static partial void LogConnectionLost(this ILogger<MqttClientService> logger, Exception? exception, MqttClientDisconnectReason reason);
 
     [LoggerMessage(EventId = 10, Level = LogLevel.Warning, Message = "Lost the connection to the MQTT broker. The broker or the network closed the connection and gave no reason.")]
     public static partial void LogConnectionClosedWithoutReason(this ILogger<MqttClientService> logger);
+
+    [LoggerMessage(EventId = 11, Level = LogLevel.Warning, Message = "Lost the connection to the MQTT broker because of an error: {ErrorMessage}")]
+    public static partial void LogConnectionFailed(this ILogger<MqttClientService> logger, Exception exception, string errorMessage);
 
 }
 

@@ -33,10 +33,25 @@ public sealed class ConnectionLogTests
         Assert.Equal("Lost the connection to the MQTT broker. Reason: AdministrativeAction", warning);
     }
 
-    static async Task<string> LoseConnection(MqttProtocolVersion protocolVersion, byte[] lastPacket)
+    [Fact]
+    public async Task A_broker_which_does_not_answer_a_ping_is_not_blamed_for_closing()
+    {
+        var warning = await LoseConnection(MqttProtocolVersion.V311, [], brokerCloses: false);
+
+        Assert.StartsWith("Lost the connection to the MQTT broker because of an error: ", warning);
+    }
+
+    static async Task<string> LoseConnection(MqttProtocolVersion protocolVersion, byte[] lastPacket, bool brokerCloses = true)
     {
         var close = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var (item, broker) = FakeBroker.Start(protocolVersion, lastPacket, close.Task);
+
+        if (!brokerCloses)
+        {
+            // The client pings after this many seconds and waits as long for the answer.
+            item.SessionOptions.KeepAliveInterval = 1;
+            item.ServerOptions.CommunicationTimeout = 1;
+        }
 
         var logger = new WarningLogger();
         await using var dropReporter = new DropReporter(NullLogger<DropReporter>.Instance, TimeSpan.FromHours(1));
@@ -44,10 +59,15 @@ public sealed class ConnectionLogTests
 
         await service.Connect(item).WaitAsync(Timeout);
 
-        close.SetResult();
-        await broker.WaitAsync(Timeout);
+        if (brokerCloses)
+        {
+            close.SetResult();
+            await broker.WaitAsync(Timeout);
+        }
 
-        return await logger.FirstWarning.WaitAsync(Timeout);
+        var warning = await logger.FirstWarning.WaitAsync(Timeout);
+        close.TrySetResult();
+        return warning;
     }
 
     sealed class WarningLogger : ILogger<MqttClientService>
