@@ -18,8 +18,10 @@ env:
 jobs:
   # The .app bundle needs macOS tools and Unix file permissions. One job builds both
   # architectures, because GitHub has few macOS runners.
+  # GitHub is short of arm64 runners (macos-latest) and cancels a job that gets none within
+  # about 15 minutes. The Intel runners have their own pool. GitHub retires this image in fall 2027.
   macos-dmg:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
 
     steps:
       - name: Setup .NET SDK
@@ -38,10 +40,10 @@ jobs:
           done
 
       # Install from the dmg like a user would and check that the app stays up.
-      # Only the architecture of the runner is started.
+      # Only the x64 app is started, because an Intel Mac cannot run the arm64 one.
       - name: Smoke test
         run: |
-          hdiutil attach mqttMultimeter-macOS-arm64.dmg -mountpoint "$RUNNER_TEMP/dmg" -nobrowse
+          hdiutil attach mqttMultimeter-macOS-x64.dmg -mountpoint "$RUNNER_TEMP/dmg" -nobrowse
           cp -R "$RUNNER_TEMP/dmg/mqttMultimeter.app" "$RUNNER_TEMP/"
           hdiutil detach "$RUNNER_TEMP/dmg"
           open "$RUNNER_TEMP/mqttMultimeter.app"
