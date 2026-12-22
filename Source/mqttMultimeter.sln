@@ -5,6 +5,8 @@ VisualStudioVersion = 17.1.32210.238
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "mqttMultimeter", "mqttMultimeter.csproj", "{4CAD6BA2-E2F7-4C34-838A-68E39F3CA2A3}"
 EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "mqttMultimeter.Tests", "..\Tests\mqttMultimeter.Tests\mqttMultimeter.Tests.csproj", "{9B32BC6E-3DED-4225-83A2-F8FBBE2C927F}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -15,6 +17,10 @@ Global
 		{4CAD6BA2-E2F7-4C34-838A-68E39F3CA2A3}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{4CAD6BA2-E2F7-4C34-838A-68E39F3CA2A3}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{4CAD6BA2-E2F7-4C34-838A-68E39F3CA2A3}.Release|Any CPU.Build.0 = Release|Any CPU
+		{9B32BC6E-3DED-4225-83A2-F8FBBE2C927F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{9B32BC6E-3DED-4225-83A2-F8FBBE2C927F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{9B32BC6E-3DED-4225-83A2-F8FBBE2C927F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{9B32BC6E-3DED-4225-83A2-F8FBBE2C927F}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
