@@ -8,7 +8,8 @@ using mqttMultimeter.Services.Data;
 
 namespace mqttMultimeter.Services.State;
 
-public sealed class StateService(JsonSerializerService jsonSerializerService)
+/// <param name="stateFolder">Where the state files are, or null for the folder of the user.</param>
+public sealed class StateService(JsonSerializerService jsonSerializerService, string? stateFolder = null)
 {
     readonly JsonSerializerService _jsonSerializerService = jsonSerializerService ?? throw new ArgumentNullException(nameof(jsonSerializerService));
     readonly Dictionary<string, JsonNode?> _state = new();
@@ -58,6 +59,23 @@ public sealed class StateService(JsonSerializerService jsonSerializerService)
         _state[key] = _jsonSerializerService.SerializeToNode(data);
     }
 
+    /// <summary>
+    /// The data of the key, or null if there is none. Throws if the stored data cannot be read as <typeparamref name="TData"/>.
+    /// </summary>
+    public TData? Get<TData>(string key)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+
+        if (!_isLoaded)
+        {
+            Load();
+        }
+
+        return _state.TryGetValue(key, out var value)
+            ? _jsonSerializerService.Deserialize<TData>(value?.ToString() ?? string.Empty)
+            : default;
+    }
+
     public bool TryGet<TData>(string key, out TData? data)
     {
         ArgumentNullException.ThrowIfNull(key);
@@ -69,14 +87,14 @@ public sealed class StateService(JsonSerializerService jsonSerializerService)
 
         data = default;
 
-        if (!_state.TryGetValue(key, out var value))
+        if (!_state.ContainsKey(key))
         {
             return false;
         }
 
         try
         {
-            data = _jsonSerializerService.Deserialize<TData>(value?.ToString() ?? string.Empty);
+            data = Get<TData>(key);
             return true;
         }
         catch (Exception exception)
@@ -99,9 +117,9 @@ public sealed class StateService(JsonSerializerService jsonSerializerService)
         }
     }
 
-    static string GeneratePath()
+    string GeneratePath()
     {
-        var path = GetFolder("State");
+        var path = stateFolder ?? GetFolder("State");
         Directory.CreateDirectory(path);
 
         return path;

@@ -51,7 +51,7 @@ public sealed class App : Application, IAsyncDisposable
         Exception? loggingSettingsFailure = null;
         try
         {
-            _stateService.TryGet(LoggingSettings.StateKey, out loggingSettings);
+            loggingSettings = _stateService.Get<LoggingSettings>(LoggingSettings.StateKey);
         }
         catch (Exception exception)
         {
@@ -64,7 +64,7 @@ public sealed class App : Application, IAsyncDisposable
         _logger = _loggerFactory.CreateLogger<App>();
         if (loggingSettingsFailure != null)
         {
-            _logger.LogError(loggingSettingsFailure, "Reading the log settings failed, the defaults are used");
+            _logger.LogWarning(loggingSettingsFailure, "Reading the log settings failed, the defaults are used");
         }
 
         AppDomain.CurrentDomain.UnhandledException += OnCrash;
