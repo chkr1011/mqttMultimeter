@@ -32,6 +32,7 @@ public sealed class App : Application
 {
     static MainViewModel? _mainViewModel;
 
+    readonly AppUpdateService _appUpdateService;
     readonly StateService _stateService;
     
     readonly ILoggerFactory _loggerFactory;
@@ -84,7 +85,8 @@ public sealed class App : Application
         var viewLocator = new ViewLocator();
         DataTemplates.Add(viewLocator);
 
-        serviceProvider.GetRequiredService<AppUpdateService>().EnableUpdateChecks();
+        _appUpdateService = serviceProvider.GetRequiredService<AppUpdateService>();
+        _appUpdateService.EnableUpdateChecks();
         _stateService = serviceProvider.GetRequiredService<StateService>();
         _mainViewModel = serviceProvider.GetService<MainViewModel>();
         
@@ -112,6 +114,8 @@ public sealed class App : Application
             {
                 _stateService.Write().GetAwaiter().GetResult();
             };
+
+            desktop.Exit += (_, _) => _appUpdateService.Dispose();
 
             desktop.MainWindow = mainWindow;
         }

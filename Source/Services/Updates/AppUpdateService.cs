@@ -1,16 +1,20 @@
 ﻿using System;
 using System.Linq;
 using System.Net.Http;
+using System.Threading;
 using System.Threading.Tasks;
 using mqttMultimeter.Services.Data;
 using mqttMultimeter.Services.Updates.Model;
 
 namespace mqttMultimeter.Services.Updates;
 
-public sealed class AppUpdateService
+public sealed class AppUpdateService : IDisposable
 {
+    static readonly TimeSpan CheckInterval = TimeSpan.FromMinutes(5);
+
     readonly IAppPackage _appPackage;
     readonly JsonSerializerService _jsonSerializerService;
+    readonly CancellationTokenSource _shutdown = new();
 
     public AppUpdateService(JsonSerializerService jsonSerializerService, IAppPackage appPackage)
     {
@@ -34,44 +38,62 @@ public sealed class AppUpdateService
             return;
         }
 
-        Task.Run(DoUpdateChecks);
+        var cancellationToken = _shutdown.Token;
+        Task.Run(() => DoUpdateChecks(cancellationToken), cancellationToken);
     }
 
-    async Task DoUpdateChecks()
+    /// <summary>
+    /// Stops the update checks, including a request that is still running.
+    /// </summary>
+    public void Dispose()
     {
-        using (var httpClient = new HttpClient())
+        _shutdown.Cancel();
+        _shutdown.Dispose();
+    }
+
+    async Task DoUpdateChecks(CancellationToken cancellationToken)
+    {
+        using var httpClient = new HttpClient();
+        using var timer = new PeriodicTimer(CheckInterval);
+
+        try
         {
-            while (true)
+            do
             {
-                try
-                {
-                    var request = new HttpRequestMessage
-                    {
-                        RequestUri = new Uri("https://api.github.com/repos/chkr1011/mqttMultimeter/releases")
-                    };
+                await CheckForUpdate(httpClient, cancellationToken).ConfigureAwait(false);
+            } while (await timer.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false));
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // The app is closing.
+        }
+    }
 
-                    request.Headers.UserAgent.ParseAdd("mqttMultimeter");
+    async Task CheckForUpdate(HttpClient httpClient, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var request = new HttpRequestMessage
+            {
+                RequestUri = new Uri("https://api.github.com/repos/chkr1011/mqttMultimeter/releases")
+            };
 
-                    var response = await httpClient.SendAsync(request).ConfigureAwait(false);
-                    var releasesJson = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+            request.Headers.UserAgent.ParseAdd("mqttMultimeter");
 
-                    var releases = _jsonSerializerService.Deserialize<Releases>(releasesJson);
-                    var latestReleaseName = releases?.First().Name ?? string.Empty;
+            using var response = await httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            var releasesJson = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
 
-                    // Remove the "v" from the version from GitHub. Then it can be safely parsed.
-                    LatestVersion = Version.Parse(latestReleaseName.TrimStart('v'));
+            var releases = _jsonSerializerService.Deserialize<Releases>(releasesJson);
+            var latestReleaseName = releases?.First().Name ?? string.Empty;
 
-                    IsUpdateAvailable = LatestVersion > CurrentVersion;
-                }
-                catch
-                {
-                    // Do nothing for now.
-                }
-                finally
-                {
-                    await Task.Delay(TimeSpan.FromMinutes(5));
-                }
-            }
+            // Remove the "v" from the version from GitHub. Then it can be safely parsed.
+            LatestVersion = Version.Parse(latestReleaseName.TrimStart('v'));
+
+            IsUpdateAvailable = LatestVersion > CurrentVersion;
+        }
+        catch (Exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            // Being offline or an unexpected answer is no problem. The next check tries again.
         }
     }
 }
