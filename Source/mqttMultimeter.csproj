@@ -52,6 +52,9 @@
         <PackageReference Include="MessagePack" Version="3.1.4" />
         <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
         <PackageReference Include="ReactiveUI.Avalonia" Version="11.3.8" />
+        <PackageReference Include="Serilog" Version="4.4.0" />
+        <PackageReference Include="Serilog.Extensions.Logging" Version="10.0.0" />
+        <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
         <PackageReference Include="TreeDataGrid.Avalonia" Version="11.3.0" />
     </ItemGroup>
     <ItemGroup>

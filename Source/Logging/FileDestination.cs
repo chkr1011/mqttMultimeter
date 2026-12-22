@@ -1,0 +1,105 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Threading;
+using Serilog;
+using Serilog.Core;
+using Serilog.Events;
+
+namespace mqttMultimeter.Logging;
+
+/// <summary>
+/// Writes the log into rolling files in one folder.
+/// </summary>
+public sealed class FileDestination(string folder) : ILogEventSink, ILoggingFailureListener, IDisposable
+{
+    const string FileName = "mqttMultimeter.log";
+    const string OutputTemplate = "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] {SourceContext}: {Message:lj}{NewLine}{Exception}";
+
+    readonly string _path = Path.Combine(folder, FileName);
+    readonly Lock _syncRoot = new();
+
+    string? _failure;
+    Logger? _file;
+
+    /// <summary>
+    /// Why entries did not reach the file, or null. Applying the settings again opens the file anew.
+    /// </summary>
+    public string? Failure
+    {
+        get
+        {
+            lock (_syncRoot)
+            {
+                return _failure;
+            }
+        }
+    }
+
+    public void Apply(LoggingSettings settings)
+    {
+        lock (_syncRoot)
+        {
+            if (!settings.FileEnabled)
+            {
+                Close();
+            }
+            else if (_file == null || _failure != null)
+            {
+                Close();
+                Open(settings);
+            }
+        }
+    }
+
+    public void Dispose()
+    {
+        lock (_syncRoot)
+        {
+            Close();
+        }
+    }
+
+    public void Emit(LogEvent logEvent)
+    {
+        lock (_syncRoot)
+        {
+            _file?.Write(logEvent);
+        }
+    }
+
+    void Close()
+    {
+        _file?.Dispose();
+        _file = null;
+        _failure = null;
+    }
+
+    void Open(LoggingSettings settings)
+    {
+        _file = new LoggerConfiguration()
+            // The level is already decided by the logger which feeds this destination.
+            .MinimumLevel.Verbose()
+            // The file sink does not throw, it only tells a failure listener.
+            .WriteTo.Fallible(sinks => sinks.File(_path,
+                    outputTemplate: OutputTemplate,
+                    formatProvider: CultureInfo.InvariantCulture,
+                    // Two instances of the app write into the same file.
+                    shared: true,
+                    fileSizeLimitBytes: Math.Max(settings.FileSizeLimitBytes, 1),
+                    rollOnFileSizeLimit: true,
+                    retainedFileCountLimit: Math.Max(settings.RetainedFiles, 1)),
+                this)
+            .CreateLogger();
+    }
+
+    void ILoggingFailureListener.OnLoggingFailed(object sender, LoggingFailureKind kind, string message, IReadOnlyCollection<LogEvent>? events, Exception? exception)
+    {
+        // A temporary failure is retried by the sink. The first other one says the most about the cause.
+        if (kind != LoggingFailureKind.Temporary)
+        {
+            _failure ??= exception?.Message ?? message;
+        }
+    }
+}
