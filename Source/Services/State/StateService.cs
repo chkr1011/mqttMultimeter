@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using mqttMultimeter.Services.Data;
@@ -16,6 +17,11 @@ public sealed class StateService(JsonSerializerService jsonSerializerService)
     bool _isLoaded;
 
     public event EventHandler<SavingStateEventArgs>? Saving;
+
+    /// <summary>
+    /// The files that could not be read. They were renamed, because closing the app writes new ones.
+    /// </summary>
+    public List<string> DamagedFiles { get; } = [];
 
     public void Set<TData>(string key, TData? data)
     {
@@ -130,7 +136,18 @@ public sealed class StateService(JsonSerializerService jsonSerializerService)
                 var json = File.ReadAllText(stateFile);
                 var key = Path.GetFileNameWithoutExtension(stateFile);
 
-                _state[key] = _jsonSerializerService.Deserialize<JsonNode>(json);
+                try
+                {
+                    _state[key] = _jsonSerializerService.Deserialize<JsonNode>(json);
+                }
+                catch (JsonException exception)
+                {
+                    Debug.WriteLine(exception);
+
+                    var damagedFile = stateFile + ".damaged";
+                    File.Move(stateFile, damagedFile, true);
+                    DamagedFiles.Add(damagedFile);
+                }
             }
         }
         catch (FileNotFoundException)

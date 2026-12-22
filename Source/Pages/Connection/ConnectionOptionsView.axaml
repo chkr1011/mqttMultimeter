@@ -30,8 +30,8 @@
                     <Label Grid.Column="0"
                            Classes="caption"
                            Content="Transport protocol" />
-                    <StackPanel Grid.Column="1"
-                                Orientation="Horizontal">
+                    <WrapPanel Grid.Column="1"
+                               ItemSpacing="10">
                         <ComboBox Classes="value"
                                   Width="125"
                                   ItemsSource="{Binding  ServerOptions.Transports}"
@@ -42,7 +42,7 @@
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
-                        <ComboBox Margin="10,5,0,5"
+                        <ComboBox Margin="0,5"
                                   Classes="value"
                                   ItemsSource="{Binding ServerOptions.TlsVersions}"
                                   SelectedItem="{Binding ServerOptions.SelectedTlsVersion}">
@@ -52,10 +52,9 @@
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
-                        <CheckBox Margin="10,0,0,0"
-                                  IsChecked="{Binding ServerOptions.IgnoreCertificateErrors}"
+                        <CheckBox IsChecked="{Binding ServerOptions.IgnoreCertificateErrors}"
                                   Content="Ignore certificate errors" />
-                    </StackPanel>
+                    </WrapPanel>
 
                     <!-- The MQTT protocol version -->
                     <Label Grid.Column="3"

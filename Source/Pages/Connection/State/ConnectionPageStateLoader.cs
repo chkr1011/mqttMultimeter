@@ -75,6 +75,13 @@ public static class ConnectionPageStateLoader
             }
         };
 
+        // A generated ID stays new at each start. Otherwise a second instance of the app would use
+        // the same ID and the broker would disconnect the first one.
+        if (state.ClientId != null && !SessionOptionsViewModel.IsGeneratedClientId(state.ClientId))
+        {
+            item.SessionOptions.ClientId = state.ClientId;
+        }
+
         item.ServerOptions.SelectedTransport = item.ServerOptions.Transports.FirstOrDefault(t => t.Value.Equals(state.Transport)) ?? item.ServerOptions.Transports.First();
 
         item.ServerOptions.SelectedTlsVersion = item.ServerOptions.TlsVersions.FirstOrDefault(t => t.Value.Equals(state.TlsVersion)) ?? item.ServerOptions.TlsVersions.First();

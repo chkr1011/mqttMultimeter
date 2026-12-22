@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -119,6 +120,11 @@ public sealed class App : Application
             {
                 DataContext = _mainViewModel
             };
+        }
+
+        if (_stateService.DamagedFiles.Count > 0)
+        {
+            ShowException(new InvalidDataException($"Some saved data could not be read, so the app starts without it. The damaged files were kept:\n{string.Join('\n', _stateService.DamagedFiles)}"));
         }
 
         base.OnFrameworkInitializationCompleted();
