@@ -90,6 +90,32 @@ public sealed class DropReporterTests
         Assert.Equal(1L, Assert.Single(logger.Entries).Count);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-5_000)]
+    public async Task Start_keeps_reporting_when_the_interval_is_too_small(int interval)
+    {
+        var logger = new RecordingLogger();
+        await using var reporter = new DropReporter(logger, TimeSpan.FromMilliseconds(interval));
+
+        reporter.Start();
+
+        for (var expected = 1; expected <= 2; expected++)
+        {
+            // A moment without drops, so a timer which only fires once is over.
+            await Task.Delay(TimeSpan.FromMilliseconds(300));
+            reporter.CountDroppedMessage();
+
+            var deadline = DateTime.UtcNow.AddSeconds(30);
+            while (logger.Entries.Count < expected && DateTime.UtcNow < deadline)
+            {
+                await Task.Delay(10);
+            }
+
+            Assert.Equal(expected, logger.Entries.Count);
+        }
+    }
+
     [Fact]
     public async Task StopAsync_reports_what_is_left()
     {

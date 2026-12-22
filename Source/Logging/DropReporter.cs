@@ -11,6 +11,8 @@ namespace mqttMultimeter.Logging;
 /// </summary>
 public sealed class DropReporter : IAsyncDisposable
 {
+    static readonly TimeSpan MinimumInterval = TimeSpan.FromMilliseconds(100);
+
     readonly ILogger<DropReporter> _logger;
     readonly TimeSpan _interval;
 
@@ -23,7 +25,7 @@ public sealed class DropReporter : IAsyncDisposable
         ArgumentNullException.ThrowIfNull(logger);
 
         _logger = logger;
-        _interval = interval;
+        _interval = interval < MinimumInterval ? MinimumInterval : interval;
     }
 
     public void CountDroppedMessage()

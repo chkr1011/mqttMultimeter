@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
 using System.Reactive.Linq;
@@ -54,8 +55,15 @@ public sealed class ApplicationLog : IDisposable
 
     public ILoggerFactory LoggerFactory { get; }
 
+    /// <summary>
+    /// The settings applied last.
+    /// </summary>
+    public LoggingSettings Settings { get; private set; }
+
+    [MemberNotNull(nameof(Settings))]
     public void Apply(LoggingSettings settings)
     {
+        Settings = settings;
         _levelSwitch.MinimumLevel = LevelConvert.ToSerilogLevel(settings.MinimumLevel);
         _fileDestination.Apply(settings);
     }

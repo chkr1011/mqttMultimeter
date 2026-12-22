@@ -80,7 +80,8 @@ public sealed class App : Application, IAsyncDisposable
         
         _serviceProvider = new ServiceCollection()
             // Services
-            .AddSingleton(provider => new DropReporter(provider.GetRequiredService<ILogger<DropReporter>>(), TimeSpan.FromSeconds(1)))
+            .AddSingleton(provider => new DropReporter(provider.GetRequiredService<ILogger<DropReporter>>(),
+                TimeSpan.FromMilliseconds(_applicationLog.Settings.DropSummaryMs)))
             .AddSingleton<MqttClientService>()
             .AddSingleton<AppUpdateService>()
             .AddSingleton(jsonSerializerService)
