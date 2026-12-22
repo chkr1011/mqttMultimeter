@@ -14,17 +14,32 @@
         <StackPanel Grid.Column="0"
                     Classes="tool_bar">
 
-            <!-- The Enable/Disable button -->
+            <!-- The list which is shown -->
+            <ComboBox Width="140"
+                      Classes="tool_bar_combo_box"
+                      ItemsSource="{Binding Sources}"
+                      SelectedItem="{Binding SelectedSource}">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding DisplayValue}" />
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+
+            <Separator Classes="tool_bar_separator" />
+
+            <!-- The Enable/Disable button. The application log is always recorded. -->
             <ToggleButton Classes="tool_bar_button"
+                          IsVisible="{Binding IsClientLogShown}"
                           IsChecked="{Binding IsRecordingEnabled, Mode=OneWay}"
-                            Command="{Binding StartStopRecording}"
+                          Command="{Binding StartStopRecording}"
                           ToolTip.Tip="Enable/Disable logs recording">
                 <PathIcon Data="{StaticResource record_regular}" />
             </ToggleButton>
 
             <!-- The clear items button -->
             <Button Classes="tool_bar_button"
-                    ToolTip.Tip="Remove all log items"
+                    ToolTip.Tip="Remove all items of this list"
                     Command="{Binding ClearItems}">
                 <PathIcon Data="{StaticResource delete_regular}" />
             </Button>
@@ -64,7 +79,7 @@
                         <DataTemplate DataType="{x:Type log:LogItemViewModel}">
                             <TextBlock Margin="10,0"
                                        Classes="code_text"
-                                       Text="{Binding Timestamp}" />
+                                       Text="{Binding Timestamp, StringFormat='{}{0:HH:mm:ss.fff}'}" />
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
