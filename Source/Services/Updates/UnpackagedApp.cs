@@ -1,7 +1,7 @@
 namespace mqttMultimeter.Services.Updates;
 
 /// <summary>
-/// For platforms where the app is only distributed as plain files.
+/// For platforms without a package that updates the app, like the zip files or the dmg.
 /// </summary>
 public sealed class UnpackagedApp : IAppPackage
 {

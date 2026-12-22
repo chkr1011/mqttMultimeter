@@ -275,17 +275,22 @@ public class MqttClientService : IAsyncDisposable
 
         DetachClientHandlers();
 
-        if (_mqttClient.IsConnected)
+        // The disconnect waits for the message handler, which can itself wait for free space in
+        // the channel ("Wait" mode). Completing the channel releases it. The consumer must keep
+        // running until then: canceling it first can cost the clean goodbye.
+        _receivedMessagesChannel?.Writer.TryComplete();
+
+        try
         {
-            try
+            if (_mqttClient.IsConnected)
             {
                 using var timeout = new CancellationTokenSource(ShutdownTimeout);
                 await _mqttClient.DisconnectAsync(new MqttClientDisconnectOptions(), timeout.Token).ConfigureAwait(false);
             }
-            catch (Exception exception)
-            {
-                _logger.LogWarning(exception, "Disconnecting while closing the app failed.");
-            }
+        }
+        catch (Exception exception)
+        {
+            _logger.LogWarning(exception, "Disconnecting while closing the app failed.");
         }
 
         try
@@ -450,7 +455,7 @@ public class MqttClientService : IAsyncDisposable
                 // await Task.Yield();
             }
         }
-        catch (OperationCanceledException e)
+        catch (Exception e) when (e is OperationCanceledException or ChannelClosedException)
         {
             // This can happen when the channel is completed while we are trying to write to it.
             _logger.LogReceivedMessageWriteFailed(e);

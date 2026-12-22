@@ -496,6 +496,14 @@ On **Disconnect**:
 3. Each subscriber disposes its `CompositeDisposable`.
 4. `StopChannelProcessingAsync()` cancels consumer tasks and completes channels.
 
+On **closing the app** the container calls `MqttClientService.DisposeAsync()`:
+1. The message channel is completed. In `Wait` mode the disconnect could otherwise wait forever
+   for a handler that is blocked on a full channel.
+2. The client sends the DISCONNECT, so the broker does not publish the last will.
+3. `StopChannelProcessingAsync()` cancels the consumer tasks. Doing this before the disconnect
+   made the broker miss the DISCONNECT in some cases.
+4. The reactive streams and session events are skipped, because the pages are closing as well.
+
 ### Why .Select() before .Buffer()
 
 The `.Select()` operator runs **on the stream thread** (the consumer task thread),
