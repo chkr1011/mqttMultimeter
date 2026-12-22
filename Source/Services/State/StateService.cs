@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using mqttMultimeter.Services.Data;
@@ -11,11 +12,22 @@ namespace mqttMultimeter.Services.State;
 public sealed class StateService(JsonSerializerService jsonSerializerService)
 {
     readonly JsonSerializerService _jsonSerializerService = jsonSerializerService ?? throw new ArgumentNullException(nameof(jsonSerializerService));
+    readonly HashSet<string> _keysNotToWrite = [];
     readonly Dictionary<string, JsonNode?> _state = new();
 
     bool _isLoaded;
 
     public event EventHandler<SavingStateEventArgs>? Saving;
+
+    /// <summary>
+    /// The files that could not be read. They are kept: either renamed, or not written again when that failed.
+    /// </summary>
+    public List<string> DamagedFiles { get; } = [];
+
+    /// <summary>
+    /// True when a damaged file could not be renamed. Its data is not saved then.
+    /// </summary>
+    public bool HasDataNotToSave => _keysNotToWrite.Count > 0;
 
     public void Set<TData>(string key, TData? data)
     {
@@ -51,6 +63,7 @@ public sealed class StateService(JsonSerializerService jsonSerializerService)
         catch (Exception exception)
         {
             Debug.WriteLine(exception);
+            KeepDamagedFile(key);
         }
 
         return false;
@@ -64,6 +77,11 @@ public sealed class StateService(JsonSerializerService jsonSerializerService)
         // easier. So the files can be opened with VSCode etc. for analysis.
         foreach (var state in _state)
         {
+            if (_keysNotToWrite.Contains(state.Key))
+            {
+                continue;
+            }
+
             var path = Path.Combine(GeneratePath(), state.Key + ".json");
             Debug.WriteLine("Writing state to \'{Path}\'", path);
 
@@ -130,7 +148,15 @@ public sealed class StateService(JsonSerializerService jsonSerializerService)
                 var json = File.ReadAllText(stateFile);
                 var key = Path.GetFileNameWithoutExtension(stateFile);
 
-                _state[key] = _jsonSerializerService.Deserialize<JsonNode>(json);
+                try
+                {
+                    _state[key] = _jsonSerializerService.Deserialize<JsonNode>(json);
+                }
+                catch (JsonException exception)
+                {
+                    Debug.WriteLine(exception);
+                    KeepDamagedFile(key);
+                }
             }
         }
         catch (FileNotFoundException)
@@ -139,6 +165,37 @@ public sealed class StateService(JsonSerializerService jsonSerializerService)
         }
 
         _isLoaded = true;
+    }
+
+    void KeepDamagedFile(string key)
+    {
+        var path = Path.Combine(GeneratePath(), key + ".json");
+        var damagedFile = path + ".damaged";
+
+        // Do not replace a file that was kept earlier.
+        for (var number = 2; File.Exists(damagedFile); number++)
+        {
+            damagedFile = $"{path}.damaged{number}";
+        }
+
+        try
+        {
+            File.Move(path, damagedFile);
+        }
+        catch (FileNotFoundException)
+        {
+            // Nothing to keep. The file was deleted, or the data was set and not written yet.
+            return;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // The app can start without the file. Leave it where it is and do not replace it.
+            Debug.WriteLine(exception);
+            damagedFile = path;
+            _keysNotToWrite.Add(key);
+        }
+
+        DamagedFiles.Add(damagedFile);
     }
 
     static void Migrate(string destinationPath)

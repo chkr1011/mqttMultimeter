@@ -14,6 +14,7 @@ using mqttMultimeter.Common;
 using mqttMultimeter.Controls;
 using mqttMultimeter.Extensions;
 using mqttMultimeter.Pages.Inflight.Export;
+using mqttMultimeter.Pages.Inflight.Export.Model;
 using mqttMultimeter.Services.Mqtt;
 using MQTTnet;
 using ReactiveUI;
@@ -88,14 +89,14 @@ public sealed class InflightPageViewModel : BasePageViewModel
         set => this.RaiseAndSetIfChanged(ref _selectedItem, value);
     }
 
-    public void ImportMessages(IList<MqttApplicationMessage> messages)
+    public void ImportMessages(IList<InflightPageImportedMessage> messages)
     {
         ArgumentNullException.ThrowIfNull(messages);
 
         var items = new List<InflightPageItemViewModel>(messages.Count);
         foreach (var message in messages)
         {
-            items.Add(CreateItemViewModel(message));
+            items.Add(CreateItemViewModel(message.Message, message.Timestamp));
         }
 
         _itemsSource.AddRangeAndTrim(items, _mqttClientService.MaxUiItems);
@@ -132,11 +133,11 @@ public sealed class InflightPageViewModel : BasePageViewModel
         return t => t.Topic.Contains(searchText, StringComparison.OrdinalIgnoreCase);
     }
 
-    InflightPageItemViewModel CreateItemViewModel(MqttApplicationMessage applicationMessage)
+    InflightPageItemViewModel CreateItemViewModel(MqttApplicationMessage applicationMessage, DateTime timestamp)
     {
         var counter = Interlocked.Increment(ref _counter);
 
-        var itemViewModel = InflightPageItemViewModelFactory.Create(applicationMessage, counter);
+        var itemViewModel = InflightPageItemViewModelFactory.Create(applicationMessage, counter, timestamp);
         // TODO: Consider using weak event handlers or another approach to avoid potential memory leaks when subscribing to events on the item view models.
         // Be careful with event handlers on the item view models.
         // They can easily capture the whole list item and prevent it from being garbage collected, which can lead to memory leaks if not handled properly.
@@ -171,7 +172,7 @@ public sealed class InflightPageViewModel : BasePageViewModel
         var subscription = ReactiveUI.Primitives.LinqExtensions.ObserveOn(
                 args.Stream
                     .Where(e => IsRecordingEnabled)
-                    .Select(e => CreateItemViewModel(e.ApplicationMessage))  // transform on stream thread
+                    .Select(e => CreateItemViewModel(e.ApplicationMessage, DateTime.Now))  // transform on stream thread
                     .Buffer(TimeSpan.FromMilliseconds(args.BufferMs))
                     .Where(batch => batch.Count > 0),
                 RxSchedulers.MainThreadScheduler)                          // only the insert hits the UI thread

@@ -1,5 +1,7 @@
+using System;
 using System.Diagnostics;
 using Avalonia;
+using Avalonia.Media;
 using Microsoft.Extensions.Logging;
 using mqttMultimeter.Logging;
 using ReactiveUI.Avalonia;
@@ -19,7 +21,11 @@ static class Program
         var appBuilder = AppBuilder.Configure<App>()
             .UseReactiveUI(rxui => rxui.WithExceptionHandler(new LogObserverExceptionHandler(App.SharedLoggerFactory.CreateLogger<App>())))
             .UsePlatformDetect()
-            .WithInterFont();
+            .WithInterFont()
+            .With(new FontManagerOptions
+            {
+                FontFallbacks = CreateFontFallbacks()
+            });
 
         if (Debugger.IsAttached)
         {
@@ -27,5 +33,41 @@ static class Program
         }
 
         return appBuilder;
+    }
+
+    static FontFallback[] CreateFontFallbacks()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return
+            [
+                new FontFallback { FontFamily = new FontFamily("Microsoft YaHei") },
+                new FontFallback { FontFamily = new FontFamily("SimSun") },
+                new FontFallback { FontFamily = new FontFamily("Yu Gothic UI") },
+                new FontFallback { FontFamily = new FontFamily("Malgun Gothic") }
+            ];
+        }
+
+        if (OperatingSystem.IsMacOS())
+        {
+            return
+            [
+                new FontFallback { FontFamily = new FontFamily("PingFang SC") },
+                new FontFallback { FontFamily = new FontFamily("PingFang TC") },
+                new FontFallback { FontFamily = new FontFamily("Hiragino Sans") },
+                new FontFallback { FontFamily = new FontFamily("Apple SD Gothic Neo") }
+            ];
+        }
+
+        return
+        [
+            new FontFallback { FontFamily = new FontFamily("Noto Sans CJK SC") },
+            new FontFallback { FontFamily = new FontFamily("Noto Sans CJK TC") },
+            new FontFallback { FontFamily = new FontFamily("Noto Sans CJK JP") },
+            new FontFallback { FontFamily = new FontFamily("Noto Sans CJK KR") },
+            new FontFallback { FontFamily = new FontFamily("WenQuanYi Micro Hei") },
+            new FontFallback { FontFamily = new FontFamily("WenQuanYi Zen Hei") },
+            new FontFallback { FontFamily = new FontFamily("Droid Sans Fallback") }
+        ];
     }
 }
