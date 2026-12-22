@@ -3,7 +3,8 @@
              xmlns:controls="clr-namespace:mqttMultimeter.Controls"
              Design.Width="800"
              Design.Height="450"
-             x:Class="mqttMultimeter.Controls.RetainHandlingSelectorView">
+             x:Class="mqttMultimeter.Controls.RetainHandlingSelectorView"
+             x:DataType="controls:RetainHandlingSelectorViewModel">
     <Design.DataContext>
         <controls:RetainHandlingSelectorViewModel />
     </Design.DataContext>

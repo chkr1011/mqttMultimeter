@@ -34,24 +34,23 @@ public sealed class App : Application
 
     readonly StateService _stateService;
     
+    internal static readonly ILoggerFactory SharedLoggerFactory = LoggerFactory.Create(builder =>
+    {
+#if DEBUG
+        builder.SetMinimumLevel(LogLevel.Debug);
+        builder.AddDebug();
+#endif
+    });
+
     readonly ILoggerFactory _loggerFactory;
     readonly ILogger<App> _logger;
 
     public App()
     {
-        
-        _loggerFactory = LoggerFactory.Create(builder =>
-        {
-#if DEBUG
-            builder.SetMinimumLevel(LogLevel.Debug);
-            builder.AddDebug();
-#endif
-        });
-        
+        _loggerFactory = SharedLoggerFactory;
         _logger = _loggerFactory.CreateLogger<App>();
         TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
         Dispatcher.UIThread.UnhandledException += OnUnhandledException;
-        RxApp.DefaultExceptionHandler = new LogObserverExceptionHandler(_logger);
         #if DEBUG
         this.AttachDeveloperTools(o =>
         {

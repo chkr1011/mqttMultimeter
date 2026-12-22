@@ -336,12 +336,13 @@ public sealed partial class TopicExplorerPageViewModel : BasePageViewModel
         // Buffer messages on the stream thread, run Phase 1 (tree walk + node
         // creation) on the stream thread, then Phase 2 (SourceList commits +
         // message application) on the UI thread.
-        var subscription = args.Stream
-            .Select(e => e.ApplicationMessage)
-            .Buffer(TimeSpan.FromMilliseconds(args.BufferMs))
-            .Where(batch => batch.Count > 0)
-            .Select(PrepareBatchInserts)                // Phase 1: stream thread
-            .ObserveOn(RxApp.MainThreadScheduler)
+        var subscription = ReactiveUI.Primitives.LinqExtensions.ObserveOn(
+                args.Stream
+                    .Select(e => e.ApplicationMessage)
+                    .Buffer(TimeSpan.FromMilliseconds(args.BufferMs))
+                    .Where(batch => batch.Count > 0)
+                    .Select(PrepareBatchInserts),               // Phase 1: stream thread
+                RxSchedulers.MainThreadScheduler)
             .Subscribe(
                 FlushBatchInserts,                      // Phase 2: UI thread
                 ex => _logger.LogInsertMessageException(ex));

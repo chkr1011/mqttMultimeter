@@ -62,14 +62,14 @@
             <TextBlock Classes="code_text">
                 <TextBlock.Text>
                     <MultiBinding StringFormat="{}Messages: {0} | Last received: {1:O} | Last bytes: {2} | Total bytes: {3}">
-                        <CompiledBinding Path="Item.Messages.Count"
-                                         FallbackValue="0" />
-                        <CompiledBinding Path="Item.LastUpdateTimestamp"
-                                         FallbackValue='' />
-                        <CompiledBinding Path="Item.CurrentPayloadLength"
-                                         FallbackValue="0" />
-                        <CompiledBinding Path="Item.TotalPayloadLength"
-                                         FallbackValue="0" />
+                        <Binding Path="Item.Messages.Count"
+                                 FallbackValue="0" />
+                        <Binding Path="Item.LastUpdateTimestamp"
+                                 FallbackValue='' />
+                        <Binding Path="Item.CurrentPayloadLength"
+                                 FallbackValue="0" />
+                        <Binding Path="Item.TotalPayloadLength"
+                                 FallbackValue="0" />
                     </MultiBinding>
                 </TextBlock.Text>
             </TextBlock>

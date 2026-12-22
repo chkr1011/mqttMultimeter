@@ -1,8 +1,8 @@
 using System;
 using System.Diagnostics;
-using System.Reactive.Concurrency;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
+using ReactiveUI.Primitives.Concurrency;
 
 namespace mqttMultimeter.Logging;
 

@@ -31,8 +31,7 @@ public sealed class PacketInspectorPageViewModel : BasePageViewModel
         
         // Use DynamicData to batch updates before hitting the UI thread.
         // This prevents flooding the dispatcher queue during high-throughput scenarios.
-        _packetsSource.Connect()
-            .ObserveOn(RxApp.MainThreadScheduler)
+        ReactiveUI.Primitives.LinqExtensions.ObserveOn(_packetsSource.Connect(), RxSchedulers.MainThreadScheduler)
             .Bind(out _packets)
             .Subscribe();
 
@@ -138,12 +137,13 @@ public sealed class PacketInspectorPageViewModel : BasePageViewModel
         _streamCleanup.Dispose();
         _streamCleanup = new CompositeDisposable();
 
-        var subscription = args.Stream
-            .Where(_ => IsRecordingEnabled)
-            .Select(MapPacket)                          // transform on stream thread
-            .Buffer(TimeSpan.FromMilliseconds(args.BufferMs))
-            .Where(batch => batch.Count > 0)
-            .ObserveOn(RxApp.MainThreadScheduler)       // only the insert hits the UI thread
+        var subscription = ReactiveUI.Primitives.LinqExtensions.ObserveOn(
+                args.Stream
+                    .Where(_ => IsRecordingEnabled)
+                    .Select(MapPacket)                          // transform on stream thread
+                    .Buffer(TimeSpan.FromMilliseconds(args.BufferMs))
+                    .Where(batch => batch.Count > 0),
+                RxSchedulers.MainThreadScheduler)               // only the insert hits the UI thread
             .Subscribe(batch => InsertPacketBatch(batch, args.MaxUiItems));
 
         _streamCleanup.Add(subscription);

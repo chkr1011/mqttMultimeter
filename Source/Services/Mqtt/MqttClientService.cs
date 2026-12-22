@@ -305,7 +305,7 @@ public class MqttClientService
         {
             if (!string.IsNullOrEmpty(userProperty.Name))
             {
-                applicationMessageBuilder.WithUserProperty(userProperty.Name, userProperty.Value);
+                applicationMessageBuilder.WithUserProperty(userProperty.Name, Encoding.UTF8.GetBytes(userProperty.Value));
             }
         }
 
@@ -331,7 +331,7 @@ public class MqttClientService
         {
             if (!string.IsNullOrEmpty(userProperty.Name))
             {
-                subscribeOptionsBuilder.WithUserProperty(userProperty.Name, userProperty.Value);
+                subscribeOptionsBuilder.WithUserProperty(userProperty.Name, Encoding.UTF8.GetBytes(userProperty.Value));
             }
         }
 
@@ -489,7 +489,7 @@ public class MqttClientService
                 continue;
             }
 
-            target.WithUserProperty(userProperty.Name, userProperty.Value);
+            target.WithUserProperty(userProperty.Name, Encoding.UTF8.GetBytes(userProperty.Value));
         }
     }
     async Task ConsumeReceivedMessagesAsync(ChannelReader<MqttApplicationMessageReceivedEventArgs> reader, CancellationToken cancellationToken)

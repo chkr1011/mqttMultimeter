@@ -1,10 +1,14 @@
 ﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:connection="clr-namespace:mqttMultimeter.Pages.Connection"
+             xmlns:common="clr-namespace:mqttMultimeter.Common"
              xmlns:controls="clr-namespace:mqttMultimeter.Controls"
+             xmlns:auth="clr-namespace:System.Security.Authentication;assembly=System.Net.Primitives"
+             xmlns:mqttFormatter="clr-namespace:MQTTnet.Formatter;assembly=MQTTnet"
              Design.Width="800"
              Design.Height="450"
-             x:Class="mqttMultimeter.Pages.Connection.ConnectionOptionsView">
+             x:Class="mqttMultimeter.Pages.Connection.ConnectionOptionsView"
+             x:DataType="connection:ConnectionItemViewModel">
     <Design.DataContext>
         <connection:ConnectionItemViewModel />
     </Design.DataContext>
@@ -33,7 +37,7 @@
                                   ItemsSource="{Binding  ServerOptions.Transports}"
                                   SelectedItem="{Binding  ServerOptions.SelectedTransport}">
                             <ComboBox.ItemTemplate>
-                                <DataTemplate>
+                                <DataTemplate DataType="{x:Type connection:TransportViewModel}">
                                     <TextBlock Text="{Binding DisplayValue}" />
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
@@ -43,7 +47,7 @@
                                   ItemsSource="{Binding ServerOptions.TlsVersions}"
                                   SelectedItem="{Binding ServerOptions.SelectedTlsVersion}">
                             <ComboBox.ItemTemplate>
-                                <DataTemplate>
+                                <DataTemplate x:DataType="{x:Type common:EnumViewModel, x:TypeArguments=auth:SslProtocols}">
                                     <TextBlock Text="{Binding DisplayValue}" />
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
@@ -62,7 +66,7 @@
                               ItemsSource="{Binding  ServerOptions.ProtocolVersions}"
                               SelectedItem="{Binding ServerOptions.SelectedProtocolVersion}">
                         <ComboBox.ItemTemplate>
-                            <DataTemplate>
+                            <DataTemplate x:DataType="{x:Type common:EnumViewModel, x:TypeArguments=mqttFormatter:MqttProtocolVersion}">
                                 <TextBlock Text="{Binding DisplayValue}" />
                             </DataTemplate>
                         </ComboBox.ItemTemplate>
@@ -239,7 +243,7 @@
                                   SelectedItem="{Binding MessageProcessingOptions.SelectedProfile}"
                                   ToolTip.Tip="Applies recommended channel, delay, and buffer settings for the selected throughput tier.">
                             <ComboBox.ItemTemplate>
-                                <DataTemplate>
+                                <DataTemplate DataType="{x:Type connection:MessageProcessingProfile}">
                                     <TextBlock Text="{Binding DisplayName}" />
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
@@ -282,7 +286,7 @@
                                   SelectedItem="{Binding MessageProcessingOptions.SelectedFullMode}"
                                   ToolTip.Tip="Select how the app handles overload when the buffer is full." >
                             <ComboBox.ItemTemplate>
-                                <DataTemplate>
+                                <DataTemplate DataType="{x:Type connection:BoundedChannelFullModeOption}">
                                     <TextBlock Text="{Binding DisplayName}" />
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>

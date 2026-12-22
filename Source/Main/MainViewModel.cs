@@ -1,5 +1,4 @@
 using System;
-using System.Reactive;
 using System.Reactive.Linq;
 using System.Threading.Tasks;
 using Avalonia.Threading;
@@ -15,6 +14,7 @@ using mqttMultimeter.Pages.TopicExplorer;
 using mqttMultimeter.Services.Mqtt;
 using MQTTnet;
 using ReactiveUI;
+using ReactiveUI.Primitives;
 
 namespace mqttMultimeter.Main;
 
@@ -65,7 +65,7 @@ public sealed class MainViewModel : BaseViewModel
 
     public event EventHandler? ActivatePageRequested;
 
-    public ReactiveCommand<Unit, Unit> ToggleConnectionCommand { get; }
+    public ReactiveCommand<RxVoid, RxVoid> ToggleConnectionCommand { get; }
 
     public ConnectionPageViewModel ConnectionPage { get; }
 

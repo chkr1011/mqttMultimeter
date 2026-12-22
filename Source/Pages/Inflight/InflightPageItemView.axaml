@@ -5,7 +5,8 @@
              xmlns:converters="clr-namespace:mqttMultimeter.Converters"
              Design.Width="800"
              Design.Height="450"
-             x:Class="mqttMultimeter.Pages.Inflight.InflightPageItemView">
+             x:Class="mqttMultimeter.Pages.Inflight.InflightPageItemView"
+             x:DataType="inflight:InflightPageItemViewModel">
     <Design.DataContext>
         <inflight:InflightPageItemViewModel />
     </Design.DataContext>
