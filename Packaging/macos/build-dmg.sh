@@ -42,4 +42,9 @@ codesign --force --deep --sign - "$app"
 codesign --verify --deep --strict "$app"
 
 ln -s /Applications "$image_dir/Applications"
-hdiutil create -volname "MQTT Multimeter" -srcfolder "$image_dir" -format UDZO -ov "$output"
+# The size that hdiutil picks on its own was too small on a GitHub runner ("No space left on
+# device"), so set it: the size of the files plus some room for the file system. The unused
+# space is compressed away.
+image_bytes=$(find "$image_dir" -type f -exec stat -f %z {} + | awk '{ sum += $1 } END { print sum }')
+image_mb=$((image_bytes / 1024 / 1024 * 12 / 10 + 20))
+hdiutil create -volname "MQTT Multimeter" -srcfolder "$image_dir" -size "${image_mb}m" -format UDZO -ov "$output"
