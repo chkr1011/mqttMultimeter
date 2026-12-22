@@ -24,8 +24,7 @@ public sealed class LogPageViewModel : BasePageViewModel
     {
         _mqttClientService = mqttClientService ?? throw new ArgumentNullException(nameof(mqttClientService));
 
-        _itemsSource.Connect()
-            .ObserveOn(RxApp.MainThreadScheduler)
+        ReactiveUI.Primitives.LinqExtensions.ObserveOn(_itemsSource.Connect(), RxSchedulers.MainThreadScheduler)
             .Bind(out _items)
             .Subscribe();
 
@@ -75,12 +74,13 @@ public sealed class LogPageViewModel : BasePageViewModel
         _streamCleanup.Dispose();
         _streamCleanup = new CompositeDisposable();
 
-        var subscription = args.Stream
-            .Where(_ => IsRecordingEnabled)
-            .Select(MapLogEvent)                        // transform on stream thread
-            .Buffer(TimeSpan.FromMilliseconds(args.BufferMs))
-            .Where(batch => batch.Count > 0)
-            .ObserveOn(RxApp.MainThreadScheduler)       // only the insert hits the UI thread
+        var subscription = ReactiveUI.Primitives.LinqExtensions.ObserveOn(
+                args.Stream
+                    .Where(_ => IsRecordingEnabled)
+                    .Select(MapLogEvent)                        // transform on stream thread
+                    .Buffer(TimeSpan.FromMilliseconds(args.BufferMs))
+                    .Where(batch => batch.Count > 0),
+                RxSchedulers.MainThreadScheduler)               // only the insert hits the UI thread
             .Subscribe(batch => InsertLogBatch(batch, args.MaxUiItems));
 
         _streamCleanup.Add(subscription);
