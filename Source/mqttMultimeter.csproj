@@ -18,8 +18,6 @@
         <LangVersion>default</LangVersion>
         <!-- "UseAppHost=false" requires so that the app will start in Rider (fix pending) -->
         <UseAppHost>false</UseAppHost>
-        <!-- Keep Avalonia 11 reflection-binding behavior; opt-in to compiled bindings separately. -->
-        <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
     </PropertyGroup>
     <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">
         <DebugType>embedded</DebugType>

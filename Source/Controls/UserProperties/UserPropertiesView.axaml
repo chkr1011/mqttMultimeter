@@ -3,7 +3,8 @@
              xmlns:controls="clr-namespace:mqttMultimeter.Controls"
              Design.Width="800"
              Design.Height="450"
-             x:Class="mqttMultimeter.Controls.UserPropertiesView">
+             x:Class="mqttMultimeter.Controls.UserPropertiesView"
+             x:DataType="controls:UserPropertiesViewModel">
     <Design.DataContext>
         <controls:UserPropertiesViewModel />
     </Design.DataContext>

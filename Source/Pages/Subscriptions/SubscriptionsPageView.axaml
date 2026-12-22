@@ -3,7 +3,8 @@
              xmlns:subscriptions="clr-namespace:mqttMultimeter.Pages.Subscriptions"
              Design.Width="800"
              Design.Height="450"
-             x:Class="mqttMultimeter.Pages.Subscriptions.SubscriptionsPageView">
+             x:Class="mqttMultimeter.Pages.Subscriptions.SubscriptionsPageView"
+             x:DataType="subscriptions:SubscriptionsPageViewModel">
     <Design.DataContext>
         <subscriptions:SubscriptionsPageViewModel />
     </Design.DataContext>

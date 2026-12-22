@@ -4,7 +4,8 @@
              xmlns:controls="clr-namespace:mqttMultimeter.Controls"
              Design.Width="800"
              Design.Height="450"
-             x:Class="mqttMultimeter.Pages.Subscriptions.SubscriptionItemView">
+             x:Class="mqttMultimeter.Pages.Subscriptions.SubscriptionItemView"
+             x:DataType="subscriptions:SubscriptionItemViewModel">
     <Design.DataContext>
         <subscriptions:SubscriptionItemViewModel />
     </Design.DataContext>

@@ -4,7 +4,8 @@
              Design.Width="800"
              Design.Height="450"
              Margin="10"
-             x:Class="mqttMultimeter.Pages.Info.InfoPageView">
+             x:Class="mqttMultimeter.Pages.Info.InfoPageView"
+             x:DataType="info:InfoPageViewModel">
     <Design.DataContext>
         <info:InfoPageViewModel />
     </Design.DataContext>
