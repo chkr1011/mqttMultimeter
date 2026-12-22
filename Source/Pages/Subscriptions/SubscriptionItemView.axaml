@@ -52,7 +52,7 @@
 
                 <!-- The topic -->
                 <TextBox Grid.Column="0"
-                         Watermark="Topic"
+                         PlaceholderText="Topic"
                          VerticalAlignment="Center"
                          Classes="code_text"
                          Text="{Binding Topic}" />
