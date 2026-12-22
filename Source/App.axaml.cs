@@ -29,7 +29,7 @@ using ViewLocator = mqttMultimeter.Common.ViewLocator;
 
 namespace mqttMultimeter;
 
-public sealed class App : Application
+public sealed class App : Application, IAsyncDisposable
 {
     static MainViewModel? _mainViewModel;
 
@@ -94,6 +94,14 @@ public sealed class App : Application
     }
 
     
+    /// <summary>
+    /// Disposes every service that the container has created.
+    /// </summary>
+    public ValueTask DisposeAsync()
+    {
+        return _serviceProvider.DisposeAsync();
+    }
+
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
@@ -114,10 +122,6 @@ public sealed class App : Application
             {
                 _stateService.Write().GetAwaiter().GetResult();
             };
-
-            // Disposes every service that the container has created. The event is synchronous,
-            // so block here. The services do not need the UI thread for it.
-            desktop.Exit += (_, _) => _serviceProvider.DisposeAsync().AsTask().GetAwaiter().GetResult();
 
             desktop.MainWindow = mainWindow;
         }
