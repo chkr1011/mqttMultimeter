@@ -108,6 +108,7 @@
                     <NumericUpDown Grid.Column="4"
                                    Classes="value"
                                    Minimum="0"
+                                   Maximum="65535"
                                    Value="{Binding SessionOptions.KeepAliveInterval}" />
 
                     <Label Grid.Column="0"

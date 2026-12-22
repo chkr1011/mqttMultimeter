@@ -456,6 +456,11 @@ public class MqttClientService : IMqttClientService
         {
             // Expected on disconnect.
         }
+        catch (Exception exception)
+        {
+            // An error here must not block the next connect or disconnect. The MQTTnet keep alive takes over.
+            _logger.LogPingFailed(exception);
+        }
 
         await Task.WhenAll(pings).ConfigureAwait(false);
     }
