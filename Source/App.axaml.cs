@@ -61,6 +61,7 @@ public sealed class App : Application
         
         var serviceProvider = new ServiceCollection()
             // Services
+            .AddSingleton(provider => new DropReporter(provider.GetRequiredService<ILogger<DropReporter>>(), TimeSpan.FromSeconds(1)))
             .AddSingleton<MqttClientService>()
             .AddSingleton<AppUpdateService>()
             .AddSingleton<JsonSerializerService>()

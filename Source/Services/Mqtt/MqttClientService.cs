@@ -13,6 +13,7 @@ using System.Threading.Tasks;
 using Avalonia.Threading;
 using Microsoft.Extensions.Logging;
 using mqttMultimeter.Controls;
+using mqttMultimeter.Logging;
 using mqttMultimeter.Pages.Connection;
 using mqttMultimeter.Pages.Publish;
 using mqttMultimeter.Pages.Subscriptions;
@@ -26,6 +27,7 @@ namespace mqttMultimeter.Services.Mqtt;
 public class MqttClientService
 {
     readonly ILogger<MqttClientService> _logger;
+    readonly DropReporter _dropReporter;
     readonly MqttNetEventLogger _mqttNetEventLogger = new();
 
     Channel<MqttApplicationMessageReceivedEventArgs>? _receivedMessagesChannel;
@@ -52,9 +54,10 @@ public class MqttClientService
     long _notifiedMessagesCount;
     long _droppedMessagesCount;
 
-    public MqttClientService(ILogger<MqttClientService> logger)
+    public MqttClientService(ILogger<MqttClientService> logger, DropReporter dropReporter)
     {
         _logger = logger;
+        _dropReporter = dropReporter;
         _mqttNetEventLogger.LogMessagePublished += OnLogMessagePublished;
     }
 
@@ -147,6 +150,7 @@ public class MqttClientService
 
         _mqttClient = new MqttClientFactory(_mqttNetEventLogger).CreateMqttClient();
         _mqttClient.DisconnectedAsync += OnDisconnected;
+        _mqttClient.DisconnectedAsync += OnConnectionLost;
 
         var clientOptionsBuilder = new MqttClientOptionsBuilder().WithTimeout(TimeSpan.FromSeconds(item.ServerOptions.CommunicationTimeout))
             .WithProtocolVersion(item.ServerOptions.SelectedProtocolVersion.Value)
@@ -241,6 +245,12 @@ public class MqttClientService
             throw;
         }
 
+        // A broker can refuse the connection without an exception being thrown.
+        if (result.ResultCode == MqttClientConnectResultCode.Success)
+        {
+            _logger.LogConnected();
+        }
+
         // Start channels and reactive streams only after a successful connection.
         // This ensures that consumer tasks, subjects, and subscriber pipelines are
         // never left running when no MQTT session exists.
@@ -254,7 +264,10 @@ public class MqttClientService
     {
         ThrowIfNotConnected();
 
-        await _mqttClient!.DisconnectAsync().ConfigureAwait(false);
+        // The user asked for this disconnect, so it is not a lost connection.
+        _mqttClient!.DisconnectedAsync -= OnConnectionLost;
+
+        await _mqttClient.DisconnectAsync().ConfigureAwait(false);
         StopReactiveStreams();
         await StopChannelProcessingAsync().ConfigureAwait(false);
     }
@@ -431,10 +444,10 @@ public class MqttClientService
         // from being processed, causing connection timeouts and disconnections.
         // Always use TryWrite for packet inspection to avoid blocking.
         // Even when the channel is full, we want to return immediately and drop the packet inspection data
-        if(!channel.Writer.TryWrite(eventArgs))
+        // A write also fails while the processing stops. That is not a drop caused by load.
+        if (!channel.Writer.TryWrite(eventArgs) && _channelCancellationTokenSource?.IsCancellationRequested == false)
         {
-            // This can happen when the channel is completed while we are trying to write to it.
-            _logger.LogPacketInspectionWriteFailed();
+            _dropReporter.CountDroppedPacket();
         }
         return Task.CompletedTask;
     }
@@ -627,6 +640,8 @@ public class MqttClientService
             cancellationToken,
             TaskCreationOptions.LongRunning,
             TaskScheduler.Default).Unwrap();
+
+        _dropReporter.Start();
     }
 
     async Task StopChannelProcessingAsync()
@@ -665,6 +680,8 @@ public class MqttClientService
             }
         }
 
+        await _dropReporter.StopAsync().ConfigureAwait(false);
+
         _receivedMessagesTask = null;
         _packetInspectionTask = null;
         _receivedMessagesChannel = null;
@@ -685,15 +702,26 @@ public class MqttClientService
         return Task.CompletedTask;
     }
 
+    Task OnConnectionLost(MqttClientDisconnectedEventArgs eventArgs)
+    {
+        // Also raised when a connect attempt fails.
+        if (eventArgs.ClientWasConnected)
+        {
+            _logger.LogConnectionLost(eventArgs.Reason);
+        }
+
+        return Task.CompletedTask;
+    }
+
     void OnMessageDropped(MqttApplicationMessageReceivedEventArgs e)
     {
         _droppedMessagesCount++;
-        _logger.LogReceivedMessageDropped(e.PacketIdentifier);
+        _dropReporter.CountDroppedMessage();
     }
 
     void OnPacketInspectionDropped(InspectMqttPacketEventArgs e)
     {
-        _logger.LogPacketInspectionDropped();
+        _dropReporter.CountDroppedPacket();
     }
 
     void OnLogMessagePublished(object? sender, MqttNetLogMessagePublishedEventArgs e)
@@ -766,6 +794,7 @@ public class MqttClientService
         _mqttClient.ApplicationMessageReceivedAsync -= OnApplicationMessageReceived;
         _mqttClient.InspectPacketAsync -= OnInspectPacket;
         _mqttClient.DisconnectedAsync -= OnDisconnected;
+        _mqttClient.DisconnectedAsync -= OnConnectionLost;
     }
 
     void ThrowIfNotConnected()
@@ -779,29 +808,20 @@ public class MqttClientService
 
 internal static partial class MqttClientServiceExtensions
 {
-    [LoggerMessage(EventId = 0, Level = LogLevel.Error, Message = "Error in packet inspector.")]
-    public static partial void LogPackageInspectorError(this ILogger<MqttClientService> logger, Exception? exception);
-
-    [LoggerMessage(EventId = 1, Level = LogLevel.Error, Message = "Message {PacketIdentifier} was dropped in the received messages channel. This can happen when the channel is full and messages are being produced faster than they are being consumed.")]
-    public static partial void LogReceivedMessageDropped(this ILogger<MqttClientService> logger, ushort packetIdentifier);
-
-    [LoggerMessage(EventId = 2, Level = LogLevel.Error, Message = "Error in application message received event handler.")]
-    public static partial void LogApplicationMessageReceivedError(this ILogger<MqttClientService> logger, Exception exception);
-
-    [LoggerMessage(EventId = 3, Level = LogLevel.Error, Message = "Packet inspection was dropped in the channel. This can happen when the channel is full and packets are being produced faster than they are being consumed.")]
-    public static partial void LogPacketInspectionDropped(this ILogger<MqttClientService> logger);
-
     [LoggerMessage(EventId = 4, Level = LogLevel.Warning, Message = "Failed to write received message to channel because the operation was canceled.")]
     public static partial void LogReceivedMessageWriteFailed(this ILogger<MqttClientService> logger, Exception exception);
-
-    [LoggerMessage(EventId = 5, Level = LogLevel.Warning, Message = "Failed to write packet inspection event to channel because the channel is full or completed.")]
-    public static partial void LogPacketInspectionWriteFailed(this ILogger<MqttClientService> logger);
 
     [LoggerMessage(EventId = 6, Level = LogLevel.Debug, Message = "Packet inspection channel processing was canceled.")]
     public static partial void LogPacketInspectionProcessingCanceled(this ILogger<MqttClientService> logger);
 
     [LoggerMessage(EventId = 7, Level = LogLevel.Debug, Message = "Received messages channel processing was canceled.")]
     public static partial void LogReceivedMessagesProcessingCanceled(this ILogger<MqttClientService> logger);
+
+    [LoggerMessage(EventId = 8, Level = LogLevel.Information, Message = "Connected to the MQTT broker.")]
+    public static partial void LogConnected(this ILogger<MqttClientService> logger);
+
+    [LoggerMessage(EventId = 9, Level = LogLevel.Warning, Message = "Lost the connection to the MQTT broker. Reason: {Reason}")]
+    public static partial void LogConnectionLost(this ILogger<MqttClientService> logger, MqttClientDisconnectReason reason);
 
 }
 
