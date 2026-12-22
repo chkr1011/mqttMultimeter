@@ -13,6 +13,9 @@ namespace mqttMultimeter.Services.Updates;
 
 public sealed class AppUpdateService : BackgroundService, IAsyncDisposable
 {
+    // For example when the app starts before the network is ready.
+    static readonly TimeSpan RetryInterval = TimeSpan.FromHours(1);
+
     readonly IAppPackage _appPackage;
     readonly JsonSerializerService _jsonSerializerService;
     readonly ILogger<AppUpdateService> _logger;
@@ -77,6 +80,7 @@ public sealed class AppUpdateService : BackgroundService, IAsyncDisposable
 
         using var httpClient = new HttpClient();
         long? lastCheck = null;
+        var hasLastCheckFailed = false;
 
         while (true)
         {
@@ -85,11 +89,12 @@ public sealed class AppUpdateService : BackgroundService, IAsyncDisposable
 
             if (settings.IsCheckEnabled)
             {
-                wait = lastCheck == null ? TimeSpan.Zero : settings.CheckInterval - Stopwatch.GetElapsedTime(lastCheck.Value);
+                var interval = hasLastCheckFailed ? RetryInterval : settings.CheckInterval;
+                wait = lastCheck == null ? TimeSpan.Zero : interval - Stopwatch.GetElapsedTime(lastCheck.Value);
 
                 if (wait <= TimeSpan.Zero)
                 {
-                    await CheckForUpdate(httpClient, stoppingToken).ConfigureAwait(false);
+                    hasLastCheckFailed = !await CheckForUpdate(httpClient, stoppingToken).ConfigureAwait(false);
                     lastCheck = Stopwatch.GetTimestamp();
                     continue;
                 }
@@ -100,7 +105,10 @@ public sealed class AppUpdateService : BackgroundService, IAsyncDisposable
         }
     }
 
-    async Task CheckForUpdate(HttpClient httpClient, CancellationToken cancellationToken)
+    /// <summary>
+    /// Returns false when the check has failed.
+    /// </summary>
+    async Task<bool> CheckForUpdate(HttpClient httpClient, CancellationToken cancellationToken)
     {
         try
         {
@@ -123,11 +131,13 @@ public sealed class AppUpdateService : BackgroundService, IAsyncDisposable
             LatestVersion = Version.Parse(latestReleaseName.TrimStart('v'));
 
             IsUpdateAvailable = LatestVersion > CurrentVersion;
+            return true;
         }
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {
             // Being offline or an unexpected answer is no problem. The next check tries again.
             _logger.LogDebug(exception, "Checking for updates failed.");
+            return false;
         }
     }
 }

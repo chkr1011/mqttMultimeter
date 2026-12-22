@@ -36,7 +36,7 @@ public sealed class UpdateSettingsViewModel : SettingsSectionViewModel
     /// </summary>
     public decimal? CheckIntervalHours
     {
-        get => _appUpdateService.Settings.CheckIntervalHours;
+        get => (int)_appUpdateService.Settings.CheckInterval.TotalHours;
         set
         {
             if (value == null)

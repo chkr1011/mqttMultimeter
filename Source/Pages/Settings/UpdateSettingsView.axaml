@@ -17,6 +17,8 @@
             <NumericUpDown MinWidth="120"
                            VerticalAlignment="Center"
                            FormatString="0"
+                           ClipValueToMinMax="True"
+                           LostFocus="OnCheckIntervalLostFocus"
                            Minimum="{CompiledBinding Source={x:Static updates:UpdateSettings.MinCheckIntervalHours}}"
                            Maximum="{CompiledBinding Source={x:Static updates:UpdateSettings.MaxCheckIntervalHours}}"
                            IsEnabled="{CompiledBinding IsCheckEnabled}"
