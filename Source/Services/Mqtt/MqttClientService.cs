@@ -256,9 +256,17 @@ public class MqttClientService : IAsyncDisposable
     {
         ThrowIfNotConnected();
 
-        await _mqttClient!.DisconnectAsync().ConfigureAwait(false);
-        StopReactiveStreams();
-        await StopChannelProcessingAsync().ConfigureAwait(false);
+        ReleaseBlockedMessageHandler();
+
+        try
+        {
+            await _mqttClient!.DisconnectAsync().ConfigureAwait(false);
+        }
+        finally
+        {
+            StopReactiveStreams();
+            await StopChannelProcessingAsync().ConfigureAwait(false);
+        }
     }
 
     /// <summary>
@@ -275,10 +283,7 @@ public class MqttClientService : IAsyncDisposable
 
         DetachClientHandlers();
 
-        // The disconnect waits for the message handler, which can itself wait for free space in
-        // the channel ("Wait" mode). Completing the channel releases it. The consumer must keep
-        // running until then: canceling it first can cost the clean goodbye.
-        _receivedMessagesChannel?.Writer.TryComplete();
+        ReleaseBlockedMessageHandler();
 
         try
         {
@@ -293,21 +298,9 @@ public class MqttClientService : IAsyncDisposable
             _logger.LogWarning(exception, "Disconnecting while closing the app failed.");
         }
 
-        try
-        {
-            await StopChannelProcessingAsync().ConfigureAwait(false);
-        }
-        catch (Exception exception)
-        {
-            // Rethrows the error of a consumer, for example when it acknowledged a message
-            // on a closed connection. That must not end the app with a crash.
-            _logger.LogWarning(exception, "Stopping the message processing while closing the app failed.");
-        }
-        finally
-        {
-            _mqttClient.Dispose();
-            _mqttClient = null;
-        }
+        await StopChannelProcessingAsync().ConfigureAwait(false);
+        _mqttClient.Dispose();
+        _mqttClient = null;
     }
 
     public async Task<MqttClientPublishResult> Publish(MqttApplicationMessage message, CancellationToken cancellationToken)
@@ -680,6 +673,16 @@ public class MqttClientService : IAsyncDisposable
             TaskScheduler.Default).Unwrap();
     }
 
+    /// <summary>
+    /// Must be called before a disconnect. The disconnect waits for the message handler, which can
+    /// itself wait for free space in the channel ("Wait" mode). Completing the channel releases it.
+    /// The consumer must keep running until then: canceling it first can cost the clean goodbye.
+    /// </summary>
+    void ReleaseBlockedMessageHandler()
+    {
+        _receivedMessagesChannel?.Writer.TryComplete();
+    }
+
     async Task StopChannelProcessingAsync()
     {
         var cancellationTokenSource = _channelCancellationTokenSource;
@@ -713,6 +716,12 @@ public class MqttClientService : IAsyncDisposable
             catch (OperationCanceledException)
             {
                 // Expected during normal shutdown after CancelAsync().
+            }
+            catch (Exception exception)
+            {
+                // A consumer failed earlier, for example when it acknowledged a message on a
+                // closed connection. That must not keep the user from disconnecting or closing.
+                _logger.LogWarning(exception, "The message processing had stopped with an error.");
             }
         }
 
