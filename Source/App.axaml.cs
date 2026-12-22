@@ -174,7 +174,7 @@ public sealed class App : Application, IAsyncDisposable
 
     public static void ShowException(Exception exception)
     {
-        _logger!.LogError(exception, "An error is shown to the user");
+        _logger!.LogError(exception, "An error is shown to the user: {ErrorMessage}", exception.Message);
 
         var viewModel = new ErrorBoxViewModel
         {
