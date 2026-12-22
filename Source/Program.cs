@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Threading.Tasks;
 using Avalonia;
+using mqttMultimeter.Logging;
 using ReactiveUI.Avalonia;
 
 namespace mqttMultimeter;
@@ -25,7 +26,10 @@ static class Program
     // Do not remove this method! It is required for the Designer.
     static AppBuilder BuildAvaloniaApp()
     {
-        var appBuilder = AppBuilder.Configure<App>().UseReactiveUI().UsePlatformDetect().WithInterFont();
+        var appBuilder = AppBuilder.Configure<App>()
+            .UseReactiveUI(rxui => rxui.WithExceptionHandler(new LogObserverExceptionHandler(() => App.Logger)))
+            .UsePlatformDetect()
+            .WithInterFont();
 
         if (Debugger.IsAttached)
         {

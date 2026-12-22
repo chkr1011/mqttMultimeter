@@ -54,7 +54,7 @@
                 <!-- The topic filter text. -->
                 <TextBox Width="200"
                          Classes="tool_bar_text_box"
-                         Watermark="Topic filter"
+                         PlaceholderText="Topic filter"
                          Text="{CompiledBinding Path=FilterText}" />
             </StackPanel>
 

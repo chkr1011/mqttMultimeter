@@ -4,7 +4,8 @@
              xmlns:controls="clr-namespace:mqttMultimeter.Controls"
              Design.Width="800"
              Design.Height="450"
-             x:Class="mqttMultimeter.Pages.Connection.ConnectionItemView">
+             x:Class="mqttMultimeter.Pages.Connection.ConnectionItemView"
+             x:DataType="connection:ConnectionItemViewModel">
     <Design.DataContext>
         <connection:ConnectionItemViewModel />
     </Design.DataContext>

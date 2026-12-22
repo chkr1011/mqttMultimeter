@@ -42,6 +42,6 @@ public static class TemplatedControlExtensions
 
         ArgumentNullException.ThrowIfNull(name);
 
-        return templatedControl.GetTemplateChildren().First(c => string.Equals(c.Name, name, StringComparison.Ordinal));
+        return templatedControl.GetTemplateDescendants().OfType<Control>().First(c => string.Equals(c.Name, name, StringComparison.Ordinal));
     }
 }

@@ -3,7 +3,8 @@
              xmlns:log="clr-namespace:mqttMultimeter.Pages.Log"
              Design.Width="800"
              Design.Height="450"
-             x:Class="mqttMultimeter.Pages.Log.LogPageView">
+             x:Class="mqttMultimeter.Pages.Log.LogPageView"
+             x:DataType="log:LogPageViewModel">
     <Design.DataContext>
         <log:LogPageViewModel />
     </Design.DataContext>

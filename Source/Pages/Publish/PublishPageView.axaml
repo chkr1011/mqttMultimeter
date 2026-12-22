@@ -4,7 +4,8 @@
              xmlns:controls="clr-namespace:mqttMultimeter.Controls"
              Design.Width="800"
              Design.Height="450"
-             x:Class="mqttMultimeter.Pages.Publish.PublishPageView">
+             x:Class="mqttMultimeter.Pages.Publish.PublishPageView"
+             x:DataType="publish:PublishPageViewModel">
     <Design.DataContext>
         <publish:PublishPageViewModel />
     </Design.DataContext>

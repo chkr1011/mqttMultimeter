@@ -41,6 +41,11 @@ public sealed class App : Application, IAsyncDisposable
     
     readonly ILoggerFactory _loggerFactory;
 
+    /// <summary>
+    /// Null until the app is created.
+    /// </summary>
+    internal static ILogger? Logger => _logger;
+
     public App()
     {
         // Created by hand because the log settings are read before the container exists.
@@ -70,7 +75,6 @@ public sealed class App : Application, IAsyncDisposable
         AppDomain.CurrentDomain.UnhandledException += OnCrash;
         TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
         Dispatcher.UIThread.UnhandledException += OnUnhandledException;
-        RxApp.DefaultExceptionHandler = new LogObserverExceptionHandler(_logger);
         #if DEBUG
         this.AttachDeveloperTools(o =>
         {

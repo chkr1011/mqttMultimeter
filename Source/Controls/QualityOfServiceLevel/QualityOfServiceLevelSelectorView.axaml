@@ -3,7 +3,8 @@
              xmlns:controls="clr-namespace:mqttMultimeter.Controls"
              Design.Width="800"
              Design.Height="450"
-             x:Class="mqttMultimeter.Controls.QualityOfServiceLevelSelectorView">
+             x:Class="mqttMultimeter.Controls.QualityOfServiceLevelSelectorView"
+             x:DataType="controls:QualityOfServiceLevelSelectorViewModel">
     <Design.DataContext>
         <controls:QualityOfServiceLevelSelectorViewModel />
     </Design.DataContext>

@@ -3,7 +3,8 @@
              xmlns:controls="clr-namespace:mqttMultimeter.Controls"
              Design.Width="800"
              Design.Height="450"
-             x:Class="mqttMultimeter.Controls.ProgressIndicatorView">
+             x:Class="mqttMultimeter.Controls.ProgressIndicatorView"
+             x:DataType="controls:ProgressIndicatorViewModel">
     <Design.DataContext>
         <controls:ProgressIndicatorViewModel />
     </Design.DataContext>

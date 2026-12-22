@@ -35,13 +35,11 @@ public sealed class LogPageViewModel : BasePageViewModel
 
         _selectedSource = Sources[0];
 
-        _applicationItemsSource.Connect()
-            .ObserveOn(RxApp.MainThreadScheduler)
+        ReactiveUI.Primitives.LinqExtensions.ObserveOn(_applicationItemsSource.Connect(), RxSchedulers.MainThreadScheduler)
             .Bind(out _applicationItems)
             .Subscribe();
 
-        _clientItemsSource.Connect()
-            .ObserveOn(RxApp.MainThreadScheduler)
+        ReactiveUI.Primitives.LinqExtensions.ObserveOn(_clientItemsSource.Connect(), RxSchedulers.MainThreadScheduler)
             .Bind(out _clientItems)
             .Subscribe();
 
@@ -137,12 +135,13 @@ public sealed class LogPageViewModel : BasePageViewModel
         _streamCleanup.Dispose();
         _streamCleanup = new CompositeDisposable();
 
-        var subscription = args.Stream
-            .Where(_ => IsRecordingEnabled)
-            .Select(MapLogEvent)                        // transform on stream thread
-            .Buffer(TimeSpan.FromMilliseconds(args.BufferMs))
-            .Where(batch => batch.Count > 0)
-            .ObserveOn(RxApp.MainThreadScheduler)       // only the insert hits the UI thread
+        var subscription = ReactiveUI.Primitives.LinqExtensions.ObserveOn(
+                args.Stream
+                    .Where(_ => IsRecordingEnabled)
+                    .Select(MapLogEvent)                        // transform on stream thread
+                    .Buffer(TimeSpan.FromMilliseconds(args.BufferMs))
+                    .Where(batch => batch.Count > 0),
+                RxSchedulers.MainThreadScheduler)               // only the insert hits the UI thread
             .Subscribe(batch => _clientItemsSource.AddRangeAndTrim(batch, args.MaxUiItems));
 
         _streamCleanup.Add(subscription);
@@ -163,11 +162,12 @@ public sealed class LogPageViewModel : BasePageViewModel
         var maxItems = Math.Max(applicationLog.Settings.PageEntries, 1);
         var buffer = TimeSpan.FromMilliseconds(Math.Max(applicationLog.Settings.PageBufferMs, 50));
 
-        applicationLog.Entries
-            .Select(entry => new LogItemViewModel(entry, entry.Level.ToString()))
-            .Buffer(buffer)
-            .Where(batch => batch.Count > 0)
-            .ObserveOn(RxApp.MainThreadScheduler)
+        ReactiveUI.Primitives.LinqExtensions.ObserveOn(
+                applicationLog.Entries
+                    .Select(entry => new LogItemViewModel(entry, entry.Level.ToString()))
+                    .Buffer(buffer)
+                    .Where(batch => batch.Count > 0),
+                RxSchedulers.MainThreadScheduler)
             .Subscribe(batch => _applicationItemsSource.AddRangeAndTrim(batch, maxItems));
     }
 }

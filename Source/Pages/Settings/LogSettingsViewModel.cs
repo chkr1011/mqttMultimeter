@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reactive;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using mqttMultimeter.Logging;
 using mqttMultimeter.Services.State;
 using ReactiveUI;
+using ReactiveUI.Primitives;
 
 namespace mqttMultimeter.Pages.Settings;
 
@@ -39,7 +39,7 @@ public sealed class LogSettingsViewModel : SettingsSectionViewModel
     /// <summary>
     /// Cannot run again while it runs.
     /// </summary>
-    public ReactiveCommand<Unit, Unit> ApplyCommand { get; }
+    public ReactiveCommand<RxVoid, RxVoid> ApplyCommand { get; }
 
     public string? FileStatus
     {
