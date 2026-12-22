@@ -42,29 +42,35 @@ The protocol implementation is based on the _MQTTnet_ project. The application u
 ### Inflight Page
 
 <p align="center">
-<img src="https://github.com/chkr1011/MQTTnetApp/blob/main/Images/Screenshots/InflightPage.png?raw=true">
+<img src="Images/Screenshots/InflightPage.png">
+</p>
+
+### Topic Explorer Page
+
+<p align="center">
+<img src="Images/Screenshots/TopicExplorerPage.png">
 </p>
 
 ### Connect Page
 
 <p align="center">
-<img src="https://github.com/chkr1011/MQTTnetApp/blob/main/Images/Screenshots/ConnectPage.png?raw=true">
+<img src="Images/Screenshots/ConnectPage.png">
 </p>
 
 ### Packet Inspection Page
 
 <p align="center">
-<img src="https://github.com/chkr1011/MQTTnetApp/blob/main/Images/Screenshots/PacketInspectionPage.png?raw=true">
+<img src="Images/Screenshots/PacketInspectionPage.png">
 </p>
 
 ### Publish Page
 
 <p align="center">
-<img src="https://github.com/chkr1011/MQTTnetApp/blob/main/Images/Screenshots/PublishPage.png?raw=true">
+<img src="Images/Screenshots/PublishPage.png">
 </p>
 
 ### Subscribe Page
 
 <p align="center">
-<img src="https://github.com/chkr1011/MQTTnetApp/blob/main/Images/Screenshots/SubscribePage.png?raw=true">
+<img src="Images/Screenshots/SubscribePage.png">
 </p>
