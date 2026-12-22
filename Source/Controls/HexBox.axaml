@@ -83,6 +83,8 @@
 
                         <!-- The parsed values -->
                         <Border Background="{DynamicResource AppSurfaceBrush}"
+                                BorderThickness="0,1,0,0"
+                                BorderBrush="{DynamicResource AppDividerBrush}"
                                 Grid.Row="1">
                             <controls:AutoGrid Margin="10,10,0,10"
                                                ColumnDefinitions="Auto,*,Auto,*"
