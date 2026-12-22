@@ -707,7 +707,15 @@ public class MqttClientService
         // Also raised when a connect attempt fails.
         if (eventArgs.ClientWasConnected)
         {
-            _logger.LogConnectionLost(eventArgs.Reason);
+            // This is also the value when the broker sent no reason, which MQTT 3 never does.
+            if (eventArgs.Reason == MqttClientDisconnectReason.NormalDisconnection)
+            {
+                _logger.LogConnectionClosedWithoutReason();
+            }
+            else
+            {
+                _logger.LogConnectionLost(eventArgs.Reason);
+            }
         }
 
         return Task.CompletedTask;
@@ -822,6 +830,9 @@ internal static partial class MqttClientServiceExtensions
 
     [LoggerMessage(EventId = 9, Level = LogLevel.Warning, Message = "Lost the connection to the MQTT broker. Reason: {Reason}")]
     public static partial void LogConnectionLost(this ILogger<MqttClientService> logger, MqttClientDisconnectReason reason);
+
+    [LoggerMessage(EventId = 10, Level = LogLevel.Warning, Message = "Lost the connection to the MQTT broker. The broker or the network closed the connection and gave no reason.")]
+    public static partial void LogConnectionClosedWithoutReason(this ILogger<MqttClientService> logger);
 
 }
 
