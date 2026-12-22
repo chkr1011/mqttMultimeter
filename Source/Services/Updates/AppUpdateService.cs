@@ -2,6 +2,7 @@
 using System.Linq;
 using System.Net.Http;
 using System.Threading.Tasks;
+using mqttMultimeter.Common;
 using mqttMultimeter.Services.Data;
 using mqttMultimeter.Services.Updates.Model;
 
@@ -15,7 +16,7 @@ public sealed class AppUpdateService
     {
         _jsonSerializerService = jsonSerializerService ?? throw new ArgumentNullException(nameof(jsonSerializerService));
 
-        CurrentVersion = typeof(Program).Assembly.GetName().Version!;
+        CurrentVersion = AppVersions.Current.App;
     }
 
     public Version CurrentVersion { get; }

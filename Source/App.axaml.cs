@@ -1,5 +1,4 @@
 using System;
-using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -8,6 +7,7 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using mqttMultimeter.Common;
 using mqttMultimeter.Controls;
 using mqttMultimeter.Logging;
 using mqttMultimeter.Main;
@@ -107,13 +107,13 @@ public sealed class App : Application, IAsyncDisposable
         // Services are disposed in the reverse order of creation. Creating the log first keeps it open until the end.
         _serviceProvider.GetRequiredService<ApplicationLog>();
 
-        var info = _serviceProvider.GetRequiredService<InfoPageViewModel>();
+        var versions = AppVersions.Current;
         _logger.LogInformation("Starting mqttMultimeter {AppVersion} on {OperatingSystem} with .NET {DotNetVersion}, Avalonia {AvaloniaVersion} and MQTTnet {MqttNetVersion}",
-            info.CurrentAppVersion,
-            RuntimeInformation.OSDescription,
-            info.DotNetVersion,
-            info.AvaloniaVersion,
-            info.MqttNetVersion);
+            versions.App,
+            versions.OperatingSystem,
+            versions.DotNet,
+            versions.Avalonia,
+            versions.MqttNet);
 
         var viewLocator = new ViewLocator();
         DataTemplates.Add(viewLocator);
