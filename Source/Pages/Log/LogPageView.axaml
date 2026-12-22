@@ -44,6 +44,25 @@
                 <PathIcon Data="{StaticResource delete_regular}" />
             </Button>
 
+            <Separator Classes="tool_bar_separator" />
+
+            <!-- The export button and its option -->
+            <Button Classes="tool_bar_button"
+                    ToolTip.Tip="Export the application log to a file"
+                    Click="OnExport">
+                <PathIcon Data="{StaticResource save_regular}" />
+            </Button>
+
+            <CheckBox Margin="10,0,0,0"
+                      IsChecked="{Binding IsClientLogExported}"
+                      Content="Export MQTT client entries too" />
+
+            <Label Classes="tool_bar_label"
+                   Margin="10,0,0,0"
+                   VerticalAlignment="Center"
+                   IsVisible="{Binding IsClientLogExported}"
+                   Content="Contains topics and client data. Check it before sharing." />
+
         </StackPanel>
 
         <!-- The log items -->

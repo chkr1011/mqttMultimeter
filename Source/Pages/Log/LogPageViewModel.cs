@@ -1,8 +1,11 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.IO;
+using System.Linq;
 using System.Reactive.Disposables;
 using System.Reactive.Linq;
+using System.Threading.Tasks;
 using DynamicData;
 using Microsoft.Extensions.Logging;
 using mqttMultimeter.Common;
@@ -49,6 +52,15 @@ public sealed class LogPageViewModel : BasePageViewModel
         _mqttClientService.LogStreamDisconnected += OnLogStreamDisconnected;
     }
 
+    /// <summary>
+    /// Adds the MQTT client entries to the export. Off at first, as they contain topics and client data.
+    /// </summary>
+    public bool IsClientLogExported
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
     public bool IsClientLogShown => SelectedSource.Value == LogSource.MqttClient;
 
     public bool IsRecordingEnabled
@@ -78,6 +90,17 @@ public sealed class LogPageViewModel : BasePageViewModel
         new("Application", LogSource.Application),
         new("MQTT client", LogSource.MqttClient)
     ];
+
+    /// <summary>
+    /// Writes the report of the lists. Only the copy of the lists is made on the calling thread.
+    /// </summary>
+    public Task Export(string path)
+    {
+        var entries = _applicationItems.Select(item => item.Entry).ToArray();
+        var clientEntries = IsClientLogExported ? _clientItems.Select(item => item.Entry).ToArray() : null;
+
+        return Task.Run(() => File.WriteAllTextAsync(path, LogReport.Create(AppVersions.Current, entries, clientEntries)));
+    }
 
     public void StartStopRecording()
     {

@@ -104,6 +104,33 @@ public sealed class LogPageViewModelTests : IDisposable
         Assert.Equal("Application entry", Assert.Single(page.Items).Message);
     }
 
+    [Fact]
+    public async Task Export_writes_the_application_entries_and_the_client_entries_on_request()
+    {
+        using var log = CreateLog();
+        var page = new LogPageViewModel(_mqttClientService, log);
+        page.StartStopRecording();
+        log.LoggerFactory.CreateLogger("Test").LogInformation("Application entry");
+        await Until(() => page.Items.Count == 1);
+        await RecordClientEntries(page);
+
+        var path = Path.Combine(_folder, "report.txt");
+
+        // The application entries are exported whatever list is shown.
+        await page.Export(path);
+        var report = await File.ReadAllTextAsync(path);
+
+        Assert.Contains("Test: Application entry", report);
+        Assert.DoesNotContain("MqttClient", report);
+
+        page.IsClientLogExported = true;
+        await page.Export(path);
+        report = await File.ReadAllTextAsync(path);
+
+        Assert.Contains("Test: Application entry", report);
+        Assert.Contains("MqttClient: Disconnecting", report);
+    }
+
     ApplicationLog CreateLog(int pageEntries = 100)
     {
         return new ApplicationLog(new LoggingSettings { FileEnabled = false, PageBufferMs = 50, PageEntries = pageEntries }, _folder);
