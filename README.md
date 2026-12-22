@@ -37,6 +37,27 @@ The protocol implementation is based on the _MQTTnet_ project. The application u
 * 3.1.1
 * 3.1.0
 
+## Log
+
+The *Log* page shows two lists: the log of the application, and the log of the MQTT client, which is only recorded on demand.
+
+The application log is also written to `mqttMultimeter.log` in this folder. A full file starts a new one, and the oldest files are deleted.
+
+| OS           | Folder                                                                                  |
+|--------------|-----------------------------------------------------------------------------------------|
+| Windows      | `%USERPROFILE%\mqtt-multimeter\Logs`                                                    |
+| Linux, macOS | `~/.config/mqtt-multimeter/Logs` (`$XDG_CONFIG_HOME/mqtt-multimeter/Logs` if it is set) |
+
+### Settings
+
+*Settings* > *Log* sets the level (Debug, Information, Warning, Error) and turns the file on or off. *Apply* takes effect at once and also shows whether the file can be written.
+
+The settings are saved in `State/Logging.json`, next to the `Logs` folder. The file also has the size and number of the log files (`FileSizeLimitBytes`, `RetainedFiles`), the size and refresh interval of the list on the page (`PageEntries`, `PageBufferMs`) and how often dropped messages are summarized (`DropSummaryMs`). Change these while the app is closed.
+
+### Export
+
+The save button of the *Log* page writes the application log, with the versions of the app and its libraries, to a text file for a bug report. The entries of the MQTT client are only added with *Export MQTT client entries too*, as they contain topics and client data. The settings are never part of the export, but error texts may contain host names or file paths.
+
 ## Screenshots
 
 ### Inflight Page
