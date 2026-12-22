@@ -25,7 +25,9 @@ public static class ConnectionPageStateFactory
                 Transport = item.ServerOptions.SelectedTransport.Value,
                 TlsVersion = item.ServerOptions.SelectedTlsVersion.Value,
                 IgnoreCertificateErrors = item.ServerOptions.IgnoreCertificateErrors,
-                CertificatePath = item.SessionOptions.CertificatePath
+                CertificatePath = item.SessionOptions.CertificatePath,
+                MaxUiItems = item.MessageProcessingOptions.MaxUiItems,
+                DropMessagesOnOverload = item.MessageProcessingOptions.DropMessagesOnOverload
             };
 
             if (item.SessionOptions.SaveCertificatePassword)
