@@ -25,6 +25,10 @@ namespace mqttMultimeter.Services.Mqtt;
 
 public class MqttClientService
 {
+    const int ChannelCapacity = 50_000;
+    const int UiBufferWindowMs = 100;
+    const int CounterUpdateIntervalMs = 200;
+
     readonly ILogger<MqttClientService> _logger;
     readonly MqttNetEventLogger _mqttNetEventLogger = new();
 
@@ -35,8 +39,6 @@ public class MqttClientService
     Task? _packetInspectionTask;
     bool _waitForMessageChannel;
     bool _isInspectingPackets;
-    int _messageProcessingDelayMs;
-    int _packetInspectionDelayMs;
 
     // Reactive subjects for hot observable streams (one per session)
     Subject<MqttApplicationMessageReceivedEventArgs>? _messageSubject;
@@ -106,29 +108,13 @@ public class MqttClientService
 
     public long DroppedMessagesCount => _droppedMessagesCount;
 
-    /// <summary>
-    /// Buffer window (ms) for message-based reactive subscribers (Inflight, TopicExplorer, Log).
-    /// Set from <see cref="MessageProcessingOptionsViewModel"/> at connect time.
-    /// </summary>
-    public int MessageBufferMs { get; private set; } = 200;
-
-    /// <summary>
-    /// Buffer window (ms) for the packet-inspection reactive subscriber.
-    /// Set from <see cref="MessageProcessingOptionsViewModel"/> at connect time.
-    /// </summary>
-    public int PacketBufferMs { get; private set; } = 500;
+    public bool IsDroppingMessagesOnOverload => !_waitForMessageChannel;
 
     /// <summary>
     /// Maximum items kept per UI-bound list. When exceeded the oldest items
     /// are removed so the list size matches this limit exactly.
     /// </summary>
-    public int MaxUiItems { get; private set; } = 150_000;
-
-    /// <summary>
-    /// Interval (ms) at which the status-bar counters are refreshed.
-    /// Set from <see cref="MessageProcessingOptionsViewModel"/> at connect time.
-    /// </summary>
-    public int CounterUpdateMs { get; private set; } = 200;
+    public int MaxUiItems { get; private set; } = MessageProcessingOptionsViewModel.DefaultMaxUiItems;
 
     public async Task<MqttClientConnectResult> Connect(ConnectionItemViewModel item)
     {
@@ -372,12 +358,12 @@ public class MqttClientService
     {
         // Single writer thread - plain increment is safe
         _receivedMessagesCount++;
-        // Auto acknowledge is disabled to allow the message to be processed in the channel 
-        // and observable stream before it is acknowledged.
-        // When disable the client will not automatically send PUBACK/PUBREC
-        // if the AcknowledgeAsync is not called, the broker will consider the message 
-        // as not acknowledged and may redeliver it based on its retry policy.
-        eventArgs.AutoAcknowledge = false;
+
+        // In backpressure (Wait) mode, disable auto-acknowledge so PUBACK/PUBREC is sent
+        // only after the consumer drains the message, applying MQTT flow control.
+        // In drop mode, keep auto-acknowledge enabled so messages dropped by the channel
+        // are never left unacknowledged at the broker.
+        eventArgs.AutoAcknowledge = !_waitForMessageChannel;
         var channel = _receivedMessagesChannel;
         if (channel == null)
         {
@@ -505,12 +491,9 @@ public class MqttClientService
                     // Push into the hot observable stream for all reactive subscribers
                     _messageSubject?.OnNext(eventArgs);
 
-                    await eventArgs.AcknowledgeAsync(cancellationToken).ConfigureAwait(false);
-
-                    var delayMs = _messageProcessingDelayMs;
-                    if (delayMs > 0)
+                    if (!eventArgs.AutoAcknowledge)
                     {
-                        await Task.Delay(delayMs, cancellationToken).ConfigureAwait(false);
+                        await eventArgs.AcknowledgeAsync(cancellationToken).ConfigureAwait(false);
                     }
                 }
             }
@@ -532,14 +515,6 @@ public class MqttClientService
                 {
                     // Push into the hot observable stream for all reactive subscribers
                     _packetSubject?.OnNext(eventArgs);
-
-                    // Wait here to avoid flooding the message inspectors with packets when they are not able to keep up.
-                    // This will also increase the responsiveness of the UI when inspecting packets.
-                    var delayMs = _packetInspectionDelayMs;
-                    if (delayMs > 0)
-                    {
-                        await Task.Delay(delayMs, cancellationToken).ConfigureAwait(false);
-                    }
                 }
             }
         }
@@ -555,16 +530,10 @@ public class MqttClientService
         _channelCancellationTokenSource?.Dispose();
         _channelCancellationTokenSource = new CancellationTokenSource();
 
-        _messageProcessingDelayMs = Math.Max(0, options.MessageProcessingDelayMs);
-        _packetInspectionDelayMs = Math.Max(0, options.PacketInspectionDelayMs);
-
-        // Store buffer times for reactive stream subscribers
-        MessageBufferMs = Math.Max(50, options.MessageBufferMs);
-        PacketBufferMs = Math.Max(50, options.PacketBufferMs);
-
-        // Store UI list limits
-        MaxUiItems = Math.Max(1_000, options.MaxUiItems);
-        CounterUpdateMs = Math.Max(50, options.CounterUpdateMs);
+        MaxUiItems = Math.Clamp(
+            options.MaxUiItems,
+            MessageProcessingOptionsViewModel.MinMaxUiItems,
+            MessageProcessingOptionsViewModel.MaxMaxUiItems);
 
         // Reset counters for new session
         _receivedMessagesCount = 0;
@@ -572,49 +541,27 @@ public class MqttClientService
         _notifiedMessagesCount = 0;
         _droppedMessagesCount = 0;
 
-        _waitForMessageChannel = options is
+        _waitForMessageChannel = !options.DropMessagesOnOverload;
+
+        var boundedMessageOptions = new BoundedChannelOptions(ChannelCapacity)
         {
-            UseBoundedChannel: true
-        } && options.SelectedFullMode.Value == BoundedChannelFullMode.Wait;
+            FullMode = options.DropMessagesOnOverload
+                ? BoundedChannelFullMode.DropOldest
+                : BoundedChannelFullMode.Wait,
+            SingleReader = true,
+            SingleWriter = true
+        };
 
-        if (options.UseBoundedChannel)
+        // Packet inspection always drops oldest on overload so keep-alive processing is never blocked.
+        var boundedInspectionOptions = new BoundedChannelOptions(ChannelCapacity)
         {
-            var boundedMessageOptions = new BoundedChannelOptions(Math.Max(1, options.Capacity))
-            {
-                FullMode = options.SelectedFullMode.Value,
-                SingleReader = true,
-                SingleWriter = true
-            };
+            FullMode = BoundedChannelFullMode.DropOldest,
+            SingleReader = true,
+            SingleWriter = false // Multiple thread pool threads may write
+        };
 
-            // Packet inspection channel uses thread pool offloading, so multiple threads may write
-            var boundedInspectionOptions = new BoundedChannelOptions(Math.Max(1, options.Capacity))
-            {
-                FullMode = options.SelectedFullMode.Value,
-                SingleReader = true,
-                SingleWriter = false  // Multiple thread pool threads may write
-            };
-
-            _receivedMessagesChannel = Channel.CreateBounded<MqttApplicationMessageReceivedEventArgs>(boundedMessageOptions, OnMessageDropped);
-            _packetInspectionChannel = Channel.CreateBounded<InspectMqttPacketEventArgs>(boundedInspectionOptions, OnPacketInspectionDropped);
-        }
-        else
-        {
-            var unboundedMessageOptions = new UnboundedChannelOptions
-            {
-                SingleReader = true,
-                SingleWriter = true
-            };
-
-            // Packet inspection channel uses thread pool offloading, so multiple threads may write
-            var unboundedInspectionOptions = new UnboundedChannelOptions
-            {
-                SingleReader = true,
-                SingleWriter = false  // Multiple thread pool threads may write
-            };
-
-            _receivedMessagesChannel = Channel.CreateUnbounded<MqttApplicationMessageReceivedEventArgs>(unboundedMessageOptions);
-            _packetInspectionChannel = Channel.CreateUnbounded<InspectMqttPacketEventArgs>(unboundedInspectionOptions);
-        }
+        _receivedMessagesChannel = Channel.CreateBounded<MqttApplicationMessageReceivedEventArgs>(boundedMessageOptions, OnMessageDropped);
+        _packetInspectionChannel = Channel.CreateBounded<InspectMqttPacketEventArgs>(boundedInspectionOptions, OnPacketInspectionDropped);
 
         var cancellationToken = _channelCancellationTokenSource.Token;
 
@@ -722,11 +669,11 @@ public class MqttClientService
 
         // Notify subscribers that new streams are available
         MessageStreamConnected?.Invoke(new StreamConnectedEventArgs<MqttApplicationMessageReceivedEventArgs>(
-            _messageStream, MessageBufferMs, MaxUiItems, CounterUpdateMs));
+            _messageStream, UiBufferWindowMs, MaxUiItems, CounterUpdateIntervalMs));
         PacketStreamConnected?.Invoke(new StreamConnectedEventArgs<InspectMqttPacketEventArgs>(
-            _packetStream, PacketBufferMs, MaxUiItems, CounterUpdateMs));
+            _packetStream, UiBufferWindowMs, MaxUiItems, CounterUpdateIntervalMs));
         LogStreamConnected?.Invoke(new StreamConnectedEventArgs<MqttNetLogMessagePublishedEventArgs>(
-            _logStream, MessageBufferMs, MaxUiItems, CounterUpdateMs));
+            _logStream, UiBufferWindowMs, MaxUiItems, CounterUpdateIntervalMs));
     }
 
     /// <summary>
