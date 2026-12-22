@@ -167,7 +167,22 @@ public sealed class StateService(JsonSerializerService jsonSerializerService)
             damagedFile = $"{path}.damaged{number}";
         }
 
-        File.Move(path, damagedFile);
+        try
+        {
+            File.Move(path, damagedFile);
+        }
+        catch (FileNotFoundException)
+        {
+            // Nothing to keep. The file was deleted, or the data was set and not written yet.
+            return;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // The app can start without the file. Name the original one, so that the user can copy it.
+            Debug.WriteLine(exception);
+            damagedFile = path;
+        }
+
         DamagedFiles.Add(damagedFile);
     }
 
