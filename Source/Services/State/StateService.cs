@@ -17,6 +17,37 @@ public sealed class StateService(JsonSerializerService jsonSerializerService)
 
     public event EventHandler<SavingStateEventArgs>? Saving;
 
+    /// <summary>
+    /// The path of a folder next to the state files. The folder may not exist yet.
+    /// </summary>
+    public static string GetFolder(string name)
+    {
+        string path;
+
+        // This will work for Linux and macOS.
+        if (Environment.OSVersion.Platform == PlatformID.Unix)
+        {
+            path = GeneratePathForLinux();
+        }
+        else
+        {
+            path = GeneratePathForWindows();
+        }
+
+        Migrate(path);
+
+        return Path.Combine(path, name);
+    }
+
+    /// <summary>
+    /// Sets and writes one key, for data which must not wait until the app closes.
+    /// </summary>
+    public Task Save<TData>(string key, TData? data)
+    {
+        Set(key, data);
+        return WriteFile(key, _state[key]);
+    }
+
     public void Set<TData>(string key, TData? data)
     {
         if (_state == null)
@@ -64,31 +95,13 @@ public sealed class StateService(JsonSerializerService jsonSerializerService)
         // easier. So the files can be opened with VSCode etc. for analysis.
         foreach (var state in _state)
         {
-            var path = Path.Combine(GeneratePath(), state.Key + ".json");
-            Debug.WriteLine("Writing state to \'{Path}\'", path);
-
-            var json = _jsonSerializerService.SerializeToString(state.Value);
-            await File.WriteAllTextAsync(path, json).ConfigureAwait(false);
+            await WriteFile(state.Key, state.Value).ConfigureAwait(false);
         }
     }
 
     static string GeneratePath()
     {
-        string path;
-
-        // This will work for Linux and macOS.
-        if (Environment.OSVersion.Platform == PlatformID.Unix)
-        {
-            path = GeneratePathForLinux();
-        }
-        else
-        {
-            path = GeneratePathForWindows();
-        }
-
-        Migrate(path);
-
-        path = Path.Combine(path, "State");
+        var path = GetFolder("State");
         Directory.CreateDirectory(path);
 
         return path;
@@ -139,6 +152,15 @@ public sealed class StateService(JsonSerializerService jsonSerializerService)
         }
 
         _isLoaded = true;
+    }
+
+    Task WriteFile(string key, JsonNode? value)
+    {
+        var path = Path.Combine(GeneratePath(), key + ".json");
+        Debug.WriteLine($"Writing state to '{path}'");
+
+        var json = _jsonSerializerService.SerializeToString(value);
+        return File.WriteAllTextAsync(path, json);
     }
 
     static void Migrate(string destinationPath)
