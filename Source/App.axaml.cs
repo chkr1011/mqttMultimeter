@@ -63,6 +63,7 @@ public sealed class App : Application
             // Services
             .AddSingleton<MqttClientService>()
             .AddSingleton<AppUpdateService>()
+            .AddSingleton<IAppPackage>(OperatingSystem.IsWindows() ? new WindowsAppPackage() : new UnpackagedApp())
             .AddSingleton<JsonSerializerService>()
             .AddSingleton<StateService>()
             .AddSingleton<InflightPageItemExportService>()

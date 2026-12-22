@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Linq;
 using System.Net.Http;
-using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using mqttMultimeter.Services.Data;
 using mqttMultimeter.Services.Updates.Model;
@@ -10,10 +9,12 @@ namespace mqttMultimeter.Services.Updates;
 
 public sealed class AppUpdateService
 {
+    readonly IAppPackage _appPackage;
     readonly JsonSerializerService _jsonSerializerService;
 
-    public AppUpdateService(JsonSerializerService jsonSerializerService)
+    public AppUpdateService(JsonSerializerService jsonSerializerService, IAppPackage appPackage)
     {
+        _appPackage = appPackage ?? throw new ArgumentNullException(nameof(appPackage));
         _jsonSerializerService = jsonSerializerService ?? throw new ArgumentNullException(nameof(jsonSerializerService));
 
         CurrentVersion = typeof(Program).Assembly.GetName().Version!;
@@ -27,30 +28,14 @@ public sealed class AppUpdateService
 
     public void EnableUpdateChecks()
     {
-        if (IsInstalledAsPackage())
+        if (_appPackage.IsPackaged)
         {
-            // The Microsoft Store updates the app on its own.
+            // Whoever installed the package also updates it.
             return;
         }
 
         Task.Run(DoUpdateChecks);
     }
-
-    static bool IsInstalledAsPackage()
-    {
-        if (!OperatingSystem.IsWindows())
-        {
-            return false;
-        }
-
-        const int appModelErrorNoPackage = 15700;
-
-        var length = 0;
-        return GetCurrentPackageFullName(ref length, null) != appModelErrorNoPackage;
-    }
-
-    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
-    static extern int GetCurrentPackageFullName(ref int packageFullNameLength, char[]? packageFullName);
 
     async Task DoUpdateChecks()
     {
