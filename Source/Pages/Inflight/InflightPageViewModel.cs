@@ -34,6 +34,7 @@ public sealed class InflightPageViewModel : BasePageViewModel
 
     string? _filterText;
     bool _isRecordingEnabled;
+    InflightPageItemViewModel? _selectedItem;
 
     public InflightPageViewModel(
         MqttClientService mqttClientService, 
@@ -54,7 +55,7 @@ public sealed class InflightPageViewModel : BasePageViewModel
                     .Filter(filter)
                     .Sort(SortExpressionComparer<InflightPageItemViewModel>.Ascending(t => t.Number)),
                 RxSchedulers.MainThreadScheduler)
-            .Bind(out _items)
+            .Bind(out _items, resetThreshold: int.MaxValue)
             .Subscribe();
 
         // Subscribe to session events for reactive stream lifecycle
@@ -81,6 +82,12 @@ public sealed class InflightPageViewModel : BasePageViewModel
 
     public ReadOnlyObservableCollection<InflightPageItemViewModel> Items => _items;
 
+    public InflightPageItemViewModel? SelectedItem
+    {
+        get => _selectedItem;
+        set => this.RaiseAndSetIfChanged(ref _selectedItem, value);
+    }
+
     public void ImportMessages(IList<MqttApplicationMessage> messages)
     {
         ArgumentNullException.ThrowIfNull(messages);
@@ -96,6 +103,7 @@ public sealed class InflightPageViewModel : BasePageViewModel
 
     public void ClearItems()
     {
+        SelectedItem = null;
         _itemsSource.Clear();
     }
 
