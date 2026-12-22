@@ -288,10 +288,21 @@ public class MqttClientService : IAsyncDisposable
             }
         }
 
-        await StopChannelProcessingAsync().ConfigureAwait(false);
-
-        _mqttClient.Dispose();
-        _mqttClient = null;
+        try
+        {
+            await StopChannelProcessingAsync().ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            // Rethrows the error of a consumer, for example when it acknowledged a message
+            // on a closed connection. That must not end the app with a crash.
+            _logger.LogWarning(exception, "Stopping the message processing while closing the app failed.");
+        }
+        finally
+        {
+            _mqttClient.Dispose();
+            _mqttClient = null;
+        }
     }
 
     public async Task<MqttClientPublishResult> Publish(MqttApplicationMessage message, CancellationToken cancellationToken)
