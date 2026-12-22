@@ -10,7 +10,49 @@ env:
   VERSION: "1.11.0.${{github.run_number}}"
 
 jobs:
+  # The .app bundle needs macOS tools and Unix file permissions, so it is built here
+  # and handed over to the release in the build job.
+  macos-dmg:
+    runs-on: macos-latest
+    strategy:
+      matrix:
+        arch: [x64, arm64]
+
+    steps:
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Checkout Code
+        uses: actions/checkout@v6
+
+      - name: Build osx-${{ matrix.arch }}
+        run: dotnet publish Source/mqttMultimeter.csproj -r osx-${{ matrix.arch }} -p:UseAppHost=true -p:Configuration=Release -p:PublishSingleFile=true -p:PublishReadyToRun=false -p:IncludeNativeLibrariesForSelfExtract=true -p:IncludeAllContentForSelfExtract=true --self-contained true -p:Version=${{ env.VERSION }} -p:AssemblyVersion=${{ env.VERSION }}
+
+      - name: Create dmg
+        run: ./Packaging/macos/build-dmg.sh Source/bin/Release/osx-${{ matrix.arch }}/publish ${{ env.VERSION }} mqttMultimeter-macOS-${{ matrix.arch }}.dmg
+
+      # Install from the dmg like a user would and check that the app stays up.
+      # Only the architecture of the runner is started.
+      - name: Smoke test
+        if: matrix.arch == 'arm64'
+        run: |
+          hdiutil attach mqttMultimeter-macOS-arm64.dmg -mountpoint "$RUNNER_TEMP/dmg" -nobrowse
+          cp -R "$RUNNER_TEMP/dmg/mqttMultimeter.app" "$RUNNER_TEMP/"
+          hdiutil detach "$RUNNER_TEMP/dmg"
+          open "$RUNNER_TEMP/mqttMultimeter.app"
+          sleep 15
+          pgrep -fl mqttMultimeter.app/Contents/MacOS/mqttMultimeter
+
+      - name: Collect dmg
+        uses: actions/upload-artifact@v5
+        with:
+          name: mqttMultimeter-macOS-${{ matrix.arch }}-dmg
+          path: mqttMultimeter-macOS-${{ matrix.arch }}.dmg
+
   build:
+    needs: macos-dmg
 
     # windows-latest is required due to some resource stuff.
     runs-on: windows-latest
@@ -148,8 +190,47 @@ jobs:
           name: mqttMultimeter-linux-arm64
           path: ${{ github.workspace }}\mqttMultimeter-linux-arm64.zip
 
-      # Release Management
+      # Microsoft Store. The identity comes from the reserved app name in Partner Center.
+      # Until those repository variables exist, placeholders keep the packaging verified.
+      - name: Build Microsoft Store bundle
+        shell: pwsh
+        env:
+          IDENTITY_NAME: ${{ vars.STORE_IDENTITY_NAME || 'mqttMultimeter.Placeholder' }}
+          PUBLISHER: ${{ vars.STORE_PUBLISHER || 'CN=mqttMultimeter-Placeholder' }}
+          PUBLISHER_DISPLAY_NAME: ${{ vars.STORE_PUBLISHER_DISPLAY_NAME || 'mqttMultimeter' }}
+          DISPLAY_NAME: ${{ vars.STORE_DISPLAY_NAME || 'MQTT Multimeter' }}
+        run: |
+          ./Packaging/windows/build-msix.ps1 `
+            -Version $env:VERSION `
+            -PublishRoot Source/bin/Release `
+            -OutputPath mqttMultimeter-store.msixbundle `
+            -IdentityName $env:IDENTITY_NAME `
+            -Publisher $env:PUBLISHER `
+            -PublisherDisplayName $env:PUBLISHER_DISPLAY_NAME `
+            -DisplayName $env:DISPLAY_NAME
+
+      # Signs a copy with a throwaway certificate to prove that the bundle installs and starts.
+      - name: Smoke test Microsoft Store bundle
+        shell: pwsh
+        run: ./Packaging/windows/test-msix.ps1 -BundlePath mqttMultimeter-store.msixbundle
+
+      # Not part of the release: Windows does not install it before the Store has signed it.
+      - name: Collect Microsoft Store bundle
+        uses: actions/upload-artifact@v5
+        with:
+          name: mqttMultimeter-store
+          path: mqttMultimeter-store.msixbundle
+
+      # Release Management. Pull requests from forks have no permission to do this.
+      - name: Download dmg files
+        if: github.event_name == 'push'
+        uses: actions/download-artifact@v6
+        with:
+          pattern: mqttMultimeter-macOS-*-dmg
+          merge-multiple: true
+
       - name: Delete release drafts
+        if: github.event_name == 'push'
         uses: hugo19941994/delete-draft-releases@v1.0.1
         with:
           threshold: 1s
@@ -157,6 +238,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Create Release
+        if: github.event_name == 'push'
         uses: softprops/action-gh-release@v1
         #if: startsWith(github.ref, 'refs/tags/')
         with:
@@ -173,3 +255,5 @@ jobs:
             ./mqttMultimeter-linux-x64.zip
             ./mqttMultimeter-macOS-arm64.zip
             ./mqttMultimeter-macOS-x64.zip
+            ./mqttMultimeter-macOS-arm64.dmg
+            ./mqttMultimeter-macOS-x64.dmg

@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Linq;
 using System.Net.Http;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using mqttMultimeter.Services.Data;
 using mqttMultimeter.Services.Updates.Model;
@@ -26,8 +27,30 @@ public sealed class AppUpdateService
 
     public void EnableUpdateChecks()
     {
+        if (IsInstalledAsPackage())
+        {
+            // The Microsoft Store updates the app on its own.
+            return;
+        }
+
         Task.Run(DoUpdateChecks);
     }
+
+    static bool IsInstalledAsPackage()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return false;
+        }
+
+        const int appModelErrorNoPackage = 15700;
+
+        var length = 0;
+        return GetCurrentPackageFullName(ref length, null) != appModelErrorNoPackage;
+    }
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    static extern int GetCurrentPackageFullName(ref int packageFullNameLength, char[]? packageFullName);
 
     async Task DoUpdateChecks()
     {
