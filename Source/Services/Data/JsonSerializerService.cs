@@ -1,13 +1,21 @@
-﻿using System.Text.Json;
+﻿using System.Text.Encodings.Web;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 
 namespace mqttMultimeter.Services.Data;
 
 public sealed class JsonSerializerService
 {
+    // A null for a list that is never null is an error here and not later where the list is used.
+    readonly JsonSerializerOptions _deserializationOptions = new()
+    {
+        RespectNullableAnnotations = true
+    };
+
     readonly JsonSerializerOptions _serializationOptions = new()
     {
-        WriteIndented = true
+        WriteIndented = true,
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
     };
 
     public JsonSerializerService()
@@ -20,7 +28,7 @@ public sealed class JsonSerializerService
 
     public TGraph? Deserialize<TGraph>(string json)
     {
-        return JsonSerializer.Deserialize<TGraph>(json);
+        return JsonSerializer.Deserialize<TGraph>(json, _deserializationOptions);
     }
 
     public string Format(string json)

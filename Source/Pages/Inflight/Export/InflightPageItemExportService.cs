@@ -26,7 +26,7 @@ public sealed class InflightPageItemExportService
 
         foreach (var item in inflightPage.Items)
         {
-            export.Messages.Add(CreateMessageModel(item.Message));
+            export.Messages.Add(CreateMessageModel(item));
         }
 
         var json = JsonConvert.SerializeObject(export, Formatting.Indented);
@@ -53,10 +53,16 @@ public sealed class InflightPageItemExportService
             return;
         }
 
-        var messages = new List<MqttApplicationMessage>(export.Messages.Count);
+        var messages = new List<InflightPageImportedMessage>(export.Messages.Count);
         foreach (var message in export.Messages)
         {
-            messages.Add(CreateMessage(message));
+            // Legacy export files do not contain a timestamp (or may contain a default value).
+            // Normalize to the current time here so downstream view models always receive a valid timestamp.
+            var timestamp = message.Timestamp is { } value && value != default
+                ? value
+                : DateTime.Now;
+
+            messages.Add(new InflightPageImportedMessage(CreateMessage(message), timestamp));
         }
 
         inflightPage.ImportMessages(messages);
@@ -84,8 +90,9 @@ public sealed class InflightPageItemExportService
         return message;
     }
 
-    static InflightPageExportMessage CreateMessageModel(MqttApplicationMessage message)
+    static InflightPageExportMessage CreateMessageModel(InflightPageItemViewModel item)
     {
+        var message = item.Message;
         var exportMessage = new InflightPageExportMessage
         {
             Topic = message.Topic,
@@ -100,6 +107,7 @@ public sealed class InflightPageItemExportService
             MessageExpiryInterval = message.MessageExpiryInterval,
             PayloadFormatIndicator = message.PayloadFormatIndicator,
             UserProperties = message.UserProperties,
+            Timestamp = item.Timestamp,
             Payload = null // Will be set later!
         };
 
