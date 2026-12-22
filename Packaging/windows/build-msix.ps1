@@ -14,10 +14,8 @@ param(
 $ErrorActionPreference = 'Stop'
 
 # The Store reserves the fourth version part and requires it to be 0, while the CI
-# puts the run number there. Move the run number to the third part.
-if ($Version.Build -ne 0) {
-    throw "Expected a version like 1.11.0.<run number> but got '$Version'."
-}
+# puts the run number there. The run number replaces the third part. It always grows,
+# so a newer build also has a higher package version.
 $packageVersion = "$($Version.Major).$($Version.Minor).$($Version.Revision).0"
 
 $makeAppx = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\makeappx.exe" |

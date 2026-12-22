@@ -115,7 +115,8 @@
 
                     <StackPanel Orientation="Horizontal"
                                 Grid.Column="2"
-                                Grid.Row="0">
+                                Grid.Row="0"
+                                IsVisible="{Binding IsLatestAppVersionVisible}">
                         <Label Content="Latest version:" />
                         <Label Classes.no_update_available="{Binding !IsUpdateAvailable}"
                                    Classes.update_available="{Binding IsUpdateAvailable}"

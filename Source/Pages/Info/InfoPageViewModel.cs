@@ -16,10 +16,13 @@ public sealed class InfoPageViewModel : BasePageViewModel
     bool _isUpdateAvailable;
     string _latestAppVersion = string.Empty;
 
-    public InfoPageViewModel(AppUpdateService appUpdateService)
+    public InfoPageViewModel(AppUpdateService appUpdateService, IAppPackage appPackage)
     {
+        ArgumentNullException.ThrowIfNull(appPackage);
+
         _appUpdateService = appUpdateService ?? throw new ArgumentNullException(nameof(appUpdateService));
 
+        IsLatestAppVersionVisible = !appPackage.IsPackaged;
         CurrentAppVersion = appUpdateService.CurrentVersion.ToString();
         MqttNetVersion = typeof(MqttClient).Assembly.GetName().Version?.ToString() ?? "<unknown>";
         DotNetVersion = Environment.Version.ToString();
@@ -33,6 +36,11 @@ public sealed class InfoPageViewModel : BasePageViewModel
     public string CurrentAppVersion { get; }
 
     public string DotNetVersion { get; }
+
+    /// <summary>
+    /// A packaged app does not check for updates, so there is no latest version to show.
+    /// </summary>
+    public bool IsLatestAppVersionVisible { get; }
 
     public bool IsUpdateAvailable
     {
