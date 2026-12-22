@@ -176,7 +176,7 @@ OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 
 Copyright © Serilog Contributors
 
-This also covers Serilog.Extensions.Logging and Serilog.Sinks.File.
+This also covers Serilog.Extensions.Logging, Serilog.Sinks.Async and Serilog.Sinks.File.
 
                                  Apache License
                            Version 2.0, January 2004

@@ -10,7 +10,7 @@ using Serilog.Events;
 namespace mqttMultimeter.Logging;
 
 /// <summary>
-/// Writes the log into rolling files in one folder.
+/// Writes the log into rolling files in one folder. A worker thread does this, so logging does not wait for the disk.
 /// </summary>
 public sealed class FileDestination(string folder) : ILogEventSink, ILoggingFailureListener, IDisposable
 {
@@ -20,22 +20,14 @@ public sealed class FileDestination(string folder) : ILogEventSink, ILoggingFail
     readonly string _path = Path.Combine(folder, FileName);
     readonly Lock _syncRoot = new();
 
-    string? _failure;
+    // Also set by the worker thread. It must not take the lock, because closing waits for that thread.
+    volatile string? _failure;
     Logger? _file;
 
     /// <summary>
     /// Why entries did not reach the file, or null. Applying the settings again opens the file anew.
     /// </summary>
-    public string? Failure
-    {
-        get
-        {
-            lock (_syncRoot)
-            {
-                return _failure;
-            }
-        }
-    }
+    public string? Failure => _failure;
 
     public void Apply(LoggingSettings settings)
     {
@@ -71,6 +63,7 @@ public sealed class FileDestination(string folder) : ILogEventSink, ILoggingFail
 
     void Close()
     {
+        // Writes the waiting entries first.
         _file?.Dispose();
         _file = null;
         _failure = null;
@@ -78,7 +71,7 @@ public sealed class FileDestination(string folder) : ILogEventSink, ILoggingFail
 
     void Open(LoggingSettings settings)
     {
-        _file = new LoggerConfiguration()
+        var file = new LoggerConfiguration()
             // The level is already decided by the logger which feeds this destination.
             .MinimumLevel.Verbose()
             // The file sink does not throw, it only tells a failure listener.
@@ -93,8 +86,14 @@ public sealed class FileDestination(string folder) : ILogEventSink, ILoggingFail
                 this)
             .CreateLogger();
 
-        // The sink opens the file at its first entry. This one makes a failure show right away.
-        _file.ForContext<FileDestination>().Information("The log file is open");
+        // The sink opens the file at its first entry. This one is not queued, so a failure shows right away.
+        file.ForContext<FileDestination>().Information("The log file is open");
+
+        _file = new LoggerConfiguration()
+            .MinimumLevel.Verbose()
+            // A full queue drops the entry and tells the listener. Waiting would block the app because of its log.
+            .WriteTo.Fallible(sinks => sinks.Async(queue => queue.Logger(file, attemptDispose: true)), this)
+            .CreateLogger();
     }
 
     void ILoggingFailureListener.OnLoggingFailed(object sender, LoggingFailureKind kind, string message, IReadOnlyCollection<LogEvent>? events, Exception? exception)
