@@ -24,6 +24,11 @@ public sealed class StateService(JsonSerializerService jsonSerializerService)
     /// </summary>
     public List<string> DamagedFiles { get; } = [];
 
+    /// <summary>
+    /// True when a damaged file could not be renamed. Its data is not saved then.
+    /// </summary>
+    public bool HasDataNotToSave => _keysNotToWrite.Count > 0;
+
     public void Set<TData>(string key, TData? data)
     {
         if (_state == null)

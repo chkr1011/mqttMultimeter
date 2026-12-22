@@ -124,7 +124,13 @@ public sealed class App : Application
 
         if (_stateService.DamagedFiles.Count > 0)
         {
-            ShowException(new InvalidDataException($"Some saved data could not be read, so the app starts without it. The damaged files were kept:\n{string.Join('\n', _stateService.DamagedFiles)}"));
+            var message = $"Some saved data could not be read, so the app starts without it. The damaged files were kept:\n{string.Join('\n', _stateService.DamagedFiles)}";
+            if (_stateService.HasDataNotToSave)
+            {
+                message += "\nA file without the ending \".damaged\" could not be renamed. Changes to its data are not saved until you repair or remove it.";
+            }
+
+            ShowException(new InvalidDataException(message));
         }
 
         base.OnFrameworkInitializationCompleted();
