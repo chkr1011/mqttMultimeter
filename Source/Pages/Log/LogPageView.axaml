@@ -38,11 +38,11 @@
             <DataGrid.Styles>
                 <Style Selector="TextBlock.log_information">
                     <Setter Property="Foreground"
-                            Value="LightGreen" />
+                            Value="{DynamicResource LogInformationBrush}" />
                 </Style>
                 <Style Selector="TextBlock.log_warning">
                     <Setter Property="Foreground"
-                            Value="Yellow" />
+                            Value="{DynamicResource LogWarningBrush}" />
                 </Style>
                 <Style Selector="TextBlock.log_error">
                     <Setter Property="FontSize"
@@ -50,11 +50,11 @@
                     <Setter Property="FontWeight"
                             Value="SemiBold" />
                     <Setter Property="Foreground"
-                            Value="Red" />
+                            Value="{DynamicResource LogErrorBrush}" />
                 </Style>
                 <Style Selector="TextBlock.log_verbose">
                     <Setter Property="Foreground"
-                            Value="WhiteSmoke" />
+                            Value="{DynamicResource LogVerboseBrush}" />
                 </Style>
             </DataGrid.Styles>
             <DataGrid.Columns>

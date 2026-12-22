@@ -16,7 +16,7 @@
                 <TextBlock Margin="0,5,0,0"
                            TextTrimming="CharacterEllipsis"
                            ToolTip.Tip="{Binding ServerOptions.Host}"
-                           Foreground="LightGray"
+                           Foreground="{DynamicResource AppSubtleForegroundBrush}"
                            Classes="code_text"
                            Text="{Binding ServerOptions.Host}" />
             </StackPanel>

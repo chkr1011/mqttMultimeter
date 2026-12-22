@@ -16,7 +16,7 @@
                 <TextBlock Margin="0,5,0,0"
                            TextTrimming="CharacterEllipsis"
                            ToolTip.Tip="{Binding Topic}"
-                           Foreground="LightGray"
+                           Foreground="{DynamicResource AppSubtleForegroundBrush}"
                            Classes="code_text"
                            Text="{Binding Topic}" />
             </StackPanel>

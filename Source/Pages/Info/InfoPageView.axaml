@@ -31,12 +31,12 @@
 
         <Style Selector="Label.no_update_available">
             <Setter Property="Foreground"
-                    Value="Green" />
+                    Value="{DynamicResource AppSuccessForegroundBrush}" />
         </Style>
 
         <Style Selector="Label.update_available">
             <Setter Property="Foreground"
-                    Value="Orange" />
+                    Value="{DynamicResource AppWarningForegroundBrush}" />
         </Style>
     </UserControl.Styles>
 

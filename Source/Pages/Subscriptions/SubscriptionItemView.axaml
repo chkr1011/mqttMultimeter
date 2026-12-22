@@ -20,9 +20,8 @@
             <StackPanel Grid.Column="1"
                         Margin="10,0,0,0"
                         Orientation="Horizontal">
-                <Button Background="{DynamicResource SystemAccentColor}"
-                        MinWidth="100"
-                        Classes="image_button"
+                <Button MinWidth="100"
+                        Classes="accent image_button"
                         Command="{Binding Subscribe}"
                         IsDefault="True">
                     <StackPanel>
@@ -30,10 +29,9 @@
                         <TextBlock Text="Subscribe" />
                     </StackPanel>
                 </Button>
-                <Button Background="{DynamicResource SystemAccentColor}"
-                        MinWidth="100"
+                <Button MinWidth="100"
                         Margin="10,0,0,0"
-                        Classes="image_button"
+                        Classes="accent image_button"
                         Command="{Binding Unsubscribe}">
                     <StackPanel>
                         <PathIcon Data="{StaticResource delete_regular}" />
