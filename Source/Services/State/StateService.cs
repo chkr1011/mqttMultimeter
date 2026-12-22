@@ -12,6 +12,7 @@ namespace mqttMultimeter.Services.State;
 public sealed class StateService(JsonSerializerService jsonSerializerService)
 {
     readonly JsonSerializerService _jsonSerializerService = jsonSerializerService ?? throw new ArgumentNullException(nameof(jsonSerializerService));
+    readonly HashSet<string> _keysNotToWrite = [];
     readonly Dictionary<string, JsonNode?> _state = new();
 
     bool _isLoaded;
@@ -19,7 +20,7 @@ public sealed class StateService(JsonSerializerService jsonSerializerService)
     public event EventHandler<SavingStateEventArgs>? Saving;
 
     /// <summary>
-    /// The files that could not be read. They were renamed, because closing the app writes new ones.
+    /// The files that could not be read. They are kept: either renamed, or not written again when that failed.
     /// </summary>
     public List<string> DamagedFiles { get; } = [];
 
@@ -71,6 +72,11 @@ public sealed class StateService(JsonSerializerService jsonSerializerService)
         // easier. So the files can be opened with VSCode etc. for analysis.
         foreach (var state in _state)
         {
+            if (_keysNotToWrite.Contains(state.Key))
+            {
+                continue;
+            }
+
             var path = Path.Combine(GeneratePath(), state.Key + ".json");
             Debug.WriteLine("Writing state to \'{Path}\'", path);
 
@@ -178,9 +184,10 @@ public sealed class StateService(JsonSerializerService jsonSerializerService)
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            // The app can start without the file. Name the original one, so that the user can copy it.
+            // The app can start without the file. Leave it where it is and do not replace it.
             Debug.WriteLine(exception);
             damagedFile = path;
+            _keysNotToWrite.Add(key);
         }
 
         DamagedFiles.Add(damagedFile);
