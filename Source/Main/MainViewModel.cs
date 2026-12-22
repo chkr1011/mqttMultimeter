@@ -10,6 +10,7 @@ using mqttMultimeter.Pages.Info;
 using mqttMultimeter.Pages.Log;
 using mqttMultimeter.Pages.PacketInspector;
 using mqttMultimeter.Pages.Publish;
+using mqttMultimeter.Pages.Settings;
 using mqttMultimeter.Pages.Subscriptions;
 using mqttMultimeter.Pages.TopicExplorer;
 using mqttMultimeter.Services.Mqtt;
@@ -39,6 +40,7 @@ public sealed class MainViewModel : BaseViewModel
         PacketInspectorPageViewModel packetInspectorPage,
         InfoPageViewModel infoPage,
         LogPageViewModel logPage,
+        SettingsPageViewModel settingsPage,
         MqttClientService mqttClientService)
     {
         _mqttClientService = mqttClientService ?? throw new ArgumentNullException(nameof(mqttClientService));
@@ -51,6 +53,7 @@ public sealed class MainViewModel : BaseViewModel
         PacketInspectorPage = AttachEvents(packetInspectorPage);
         InfoPage = AttachEvents(infoPage);
         LogPage = AttachEvents(logPage);
+        SettingsPage = AttachEvents(settingsPage);
 
         InflightPage.RepeatMessageRequested += item => PublishPage.RepeatMessage(item);
         topicExplorerPage.RepeatMessageRequested += item => PublishPage.RepeatMessage(item);
@@ -110,6 +113,8 @@ public sealed class MainViewModel : BaseViewModel
     public InfoPageViewModel InfoPage { get; }
 
     public LogPageViewModel LogPage { get; }
+
+    public SettingsPageViewModel SettingsPage { get; }
 
     public object? OverlayContent
     {

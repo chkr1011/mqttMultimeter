@@ -1,0 +1,23 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:settings="clr-namespace:mqttMultimeter.Pages.Settings"
+             Margin="10"
+             x:DataType="settings:SettingsPageViewModel"
+             x:Class="mqttMultimeter.Pages.Settings.SettingsPageView">
+    <ScrollViewer>
+        <ItemsControl ItemsSource="{CompiledBinding Sections}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="settings:SettingsSectionViewModel">
+                    <StackPanel Margin="0,0,0,20"
+                                Spacing="10">
+                        <TextBlock FontSize="14"
+                                   FontWeight="Bold"
+                                   Text="{CompiledBinding Title}" />
+                        <ContentControl Margin="10,0,0,0"
+                                        Content="{CompiledBinding}" />
+                    </StackPanel>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </ScrollViewer>
+</UserControl>
