@@ -99,6 +99,8 @@ public sealed class StateService(JsonSerializerService jsonSerializerService, st
         catch
         {
             KeepDamagedFile(key);
+            // Otherwise the next write puts the unusable data back.
+            _state.Remove(key);
             throw;
         }
     }

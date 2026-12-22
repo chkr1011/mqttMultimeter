@@ -66,6 +66,20 @@ public sealed class StateServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Data_which_could_not_be_read_is_not_written_again()
+    {
+        WriteLoggingState("""{ "MinimumLevel": "Loud" }""");
+        var stateService = Create();
+        Assert.Throws<JsonException>(() => stateService.Get<LoggingSettings>(LoggingSettings.StateKey));
+
+        await stateService.Write();
+
+        var nextStart = Create();
+        Assert.Null(nextStart.Get<LoggingSettings>(LoggingSettings.StateKey));
+        Assert.Empty(nextStart.DamagedFiles);
+    }
+
+    [Fact]
     public async Task A_damaged_file_which_cannot_be_renamed_is_not_overwritten()
     {
         const string damaged = "{ damaged";
