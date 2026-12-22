@@ -2,22 +2,18 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Design.PreviewWith></Design.PreviewWith>
 
-    <Styles.Resources>
-        <SolidColorBrush x:Key="ToolBarGray">#99FFFFFF</SolidColorBrush>
-    </Styles.Resources>
-
     <Style Selector="StackPanel.tool_bar">
         <Setter Property="Orientation"
                 Value="Horizontal" />
         <Setter Property="Background"
-                Value="#262626" />
+                Value="{DynamicResource AppSurfaceBrush}" />
         <Setter Property="Height"
                 Value="30" />
     </Style>
 
     <Style Selector="Grid.tool_bar">
         <Setter Property="Background"
-                Value="#262626" />
+                Value="{DynamicResource AppSurfaceBrush}" />
         <Setter Property="Height"
                 Value="30" />
     </Style>
@@ -96,7 +92,7 @@
         <Setter Property="FontSize"
                 Value="12" />
         <Setter Property="Foreground"
-                Value="{StaticResource ToolBarGray}" />
+                Value="{DynamicResource AppSubtleForegroundBrush}" />
     </Style>
 
     <Style Selector="Separator.tool_bar_separator">
@@ -106,6 +102,6 @@
         <Setter Property="Margin"
                 Value="2,6" />
         <Setter Property="Background"
-                Value="{StaticResource ToolBarGray}" />
+                Value="{DynamicResource AppToolBarSeparatorBrush}" />
     </Style>
 </Styles>

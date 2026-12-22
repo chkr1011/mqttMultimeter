@@ -11,7 +11,7 @@
                 Value="Left" />
         <Setter Property="Template">
             <ControlTemplate>
-                <Grid Background="#262626">
+                <Grid Background="{DynamicResource AppSurfaceBrush}">
                     <Grid ColumnDefinitions="Auto,Auto,*"
                           RowDefinitions="*">
 
@@ -22,12 +22,12 @@
                         <Rectangle Grid.Column="1"
                                    Width="1"
                                    VerticalAlignment="Stretch"
-                                   Fill="Black" />
+                                   Fill="{DynamicResource AppDividerBrush}" />
 
                         <!-- The selected content -->
                         <ContentPresenter Name="PART_SelectedContentHost"
                                           Grid.Row="0"
-                                          Background="#212121"
+                                          Background="{DynamicResource AppBackgroundBrush}"
                                           Grid.Column="2"
                                           HorizontalContentAlignment="Stretch"
                                           VerticalContentAlignment="Stretch"
@@ -65,7 +65,7 @@
 
     <Style Selector="TabControl.sidebar > TabItem:pointerover /template/ Border#PART_LayoutRoot">
         <Setter Property="Background"
-                Value="{DynamicResource SystemAccentColorLight1}" />
+                Value="{DynamicResource AppSidebarHoverBrush}" />
     </Style>
 
     <Style Selector="TabControl.sidebar > TabItem /template/ ContentPresenter#PART_ContentPresenter">
@@ -82,6 +82,6 @@
 
     <Style Selector="TabControl.sidebar > TabItem:selected /template/ Border#PART_LayoutRoot">
         <Setter Property="Background"
-                Value="#4A4647" />
+                Value="{DynamicResource AppSidebarSelectedBrush}" />
     </Style>
 </Styles>

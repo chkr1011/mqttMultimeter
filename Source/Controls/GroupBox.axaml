@@ -17,7 +17,6 @@
                     <Label Grid.Row="0"
                            Padding="0"
                            Grid.Column="0"
-                           Foreground="White"
                            Content="{TemplateBinding Header}">
                         <Label.Styles>
                             <Style Selector="AccessText">

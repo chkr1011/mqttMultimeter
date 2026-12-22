@@ -10,9 +10,9 @@
     <Design.DataContext>
         <controls:ErrorBoxViewModel />
     </Design.DataContext>
-    <Border Background="#262626"
+    <Border Background="{DynamicResource AppSurfaceBrush}"
             BorderThickness="1"
-            BorderBrush="Black">
+            BorderBrush="{DynamicResource AppDividerBrush}">
 
         <Grid RowDefinitions="*,Auto">
 

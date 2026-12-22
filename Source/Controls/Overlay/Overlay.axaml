@@ -21,7 +21,7 @@
 
                     <!-- The gray overlay -->
                     <StackPanel IsVisible="{TemplateBinding IsOverlayVisible}"
-                                Background="#BB333333" />
+                                Background="{DynamicResource AppOverlayBrush}" />
 
                     <!-- The overlay content -->
                     <ContentPresenter Content="{TemplateBinding OverlayContent}"
