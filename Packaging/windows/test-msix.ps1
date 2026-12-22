@@ -22,17 +22,19 @@ $bundle = [IO.Compression.ZipFile]::OpenRead((Resolve-Path $BundlePath))
 try {
     $reader = [IO.StreamReader]::new($bundle.GetEntry('AppxMetadata/AppxBundleManifest.xml').Open())
     $identity = ([xml] $reader.ReadToEnd()).Bundle.Identity
+    $name = $identity.GetAttribute('Name')
+    $publisher = $identity.GetAttribute('Publisher')
 }
 finally {
     $bundle.Dispose()
 }
 
-$certificate = New-SelfSignedCertificate -Type Custom -Subject $identity.Publisher -KeyUsage DigitalSignature `
+$certificate = New-SelfSignedCertificate -Type Custom -Subject $publisher -KeyUsage DigitalSignature `
     -CertStoreLocation Cert:\LocalMachine\My `
     -TextExtension '2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}'
 $certificateFile = Join-Path $workPath 'test.cer'
-Export-Certificate $certificate -FilePath $certificateFile | Out-Null
-$trusted = Import-Certificate $certificateFile -CertStoreLocation Cert:\LocalMachine\TrustedPeople
+Export-Certificate -Cert $certificate -FilePath $certificateFile | Out-Null
+Import-Certificate -FilePath $certificateFile -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
 
 try {
     & $signTool.FullName sign /fd SHA256 /sm /sha1 $certificate.Thumbprint $signedBundle
@@ -42,18 +44,19 @@ try {
     powershell -NoProfile -Command "`$ErrorActionPreference = 'Stop'; Add-AppxPackage '$signedBundle'"
     if ($LASTEXITCODE -ne 0) { throw 'Installing the bundle failed.' }
 
-    $familyName = powershell -NoProfile -Command "(Get-AppxPackage '$($identity.Name)').PackageFamilyName"
+    $familyName = powershell -NoProfile -Command "(Get-AppxPackage '$name').PackageFamilyName"
     Start-Process "shell:AppsFolder\$familyName!App"
     Start-Sleep -Seconds 15
 
     $process = Get-Process mqttMultimeter -ErrorAction SilentlyContinue
     if (-not $process) { throw 'The installed app did not stay up.' }
     Write-Host "Running from $($process.Path)"
+    if ($process.Path -notlike "*\WindowsApps\*") { throw 'The running app is not the installed one.' }
     $process | Stop-Process
 
-    powershell -NoProfile -Command "Get-AppxPackage '$($identity.Name)' | Remove-AppxPackage"
+    powershell -NoProfile -Command "Get-AppxPackage '$name' | Remove-AppxPackage"
 }
 finally {
-    Remove-Item $trusted.PSPath, $certificate.PSPath
+    Remove-Item "Cert:\LocalMachine\TrustedPeople\$($certificate.Thumbprint)", "Cert:\LocalMachine\My\$($certificate.Thumbprint)"
     Remove-Item $workPath -Recurse -Force -ErrorAction SilentlyContinue
 }
