@@ -5,13 +5,13 @@ namespace mqttMultimeter.Pages.Inflight;
 
 public static class InflightPageItemViewModelFactory
 {
-    public static InflightPageItemViewModel Create(MqttApplicationMessage message, long number)
+    public static InflightPageItemViewModel Create(MqttApplicationMessage message, long number, DateTime timestamp)
     {
         ArgumentNullException.ThrowIfNull(message);
 
         var itemViewModel = new InflightPageItemViewModel(message)
         {
-            Timestamp = DateTime.Now,
+            Timestamp = timestamp,
             Number = number
         };
 

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using MQTTnet.Packets;
 using MQTTnet.Protocol;
@@ -25,6 +26,8 @@ public sealed class InflightPageExportMessage
     public bool Retain { get; set; }
 
     public List<uint>? SubscriptionIdentifiers { get; set; }
+
+    public DateTime? Timestamp { get; set; }
 
     public string? Topic { get; set; }
 

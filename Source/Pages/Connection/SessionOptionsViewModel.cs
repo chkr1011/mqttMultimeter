@@ -7,9 +7,11 @@ namespace mqttMultimeter.Pages.Connection;
 
 public sealed class SessionOptionsViewModel : BaseViewModel
 {
+    const string GeneratedClientIdPrefix = "mqttMultimeter-";
+
     public SessionOptionsViewModel()
     {
-        ClientId = "mqttMultimeter-" + Guid.NewGuid();
+        ClientId = GeneratedClientIdPrefix + Guid.NewGuid();
         KeepAliveInterval = 10;
         CleanSession = true;
 
@@ -102,4 +104,9 @@ public sealed class SessionOptionsViewModel : BaseViewModel
     }
 
     public UserPropertiesViewModel UserProperties { get; } = new();
+
+    public static bool IsGeneratedClientId(string clientId)
+    {
+        return clientId.StartsWith(GeneratedClientIdPrefix, StringComparison.Ordinal) && Guid.TryParse(clientId.AsSpan(GeneratedClientIdPrefix.Length), out _);
+    }
 }

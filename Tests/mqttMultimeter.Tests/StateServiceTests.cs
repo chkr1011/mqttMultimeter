@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Text.Json;
+using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using mqttMultimeter.Logging;
 using mqttMultimeter.Services.Data;
@@ -49,6 +50,40 @@ public sealed class StateServiceTests : IDisposable
         Assert.False(stateService.TryGet(LoggingSettings.StateKey, out LoggingSettings? _));
     }
 
+    [Fact]
+    public async Task Saving_new_data_keeps_the_file_which_could_not_be_read()
+    {
+        const string damaged = """{ "MinimumLevel": "Loud" }""";
+        WriteLoggingState(damaged);
+        var stateService = Create();
+        Assert.Throws<JsonException>(() => stateService.Get<LoggingSettings>(LoggingSettings.StateKey));
+
+        await stateService.Save(LoggingSettings.StateKey, new LoggingSettings());
+
+        Assert.Equal(damaged, File.ReadAllText(LoggingStatePath + ".damaged"));
+        Assert.Equal([LoggingStatePath + ".damaged"], stateService.DamagedFiles);
+        Assert.Equal(new LoggingSettings(), Create().Get<LoggingSettings>(LoggingSettings.StateKey));
+    }
+
+    [Fact]
+    public async Task A_damaged_file_which_cannot_be_renamed_is_not_overwritten()
+    {
+        const string damaged = "{ damaged";
+        WriteLoggingState(damaged);
+        // A folder with the new name makes the renaming fail on every platform.
+        Directory.CreateDirectory(LoggingStatePath + ".damaged");
+        var stateService = Create();
+        Assert.Null(stateService.Get<LoggingSettings>(LoggingSettings.StateKey));
+
+        await stateService.Save(LoggingSettings.StateKey, new LoggingSettings());
+        await stateService.Write();
+
+        Assert.True(stateService.HasDataNotToSave);
+        Assert.Equal(damaged, File.ReadAllText(LoggingStatePath));
+    }
+
+    string LoggingStatePath => Path.Combine(_folder, LoggingSettings.StateKey + ".json");
+
     StateService Create()
     {
         return new StateService(new JsonSerializerService(), _folder);
@@ -56,6 +91,6 @@ public sealed class StateServiceTests : IDisposable
 
     void WriteLoggingState(string json)
     {
-        File.WriteAllText(Path.Combine(_folder, LoggingSettings.StateKey + ".json"), json);
+        File.WriteAllText(LoggingStatePath, json);
     }
 }
