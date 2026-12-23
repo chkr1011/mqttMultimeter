@@ -56,7 +56,7 @@ public sealed class InflightPageViewModel : BasePageViewModel
                     .Filter(filter)
                     .Sort(SortExpressionComparer<InflightPageItemViewModel>.Ascending(t => t.Number)),
                 RxSchedulers.MainThreadScheduler)
-            .Bind(out _items, resetThreshold: int.MaxValue)
+            .Bind(out _items)
             .Subscribe();
 
         // Subscribe to session events for reactive stream lifecycle
