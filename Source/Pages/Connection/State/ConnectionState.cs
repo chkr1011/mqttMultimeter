@@ -13,11 +13,15 @@ public sealed class ConnectionState
 
     public string? ClientId { get; set; }
 
+    public bool? DropMessagesOnOverload { get; set; }
+
     public string? Host { get; set; }
 
     public bool IgnoreCertificateErrors { get; set; }
 
     public int KeepAliveInterval { get; set; }
+
+    public int? MaxUiItems { get; set; }
 
     public string? Name { get; set; }
 

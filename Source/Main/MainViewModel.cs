@@ -188,17 +188,7 @@ public sealed class MainViewModel : BaseViewModel
         BufferedCounter = _mqttClientService.BufferedMessagesCount;
         DroppedCounter = _mqttClientService.DroppedMessagesCount;
         HasDroppedMessages = DroppedCounter > 0;
-
-        var selectedItem = ConnectionPage.Items.SelectedItem;
-        if (selectedItem == null)
-        {
-            ShowDroppedCounter = false;
-        }
-        else
-        {
-            var options = selectedItem.MessageProcessingOptions;
-            ShowDroppedCounter = options.UseBoundedChannel && options.SelectedFullMode.Value != System.Threading.Channels.BoundedChannelFullMode.Wait;
-        }
+        ShowDroppedCounter = _mqttClientService.IsDroppingMessagesOnOverload;
     }
 
     public async Task ToggleConnectionAsync()

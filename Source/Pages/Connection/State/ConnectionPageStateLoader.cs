@@ -72,6 +72,13 @@ public static class ConnectionPageStateLoader
 
                 // If there was a password saved in the state we assume that it should be saved (also in the future).
                 SaveCertificatePassword = !string.IsNullOrEmpty(state.CertificatePassword)
+            },
+            MessageProcessingOptions =
+            {
+                MaxUiItems = state.MaxUiItems is > 0
+                    ? Math.Clamp(state.MaxUiItems.Value, MessageProcessingOptionsViewModel.MinMaxUiItems, MessageProcessingOptionsViewModel.MaxMaxUiItems)
+                    : MessageProcessingOptionsViewModel.DefaultMaxUiItems,
+                DropMessagesOnOverload = state.DropMessagesOnOverload ?? MessageProcessingOptionsViewModel.DefaultDropMessagesOnOverload
             }
         };
 

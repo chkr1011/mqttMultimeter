@@ -729,84 +729,31 @@ config needed.
 The standard `TreeView` uses `StackPanel` (not `VirtualizingStackPanel`).
 For large trees, use `TreeDataGrid` instead.
 
-## Recommended settings
+## Built-in pipeline defaults and per-server options
 
-| Scenario | Bounded | Capacity | Full Mode | Msg Delay | Pkt Delay | Msg Buffer | Pkt Buffer | Max UI items | Counter Update |
-|----------|---------|----------|-----------|-----------|-----------|------------|------------|--------------|----------------|
-| 1K msg/s | Optional | 5,000 | Drop newest | 0 ms | 0 ms | 50 ms | 50 ms | 50,000 | 200 ms |
-| 5K msg/s | Yes | 20,000 | Drop newest | 0 ms | 0 ms | 150-200 ms | 150-200 ms | 50,000 | 200 ms |
-| 8K+ msg/s (real-time) | Yes | 50,000 | Drop newest | 0 ms | 0 ms | 200 ms | 200 ms | 50,000 | 200 ms |
+To keep the client simple and avoid exposing low-level .NET/Rx internals, the core
+ingestion pipeline uses fixed, field-tested defaults:
 
-### Real-time profile (field-tested)
+| Internal parameter | Value | Rationale |
+|--------------------|-------|-----------|
+| Channel mode | Always bounded | Protects against unbounded memory growth; allocates on demand so low-traffic sessions pay no overhead. |
+| Channel capacity | `50,000` | Absorbs large bursts without dropping prematurely. |
+| Consumer delay | `0 ms` | No artificial per-message sleep; batching handles UI pressure. |
+| UI buffer window | `200 ms` | Caps UI updates at ~5 batches/second; benchmarks show this cuts UI-thread load nearly in half compared to `100 ms` at 50,000 items while avoiding freezes at 30K+ msg/s. |
+| Counter refresh | `200 ms` | Smooth status-bar feedback without wasting UI cycles. |
 
-For the best live experience (fresh data while keeping UI responsive), use:
+Only two user-facing options are exposed under **Message Processing** (saved per server):
 
-- Message delay: **0 ms**
-- Packet delay: **0 ms**
-- Message buffer: **200 ms**
-- Packet buffer: **200 ms**
-- Max UI items: **50,000**
-
-This uses reactive batch rendering for throughput and relies on rolling-window trimming
-to prevent UI degradation over long sessions.
-
-### Throughput profiles
-
-The app ships with built-in **throughput profiles** (Low, Medium, High, Custom)
-that apply all of the above settings in one click. Each profile sets channel
-configuration, consumer delays, reactive-stream buffer windows, UI list limits,
-and counter refresh rate.
-
-| Setting | Low (≤ 1K) | Medium (≤ 5K) | High (8K+) | Custom |
-|---------|-----------|--------------|-----------|--------|
-| Bounded channel | No | Yes | Yes | Yes |
-| Capacity | 5,000 | 20,000 | 50,000 | 50,000 |
-| Full mode | Drop newest | Drop newest | Drop newest | Drop newest |
-| Message delay (ms) | 0 | 0 | 0 | 0 |
-| Packet delay (ms) | 0 | 0 | 0 | 0 |
-| Message buffer (ms) | 50 | 150 | 200 | 200 |
-| Packet buffer (ms) | 50 | 150 | 200 | 200 |
-| Max UI items | 50,000 | 50,000 | 50,000 | 50,000 |
-| Counter update (ms) | 200 | 200 | 200 | 200 |
-
-Note: built-in profiles prioritize throughput safety for broad workloads. For
-real-time monitoring on typical desktops, switch to **Custom** and apply the
-field-tested values above (0/0 delays, 200/200 buffers, 50,000 max UI items).
-
-When **Custom** is selected, all controls are editable and you can experiment freely.
-With any preset profile the controls are read-only so the tuned values stay
-consistent.
-
-### Buffer time and UI thread pressure
-
-The `.Buffer(N ms)` window controls how often the UI thread wakes up to process a
-batch of pre-built ViewModels:
-
-| Buffer window | Batches/sec | UI thread impact |
-|---------------|-------------|------------------|
-| **50 ms** (Low profile) | ~20 | Highest — the UI thread runs `Edit()` 20× per second. Acceptable at low message rates because each batch is small. |
-| **150 ms** (Medium profile) | ~7 | Moderate — fewer, larger batches strike a balance between responsiveness and throughput. |
-| **300 ms** (High profile) | ~3 | Lowest — the UI thread only runs `Edit()` ~3× per second, ideal when thousands of items arrive per batch. |
-
-**Rule of thumb:** the more relaxed the profile (lower throughput), the shorter the
-buffer window can be, because fewer items arrive per batch and each `Edit()` call is
-cheap. At low rates you can afford to wake the UI thread more often, which gives
-better perceived responsiveness (items appear almost instantly).
-
-Conversely, at high throughput a short buffer window would flood the UI thread with
-large batches 20× per second, causing layout/render storms and sluggish input.
-A longer buffer window collects more items per batch but fires far less frequently,
-keeping the UI thread free for user interaction.
-
-```
- Low throughput    ──▶  short buffer (50 ms)   ──▶  many small batches  ──▶  responsive UI
- High throughput   ──▶  long buffer (300 ms)   ──▶  few large batches   ──▶  stable UI
-```
+| Setting | Default | Purpose |
+|---------|---------|---------|
+| **Max UI items** | `50,000` (`1,000`–`100,000`) | Primary lever for trading history depth against memory usage and UI responsiveness per broker. |
+| **Drop messages on overload** | Enabled (`true`) | Enabled: uses `DropOldest` and `AutoAcknowledge = true` when the consumer thread falls behind incoming traffic. Disabled: uses `Wait` and deferred `AcknowledgeAsync()` for QoS 1/2 backpressure (for QoS 0, MQTTnet continues buffering internally). Note: when the UI thread itself is the bottleneck, items queue downstream in Rx rather than dropping in the channel — lower **Max UI items** to reduce UI load. |
 
 Tips:
 
-- Monitor the "Buffered" counter; if it keeps growing, increase delay or accept drops.
-- If drops are unacceptable, use "Wait" mode but expect backpressure on MQTT processing.
+- Keep **Drop messages on overload** enabled for high-traffic brokers or `#` subscriptions.
+- Lower **Max UI items** (e.g. `5,000`–`10,000`) on very busy brokers if the UI feels heavy.
+- Disable **Drop messages on overload** if lossless channel ingestion is required for QoS 1/2 workloads (note that QoS 0 has no broker-side flow control).
 - Consider disabling Topic Explorer recording during extreme bursts.
 
 ## Alternative architectures for extreme throughput
@@ -839,8 +786,8 @@ high-frequency data:
 ```
 Stage 1: Channel (ingestion + backpressure)
     MQTTnet callback → Channel<T>.Writer.WriteAsync/TryWrite()
-    - Bounded capacity with configurable full mode (drop/wait)
-    - Non-blocking writes for packet inspection (connection safety)
+    - Fixed 50,000 bounded capacity with DropOldest (default) or Wait (backpressure)
+    - Non-blocking writes (DropOldest) for packet inspection (connection safety)
     - Counters track received/enqueued/dropped
 
 Stage 2: Reactive streams (distribution)
@@ -979,9 +926,10 @@ while (await reader.WaitToReadAsync(ct).ConfigureAwait(false))
         _notifiedMessagesCount++;           // single-writer: safe plain increment
         _messageSubject?.OnNext(eventArgs); // single-writer: only this task calls OnNext
 
-        var delayMs = Volatile.Read(ref _messageProcessingDelayMs);
-        if (delayMs > 0)
-            await Task.Delay(delayMs, ct).ConfigureAwait(false);
+        if (!eventArgs.AutoAcknowledge)
+        {
+            await eventArgs.AcknowledgeAsync(ct).ConfigureAwait(false);
+        }
     }
 }
 ```
@@ -1002,8 +950,7 @@ Each counter has exactly one writer, so plain `counter++` is safe (no Interlocke
 | `_notifiedMessagesCount` | Message consumer task (LongRunning) | `ConsumeReceivedMessagesAsync` loop |
 | `_droppedMessagesCount` | Channel drop callback (invoked on writer's thread) | `OnMessageDropped` |
 
-The UI reads these on a configurable `DispatcherTimer` interval (default 200ms, set via
-the **Counter update (ms)** profile setting). On 64-bit systems, `long` reads/writes
+The UI reads these on a fixed 200 ms `DispatcherTimer` interval. On 64-bit systems, `long` reads/writes
 are hardware-atomic so there are no torn reads. Cache coherence ensures eventual visibility
 within the polling interval.
 
@@ -1064,7 +1011,7 @@ stream → Select(CreateVM) → Buffer(VMs) → ObserveOn(UI) → Edit(bulk inse
 | **VM creation thread** | ❌ UI thread | ✅ Consumer task thread (via Select) |
 | **UI updates per batch** | ❌ N items = N updates | ✅ N items = 1 update (via Edit) |
 | **Tree node creation** | ❌ UI thread builds tree | ✅ Stream thread walks trie (via PrepareBatchInserts) |
-| **Processing rate** | ❌ 30-120 items/sec with input | ✅ Controllable via delays |
+| **Processing rate** | ❌ 30-120 items/sec with input | ✅ Full consumer throughput with 200 ms UI batching |
 | **Backpressure** | ❌ None (items pile up) | ✅ Channel blocks or drops when full |
 | **UI responsiveness** | ❌ Frozen when clearing backlog | ✅ Always responsive |
 | **Observability** | ❌ Hidden internal queue size | ✅ Visible counters |
@@ -1076,14 +1023,11 @@ with pre-built ViewModels — all transformation work happens on consumer task t
 
 ## Tuning workflow
 
-1. Start with the **Custom real-time baseline** (bounded, 50K capacity, drop newest, 0ms delays, 200ms buffers, 50K max UI items).
-2. Connect and observe counters under expected load.
-3. If "Buffered" grows continuously, increase buffer window (for example 250-300ms) before adding delays.
-4. If "Dropped" is unacceptable, increase capacity or switch to "Wait" mode.
-5. If UI is sluggish, reduce **Max UI items** first (keep it at or below 50K for responsive interaction), then consider larger buffers.
-6. For extreme throughput, consider sampling or aggregation patterns.
-7. Monitor the consumer task thread — if `Select(Map)` is slow (complex VM creation),
-   the buffer interval may need increasing.
+1. Start with the defaults (**Max UI items** = `50,000`, **Drop messages on overload** enabled).
+2. Connect and observe the status-bar counters under expected load.
+3. If the UI feels sluggish on a busy broker or `#` subscription, reduce **Max UI items** (for example `5,000`–`10,000`) and consider disabling Topic Explorer recording during bursts.
+4. If drops are unacceptable, disable **Drop messages on overload** to enable backpressure (`Wait` mode with deferred MQTT acknowledgments).
+5. Settings are saved per connection, so low-traffic brokers can keep larger history while high-traffic brokers stay lean.
 
 ## Further reading
 
