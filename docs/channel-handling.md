@@ -7,11 +7,11 @@ This app uses a three-stage pipeline per connection:
 3. **Subscriber pipelines** (transformation + batched UI): `.Select(Map)` → `.Buffer(N ms)` → `.ObserveOn(UI)` → `SourceList.Edit()`.
 
 Both the message channel and the packet inspection channel use a bounded
-50,000-item channel with fixed internal pipeline parameters (100 ms UI batching
+50,000-item channel with fixed internal pipeline parameters (200 ms UI batching
 window, 200 ms status-bar counter refresh). Two high-level options can be
 configured and persisted per connection under **Message Processing**:
 
-- **Max UI items** (default `50,000`, range `1,000`–`1,000,000`)
+- **Max UI items** (default `50,000`, range `1,000`–`100,000`)
 - **Drop messages on overload** (default enabled)
 
 **Important:** The packet inspection channel always uses `DropOldest` and
@@ -48,17 +48,20 @@ via **Drop messages on overload** (persisted per server):
 Drops the oldest queued item when the channel is full and keeps the newest data.
 
 Pros
-- Predictable memory usage and stable UI under sustained high throughput.
-- Always displays the most recent state on live brokers.
+- Bounds channel memory when the consumer thread falls behind the incoming rate.
+- Keeps the most recent messages when the channel overflows.
 - Keeps `AutoAcknowledge = true` so dropped QoS 1/2 messages are never left
   unacknowledged at the broker.
 
 Cons
-- Older queued messages are lost if arrival rate exceeds processing capacity.
+- Older queued messages are lost if arrival rate exceeds consumer throughput.
+- Does **not** throttle UI-thread rendering load: if the consumer drains the channel
+  faster than the UI thread can render batches, items queue downstream in Rx and no
+  channel drops occur. Lower **Max UI items** to reduce UI-thread load.
 
 Use when
-- Monitoring busy brokers or wildcard (`#`) subscriptions where responsiveness and
-  freshness matter most.
+- Monitoring busy brokers or wildcard (`#`) subscriptions where freshness and bounded
+  channel memory matter most.
 
 ### Drop messages on overload disabled (`Wait` / backpressure)
 
@@ -66,14 +69,16 @@ The producer waits until a channel slot becomes free, and `AutoAcknowledge` is s
 to `false` so `PUBACK`/`PUBREC` is only sent once the consumer drains the message.
 
 Pros
-- Lossless processing; preserves ordering.
-- Natural MQTT flow control / backpressure.
+- Lossless channel ingestion; preserves ordering.
+- Applies MQTT flow control for **QoS 1/2** via deferred acknowledgments and `ReceiveMaximum`.
 
 Cons
-- Can slow down incoming traffic under heavy load.
+- Can slow down incoming QoS 1/2 delivery under heavy consumer load.
+- For **QoS 0**, waiting does not slow down the broker (there are no QoS 0
+  acknowledgments); MQTTnet continues buffering incoming packets internally.
 
 Use when
-- Every message must be captured without drops.
+- Lossless channel ingestion is required for QoS 1/2 workloads.
 
 ## Observability
 
@@ -380,14 +385,14 @@ MQTTnet callback
                 → IObservable<T> (hot, Publish().RefCount())
                     → Subscriber pipeline:
                         .Select(Map)           ← transform on stream thread
-                        .Buffer(100ms)         ← collect mapped items
+                        .Buffer(200ms)         ← collect mapped items
                         .Where(batch.Count>0)  ← skip empty batches
                         .ObserveOn(UI)         ← marshal to UI thread
                         .Subscribe(batch =>    ← SourceList.Edit() bulk insert)
 
     Topic Explorer variant:
         .Select(unwrap)                        ← unwrap eventArgs (stream thread)
-        .Buffer(100ms)                         ← collect messages
+        .Buffer(200ms)                         ← collect messages
         .Where(batch.Count>0)                  ← skip empty batches
         .Select(PrepareBatchInserts)           ← tree walk + node creation (stream thread)
         .ObserveOn(UI)                         ← marshal to UI thread
@@ -416,7 +421,7 @@ not on the UI thread. This moves ViewModel creation off the UI thread:
 ```csharp
 stream
     .Select(MapPacket)                      // ← runs on consumer task thread
-    .Buffer(TimeSpan.FromMilliseconds(100)) // ← collects already-mapped VMs
+    .Buffer(TimeSpan.FromMilliseconds(200)) // ← collects already-mapped VMs
     .Where(batch => batch.Count > 0)
     .ObserveOn(RxApp.MainThreadScheduler)   // ← only the insert hits the UI thread
     .Subscribe(batch => InsertBatch(batch));
@@ -451,13 +456,14 @@ None of this needs the UI thread. Only the `SourceList.Edit()` bulk insert
 
 | Subscriber | `.Select()` maps | Buffer | UI work |
 |------------|-------------------|--------|---------|
-| Inflight | `EventArgs` → `InflightPageItemViewModel` | 100 ms | `SourceList.AddRangeAndTrim()` via `Edit()` |
-| Packet Inspector | `InspectMqttPacketEventArgs` → `PacketViewModel` | 100 ms | `SourceList.AddRangeAndTrim()` via `Edit()` |
-| Log | `MqttNetLogMessagePublishedEventArgs` → `LogItemViewModel` | 100 ms | `SourceList.AddRangeAndTrim()` via `Edit()` |
-| Topic Explorer | `EventArgs` → `MqttApplicationMessage` (unwrap) → `PrepareBatchInserts` (tree walk + node creation) | 100 ms | `FlushBatchInserts`: `Edit()` per SourceList + `AddMessage()` |
+| Inflight | `EventArgs` → `InflightPageItemViewModel` | 200 ms | `SourceList.AddRangeAndTrim()` via `Edit()` |
+| Packet Inspector | `InspectMqttPacketEventArgs` → `PacketViewModel` | 200 ms | `SourceList.AddRangeAndTrim()` via `Edit()` |
+| Log | `MqttNetLogMessagePublishedEventArgs` → `LogItemViewModel` | 200 ms | `SourceList.AddRangeAndTrim()` via `Edit()` |
+| Topic Explorer | `EventArgs` → `MqttApplicationMessage` (unwrap) → `PrepareBatchInserts` (tree walk + node creation) | 200 ms | `FlushBatchInserts`: `Edit()` per SourceList + `AddMessage()` |
 
-A fixed 100 ms buffer window caps UI updates at ~10 batches/second under heavy load
-while keeping interactive debugging responsive (~50 ms average display latency).
+A fixed 200 ms buffer window caps UI updates at ~5 batches/second under heavy load,
+keeping UI-thread load significantly lower than shorter windows (such as 50–100 ms)
+at 50,000 UI items while staying responsive for live monitoring.
 
 ### Topic Explorer two-phase offload
 

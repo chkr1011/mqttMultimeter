@@ -739,21 +739,21 @@ ingestion pipeline uses fixed, field-tested defaults:
 | Channel mode | Always bounded | Protects against unbounded memory growth; allocates on demand so low-traffic sessions pay no overhead. |
 | Channel capacity | `50,000` | Absorbs large bursts without dropping prematurely. |
 | Consumer delay | `0 ms` | No artificial per-message sleep; batching handles UI pressure. |
-| UI buffer window | `100 ms` | Balances snappy interactive feedback (~50 ms average latency) with at most ~10 UI batch updates/second under load. |
+| UI buffer window | `200 ms` | Caps UI updates at ~5 batches/second; benchmarks show this cuts UI-thread load nearly in half compared to `100 ms` at 50,000 items while avoiding freezes at 30K+ msg/s. |
 | Counter refresh | `200 ms` | Smooth status-bar feedback without wasting UI cycles. |
 
 Only two user-facing options are exposed under **Message Processing** (saved per server):
 
 | Setting | Default | Purpose |
 |---------|---------|---------|
-| **Max UI items** | `50,000` (`1,000`–`1,000,000`) | Trades history depth against memory usage and UI responsiveness per broker. |
-| **Drop messages on overload** | Enabled (`true`) | Enabled: uses `DropOldest` and `AutoAcknowledge = true` so the UI stays responsive and up to date on busy brokers or `#` subscriptions. Disabled: uses `Wait` backpressure and explicit `AcknowledgeAsync()` for lossless capture. |
+| **Max UI items** | `50,000` (`1,000`–`100,000`) | Primary lever for trading history depth against memory usage and UI responsiveness per broker. |
+| **Drop messages on overload** | Enabled (`true`) | Enabled: uses `DropOldest` and `AutoAcknowledge = true` when the consumer thread falls behind incoming traffic. Disabled: uses `Wait` and deferred `AcknowledgeAsync()` for QoS 1/2 backpressure (for QoS 0, MQTTnet continues buffering internally). Note: when the UI thread itself is the bottleneck, items queue downstream in Rx rather than dropping in the channel — lower **Max UI items** to reduce UI load. |
 
 Tips:
 
 - Keep **Drop messages on overload** enabled for high-traffic brokers or `#` subscriptions.
 - Lower **Max UI items** (e.g. `5,000`–`10,000`) on very busy brokers if the UI feels heavy.
-- Disable **Drop messages on overload** if lossless capture is required, keeping in mind that backpressure will throttle incoming delivery.
+- Disable **Drop messages on overload** if lossless channel ingestion is required for QoS 1/2 workloads (note that QoS 0 has no broker-side flow control).
 - Consider disabling Topic Explorer recording during extreme bursts.
 
 ## Alternative architectures for extreme throughput
@@ -829,7 +829,7 @@ sequenceDiagram
     SB->>RX: .Select(Map) on consumer thread
     Note over RX: Create ViewModel here<br/>(off UI thread)
 
-    RX->>RX: .Buffer(100ms) collects VMs
+    RX->>RX: .Buffer(200ms) collects VMs
     RX->>UT: .ObserveOn(MainThread)
 
     Note over UT: SourceList.Edit()<br/>single IChangeSet<br/>→ 1 CollectionChanged<br/>→ 1 layout pass
@@ -1011,7 +1011,7 @@ stream → Select(CreateVM) → Buffer(VMs) → ObserveOn(UI) → Edit(bulk inse
 | **VM creation thread** | ❌ UI thread | ✅ Consumer task thread (via Select) |
 | **UI updates per batch** | ❌ N items = N updates | ✅ N items = 1 update (via Edit) |
 | **Tree node creation** | ❌ UI thread builds tree | ✅ Stream thread walks trie (via PrepareBatchInserts) |
-| **Processing rate** | ❌ 30-120 items/sec with input | ✅ Full consumer throughput with 100 ms UI batching |
+| **Processing rate** | ❌ 30-120 items/sec with input | ✅ Full consumer throughput with 200 ms UI batching |
 | **Backpressure** | ❌ None (items pile up) | ✅ Channel blocks or drops when full |
 | **UI responsiveness** | ❌ Frozen when clearing backlog | ✅ Always responsive |
 | **Observability** | ❌ Hidden internal queue size | ✅ Visible counters |
