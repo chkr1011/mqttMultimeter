@@ -7,7 +7,7 @@ namespace mqttMultimeter.Services.Theme;
 
 public sealed class ThemeService
 {
-    public ThemeService(StateService stateService)
+    public ThemeService(IStateService stateService)
     {
         ArgumentNullException.ThrowIfNull(stateService);
 
@@ -50,7 +50,7 @@ public sealed class ThemeService
         SetTheme(IsDarkTheme ? ThemeVariant.Light : ThemeVariant.Dark);
     }
 
-    void LoadState(StateService stateService)
+    void LoadState(IStateService stateService)
     {
         if (stateService.TryGet<ThemeState>(ThemeState.Key, out var state) &&
             string.Equals(state?.Variant, "Light", StringComparison.OrdinalIgnoreCase))

@@ -17,11 +17,11 @@ namespace mqttMultimeter.Pages.Connection;
 public class ConnectionPageViewModel : BasePageViewModel
 {
     readonly ConnectionExportService _exportService;
-    readonly MqttClientService _mqttClientService;
+    readonly IMqttClientService _mqttClientService;
 
     public ConnectionPageViewModel(
-        MqttClientService mqttClientService,
-        StateService stateService,
+        IMqttClientService mqttClientService,
+        IStateService stateService,
         ConnectionExportService exportService)
     {
         _mqttClientService = mqttClientService ?? throw new ArgumentNullException(nameof(mqttClientService));
@@ -178,7 +178,7 @@ public class ConnectionPageViewModel : BasePageViewModel
         IsConnected = _mqttClientService.IsConnected;
     }
 
-    void LoadState(StateService stateService)
+    void LoadState(IStateService stateService)
     {
         stateService.TryGet(ConnectionPageState.Key, out ConnectionPageState? state);
         ConnectionPageStateLoader.Apply(this, state);

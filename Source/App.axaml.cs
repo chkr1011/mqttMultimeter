@@ -35,7 +35,7 @@ public sealed class App : Application
 {
     static MainViewModel? _mainViewModel;
 
-    readonly StateService _stateService;
+    readonly IStateService _stateService;
     readonly ThemeService _themeService;
     
     internal static readonly ILoggerFactory SharedLoggerFactory = LoggerFactory.Create(builder =>
@@ -64,10 +64,10 @@ public sealed class App : Application
         
         var serviceProvider = new ServiceCollection()
             // Services
-            .AddSingleton<MqttClientService>()
+            .AddSingleton<IMqttClientService, MqttClientService>()
             .AddSingleton<AppUpdateService>()
             .AddSingleton<JsonSerializerService>()
-            .AddSingleton<StateService>()
+            .AddSingleton<IStateService, StateService>()
             .AddSingleton<ThemeService>()
             .AddSingleton<ConnectionExportService>()
             .AddSingleton<InflightPageItemExportService>()
@@ -89,7 +89,7 @@ public sealed class App : Application
         DataTemplates.Add(viewLocator);
 
         serviceProvider.GetRequiredService<AppUpdateService>().EnableUpdateChecks();
-        _stateService = serviceProvider.GetRequiredService<StateService>();
+        _stateService = serviceProvider.GetRequiredService<IStateService>();
         _themeService = serviceProvider.GetRequiredService<ThemeService>();
         _mainViewModel = serviceProvider.GetService<MainViewModel>();
         

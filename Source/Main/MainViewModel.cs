@@ -21,7 +21,7 @@ namespace mqttMultimeter.Main;
 
 public sealed class MainViewModel : BaseViewModel
 {
-    readonly MqttClientService _mqttClientService;
+    readonly IMqttClientService _mqttClientService;
     readonly ThemeService _themeService;
 
     DispatcherTimer? _counterTimer;
@@ -41,7 +41,7 @@ public sealed class MainViewModel : BaseViewModel
         PacketInspectorPageViewModel packetInspectorPage,
         InfoPageViewModel infoPage,
         LogPageViewModel logPage,
-        MqttClientService mqttClientService,
+        IMqttClientService mqttClientService,
         ThemeService themeService)
     {
         _mqttClientService = mqttClientService ?? throw new ArgumentNullException(nameof(mqttClientService));
