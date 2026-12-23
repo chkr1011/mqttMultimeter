@@ -26,7 +26,7 @@ namespace mqttMultimeter.Services.Mqtt;
 public class MqttClientService
 {
     const int ChannelCapacity = 50_000;
-    const int UiBufferWindowMs = 100;
+    const int UiBufferWindowMs = 200;
     const int CounterUpdateIntervalMs = 200;
 
     readonly ILogger<MqttClientService> _logger;
@@ -127,8 +127,18 @@ public class MqttClientService
             StopReactiveStreams();
             await StopChannelProcessingAsync().ConfigureAwait(false);
 
-            await _mqttClient.DisconnectAsync();
-            _mqttClient.Dispose();
+            try
+            {
+                if (_mqttClient.IsConnected)
+                {
+                    await _mqttClient.DisconnectAsync().ConfigureAwait(false);
+                }
+            }
+            finally
+            {
+                _mqttClient.Dispose();
+                _mqttClient = null;
+            }
         }
 
         _mqttClient = new MqttClientFactory(_mqttNetEventLogger).CreateMqttClient();
@@ -491,9 +501,22 @@ public class MqttClientService
                     // Push into the hot observable stream for all reactive subscribers
                     _messageSubject?.OnNext(eventArgs);
 
-                    if (!eventArgs.AutoAcknowledge)
+                    if (!eventArgs.AutoAcknowledge && _mqttClient?.IsConnected == true)
                     {
-                        await eventArgs.AcknowledgeAsync(cancellationToken).ConfigureAwait(false);
+                        try
+                        {
+                            await eventArgs.AcknowledgeAsync(cancellationToken).ConfigureAwait(false);
+                        }
+                        catch (OperationCanceledException)
+                        {
+                            throw;
+                        }
+                        catch (Exception ex) when (ex is MqttCommunicationException or ObjectDisposedException or InvalidOperationException)
+                        {
+                            // Connection was lost or client disposed while acknowledging; avoid faulting
+                            // the consumer task so subsequent reconnects are never blocked.
+                            _logger.LogMessageAcknowledgeFailed(eventArgs.PacketIdentifier, ex);
+                        }
                     }
                 }
             }
@@ -584,41 +607,50 @@ public class MqttClientService
             return;
         }
 
-        await cancellationTokenSource.CancelAsync().ConfigureAwait(false);
-        _receivedMessagesChannel?.Writer.TryComplete();
-        _packetInspectionChannel?.Writer.TryComplete();
-        var receivedMessagesTask = _receivedMessagesTask;
-        var packetInspectionTask = _packetInspectionTask;
-        var tasks = new List<Task>(2);
-        if (receivedMessagesTask is not null)
+        try
         {
-            tasks.Add(receivedMessagesTask);
-        }
-
-        if (packetInspectionTask is not null)
-        {
-            tasks.Add(packetInspectionTask);
-        }
-
-        if (tasks.Count > 0)
-        {
-            try
+            await cancellationTokenSource.CancelAsync().ConfigureAwait(false);
+            _receivedMessagesChannel?.Writer.TryComplete();
+            _packetInspectionChannel?.Writer.TryComplete();
+            var receivedMessagesTask = _receivedMessagesTask;
+            var packetInspectionTask = _packetInspectionTask;
+            var tasks = new List<Task>(2);
+            if (receivedMessagesTask is not null)
             {
-                await Task.WhenAll(tasks).ConfigureAwait(false);
+                tasks.Add(receivedMessagesTask);
             }
-            catch (OperationCanceledException)
+
+            if (packetInspectionTask is not null)
             {
-                // Expected during normal shutdown after CancelAsync().
+                tasks.Add(packetInspectionTask);
+            }
+
+            if (tasks.Count > 0)
+            {
+                try
+                {
+                    await Task.WhenAll(tasks).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException)
+                {
+                    // Expected during normal shutdown after CancelAsync().
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogChannelProcessingShutdownError(ex);
+                }
             }
         }
+        finally
+        {
+            _receivedMessagesTask = null;
+            _packetInspectionTask = null;
+            _receivedMessagesChannel = null;
+            _packetInspectionChannel = null;
 
-        _receivedMessagesTask = null;
-        _packetInspectionTask = null;
-        _receivedMessagesChannel = null;
-        _packetInspectionChannel = null;
-
-        _channelCancellationTokenSource = null;
-        cancellationTokenSource.Dispose();
+            _channelCancellationTokenSource = null;
+            cancellationTokenSource.Dispose();
+        }
     }
 
 
@@ -750,5 +782,10 @@ internal static partial class MqttClientServiceExtensions
     [LoggerMessage(EventId = 7, Level = LogLevel.Debug, Message = "Received messages channel processing was canceled.")]
     public static partial void LogReceivedMessagesProcessingCanceled(this ILogger<MqttClientService> logger);
 
+    [LoggerMessage(EventId = 8, Level = LogLevel.Warning, Message = "Failed to acknowledge message {PacketIdentifier} because the connection was lost or closed.")]
+    public static partial void LogMessageAcknowledgeFailed(this ILogger<MqttClientService> logger, ushort packetIdentifier, Exception exception);
+
+    [LoggerMessage(EventId = 9, Level = LogLevel.Warning, Message = "Channel processing task faulted during shutdown.")]
+    public static partial void LogChannelProcessingShutdownError(this ILogger<MqttClientService> logger, Exception exception);
 }
 
