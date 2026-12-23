@@ -1,380 +1,159 @@
-<?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<!-- Created with Inkscape (http://www.inkscape.org/) -->
-
-<svg
-   width="210mm"
-   height="297mm"
-   viewBox="0 0 210 297"
-   version="1.1"
-   id="svg8"
-   inkscape:version="1.1.1 (3bf5ae0d25, 2021-09-20)"
-   sodipodi:docname="MQTT.svg"
-   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
-   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
-   xmlns="http://www.w3.org/2000/svg"
-   xmlns:svg="http://www.w3.org/2000/svg"
-   xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
-   xmlns:cc="http://creativecommons.org/ns#"
-   xmlns:dc="http://purl.org/dc/elements/1.1/">
-  <defs
-     id="defs2">
-    <rect
-       x="537.14286"
-       y="3117.1429"
-       width="668.57144"
-       height="500.00001"
-       id="rect2832" />
-    <filter
-       inkscape:label="Blur Double"
-       inkscape:menu="Blurs"
-       inkscape:menu-tooltip="Overlays two copies with different blur amounts and modifiable blend and composite"
-       style="color-interpolation-filters:sRGB;"
-       id="filter3801"
-       x="-0.023484375"
-       y="-0.023484375"
-       width="1.0469687"
-       height="1.0469687">
-      <feGaussianBlur
-         stdDeviation="5"
-         result="fbSourceGraphic"
-         id="feGaussianBlur3793" />
-      <feGaussianBlur
-         stdDeviation="0.01"
-         in="SourceGraphic"
-         result="result1"
-         id="feGaussianBlur3795" />
-      <feComposite
-         in2="result1"
-         operator="arithmetic"
-         in="fbSourceGraphic"
-         k2="0.5"
-         k3="0.5"
-         result="result2"
-         id="feComposite3797" />
-      <feBlend
-         in2="fbSourceGraphic"
-         mode="normal"
-         result="result3"
-         id="feBlend3799" />
-    </filter>
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 296" width="1120" height="296">
+  <title>mqttMultimeter App Icons</title>
+  <defs>
+    <radialGradient id="disc-bg" cx="91.4" cy="76.8" r="136.6" fx="91.4" fy="76.8" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1265B8" />
+      <stop offset="55%" stop-color="#0A3E7A" />
+      <stop offset="100%" stop-color="#072247" />
+    </radialGradient>
+    <radialGradient id="lens-glass" cx="176" cy="174" r="34" fx="176" fy="174" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E5FA8" />
+      <stop offset="100%" stop-color="#0A2E5C" />
+    </radialGradient>
+    <radialGradient id="glow-amber" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FBBF24" stop-opacity="0.50" />
+      <stop offset="100%" stop-color="#FBBF24" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="glow-cyan" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.50" />
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="glow-emerald" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#34D399" stop-opacity="0.50" />
+      <stop offset="100%" stop-color="#34D399" stop-opacity="0" />
+    </radialGradient>
+    <clipPath id="clip-disc">
+      <circle cx="128" cy="128" r="119" />
+    </clipPath>
+    <clipPath id="clip-lens">
+      <circle cx="186" cy="184" r="31" />
+    </clipPath>
   </defs>
-  <sodipodi:namedview
-     id="base"
-     pagecolor="#ffffff"
-     bordercolor="#666666"
-     borderopacity="1.0"
-     inkscape:pageopacity="0.0"
-     inkscape:pageshadow="2"
-     inkscape:zoom="0.49497474"
-     inkscape:cx="463.66002"
-     inkscape:cy="987.9292"
-     inkscape:document-units="mm"
-     inkscape:current-layer="layer1"
-     showgrid="false"
-     inkscape:window-width="1920"
-     inkscape:window-height="1200"
-     inkscape:window-x="3405"
-     inkscape:window-y="116"
-     inkscape:window-maximized="0"
-     inkscape:pagecheckerboard="0">
-    <inkscape:grid
-       type="xygrid"
-       id="grid494" />
-  </sodipodi:namedview>
-  <metadata
-     id="metadata5">
-    <rdf:RDF>
-      <cc:Work
-         rdf:about="">
-        <dc:format>image/svg+xml</dc:format>
-        <dc:type
-           rdf:resource="http://purl.org/dc/dcmitype/StillImage" />
-        <dc:title />
-      </cc:Work>
-    </rdf:RDF>
-  </metadata>
-  <g
-     inkscape:label="Layer 1"
-     inkscape:groupmode="layer"
-     id="layer1">
-    <text
-       xml:space="preserve"
-       transform="scale(0.26458333)"
-       id="text2830"
-       style="font-style:normal;font-weight:normal;font-size:40px;line-height:1.25;font-family:Arial;white-space:pre;shape-inside:url(#rect2832);fill:#000000;fill-opacity:1;stroke:none;-inkscape-font-specification:Arial;font-stretch:normal;font-variant:normal" />
-    <text
-       xml:space="preserve"
-       style="font-style:normal;font-weight:normal;font-size:10.5833px;line-height:1.25;font-family:sans-serif;fill:#000000;fill-opacity:1;stroke:none;stroke-width:0.264583"
-       x="232.83333"
-       y="873.88092"
-       id="text8580"><tspan
-         sodipodi:role="line"
-         id="tspan8578"
-         style="stroke-width:0.264583" /></text>
-    <circle
-       style="fill:#800000;fill-opacity:1;stroke-width:0.786024"
-       id="circle1384"
-       cx="116.97036"
-       cy="309.00586"
-       r="122.65461"
-       inkscape:export-filename="C:\WorkSpace\MQTTnet.App\Images\icon_16.png"
-       inkscape:export-xdpi="1.66"
-       inkscape:export-ydpi="1.66"
-       transform="rotate(1.956562)" />
-    <text
-       xml:space="preserve"
-       style="font-style:normal;font-weight:normal;font-size:187.356px;line-height:1.25;font-family:sans-serif;fill:#ffffff;fill-opacity:1;stroke:none;stroke-width:4.68397"
-       x="25.237984"
-       y="376.88367"
-       id="text1396"
-       inkscape:export-filename="C:\WorkSpace\MQTTnet.App\Images\icon_16.png"
-       inkscape:export-xdpi="1.66"
-       inkscape:export-ydpi="1.66"
-       transform="rotate(-0.14014586)"><tspan
-         sodipodi:role="line"
-         id="tspan1394"
-         style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:Arial;-inkscape-font-specification:Arial;fill:#ffffff;stroke-width:4.68397"
-         x="25.237984"
-         y="376.88367">M</tspan></text>
-    <circle
-       style="fill:#800000;fill-opacity:1;stroke-width:0.786024"
-       id="circle18598"
-       cx="116.82608"
-       cy="47.425575"
-       r="122.65461"
-       inkscape:export-filename="C:\WorkSpace\MQTTnet.App\Images\icon_det_48.png"
-       inkscape:export-xdpi="4.9699998"
-       inkscape:export-ydpi="4.9699998"
-       transform="rotate(1.956562)" />
-    <rect
-       style="fill:#ce0000;fill-opacity:0.605911;stroke-width:0.281004"
-       id="rect18683"
-       width="56.186096"
-       height="7.4008455"
-       x="-75.868599"
-       y="140.31108"
-       inkscape:export-xdpi="4.9699998"
-       inkscape:export-ydpi="4.9699998"
-       transform="rotate(-61.237972)"
-       inkscape:transform-center-x="-1.733141"
-       inkscape:transform-center-y="-40.935087"
-       inkscape:export-filename="C:\WorkSpace\MQTTnet.App\Images\icon_det_48.png" />
-    <circle
-       style="fill:#d40000;stroke-width:0.0275656"
-       id="path3715-5-4-4-9"
-       cx="-35.208961"
-       cy="16.127527"
-       inkscape:export-xdpi="4.9699998"
-       inkscape:export-ydpi="4.9699998"
-       inkscape:transform-center-x="0.55993051"
-       inkscape:transform-center-y="-0.92987624"
-       transform="rotate(-86.326797)"
-       inkscape:export-filename="C:\WorkSpace\MQTTnet.App\Images\icon_det_48.png"
-       r="13" />
-    <circle
-       style="fill:#d40000;stroke-width:0.0275656"
-       id="circle1251"
-       cx="-134.62875"
-       cy="96.945168"
-       inkscape:export-xdpi="4.9699998"
-       inkscape:export-ydpi="4.9699998"
-       inkscape:transform-center-x="0.55993051"
-       inkscape:transform-center-y="-0.92987624"
-       transform="rotate(-86.326797)"
-       inkscape:export-filename="C:\WorkSpace\MQTTnet.App\Images\icon_det_48.png"
-       r="13" />
-    <circle
-       style="fill:#d40000;stroke-width:0.0275656"
-       id="circle1253"
-       cx="-69.196022"
-       cy="218.29167"
-       inkscape:export-xdpi="4.9699998"
-       inkscape:export-ydpi="4.9699998"
-       inkscape:transform-center-x="0.55993051"
-       inkscape:transform-center-y="-0.92987624"
-       transform="rotate(-86.326797)"
-       inkscape:export-filename="C:\WorkSpace\MQTTnet.App\Images\icon_det_48.png"
-       r="13" />
-    <rect
-       style="fill:#ce0000;fill-opacity:0.605911;stroke-width:0.281004"
-       id="rect1644"
-       width="56.186096"
-       height="7.4008455"
-       x="10.987392"
-       y="35.193363"
-       inkscape:export-xdpi="4.9699998"
-       inkscape:export-ydpi="4.9699998"
-       transform="rotate(-1.8838884)"
-       inkscape:transform-center-x="-36.101267"
-       inkscape:transform-center-y="-19.374808"
-       inkscape:export-filename="C:\WorkSpace\MQTTnet.App\Images\icon_det_48.png" />
-    <rect
-       style="fill:#ce0000;fill-opacity:0.605911;stroke-width:0.281004"
-       id="rect2152"
-       width="56.186096"
-       height="7.4008455"
-       x="152.89403"
-       y="-72.233269"
-       inkscape:export-xdpi="4.9699998"
-       inkscape:export-ydpi="4.9699998"
-       transform="rotate(39.308366)"
-       inkscape:transform-center-x="19.631682"
-       inkscape:transform-center-y="-18.05366"
-       inkscape:export-filename="C:\WorkSpace\MQTTnet.App\Images\icon_det_48.png" />
-    <circle
-       style="fill:#d40000;stroke-width:0.0275656"
-       id="circle1337"
-       cx="63.652573"
-       cy="-117.14391"
-       inkscape:export-xdpi="4.9699998"
-       inkscape:export-ydpi="4.9699998"
-       inkscape:transform-center-x="-4.2593264"
-       inkscape:transform-center-y="4.624846"
-       transform="rotate(41.593485)"
-       inkscape:export-filename="C:\WorkSpace\MQTTnet.App\Images\icon_det_48.png"
-       r="13" />
-    <rect
-       style="fill:#ce0000;fill-opacity:0.605911;stroke-width:0.281004"
-       id="rect1908"
-       width="56.186096"
-       height="7.4008455"
-       x="23.647219"
-       y="-132.8506"
-       inkscape:export-xdpi="4.9699998"
-       inkscape:export-ydpi="4.9699998"
-       transform="rotate(56.265583)"
-       inkscape:transform-center-x="-11.343413"
-       inkscape:transform-center-y="20.035962"
-       inkscape:export-filename="C:\WorkSpace\MQTTnet.App\Images\icon_det_48.png" />
-    <text
-       xml:space="preserve"
-       style="font-style:normal;font-weight:normal;font-size:189.282px;line-height:1.25;font-family:sans-serif;fill:#ffffff;fill-opacity:1;stroke:none;stroke-width:4.73212"
-       x="36.176056"
-       y="119.41396"
-       id="text11986"
-       inkscape:export-filename="C:\WorkSpace\MQTTnet.App\Images\icon_det_48.png"
-       inkscape:export-xdpi="4.9699998"
-       inkscape:export-ydpi="4.9699998"
-       transform="rotate(-0.14014586)"><tspan
-         sodipodi:role="line"
-         id="tspan11984"
-         style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:Arial;-inkscape-font-specification:Arial;fill:#ffffff;stroke-width:4.73212"
-         x="36.176056"
-         y="119.41396">M</tspan></text>
-    <rect
-       style="fill:#ce0000;fill-opacity:0.605911;stroke-width:0.281004"
-       id="rect5700"
-       width="56.186096"
-       height="7.4008455"
-       x="-75.868599"
-       y="140.31108"
-       inkscape:export-xdpi="4.9699998"
-       inkscape:export-ydpi="4.9699998"
-       transform="rotate(-61.237972)"
-       inkscape:transform-center-x="-1.733141"
-       inkscape:transform-center-y="-40.935087"
-       inkscape:export-filename="C:\WorkSpace\MQTTnet.App\Images\icon_det_48.png" />
-    <circle
-       style="fill:#d40000;stroke-width:0.0275656"
-       id="circle5702"
-       cx="-35.208961"
-       cy="16.127527"
-       inkscape:export-xdpi="4.9699998"
-       inkscape:export-ydpi="4.9699998"
-       inkscape:transform-center-x="0.55993051"
-       inkscape:transform-center-y="-0.92987624"
-       transform="rotate(-86.326797)"
-       inkscape:export-filename="C:\WorkSpace\MQTTnet.App\Images\icon_det_48.png"
-       r="13" />
-    <circle
-       style="fill:#d40000;stroke-width:0.0275656"
-       id="circle5704"
-       cx="-134.62875"
-       cy="96.945168"
-       inkscape:export-xdpi="4.9699998"
-       inkscape:export-ydpi="4.9699998"
-       inkscape:transform-center-x="0.55993051"
-       inkscape:transform-center-y="-0.92987624"
-       transform="rotate(-86.326797)"
-       inkscape:export-filename="C:\WorkSpace\MQTTnet.App\Images\icon_det_48.png"
-       r="13" />
-    <circle
-       style="fill:#d40000;stroke-width:0.0275656"
-       id="circle5706"
-       cx="-69.196022"
-       cy="218.29167"
-       inkscape:export-xdpi="4.9699998"
-       inkscape:export-ydpi="4.9699998"
-       inkscape:transform-center-x="0.55993051"
-       inkscape:transform-center-y="-0.92987624"
-       transform="rotate(-86.326797)"
-       inkscape:export-filename="C:\WorkSpace\MQTTnet.App\Images\icon_det_48.png"
-       r="13" />
-    <rect
-       style="fill:#ce0000;fill-opacity:0.605911;stroke-width:0.281004"
-       id="rect5708"
-       width="56.186096"
-       height="7.4008455"
-       x="10.987392"
-       y="35.193363"
-       inkscape:export-xdpi="4.9699998"
-       inkscape:export-ydpi="4.9699998"
-       transform="rotate(-1.8838884)"
-       inkscape:transform-center-x="-36.101267"
-       inkscape:transform-center-y="-19.374808"
-       inkscape:export-filename="C:\WorkSpace\MQTTnet.App\Images\icon_det_48.png" />
-    <rect
-       style="fill:#ce0000;fill-opacity:0.605911;stroke-width:0.281004"
-       id="rect5710"
-       width="56.186096"
-       height="7.4008455"
-       x="152.89403"
-       y="-72.233269"
-       inkscape:export-xdpi="4.9699998"
-       inkscape:export-ydpi="4.9699998"
-       transform="rotate(39.308366)"
-       inkscape:transform-center-x="19.631682"
-       inkscape:transform-center-y="-18.05366"
-       inkscape:export-filename="C:\WorkSpace\MQTTnet.App\Images\icon_det_48.png" />
-    <circle
-       style="fill:#d40000;stroke-width:0.0275656"
-       id="circle5712"
-       cx="63.652573"
-       cy="-117.14391"
-       inkscape:export-xdpi="4.9699998"
-       inkscape:export-ydpi="4.9699998"
-       inkscape:transform-center-x="-4.2593264"
-       inkscape:transform-center-y="4.624846"
-       transform="rotate(41.593485)"
-       inkscape:export-filename="C:\WorkSpace\MQTTnet.App\Images\icon_det_48.png"
-       r="13" />
-    <rect
-       style="fill:#ce0000;fill-opacity:0.605911;stroke-width:0.281004"
-       id="rect5714"
-       width="56.186096"
-       height="7.4008455"
-       x="23.647219"
-       y="-132.8506"
-       inkscape:export-xdpi="4.9699998"
-       inkscape:export-ydpi="4.9699998"
-       transform="rotate(56.265583)"
-       inkscape:transform-center-x="-11.343413"
-       inkscape:transform-center-y="20.035962"
-       inkscape:export-filename="C:\WorkSpace\MQTTnet.App\Images\icon_det_48.png" />
-    <text
-       xml:space="preserve"
-       style="font-style:normal;font-weight:normal;font-size:189.282px;line-height:1.25;font-family:sans-serif;fill:#ffffff;fill-opacity:1;stroke:none;stroke-width:4.73212"
-       x="36.176056"
-       y="119.41396"
-       id="text5722"
-       inkscape:export-filename="C:\WorkSpace\MQTTnet.App\Images\icon_det_48.png"
-       inkscape:export-xdpi="4.9699998"
-       inkscape:export-ydpi="4.9699998"
-       transform="rotate(-0.14014586)"><tspan
-         sodipodi:role="line"
-         id="tspan5720"
-         style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:Arial;-inkscape-font-specification:Arial;fill:#ffffff;stroke-width:4.73212"
-         x="36.176056"
-         y="119.41396">M</tspan></text>
+
+  <!-- 1. Detailed Variant (128px, 256px) -->
+  <g id="icon-detailed" transform="translate(20, 20)">
+    <circle cx="128" cy="128" r="122" fill="url(#disc-bg)" />
+    <circle cx="128" cy="128" r="119.6" fill="none" stroke="#38BDF8" stroke-opacity="0.36" stroke-width="3.2" />
+    <g clip-path="url(#clip-disc)">
+      <circle cx="128" cy="128" r="98" fill="none" stroke="#38BDF8" stroke-opacity="0.22" stroke-width="2.4" stroke-dasharray="14 10" />
+      <line x1="128.0" y1="38.0" x2="44.0" y2="78.0" stroke="#38BDF8" stroke-opacity="0.36" stroke-width="4" />
+      <line x1="44.0" y1="78.0" x2="38.0" y2="154.0" stroke="#38BDF8" stroke-opacity="0.36" stroke-width="4" />
+      <line x1="38.0" y1="154.0" x2="116.0" y2="214.0" stroke="#38BDF8" stroke-opacity="0.36" stroke-width="4" />
+      <line x1="128.0" y1="38.0" x2="212.0" y2="78.0" stroke="#38BDF8" stroke-opacity="0.36" stroke-width="4" />
+      <line x1="212.0" y1="78.0" x2="188.0" y2="186.0" stroke="#38BDF8" stroke-opacity="0.36" stroke-width="4" />
+      <line x1="116.0" y1="214.0" x2="188.0" y2="186.0" stroke="#38BDF8" stroke-opacity="0.36" stroke-width="4" />
+      <line x1="128.0" y1="38.0" x2="38.0" y2="154.0" stroke="#38BDF8" stroke-opacity="0.36" stroke-width="4" />
+      <line x1="128.0" y1="38.0" x2="188.0" y2="186.0" stroke="#38BDF8" stroke-opacity="0.36" stroke-width="4" />
+      <line x1="44.0" y1="78.0" x2="116.0" y2="214.0" stroke="#38BDF8" stroke-opacity="0.36" stroke-width="4" />
+      <line x1="212.0" y1="78.0" x2="116.0" y2="214.0" stroke="#38BDF8" stroke-opacity="0.36" stroke-width="4" />
+    <g transform="translate(86.00,58.00) rotate(-25.46)">
+      <circle cx="0" cy="0" r="16.15" fill="url(#glow-amber)" />
+      <rect x="-8.50" y="-3.20" width="17.00" height="6.40" rx="3.20" ry="3.20" fill="#FBBF24" />
+    </g>
+    <g transform="translate(170.00,58.00) rotate(-154.54)">
+      <circle cx="0" cy="0" r="16.15" fill="url(#glow-cyan)" />
+      <rect x="-8.50" y="-3.20" width="17.00" height="6.40" rx="3.20" ry="3.20" fill="#38BDF8" />
+    </g>
+    <g transform="translate(77.00,184.00) rotate(37.57)">
+      <circle cx="0" cy="0" r="18.05" fill="url(#glow-emerald)" />
+      <rect x="-9.50" y="-3.40" width="19.00" height="6.80" rx="3.40" ry="3.40" fill="#34D399" />
+    </g>
+    <g transform="translate(41.00,116.00) rotate(94.51)">
+      <circle cx="0" cy="0" r="15.20" fill="url(#glow-amber)" />
+      <rect x="-8.00" y="-3.00" width="16.00" height="6.00" rx="3.00" ry="3.00" fill="#FBBF24" />
+    </g>
+      <g>
+        <circle cx="128.0" cy="38.0" r="15.5" fill="#072247" fill-opacity="0.92" />
+        <circle cx="128.0" cy="38.0" r="12.5" fill="#2DD4BF" />
+        <circle cx="128.0" cy="38.0" r="5.25" fill="#FFFFFF" fill-opacity="0.94" />
+      </g>
+      <g>
+        <circle cx="44.0" cy="78.0" r="13.5" fill="#072247" fill-opacity="0.92" />
+        <circle cx="44.0" cy="78.0" r="10.5" fill="#2DD4BF" />
+        <circle cx="44.0" cy="78.0" r="4.41" fill="#FFFFFF" fill-opacity="0.94" />
+      </g>
+      <g>
+        <circle cx="38.0" cy="154.0" r="15.5" fill="#072247" fill-opacity="0.92" />
+        <circle cx="38.0" cy="154.0" r="12.5" fill="#38BDF8" />
+        <circle cx="38.0" cy="154.0" r="5.25" fill="#FFFFFF" fill-opacity="0.94" />
+      </g>
+      <g>
+        <circle cx="212.0" cy="78.0" r="13.5" fill="#072247" fill-opacity="0.92" />
+        <circle cx="212.0" cy="78.0" r="10.5" fill="#38BDF8" />
+        <circle cx="212.0" cy="78.0" r="4.41" fill="#FFFFFF" fill-opacity="0.94" />
+      </g>
+      <g>
+        <circle cx="116.0" cy="214.0" r="15.5" fill="#072247" fill-opacity="0.92" />
+        <circle cx="116.0" cy="214.0" r="12.5" fill="#38BDF8" />
+        <circle cx="116.0" cy="214.0" r="5.25" fill="#FFFFFF" fill-opacity="0.94" />
+      </g>
+    </g>
+    <polygon points="69.00,179.20 69.00,79.20 94.30,79.20 123.00,139.92 151.70,79.20 177.00,79.20 177.00,179.20 155.00,179.20 155.00,110.20 129.16,163.20 116.84,163.20 91.00,110.20 91.00,179.20" fill="#000000" fill-opacity="0.30" />
+    <polygon points="69.00,176.00 69.00,76.00 94.30,76.00 123.00,136.72 151.70,76.00 177.00,76.00 177.00,176.00 155.00,176.00 155.00,107.00 129.16,160.00 116.84,160.00 91.00,107.00 91.00,176.00" fill="#FFFFFF" />
+    <g id="magnifier-detailed">
+      <circle cx="186" cy="184" r="42.5" fill="#072247" fill-opacity="0.94" />
+      <line x1="210" y1="208" x2="232" y2="230" stroke="#072247" stroke-opacity="0.98" stroke-width="20" stroke-linecap="round" />
+      <line x1="210" y1="208" x2="232" y2="230" stroke="#FBBF24" stroke-width="12.5" stroke-linecap="round" />
+      <circle cx="186" cy="184" r="34" fill="url(#lens-glass)" />
+      <g clip-path="url(#clip-lens)">
+        <line x1="150" y1="196" x2="222" y2="172" stroke="#38BDF8" stroke-opacity="0.65" stroke-width="6" />
+    <g transform="translate(186.00,184.00) rotate(-17.82)">
+      <circle cx="0" cy="0" r="26.60" fill="url(#glow-amber)" />
+      <rect x="-14.00" y="-6.50" width="28.00" height="13.00" rx="6.50" ry="6.50" fill="#FBBF24" />
+    </g>
+        <path d="M 162.89 173.22 A 25.50 25.50 0 0 1 182.45 158.75" fill="none" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="3.6" stroke-linecap="round" />
+      </g>
+      <circle cx="186" cy="184" r="34" fill="none" stroke="#FBBF24" stroke-width="7.5" />
+    </g>
+  </g>
+
+  <!-- 2. Medium Variant (48px, 64px) -->
+  <g id="icon-medium" transform="translate(296, 20)">
+    <circle cx="128" cy="128" r="122" fill="url(#disc-bg)" />
+    <circle cx="128" cy="128" r="119.6" fill="none" stroke="#38BDF8" stroke-opacity="0.36" stroke-width="3.2" />
+    <line x1="124" y1="126" x2="128.0" y2="40.0" stroke="#38BDF8" stroke-opacity="0.55" stroke-width="6.5" />
+    <line x1="124" y1="126" x2="38.0" y2="132.0" stroke="#38BDF8" stroke-opacity="0.55" stroke-width="6.5" />
+    <line x1="124" y1="126" x2="216.0" y2="102.0" stroke="#38BDF8" stroke-opacity="0.55" stroke-width="6.5" />
+    <line x1="124" y1="126" x2="114.0" y2="214.0" stroke="#38BDF8" stroke-opacity="0.55" stroke-width="6.5" />
+    <circle cx="128.0" cy="40.0" r="13.5" fill="#2DD4BF" />
+    <circle cx="38.0" cy="132.0" r="13.5" fill="#38BDF8" />
+    <circle cx="216.0" cy="102.0" r="12.5" fill="#38BDF8" />
+    <circle cx="114.0" cy="214.0" r="13.5" fill="#38BDF8" />
+    <polygon points="63.00,181.46 63.00,73.46 91.17,73.46 122.00,138.26 152.82,73.46 181.00,73.46 181.00,181.46 156.50,181.46 156.50,106.94 128.86,164.18 115.14,164.18 87.50,106.94 87.50,181.46" fill="#000000" fill-opacity="0.30" />
+    <polygon points="63.00,178.00 63.00,70.00 91.17,70.00 122.00,134.80 152.82,70.00 181.00,70.00 181.00,178.00 156.50,178.00 156.50,103.48 128.86,160.72 115.14,160.72 87.50,103.48 87.50,178.00" fill="#FFFFFF" />
+    <g id="magnifier-medium">
+      <circle cx="188" cy="186" r="39.5" fill="#072247" />
+      <line x1="210" y1="208" x2="234" y2="232" stroke="#072247" stroke-width="24" stroke-linecap="round" />
+      <line x1="210" y1="208" x2="234" y2="232" stroke="#FBBF24" stroke-width="15" stroke-linecap="round" />
+      <circle cx="188" cy="186" r="32" fill="#0E4A8F" stroke="#FBBF24" stroke-width="9.5" />
+    </g>
+  </g>
+
+  <!-- 3. Minimal Variant without Nodes (64px plain) -->
+  <g id="icon-minimal" transform="translate(572, 20)">
+    <circle cx="128" cy="128" r="122" fill="url(#disc-bg)" />
+    <circle cx="128" cy="128" r="119.6" fill="none" stroke="#38BDF8" stroke-opacity="0.36" stroke-width="3.2" />
+    <polygon points="55.00,184.78 55.00,66.78 87.20,66.78 120.00,136.28 152.80,66.78 185.00,66.78 185.00,184.78 157.00,184.78 157.00,103.36 127.84,165.90 112.16,165.90 83.00,103.36 83.00,184.78" fill="#000000" fill-opacity="0.30" />
+    <polygon points="55.00,181.00 55.00,63.00 87.20,63.00 120.00,132.50 152.80,63.00 185.00,63.00 185.00,181.00 157.00,181.00 157.00,99.58 127.84,162.12 112.16,162.12 83.00,99.58 83.00,181.00" fill="#FFFFFF" />
+    <g id="magnifier-minimal">
+      <circle cx="188" cy="186" r="39.5" fill="#072247" />
+      <line x1="210" y1="208" x2="234" y2="232" stroke="#072247" stroke-width="24" stroke-linecap="round" />
+      <line x1="210" y1="208" x2="234" y2="232" stroke="#FBBF24" stroke-width="15" stroke-linecap="round" />
+      <circle cx="188" cy="186" r="32" fill="#0E4A8F" stroke="#FBBF24" stroke-width="9.5" />
+    </g>
+  </g>
+
+  <!-- 4. Small Variant (16px, 24px, 32px) -->
+  <g id="icon-small" transform="translate(848, 20)">
+    <circle cx="128" cy="128" r="124" fill="url(#disc-bg)" />
+    <circle cx="128" cy="128" r="120.25" fill="none" stroke="#38BDF8" stroke-opacity="0.48" stroke-width="5" />
+    <polygon points="53.00,183.00 53.00,61.00 88.65,61.00 120.00,130.68 151.35,61.00 187.00,61.00 187.00,183.00 156.00,183.00 156.00,98.82 128.68,163.48 111.32,163.48 84.00,98.82 84.00,183.00" fill="#FFFFFF" />
+    <g id="magnifier-small">
+      <circle cx="188" cy="188" r="40" fill="#072247" />
+      <line x1="208" y1="208" x2="234" y2="234" stroke="#072247" stroke-width="28" stroke-linecap="round" />
+      <line x1="208" y1="208" x2="234" y2="234" stroke="#FBBF24" stroke-width="17" stroke-linecap="round" />
+      <circle cx="188" cy="188" r="32" fill="#0D478A" stroke="#FBBF24" stroke-width="12.5" />
+    </g>
   </g>
 </svg>
