@@ -11,14 +11,14 @@
     <Style Selector="controls|BufferInspectorView">
         <Setter Property="Template">
             <ControlTemplate TargetType="{x:Type controls:BufferInspectorView}">
-                <Border x:Name="PART_RootBorder"
-                        BorderThickness="{DynamicResource TextControlBorderThemeThickness}"
-                        CornerRadius="6"
-                        Background="{DynamicResource TextControlBackground}">
+                <Panel>
+                    <Border Margin="1"
+                            CornerRadius="5"
+                            Background="{DynamicResource TextControlBackground}">
 
-                    <!-- The text base previews. -->
-                    <Grid RowDefinitions="Auto,*"
-                          x:Name="Container">
+                        <!-- The text base previews. -->
+                        <Grid RowDefinitions="Auto,*"
+                              x:Name="Container">
 
                         <!-- Options -->
                         <Border Grid.Row="0"
@@ -113,8 +113,14 @@
                                  Stretch="Uniform"
                                  x:Name="PictureBox"
                                  IsVisible="{CompiledBinding ShowPicture, RelativeSource={RelativeSource TemplatedParent}}" />
-                    </Grid>
-                </Border>
+                        </Grid>
+                    </Border>
+                    <Border x:Name="PART_RootBorder"
+                            IsHitTestVisible="False"
+                            BorderThickness="{DynamicResource TextControlBorderThemeThickness}"
+                            CornerRadius="6"
+                            Background="Transparent" />
+                </Panel>
             </ControlTemplate>
         </Setter>
     </Style>

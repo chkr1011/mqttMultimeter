@@ -21,11 +21,11 @@
     <Style Selector="controls|BufferEditor">
         <Setter Property="Template">
             <ControlTemplate TargetType="{x:Type controls:BufferEditor}">
-                <Border x:Name="PART_RootBorder"
-                        BorderThickness="{DynamicResource TextControlBorderThemeThickness}"
-                        CornerRadius="6"
-                        Background="{DynamicResource TextControlBackground}">
-                    <Grid RowDefinitions="Auto,*">
+                <Panel>
+                    <Border Margin="1"
+                            CornerRadius="5"
+                            Background="{DynamicResource TextControlBackground}">
+                        <Grid RowDefinitions="Auto,*">
 
                         <!-- The tool bar. -->
                         <Border Grid.Row="0"
@@ -139,8 +139,14 @@
                                                  Margin="5"
                                                  Classes="code_text"
                                                  ShowLineNumbers="True" />
-                    </Grid>
-                </Border>
+                        </Grid>
+                    </Border>
+                    <Border x:Name="PART_RootBorder"
+                            IsHitTestVisible="False"
+                            BorderThickness="{DynamicResource TextControlBorderThemeThickness}"
+                            CornerRadius="6"
+                            Background="Transparent" />
+                </Panel>
             </ControlTemplate>
         </Setter>
     </Style>
