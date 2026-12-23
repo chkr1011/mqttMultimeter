@@ -430,15 +430,14 @@ public class MqttClientService : IMqttClientService
     /// </summary>
     async Task KeepConnectionAliveAsync(IMqttClient client, TimeSpan keepAlive, CancellationToken cancellationToken)
     {
+        var interval = keepAlive / 4;
         var receivedAtLastPing = -1L;
-        var pings = new List<Task>();
 
         try
         {
-            while (client.IsConnected)
+            using var timer = new PeriodicTimer(interval);
+            while (await timer.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false) && client.IsConnected)
             {
-                await Task.Delay(keepAlive / 4, cancellationToken).ConfigureAwait(false);
-
                 var received = Volatile.Read(ref _receivedPacketsCount);
                 if (received == receivedAtLastPing)
                 {
@@ -447,9 +446,8 @@ public class MqttClientService : IMqttClientService
 
                 receivedAtLastPing = received;
 
-                // Do not wait for the answer here. A late answer must not delay the next ping.
-                pings.RemoveAll(ping => ping.IsCompleted);
-                pings.Add(SendPingAsync(client, keepAlive, cancellationToken));
+                // Waits for at most one interval, so a late answer does not delay the next ping.
+                await SendPingAsync(client, interval, cancellationToken).ConfigureAwait(false);
             }
         }
         catch (OperationCanceledException)
@@ -461,8 +459,6 @@ public class MqttClientService : IMqttClientService
             // An error here must not block the next connect or disconnect. The MQTTnet keep alive takes over.
             _logger.LogPingFailed(exception);
         }
-
-        await Task.WhenAll(pings).ConfigureAwait(false);
     }
 
     async Task SendPingAsync(IMqttClient client, TimeSpan answerTimeout, CancellationToken cancellationToken)
