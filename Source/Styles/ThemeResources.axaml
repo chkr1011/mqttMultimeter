@@ -15,6 +15,7 @@
             <SolidColorBrush x:Key="AppToolbarButtonCheckedBrush">#DCE6FA</SolidColorBrush>
             <SolidColorBrush x:Key="AppToolbarButtonCheckedForegroundBrush">#1D4ED8</SolidColorBrush>
             <SolidColorBrush x:Key="AppSubtleForegroundBrush">#5F6778</SolidColorBrush>
+            <SolidColorBrush x:Key="AppListItemSelectedSubtitleBrush">#263248</SolidColorBrush>
             <SolidColorBrush x:Key="AppToolBarSeparatorBrush">#D4D8E1</SolidColorBrush>
             <SolidColorBrush x:Key="AppHexBoxBackgroundBrush">#FAFBFC</SolidColorBrush>
             <SolidColorBrush x:Key="AppBadgeBackgroundBrush">#E6E9F0</SolidColorBrush>
@@ -38,6 +39,37 @@
             <SolidColorBrush x:Key="LogWarningBrush">#B45309</SolidColorBrush>
             <SolidColorBrush x:Key="LogErrorBrush">#DC2626</SolidColorBrush>
             <SolidColorBrush x:Key="LogVerboseBrush">#687082</SolidColorBrush>
+
+            <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedDisabled">#8FA8D8</SolidColorBrush>
+            <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeCheckedDisabled">#7A94C7</SolidColorBrush>
+            <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundCheckedDisabled">#FFFFFF</SolidColorBrush>
+            <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillUncheckedDisabled">#EAECEF</SolidColorBrush>
+            <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUncheckedDisabled">#A8B0BF</SolidColorBrush>
+            <SolidColorBrush x:Key="CheckBoxForegroundCheckedDisabled">#687082</SolidColorBrush>
+            <SolidColorBrush x:Key="CheckBoxForegroundUncheckedDisabled">#687082</SolidColorBrush>
+
+            <SolidColorBrush x:Key="ExpanderHeaderBackground">#ECEEF2</SolidColorBrush>
+            <SolidColorBrush x:Key="ExpanderHeaderBackgroundPointerOver">#E4E7EE</SolidColorBrush>
+            <SolidColorBrush x:Key="ExpanderHeaderBackgroundPressed">#DCE0E9</SolidColorBrush>
+            <SolidColorBrush x:Key="ExpanderHeaderBorderBrush">#DFE2E8</SolidColorBrush>
+            <SolidColorBrush x:Key="ExpanderContentBackground">#F7F8FA</SolidColorBrush>
+            <SolidColorBrush x:Key="ExpanderContentBorderBrush">#DFE2E8</SolidColorBrush>
+
+            <SolidColorBrush x:Key="TextControlBackground">#FFFFFF</SolidColorBrush>
+            <SolidColorBrush x:Key="TextControlBackgroundPointerOver">#FFFFFF</SolidColorBrush>
+            <SolidColorBrush x:Key="TextControlBackgroundFocused">#FFFFFF</SolidColorBrush>
+            <SolidColorBrush x:Key="TextControlBackgroundDisabled">#ECEEF2</SolidColorBrush>
+            <SolidColorBrush x:Key="TextControlBorderBrush">#C9CFD9</SolidColorBrush>
+            <SolidColorBrush x:Key="TextControlBorderBrushPointerOver">#9AA3B5</SolidColorBrush>
+            <SolidColorBrush x:Key="TextControlBorderBrushDisabled">#D8DCE4</SolidColorBrush>
+
+            <SolidColorBrush x:Key="ComboBoxBackground">#FFFFFF</SolidColorBrush>
+            <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver">#FFFFFF</SolidColorBrush>
+            <SolidColorBrush x:Key="ComboBoxBackgroundPressed">#F4F5F7</SolidColorBrush>
+            <SolidColorBrush x:Key="ComboBoxBackgroundDisabled">#ECEEF2</SolidColorBrush>
+            <SolidColorBrush x:Key="ComboBoxBorderBrush">#C9CFD9</SolidColorBrush>
+            <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver">#9AA3B5</SolidColorBrush>
+            <SolidColorBrush x:Key="ComboBoxBorderBrushDisabled">#D8DCE4</SolidColorBrush>
         </ResourceDictionary>
 
         <ResourceDictionary x:Key="Dark">
@@ -54,6 +86,7 @@
             <SolidColorBrush x:Key="AppToolbarButtonCheckedBrush">#2A3A5A</SolidColorBrush>
             <SolidColorBrush x:Key="AppToolbarButtonCheckedForegroundBrush">#7AA8FF</SolidColorBrush>
             <SolidColorBrush x:Key="AppSubtleForegroundBrush">#8E96A8</SolidColorBrush>
+            <SolidColorBrush x:Key="AppListItemSelectedSubtitleBrush">#D8E2F5</SolidColorBrush>
             <SolidColorBrush x:Key="AppToolBarSeparatorBrush">#323746</SolidColorBrush>
             <SolidColorBrush x:Key="AppHexBoxBackgroundBrush">#15171C</SolidColorBrush>
             <SolidColorBrush x:Key="AppBadgeBackgroundBrush">#2A2E3A</SolidColorBrush>
@@ -77,6 +110,37 @@
             <SolidColorBrush x:Key="LogWarningBrush">#FBBF24</SolidColorBrush>
             <SolidColorBrush x:Key="LogErrorBrush">#F87171</SolidColorBrush>
             <SolidColorBrush x:Key="LogVerboseBrush">#8E96A8</SolidColorBrush>
+
+            <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedDisabled">#2E4A7D</SolidColorBrush>
+            <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeCheckedDisabled">#3D5E99</SolidColorBrush>
+            <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundCheckedDisabled">#C8D6F0</SolidColorBrush>
+            <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillUncheckedDisabled">#22252E</SolidColorBrush>
+            <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUncheckedDisabled">#4D5566</SolidColorBrush>
+            <SolidColorBrush x:Key="CheckBoxForegroundCheckedDisabled">#788092</SolidColorBrush>
+            <SolidColorBrush x:Key="CheckBoxForegroundUncheckedDisabled">#788092</SolidColorBrush>
+
+            <SolidColorBrush x:Key="ExpanderHeaderBackground">#242731</SolidColorBrush>
+            <SolidColorBrush x:Key="ExpanderHeaderBackgroundPointerOver">#2B2F3C</SolidColorBrush>
+            <SolidColorBrush x:Key="ExpanderHeaderBackgroundPressed">#313646</SolidColorBrush>
+            <SolidColorBrush x:Key="ExpanderHeaderBorderBrush">#2C303C</SolidColorBrush>
+            <SolidColorBrush x:Key="ExpanderContentBackground">#1E2028</SolidColorBrush>
+            <SolidColorBrush x:Key="ExpanderContentBorderBrush">#2C303C</SolidColorBrush>
+
+            <SolidColorBrush x:Key="TextControlBackground">#16181E</SolidColorBrush>
+            <SolidColorBrush x:Key="TextControlBackgroundPointerOver">#1A1D24</SolidColorBrush>
+            <SolidColorBrush x:Key="TextControlBackgroundFocused">#16181E</SolidColorBrush>
+            <SolidColorBrush x:Key="TextControlBackgroundDisabled">#1C1E26</SolidColorBrush>
+            <SolidColorBrush x:Key="TextControlBorderBrush">#323746</SolidColorBrush>
+            <SolidColorBrush x:Key="TextControlBorderBrushPointerOver">#464D61</SolidColorBrush>
+            <SolidColorBrush x:Key="TextControlBorderBrushDisabled">#282C38</SolidColorBrush>
+
+            <SolidColorBrush x:Key="ComboBoxBackground">#16181E</SolidColorBrush>
+            <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver">#1A1D24</SolidColorBrush>
+            <SolidColorBrush x:Key="ComboBoxBackgroundPressed">#22252F</SolidColorBrush>
+            <SolidColorBrush x:Key="ComboBoxBackgroundDisabled">#1C1E26</SolidColorBrush>
+            <SolidColorBrush x:Key="ComboBoxBorderBrush">#323746</SolidColorBrush>
+            <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver">#464D61</SolidColorBrush>
+            <SolidColorBrush x:Key="ComboBoxBorderBrushDisabled">#282C38</SolidColorBrush>
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 </ResourceDictionary>

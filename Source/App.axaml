@@ -166,6 +166,16 @@
                     Value="Stretch" />
         </Style>
 
+        <Style Selector="TextBlock.list_item_subtitle">
+            <Setter Property="Foreground"
+                    Value="{DynamicResource AppSubtleForegroundBrush}" />
+        </Style>
+
+        <Style Selector="ListBoxItem:selected TextBlock.list_item_subtitle">
+            <Setter Property="Foreground"
+                    Value="{DynamicResource AppListItemSelectedSubtitleBrush}" />
+        </Style>
+
         <Style Selector="Window">
             <Setter Property="Background"
                     Value="{DynamicResource AppBackgroundBrush}" />

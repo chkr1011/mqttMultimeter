@@ -18,8 +18,7 @@
                            FontSize="11.5"
                            TextTrimming="CharacterEllipsis"
                            ToolTip.Tip="{Binding ServerOptions.Host}"
-                           Foreground="{DynamicResource AppSubtleForegroundBrush}"
-                           Classes="code_text"
+                           Classes="code_text list_item_subtitle"
                            Text="{Binding ServerOptions.Host}" />
             </StackPanel>
 
