@@ -7,7 +7,7 @@ public sealed class MessageProcessingOptionsViewModel : BaseViewModel
 {
     public const int DefaultMaxUiItems = 50_000;
     public const int MinMaxUiItems = 1_000;
-    public const int MaxMaxUiItems = 1_000_000;
+    public const int MaxMaxUiItems = 100_000;
     public const bool DefaultDropMessagesOnOverload = true;
 
     /// <summary>
@@ -21,9 +21,10 @@ public sealed class MessageProcessingOptionsViewModel : BaseViewModel
     } = DefaultMaxUiItems;
 
     /// <summary>
-    /// When true, oldest queued messages are dropped if the internal channel fills up,
-    /// keeping the UI responsive and up to date on busy brokers.
-    /// When false, backpressure (wait mode) is applied for lossless processing.
+    /// When true, oldest queued messages are dropped if the internal channel fills up
+    /// (for example when message processing cannot keep up with incoming traffic).
+    /// When false, the channel waits instead of dropping and defers QoS 1/2 acknowledgments
+    /// (for QoS 0, MQTTnet continues buffering internally).
     /// </summary>
     public bool DropMessagesOnOverload
     {

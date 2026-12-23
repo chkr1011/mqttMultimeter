@@ -235,23 +235,23 @@
                            controls:AutoGrid.IsNextRow="True"
                            Classes="caption"
                            Content="Max UI items"
-                           ToolTip.Tip="Maximum number of items kept in each list (Inflight, Packet Inspector, Log). Lower values use less memory and keep the UI faster on high-traffic brokers." />
+                           ToolTip.Tip="Maximum number of items kept in each list (Inflight, Packet Inspector, Log). This is the primary lever for memory usage and UI responsiveness on high-traffic brokers." />
                     <NumericUpDown Grid.Column="1"
                                    Minimum="1000"
-                                   Maximum="1000000"
+                                   Maximum="100000"
                                    Increment="1000"
                                    Classes="value"
                                    Value="{Binding MessageProcessingOptions.MaxUiItems}"
-                                   ToolTip.Tip="Maximum items kept in each UI list before oldest entries are trimmed." />
+                                   ToolTip.Tip="Maximum items kept in each UI list before oldest entries are trimmed (1,000 to 100,000)." />
 
                     <Label Grid.Column="3"
                            Classes="caption"
                            Content="Drop messages on overload"
-                           ToolTip.Tip="When enabled, oldest queued messages are dropped if traffic exceeds processing speed so the UI stays responsive and up to date. Disable for lossless backpressure (may slow down message reception on busy brokers)." />
+                           ToolTip.Tip="When enabled, oldest queued messages are dropped if the internal consumer falls behind incoming traffic. When disabled, the channel waits and defers QoS 1/2 acknowledgments (for QoS 0, MQTTnet continues buffering internally). Note: UI rendering bottlenecks are controlled by 'Max UI items'." />
                     <CheckBox Grid.Column="4"
                               Classes="value"
                               IsChecked="{Binding MessageProcessingOptions.DropMessagesOnOverload}"
-                              ToolTip.Tip="Recommended for busy brokers or '#' subscriptions. Disable if lossless capture is required." />
+                              ToolTip.Tip="Recommended for busy brokers or '#' subscriptions. Disable if lossless channel ingestion is required." />
                 </controls:AutoGrid>
             </Expander>
        
