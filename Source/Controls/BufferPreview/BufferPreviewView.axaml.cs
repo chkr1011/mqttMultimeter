@@ -15,6 +15,7 @@ using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
+using Avalonia.Styling;
 using Avalonia.Threading;
 using AvaloniaEdit;
 using AvaloniaEdit.TextMate;
@@ -168,6 +169,7 @@ public sealed class BufferInspectorView : TemplatedControl
 
         _textEditor = (TextEditor)this.GetTemplateChild("TextEditor");
         _textMateInstallation = _textEditor.InstallTextMate(_textEditorRegistryOptions);
+        SyncTheme();
 
         _copyToClipboardButton = (Button)this.GetTemplateChild("CopyToClipboardButton");
         _copyToClipboardButton.Click += OnCopyToClipboard;
@@ -176,6 +178,37 @@ public sealed class BufferInspectorView : TemplatedControl
         _saveToFileButton.Click += OnSaveToFile;
 
         Sync();
+    }
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+
+        ActualThemeVariantChanged += OnActualThemeVariantChanged;
+        SyncTheme();
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        ActualThemeVariantChanged -= OnActualThemeVariantChanged;
+
+        base.OnDetachedFromVisualTree(e);
+    }
+
+    void OnActualThemeVariantChanged(object? sender, EventArgs e)
+    {
+        SyncTheme();
+    }
+
+    void SyncTheme()
+    {
+        if (_textMateInstallation == null)
+        {
+            return;
+        }
+
+        var themeName = ActualThemeVariant == ThemeVariant.Light ? ThemeName.LightPlus : ThemeName.DarkPlus;
+        _textMateInstallation.SetTheme(_textEditorRegistryOptions.LoadTheme(themeName));
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)

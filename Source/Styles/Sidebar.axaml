@@ -11,7 +11,7 @@
                 Value="Left" />
         <Setter Property="Template">
             <ControlTemplate>
-                <Grid Background="#262626">
+                <Grid Background="{DynamicResource AppSurfaceBrush}">
                     <Grid ColumnDefinitions="Auto,Auto,*"
                           RowDefinitions="*">
 
@@ -22,12 +22,12 @@
                         <Rectangle Grid.Column="1"
                                    Width="1"
                                    VerticalAlignment="Stretch"
-                                   Fill="Black" />
+                                   Fill="{DynamicResource AppDividerBrush}" />
 
                         <!-- The selected content -->
                         <ContentPresenter Name="PART_SelectedContentHost"
                                           Grid.Row="0"
-                                          Background="#212121"
+                                          Background="{DynamicResource AppBackgroundBrush}"
                                           Grid.Column="2"
                                           HorizontalContentAlignment="Stretch"
                                           VerticalContentAlignment="Stretch"
@@ -44,18 +44,36 @@
                 Value="0" />
         <Setter Property="Padding"
                 Value="0" />
+        <Setter Property="Margin"
+                Value="7,4" />
+        <Setter Property="CornerRadius"
+                Value="8" />
         <Setter Property="FontSize"
                 Value="14" />
         <Setter Property="Height"
-                Value="58" />
+                Value="42" />
         <Setter Property="Cursor"
                 Value="Hand" />
         <Setter Property="Width"
-                Value="58" />
+                Value="42" />
         <Setter Property="VerticalContentAlignment"
                 Value="Center" />
         <Setter Property="HorizontalContentAlignment"
                 Value="Center" />
+    </Style>
+
+    <Style Selector="TabControl.sidebar > TabItem PathIcon">
+        <Setter Property="Width"
+                Value="20" />
+        <Setter Property="Height"
+                Value="20" />
+        <Setter Property="Foreground"
+                Value="{DynamicResource AppSidebarIconBrush}" />
+    </Style>
+
+    <Style Selector="TabControl.sidebar > TabItem:selected PathIcon">
+        <Setter Property="Foreground"
+                Value="{DynamicResource AppSidebarSelectedIconBrush}" />
     </Style>
 
     <Style Selector="TabControl.sidebar > TabItem:selected /template/ Border#PART_SelectedPipe">
@@ -65,7 +83,9 @@
 
     <Style Selector="TabControl.sidebar > TabItem:pointerover /template/ Border#PART_LayoutRoot">
         <Setter Property="Background"
-                Value="{DynamicResource SystemAccentColorLight1}" />
+                Value="{DynamicResource AppSidebarHoverBrush}" />
+        <Setter Property="CornerRadius"
+                Value="8" />
     </Style>
 
     <Style Selector="TabControl.sidebar > TabItem /template/ ContentPresenter#PART_ContentPresenter">
@@ -82,6 +102,8 @@
 
     <Style Selector="TabControl.sidebar > TabItem:selected /template/ Border#PART_LayoutRoot">
         <Setter Property="Background"
-                Value="#4A4647" />
+                Value="{DynamicResource AppSidebarSelectedBrush}" />
+        <Setter Property="CornerRadius"
+                Value="8" />
     </Style>
 </Styles>

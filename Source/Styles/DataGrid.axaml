@@ -21,6 +21,10 @@
                 Value="False" />
         <Setter Property="IsReadOnly"
                 Value="True" />
+        <Setter Property="GridLinesVisibility"
+                Value="Horizontal" />
+        <Setter Property="HorizontalGridLinesBrush"
+                Value="{DynamicResource AppDividerBrush}" />
     </Style>
 
     <Style Selector="DataGridCell > Grid Rectangle">

@@ -35,6 +35,7 @@ public sealed class InflightPageViewModel : BasePageViewModel
 
     string? _filterText;
     bool _isRecordingEnabled;
+    InflightPageItemViewModel? _selectedItem;
 
     public InflightPageViewModel(
         MqttClientService mqttClientService, 
@@ -82,6 +83,12 @@ public sealed class InflightPageViewModel : BasePageViewModel
 
     public ReadOnlyObservableCollection<InflightPageItemViewModel> Items => _items;
 
+    public InflightPageItemViewModel? SelectedItem
+    {
+        get => _selectedItem;
+        set => this.RaiseAndSetIfChanged(ref _selectedItem, value);
+    }
+
     public void ImportMessages(IList<InflightPageImportedMessage> messages)
     {
         ArgumentNullException.ThrowIfNull(messages);
@@ -97,6 +104,7 @@ public sealed class InflightPageViewModel : BasePageViewModel
 
     public void ClearItems()
     {
+        SelectedItem = null;
         _itemsSource.Clear();
     }
 

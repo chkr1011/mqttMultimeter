@@ -13,28 +13,44 @@
     <UserControl.Styles>
         <Style Selector="Border.status_bar_connected">
             <Setter Property="Background"
-                    Value="{StaticResource AppLightGreen}" />
+                    Value="{DynamicResource StatusBarConnectedBackgroundBrush}" />
+            <Setter Property="BorderBrush"
+                    Value="{DynamicResource StatusBarConnectedBorderBrush}" />
         </Style>
 
         <Style Selector="Border.status_bar_not_connected">
             <Setter Property="Background"
-                    Value="DarkRed" />
+                    Value="{DynamicResource StatusBarDisconnectedBackgroundBrush}" />
+            <Setter Property="BorderBrush"
+                    Value="{DynamicResource StatusBarDisconnectedBorderBrush}" />
+        </Style>
+
+        <Style Selector="Border.status_dot_connected">
+            <Setter Property="Background"
+                    Value="{DynamicResource StatusBarConnectedBorderBrush}" />
+        </Style>
+
+        <Style Selector="Border.status_dot_disconnected">
+            <Setter Property="Background"
+                    Value="{DynamicResource StatusBarDisconnectedBorderBrush}" />
         </Style>
 
         <Style Selector="Border.update_available">
             <Setter Property="Background"
-                    Value="Orange" />
+                    Value="{DynamicResource StatusBarUpdateBackgroundBrush}" />
+            <Setter Property="CornerRadius"
+                    Value="4" />
             <Setter Property="TextBlock.Foreground"
-                    Value="Black" />
+                    Value="{DynamicResource StatusBarUpdateForegroundBrush}" />
         </Style>
 
         <Style Selector="TextBlock.status_warning">
             <Setter Property="Background"
-                    Value="DarkRed" />
+                    Value="{DynamicResource StatusWarningBackgroundBrush}" />
             <Setter Property="Foreground"
-                    Value="White" />
+                    Value="{DynamicResource StatusWarningForegroundBrush}" />
             <Setter Property="Padding"
-                    Value="4,0" />
+                    Value="6,1" />
         </Style>
     </UserControl.Styles>
 
@@ -122,12 +138,19 @@
                     Classes.status_bar_not_connected="{Binding !ConnectionPage.IsConnected}"
                     Grid.Row="1">
 
-                <Grid ColumnDefinitions="*,Auto,Auto,Auto">
+                <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto">
                     <!-- The connection selector and actions -->
                     <Border Grid.Column="0"
                             Margin="10,0,10,0">
                         <StackPanel Orientation="Horizontal"
                                     VerticalAlignment="Stretch">
+                            <Border Width="8"
+                                    Height="8"
+                                    CornerRadius="4"
+                                    Margin="0,0,8,0"
+                                    VerticalAlignment="Center"
+                                    Classes.status_dot_connected="{Binding ConnectionPage.IsConnected}"
+                                    Classes.status_dot_disconnected="{Binding !ConnectionPage.IsConnected}" />
                             <TextBlock Text="Connection:"
                                        Margin="0,0,5,0"
                                        VerticalAlignment="Center" />
@@ -150,6 +173,12 @@
                                        Width="220" />
                             <ToggleButton x:Name="ConnectionToggle"
                                           Margin="10,0,0,0"
+                                          Height="22"
+                                          MinHeight="22"
+                                          Padding="8,0"
+                                          CornerRadius="4"
+                                          FontSize="12"
+                                          VerticalAlignment="Center"
                                           HorizontalContentAlignment="Center"
                                           IsEnabled="{Binding !ConnectionPage.IsConnecting}"
                                           IsChecked="{Binding ConnectionPage.IsConnected, Mode=OneWay}"
@@ -203,8 +232,23 @@
                         </StackPanel>
                     </Border>
 
+                    <!-- The theme toggle button -->
+                    <Separator Grid.Column="3" />
+
+                    <Button Grid.Column="4"
+                            Classes="status_bar_button"
+                            Command="{CompiledBinding ToggleThemeCommand}"
+                            ToolTip.Tip="{CompiledBinding ThemeToggleTooltip}">
+                        <Panel>
+                            <PathIcon Data="{StaticResource weather_sunny_regular}"
+                                      IsVisible="{CompiledBinding IsDarkTheme}" />
+                            <PathIcon Data="{StaticResource weather_moon_regular}"
+                                      IsVisible="{CompiledBinding !IsDarkTheme}" />
+                        </Panel>
+                    </Button>
+
                     <!-- The version string -->
-                    <Border Grid.Column="4"
+                    <Border Grid.Column="5"
                             Classes.update_available="{CompiledBinding InfoPage.IsUpdateAvailable}"
                             Margin="10,0,-10,0"
                             Padding="10,0">
