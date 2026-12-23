@@ -1,9 +1,12 @@
 ﻿using System;
+using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Threading;
 using mqttMultimeter.Common;
 using mqttMultimeter.Controls;
+using mqttMultimeter.Pages.Connection.Export;
 using mqttMultimeter.Pages.Connection.State;
 using mqttMultimeter.Services.Mqtt;
 using mqttMultimeter.Services.State;
@@ -13,11 +16,16 @@ namespace mqttMultimeter.Pages.Connection;
 
 public class ConnectionPageViewModel : BasePageViewModel
 {
+    readonly ConnectionExportService _exportService;
     readonly MqttClientService _mqttClientService;
 
-    public ConnectionPageViewModel(MqttClientService mqttClientService, StateService stateService)
+    public ConnectionPageViewModel(
+        MqttClientService mqttClientService,
+        StateService stateService,
+        ConnectionExportService exportService)
     {
         _mqttClientService = mqttClientService ?? throw new ArgumentNullException(nameof(mqttClientService));
+        _exportService = exportService ?? throw new ArgumentNullException(nameof(exportService));
 
         ArgumentNullException.ThrowIfNull(stateService);
 
@@ -86,6 +94,27 @@ public class ConnectionPageViewModel : BasePageViewModel
 
         Items.Collection.Add(newItem);
         Items.SelectedItem = newItem;
+    }
+
+    public Task ExportAllAsync(Stream stream, CancellationToken cancellationToken = default)
+    {
+        return _exportService.ExportAsync(Items.Collection, stream, cancellationToken);
+    }
+
+    public Task ExportItemAsync(ConnectionItemViewModel item, Stream stream, CancellationToken cancellationToken = default)
+    {
+        return _exportService.ExportAsync(item, stream, cancellationToken);
+    }
+
+    public async Task ImportAsync(Stream stream, CancellationToken cancellationToken = default)
+    {
+        var state = await _exportService.ImportAsync(stream, cancellationToken);
+        var addedItems = ConnectionPageStateLoader.Append(this, state);
+
+        if (addedItems.Count > 0)
+        {
+            Items.SelectedItem = addedItems[0];
+        }
     }
 
     public async Task Connect(ConnectionItemViewModel item)

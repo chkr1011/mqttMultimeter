@@ -12,6 +12,7 @@ using mqttMultimeter.Controls;
 using mqttMultimeter.Logging;
 using mqttMultimeter.Main;
 using mqttMultimeter.Pages.Connection;
+using mqttMultimeter.Pages.Connection.Export;
 using mqttMultimeter.Pages.Inflight;
 using mqttMultimeter.Pages.Inflight.Export;
 using mqttMultimeter.Pages.Info;
@@ -68,6 +69,7 @@ public sealed class App : Application
             .AddSingleton<JsonSerializerService>()
             .AddSingleton<StateService>()
             .AddSingleton<ThemeService>()
+            .AddSingleton<ConnectionExportService>()
             .AddSingleton<InflightPageItemExportService>()
             // Pages
             .AddSingleton<ConnectionPageViewModel>()
