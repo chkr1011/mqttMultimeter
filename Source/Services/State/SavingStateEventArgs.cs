@@ -1,6 +1,4 @@
-﻿using System;
-
-namespace mqttMultimeter.Services.State;
+﻿namespace mqttMultimeter.Services.State;
 
 public sealed class SavingStateEventArgs(StateService stateService) : EventArgs
 {

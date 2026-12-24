@@ -1,6 +1,4 @@
-﻿using System;
-using System.Buffers;
-using System.Collections.Generic;
+﻿using System.Buffers;
 using mqttMultimeter.Controls;
 using MQTTnet;
 using MQTTnet.Protocol;

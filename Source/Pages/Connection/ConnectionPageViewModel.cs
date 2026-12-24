@@ -1,7 +1,4 @@
-﻿using System;
-using System.Linq;
-using System.Threading.Tasks;
-using Avalonia.Threading;
+﻿using Avalonia.Threading;
 using mqttMultimeter.Common;
 using mqttMultimeter.Controls;
 using mqttMultimeter.Pages.Connection.State;

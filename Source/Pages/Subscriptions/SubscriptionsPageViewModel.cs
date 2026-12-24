@@ -1,7 +1,4 @@
-﻿using System;
-using System.Linq;
-using System.Threading.Tasks;
-using mqttMultimeter.Common;
+﻿using mqttMultimeter.Common;
 using mqttMultimeter.Pages.Subscriptions.State;
 using mqttMultimeter.Services.Mqtt;
 using mqttMultimeter.Services.State;

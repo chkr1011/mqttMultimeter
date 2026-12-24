@@ -1,5 +1,4 @@
-﻿using System.Threading.Tasks;
-using mqttMultimeter.Common;
+﻿using mqttMultimeter.Common;
 using mqttMultimeter.Controls;
 using ReactiveUI;
 

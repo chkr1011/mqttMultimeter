@@ -1,8 +1,4 @@
-﻿using System;
-using System.Linq;
-using System.Net.Http;
-using System.Threading.Tasks;
-using mqttMultimeter.Services.Data;
+﻿using mqttMultimeter.Services.Data;
 using mqttMultimeter.Services.Updates.Model;
 
 namespace mqttMultimeter.Services.Updates;

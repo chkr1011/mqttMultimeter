@@ -1,4 +1,3 @@
-using System;
 using Avalonia;
 using Avalonia.Styling;
 using mqttMultimeter.Services.State;

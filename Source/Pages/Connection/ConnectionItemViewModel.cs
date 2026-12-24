@@ -1,6 +1,4 @@
-﻿using System;
-using System.Threading.Tasks;
-using mqttMultimeter.Common;
+﻿using mqttMultimeter.Common;
 using ReactiveUI;
 
 namespace mqttMultimeter.Pages.Connection;

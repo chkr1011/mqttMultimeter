@@ -1,5 +1,4 @@
-﻿using System;
-using mqttMultimeter.Services.State.Model;
+﻿using mqttMultimeter.Services.State.Model;
 
 namespace mqttMultimeter.Pages.Publish.State;
 

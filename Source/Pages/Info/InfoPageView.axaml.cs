@@ -1,5 +1,4 @@
 ﻿using System.Diagnostics;
-using System.IO;
 using System.Reflection;
 using Avalonia.Controls;
 using Avalonia.Input;

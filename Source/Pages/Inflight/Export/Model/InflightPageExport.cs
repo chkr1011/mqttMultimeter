@@ -1,6 +1,4 @@
-﻿using System.Collections.Generic;
-
-// ReSharper disable PropertyCanBeMadeInitOnly.Global
+﻿// ReSharper disable PropertyCanBeMadeInitOnly.Global
 // ReSharper disable AutoPropertyCanBeMadeGetOnly.Global
 // ReSharper disable CollectionNeverQueried.Global
 

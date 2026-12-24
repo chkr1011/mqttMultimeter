@@ -1,5 +1,4 @@
-﻿using System.Linq;
-using mqttMultimeter.Common;
+﻿using mqttMultimeter.Common;
 using mqttMultimeter.Controls;
 using MQTTnet;
 using ReactiveUI;
