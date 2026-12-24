@@ -1,6 +1,4 @@
-﻿using System.Collections.Generic;
-
-namespace mqttMultimeter.Pages.Publish.State;
+﻿namespace mqttMultimeter.Pages.Publish.State;
 
 public sealed class PublishPageState
 {

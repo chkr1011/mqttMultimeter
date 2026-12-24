@@ -1,5 +1,4 @@
-﻿using System;
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using mqttMultimeter.Common;
@@ -12,9 +11,6 @@ namespace mqttMultimeter.Pages.Info;
 public sealed class InfoPageViewModel : BasePageViewModel
 {
     readonly AppUpdateService _appUpdateService;
-
-    bool _isUpdateAvailable;
-    string _latestAppVersion = string.Empty;
 
     public InfoPageViewModel(AppUpdateService appUpdateService)
     {
@@ -36,15 +32,15 @@ public sealed class InfoPageViewModel : BasePageViewModel
 
     public bool IsUpdateAvailable
     {
-        get => _isUpdateAvailable;
-        set => this.RaiseAndSetIfChanged(ref _isUpdateAvailable, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public string LatestAppVersion
     {
-        get => _latestAppVersion;
-        set => this.RaiseAndSetIfChanged(ref _latestAppVersion, value);
-    }
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
 
     public string MqttNetVersion { get; }
 

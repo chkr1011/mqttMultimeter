@@ -1,10 +1,8 @@
 ﻿using System.Diagnostics;
-using System.IO;
 using System.Reflection;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.Markup.Xaml;
 
 namespace mqttMultimeter.Pages.Info;
 
@@ -13,14 +11,7 @@ public sealed partial class InfoPageView : UserControl
     public InfoPageView()
     {
         InitializeComponent();
-    }
-
-    void InitializeComponent()
-    {
-        AvaloniaXamlLoader.Load(this);
-
-        var licenses = this.FindControl<TextBlock>("Licenses")!;
-        licenses.Text = ReadEmbeddedMarkdown();
+        Licenses.Text = ReadEmbeddedMarkdown();
     }
 
     static void Launch(string fileName)

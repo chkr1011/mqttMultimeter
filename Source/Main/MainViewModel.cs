@@ -1,6 +1,4 @@
-using System;
 using System.Reactive.Linq;
-using System.Threading.Tasks;
 using Avalonia.Threading;
 using mqttMultimeter.Common;
 using mqttMultimeter.Pages.Connection;
@@ -25,13 +23,6 @@ public sealed class MainViewModel : BaseViewModel
     readonly ThemeService _themeService;
 
     DispatcherTimer? _counterTimer;
-    long _receivedCounter;
-    long _notifiedCounter;
-    long _bufferedCounter;
-    long _droppedCounter;
-    bool _showDroppedCounter;
-    bool _hasDroppedMessages;
-    object? _overlayContent;
 
     public MainViewModel(ConnectionPageViewModel connectionPage,
         PublishPageViewModel publishPage,
@@ -84,38 +75,38 @@ public sealed class MainViewModel : BaseViewModel
 
     public long ReceivedCounter
     {
-        get => _receivedCounter;
-        set => this.RaiseAndSetIfChanged(ref _receivedCounter, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public long NotifiedCounter
     {
-        get => _notifiedCounter;
-        set => this.RaiseAndSetIfChanged(ref _notifiedCounter, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public long BufferedCounter
     {
-        get => _bufferedCounter;
-        set => this.RaiseAndSetIfChanged(ref _bufferedCounter, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public long DroppedCounter
     {
-        get => _droppedCounter;
-        set => this.RaiseAndSetIfChanged(ref _droppedCounter, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public bool ShowDroppedCounter
     {
-        get => _showDroppedCounter;
-        set => this.RaiseAndSetIfChanged(ref _showDroppedCounter, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public bool HasDroppedMessages
     {
-        get => _hasDroppedMessages;
-        set => this.RaiseAndSetIfChanged(ref _hasDroppedMessages, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public InflightPageViewModel InflightPage { get; }
@@ -126,8 +117,8 @@ public sealed class MainViewModel : BaseViewModel
 
     public object? OverlayContent
     {
-        get => _overlayContent;
-        set => this.RaiseAndSetIfChanged(ref _overlayContent, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public PacketInspectorPageViewModel PacketInspectorPage { get; }

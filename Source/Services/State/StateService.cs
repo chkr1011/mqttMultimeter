@@ -1,10 +1,6 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.IO;
+﻿using System.Diagnostics;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using System.Threading.Tasks;
 using mqttMultimeter.Services.Data;
 
 namespace mqttMultimeter.Services.State;
@@ -14,7 +10,7 @@ public sealed class StateService : IStateService
     readonly JsonSerializerService _jsonSerializerService;
     readonly string? _customStateDirectory;
     readonly HashSet<string> _keysNotToWrite = [];
-    readonly Dictionary<string, JsonNode?> _state = new();
+    readonly Dictionary<string, JsonNode?> _state = [];
 
     bool _isLoaded;
 
@@ -50,11 +46,6 @@ public sealed class StateService : IStateService
 
     public void Set<TData>(string key, TData? data)
     {
-        if (_state == null)
-        {
-            throw new InvalidOperationException("The storage is not loaded.");
-        }
-
         _state[key] = _jsonSerializerService.SerializeToNode(data);
     }
 
@@ -117,17 +108,9 @@ public sealed class StateService : IStateService
             return _customStateDirectory;
         }
 
-        string path;
-
-        // This will work for Linux and macOS.
-        if (Environment.OSVersion.Platform == PlatformID.Unix)
-        {
-            path = GeneratePathForLinux();
-        }
-        else
-        {
-            path = GeneratePathForWindows();
-        }
+        var path = OperatingSystem.IsWindows()
+            ? GeneratePathForWindows()
+            : GeneratePathForLinux();
 
         Migrate(path);
 

@@ -1,8 +1,4 @@
-using System;
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.IO;
-using System.Linq;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
@@ -20,7 +16,6 @@ using Avalonia.Threading;
 using AvaloniaEdit;
 using AvaloniaEdit.TextMate;
 using MessagePack;
-using mqttMultimeter.Extensions;
 using mqttMultimeter.Services.Data;
 using mqttMultimeter.Text;
 using TextMateSharp.Grammars;
@@ -98,11 +93,7 @@ public sealed class BufferInspectorView : TemplatedControl
         new BufferConverter("HEX", null, HexEncoder.GetString),
         new BufferConverter("JSON",
             "source.json.comments",
-            b =>
-            {
-                var json = Encoding.UTF8.GetString(b);
-                return JsonSerializer.Serialize(JsonNode.Parse(json), JsonSerializerOptions);
-            }),
+            b => JsonSerializer.Serialize(JsonNode.Parse(b.AsSpan()), JsonSerializerOptions)),
 
 
         new BufferConverter("MessagePack as JSON",
@@ -164,17 +155,27 @@ public sealed class BufferInspectorView : TemplatedControl
     {
         base.OnApplyTemplate(e);
 
-        _hexBox = (HexBox)this.GetTemplateChild("HexBox");
-        _pictureBox = (Viewbox)this.GetTemplateChild("PictureBox");
+        if (_copyToClipboardButton is not null)
+        {
+            _copyToClipboardButton.Click -= OnCopyToClipboard;
+        }
 
-        _textEditor = (TextEditor)this.GetTemplateChild("TextEditor");
+        if (_saveToFileButton is not null)
+        {
+            _saveToFileButton.Click -= OnSaveToFile;
+        }
+
+        _hexBox = e.NameScope.Get<HexBox>("HexBox");
+        _pictureBox = e.NameScope.Get<Viewbox>("PictureBox");
+
+        _textEditor = e.NameScope.Get<TextEditor>("TextEditor");
         _textMateInstallation = _textEditor.InstallTextMate(_textEditorRegistryOptions);
         SyncTheme();
 
-        _copyToClipboardButton = (Button)this.GetTemplateChild("CopyToClipboardButton");
+        _copyToClipboardButton = e.NameScope.Get<Button>("CopyToClipboardButton");
         _copyToClipboardButton.Click += OnCopyToClipboard;
 
-        _saveToFileButton = (Button)this.GetTemplateChild("SaveToFileButton");
+        _saveToFileButton = e.NameScope.Get<Button>("SaveToFileButton");
         _saveToFileButton.Click += OnSaveToFile;
 
         Sync();
@@ -265,16 +266,13 @@ public sealed class BufferInspectorView : TemplatedControl
             {
                 var filePickerOptions = new FilePickerSaveOptions
                 {
-                    FileTypeChoices = new List<FilePickerFileType>
-                    {
+                    FileTypeChoices =
+                    [
                         new("Binary files")
                         {
-                            Patterns = new[]
-                            {
-                                "*.bin"
-                            }
+                            Patterns = ["*.bin"]
                         }
-                    }
+                    ]
                 };
 
                 var file = await TopLevel.GetTopLevel(this)!.StorageProvider.SaveFilePickerAsync(filePickerOptions);
@@ -284,7 +282,7 @@ public sealed class BufferInspectorView : TemplatedControl
                 }
 
                 await using var stream = await file.OpenWriteAsync();
-                await stream.WriteAsync(Buffer ?? Array.Empty<byte>());
+                await stream.WriteAsync(Buffer ?? []);
             }
             catch (FileNotFoundException)
             {
@@ -326,7 +324,7 @@ public sealed class BufferInspectorView : TemplatedControl
             return;
         }
 
-        var buffer = Buffer ?? Array.Empty<byte>();
+        var buffer = Buffer ?? [];
         if (UseBase64PreDecoding)
         {
             try
@@ -346,16 +344,18 @@ public sealed class BufferInspectorView : TemplatedControl
         }
         else if (SelectedFormat.Name == "Picture")
         {
+            if (_pictureBox.Child is Image { Source: Bitmap existingBitmap })
+            {
+                _pictureBox.Child = null;
+                existingBitmap.Dispose();
+            }
+
             try
             {
-                if (_pictureBox.Child is Image existingImage)
-                {
-                    ((Bitmap)existingImage.Source!).Dispose();
-                }
-
+                using var stream = new MemoryStream(buffer);
                 _pictureBox.Child = new Image
                 {
-                    Source = new Bitmap(new MemoryStream(buffer))
+                    Source = new Bitmap(stream)
                 };
             }
             catch

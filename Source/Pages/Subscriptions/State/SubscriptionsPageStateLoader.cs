@@ -1,6 +1,4 @@
-﻿using System;
-
-namespace mqttMultimeter.Pages.Subscriptions.State;
+﻿namespace mqttMultimeter.Pages.Subscriptions.State;
 
 public sealed class SubscriptionsPageStateLoader
 {

@@ -1,13 +1,6 @@
-﻿using System;
+﻿namespace mqttMultimeter.Services.State;
 
-namespace mqttMultimeter.Services.State;
-
-public sealed class SavingStateEventArgs : EventArgs
+public sealed class SavingStateEventArgs(IStateService stateService) : EventArgs
 {
-    public SavingStateEventArgs(IStateService stateService)
-    {
-        StateService = stateService ?? throw new ArgumentNullException(nameof(stateService));
-    }
-
-    public IStateService StateService { get; }
+    public IStateService StateService { get; } = stateService ?? throw new ArgumentNullException(nameof(stateService));
 }

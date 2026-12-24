@@ -1,94 +1,48 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
         <OutputType>WinExe</OutputType>
-        <TargetFramework>net10.0</TargetFramework>
-        <Nullable>enable</Nullable>
-        <Product>mqttMultimeter</Product>
         <AssemblyVersion>0.0.0</AssemblyVersion>
-        <NeutralLanguage>en-US</NeutralLanguage>
-        <IsPackable>false</IsPackable>
-        <Authors>Christian Kratky</Authors>
-        <Company>Christian Kratky</Company>
-        <Copyright>Copyright (c) Christian Kratky 2017 - 2024</Copyright>
-        <ApplicationIcon>Assets\Icons\App.ico</ApplicationIcon>
         <FileVersion>0.0.0</FileVersion>
+        <ApplicationIcon>Assets\Icons\App.ico</ApplicationIcon>
         <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
         <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
         <Prefer32Bit>false</Prefer32Bit>
-        <LangVersion>default</LangVersion>
+        <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
         <!-- "UseAppHost=false" requires so that the app will start in Rider (fix pending) -->
         <UseAppHost>false</UseAppHost>
     </PropertyGroup>
-    <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">
+    <PropertyGroup Condition="'$(Configuration)'=='Debug'">
         <DebugType>embedded</DebugType>
         <DebugSymbols>true</DebugSymbols>
     </PropertyGroup>
-    <PropertyGroup Condition=" '$(Configuration)' == 'Release' ">
+    <PropertyGroup Condition="'$(Configuration)'=='Release'">
         <DebugType>none</DebugType>
     </PropertyGroup>
     <ItemGroup>
         <AvaloniaResource Include="Assets\**" />
     </ItemGroup>
-    <ItemGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">
-        <PackageReference Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.3" />
+    <ItemGroup Condition="'$(Configuration)'=='Debug'">
+        <PackageReference Include="AvaloniaUI.DiagnosticsSupport" />
     </ItemGroup>
     <ItemGroup>
-        <PackageReference Include="Avalonia" Version="12.2.2" />
-        <PackageReference Include="Avalonia.AvaloniaEdit" Version="12.0.0" />
-        <PackageReference Include="Avalonia.Controls.DataGrid" Version="12.1.2" />
-        <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
-        <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.2" />
-        <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
-        <PackageReference Include="AvaloniaEdit.TextMate" Version="12.0.0" />
-        <PackageReference Include="DynamicData" Version="9.5.0" />
-        <PackageReference Include="Google.Protobuf" Version="3.37.1" />
-        <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
-        <PackageReference Include="Microsoft.Extensions.Logging" Version="11.0.1" />
-        <PackageReference Include="Microsoft.Extensions.Logging.Configuration" Version="11.0.1" />
-        <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="11.0.1" />
-        <PackageReference Include="MQTTnet" Version="5.2.0.1603" />
-
-        <PackageReference Include="MessagePack" Version="4.1.2" />
-        <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
-        <PackageReference Include="ReactiveUI.Avalonia" Version="12.1.9" />
-        <PackageReference Include="TreeDataGrid.Avalonia" Version="12.0.0" />
-    </ItemGroup>
-    <ItemGroup>
-        <Compile Update="Main\MainView.axaml.cs">
-            <DependentUpon>MainWindowView.axaml</DependentUpon>
-        </Compile>
-        <Compile Update="Pages\Connection\ConnectionPageView.axaml.cs">
-            <DependentUpon>ConnectionPageView.axaml</DependentUpon>
-        </Compile>
-        <Compile Update="Pages\PacketInspector\PacketInspectorPageView.axaml.cs">
-            <DependentUpon>PacketInspectorPageView.axaml</DependentUpon>
-        </Compile>
-        <Compile Update="Pages\Publish\PublishItemView.axaml.cs">
-            <DependentUpon>PublishOptionsView.axaml</DependentUpon>
-        </Compile>
-        <Compile Update="Pages\Subscriptions\SubscriptionItemView.axaml.cs">
-            <DependentUpon>SubscriptionOptionsPageView.axaml</DependentUpon>
-        </Compile>
-        <Compile Update="Pages\Inflight\InflightPageItemView.axaml.cs">
-            <DependentUpon>ReceivedApplicationMessageDetailsView.axaml</DependentUpon>
-            <SubType>Code</SubType>
-        </Compile>
-        <Compile Update="Controls\RetainHandling\RetainHandlingSelectorView.axaml.cs">
-            <DependentUpon>QualityOfServiceLevelSelectorView.axaml</DependentUpon>
-            <SubType>Code</SubType>
-        </Compile>
-        <Compile Update="Controls\HexBox.axaml.cs">
-            <DependentUpon>HexBox.axaml</DependentUpon>
-            <SubType>Code</SubType>
-        </Compile>
-        <Compile Update="Controls\GroupBox.axaml.cs">
-            <DependentUpon>GroupBox.axaml</DependentUpon>
-            <SubType>Code</SubType>
-        </Compile>
-        <Compile Update="Controls\Overlay\Overlay.axaml.cs">
-            <DependentUpon>Overlay.axaml</DependentUpon>
-            <SubType>Code</SubType>
-        </Compile>
+        <PackageReference Include="Avalonia" />
+        <PackageReference Include="Avalonia.AvaloniaEdit" />
+        <PackageReference Include="Avalonia.Controls.DataGrid" />
+        <PackageReference Include="Avalonia.Desktop" />
+        <PackageReference Include="Avalonia.Fonts.Inter" />
+        <PackageReference Include="Avalonia.Themes.Fluent" />
+        <PackageReference Include="AvaloniaEdit.TextMate" />
+        <PackageReference Include="DynamicData" />
+        <PackageReference Include="Google.Protobuf" />
+        <PackageReference Include="MessagePack" />
+        <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+        <PackageReference Include="Microsoft.Extensions.Logging" />
+        <PackageReference Include="Microsoft.Extensions.Logging.Configuration" />
+        <PackageReference Include="Microsoft.Extensions.Logging.Debug" />
+        <PackageReference Include="MQTTnet" />
+        <PackageReference Include="Newtonsoft.Json" />
+        <PackageReference Include="ReactiveUI.Avalonia" />
+        <PackageReference Include="TreeDataGrid.Avalonia" />
     </ItemGroup>
     <ItemGroup>
         <None Remove="Pages\Info\Readme.md" />

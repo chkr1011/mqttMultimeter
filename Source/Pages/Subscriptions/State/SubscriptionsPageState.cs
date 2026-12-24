@@ -1,6 +1,4 @@
-﻿using System.Collections.Generic;
-
-namespace mqttMultimeter.Pages.Subscriptions.State;
+﻿namespace mqttMultimeter.Pages.Subscriptions.State;
 
 public sealed class SubscriptionsPageState
 {

@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using MQTTnet.Packets;
 using MQTTnet.Protocol;
 

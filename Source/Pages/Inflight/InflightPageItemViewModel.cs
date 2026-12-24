@@ -1,6 +1,4 @@
-﻿using System;
-using System.Buffers;
-using System.Collections.Generic;
+﻿using System.Buffers;
 using mqttMultimeter.Controls;
 using MQTTnet;
 using MQTTnet.Protocol;
@@ -13,14 +11,7 @@ public sealed class InflightPageItemViewModel
     {
         Message = message ?? throw new ArgumentNullException(nameof(message));
 
-        if (message.Payload.Length > 0)
-        {
-            Payload = message.Payload.ToArray();
-        }
-        else
-        {
-            Payload = [];
-        }
+        Payload = message.Payload.Length > 0 ? message.Payload.ToArray() : [];
 
         Length = Payload.Length;
         UserProperties.IsReadOnly = true;

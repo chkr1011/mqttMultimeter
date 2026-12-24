@@ -1,6 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Reactive.Disposables;
 using System.Reactive.Linq;
 using DynamicData;
@@ -14,7 +12,6 @@ namespace mqttMultimeter.Pages.Log;
 
 public sealed class LogPageViewModel : BasePageViewModel
 {
-    bool _isRecordingEnabled;
     readonly IMqttClientService _mqttClientService;
     readonly ReadOnlyObservableCollection<LogItemViewModel> _items;
     readonly SourceList<LogItemViewModel> _itemsSource = new();
@@ -35,8 +32,8 @@ public sealed class LogPageViewModel : BasePageViewModel
 
     public bool IsRecordingEnabled
     {
-        get => _isRecordingEnabled;
-        private set => this.RaiseAndSetIfChanged(ref _isRecordingEnabled, value);
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public ReadOnlyObservableCollection<LogItemViewModel> Items => _items;

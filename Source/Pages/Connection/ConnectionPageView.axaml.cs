@@ -1,9 +1,5 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
-using Avalonia.Markup.Xaml;
 using Avalonia.Platform.Storage;
 
 namespace mqttMultimeter.Pages.Connection;
@@ -22,12 +18,6 @@ public sealed partial class ConnectionPageView : UserControl
     {
         InitializeComponent();
     }
-
-    void InitializeComponent()
-    {
-        AvaloniaXamlLoader.Load(this);
-    }
-
     // It is safe to use async void here, because this is an event handler and we catch all exceptions.
     async void OnExportAllItems(object? _, RoutedEventArgs __)
     {
