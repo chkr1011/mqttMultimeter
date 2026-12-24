@@ -68,7 +68,7 @@ public sealed class TopicExplorerItemViewModel : BaseViewModel
             this.RaiseAndSetIfChanged(ref field, value);
 
             // Already jump to the latest message which is currently available.
-            SelectedMessage = Messages.LastOrDefault();
+            SelectedMessage = Messages.Count > 0 ? Messages[^1] : null;
         }
     }
 
@@ -83,10 +83,9 @@ public sealed class TopicExplorerItemViewModel : BaseViewModel
         LastUpdateTimestamp = timestamp;
 
         var duration = TimeSpan.Zero;
-        var lastMessage = Messages.LastOrDefault();
-        if (lastMessage != null)
+        if (Messages.Count > 0)
         {
-            duration = timestamp - lastMessage.Timestamp;
+            duration = timestamp - Messages[^1].Timestamp;
         }
 
         var viewModel = new TopicExplorerItemMessageViewModel(timestamp, message, duration);
@@ -101,11 +100,17 @@ public sealed class TopicExplorerItemViewModel : BaseViewModel
             return;
         }
 
-        SelectedMessage ??= Messages.First();
+        SelectedMessage ??= Messages[0];
     }
 
     public void Clear()
     {
+        foreach (var message in Messages)
+        {
+            message.InflightItem.RepeatMessageRequested -= OnInflightItemOnRepeatMessageRequested;
+            message.InflightItem.DeleteRetainedMessageRequested -= OnInflightItemOnDeleteRetainedMessageRequested;
+        }
+
         Messages.Clear();
         SelectedMessage = null;
     }
@@ -122,8 +127,9 @@ public sealed class TopicExplorerItemViewModel : BaseViewModel
 
     void OnMessagesChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
-        CurrentPayloadPreview = Messages.LastOrDefault()?.PayloadPreview ?? string.Empty;
-        CurrentPayloadLength = Messages.LastOrDefault()?.PayloadLength ?? 0;
+        var lastMessage = Messages.Count > 0 ? Messages[^1] : null;
+        CurrentPayloadPreview = lastMessage?.PayloadPreview ?? string.Empty;
+        CurrentPayloadLength = lastMessage?.PayloadLength ?? 0;
         HasPayload = CurrentPayloadLength > 0;
     }
 }
