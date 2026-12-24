@@ -3,27 +3,18 @@ using ReactiveUI;
 
 namespace mqttMultimeter.Common;
 
-public class EnumViewModel<TEnum> : BaseViewModel where TEnum : Enum
+public class EnumViewModel<TEnum>(object? displayValue, TEnum value) : BaseViewModel where TEnum : Enum
 {
-    object? _displayValue;
-
-    public EnumViewModel(object? displayValue, TEnum value)
-    {
-        Value = value;
-        DisplayValue = displayValue;
-    }
-
     public EnumViewModel(TEnum value)
+        : this(Convert.ToString(value) ?? string.Empty, value)
     {
-        Value = value;
-        DisplayValue = Convert.ToString(value) ?? string.Empty;
     }
 
     public object? DisplayValue
     {
-        get => _displayValue;
-        set => this.RaiseAndSetIfChanged(ref _displayValue, value);
-    }
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = displayValue;
 
-    public TEnum Value { get; }
+    public TEnum Value { get; } = value;
 }

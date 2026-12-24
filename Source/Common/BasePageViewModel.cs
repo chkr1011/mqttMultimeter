@@ -5,14 +5,12 @@ namespace mqttMultimeter.Common;
 
 public abstract class BasePageViewModel : BaseViewModel
 {
-    object? _overlayContent;
-
     public event EventHandler? ActivationRequested;
 
     public object? OverlayContent
     {
-        get => _overlayContent;
-        set => this.RaiseAndSetIfChanged(ref _overlayContent, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public void RequestActivation()

@@ -8,11 +8,6 @@ namespace mqttMultimeter.Pages.Subscriptions;
 
 public sealed class SubscriptionResponseViewModel : BaseViewModel
 {
-    uint? _packetIdentifier;
-    int? _reasonCode;
-    string _reasonCodeText = string.Empty;
-    string _reasonString = string.Empty;
-
     public SubscriptionResponseViewModel()
     {
         UserProperties.IsReadOnly = true;
@@ -20,27 +15,27 @@ public sealed class SubscriptionResponseViewModel : BaseViewModel
 
     public uint? PacketIdentifier
     {
-        get => _packetIdentifier;
-        set => this.RaiseAndSetIfChanged(ref _packetIdentifier, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public int? ReasonCode
     {
-        get => _reasonCode;
-        set => this.RaiseAndSetIfChanged(ref _reasonCode, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public string ReasonCodeText
     {
-        get => _reasonCodeText;
-        set => this.RaiseAndSetIfChanged(ref _reasonCodeText, value);
-    }
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
 
     public string ReasonString
     {
-        get => _reasonString;
-        set => this.RaiseAndSetIfChanged(ref _reasonString, value);
-    }
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
 
     public UserPropertiesViewModel UserProperties { get; } = new();
 

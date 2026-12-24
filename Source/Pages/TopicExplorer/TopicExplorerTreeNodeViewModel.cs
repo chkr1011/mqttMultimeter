@@ -12,8 +12,6 @@ namespace mqttMultimeter.Pages.TopicExplorer;
 
 public sealed class TopicExplorerTreeNodeViewModel : BaseViewModel
 {
-    bool _isExpanded;
-
     public TopicExplorerTreeNodeViewModel(string name, TopicExplorerTreeNodeViewModel? parent, TopicExplorerPageViewModel ownerPage)
     {
         OwnerPage = ownerPage ?? throw new ArgumentNullException(nameof(ownerPage));
@@ -40,8 +38,8 @@ public sealed class TopicExplorerTreeNodeViewModel : BaseViewModel
 
     public bool IsExpanded
     {
-        get => _isExpanded;
-        set => this.RaiseAndSetIfChanged(ref _isExpanded, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public TopicExplorerItemViewModel Item { get; }

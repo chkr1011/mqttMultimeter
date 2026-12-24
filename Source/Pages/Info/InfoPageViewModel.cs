@@ -13,9 +13,6 @@ public sealed class InfoPageViewModel : BasePageViewModel
 {
     readonly AppUpdateService _appUpdateService;
 
-    bool _isUpdateAvailable;
-    string _latestAppVersion = string.Empty;
-
     public InfoPageViewModel(AppUpdateService appUpdateService)
     {
         _appUpdateService = appUpdateService ?? throw new ArgumentNullException(nameof(appUpdateService));
@@ -36,15 +33,15 @@ public sealed class InfoPageViewModel : BasePageViewModel
 
     public bool IsUpdateAvailable
     {
-        get => _isUpdateAvailable;
-        set => this.RaiseAndSetIfChanged(ref _isUpdateAvailable, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public string LatestAppVersion
     {
-        get => _latestAppVersion;
-        set => this.RaiseAndSetIfChanged(ref _latestAppVersion, value);
-    }
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
 
     public string MqttNetVersion { get; }
 

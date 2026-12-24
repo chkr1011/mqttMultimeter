@@ -33,10 +33,6 @@ public sealed class InflightPageViewModel : BasePageViewModel
     CompositeDisposable _streamCleanup = new();
     long _counter;
 
-    string? _filterText;
-    bool _isRecordingEnabled;
-    InflightPageItemViewModel? _selectedItem;
-
     public InflightPageViewModel(
         MqttClientService mqttClientService, 
         InflightPageItemExportService exportService,
@@ -71,22 +67,22 @@ public sealed class InflightPageViewModel : BasePageViewModel
 
     public string? FilterText
     {
-        get => _filterText;
-        set => this.RaiseAndSetIfChanged(ref _filterText, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public bool IsRecordingEnabled
     {
-        get => _isRecordingEnabled;
-        set => this.RaiseAndSetIfChanged(ref _isRecordingEnabled, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public ReadOnlyObservableCollection<InflightPageItemViewModel> Items => _items;
 
     public InflightPageItemViewModel? SelectedItem
     {
-        get => _selectedItem;
-        set => this.RaiseAndSetIfChanged(ref _selectedItem, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public void ImportMessages(IList<InflightPageImportedMessage> messages)

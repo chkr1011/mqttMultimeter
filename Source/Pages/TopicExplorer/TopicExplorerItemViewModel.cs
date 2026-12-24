@@ -13,14 +13,6 @@ public sealed class TopicExplorerItemViewModel : BaseViewModel
 {
     readonly TopicExplorerPageViewModel _ownerPage;
 
-    long _currentPayloadLength;
-    string? _currentPayloadPreview;
-    bool _hasPayload;
-    DateTime? _lastUpdateTimestamp;
-    TopicExplorerItemMessageViewModel? _selectedMessage;
-    long _totalPayloadLength;
-    bool _trackLatestMessage;
-
     public TopicExplorerItemViewModel(TopicExplorerPageViewModel ownerPage)
     {
         _ownerPage = ownerPage ?? throw new ArgumentNullException(nameof(ownerPage));
@@ -30,52 +22,52 @@ public sealed class TopicExplorerItemViewModel : BaseViewModel
 
     public long CurrentPayloadLength
     {
-        get => _currentPayloadLength;
-        private set => this.RaiseAndSetIfChanged(ref _currentPayloadLength, value);
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public string? CurrentPayloadPreview
     {
-        get => _currentPayloadPreview;
+        get;
         private set
         {
-            this.RaiseAndSetIfChanged(ref _currentPayloadPreview, value);
+            this.RaiseAndSetIfChanged(ref field, value);
             this.RaisePropertyChanged(nameof(HasPayload));
         }
     }
 
     public bool HasPayload
     {
-        get => _hasPayload;
-        private set => this.RaiseAndSetIfChanged(ref _hasPayload, value);
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public DateTime? LastUpdateTimestamp
     {
-        get => _lastUpdateTimestamp;
-        private set => this.RaiseAndSetIfChanged(ref _lastUpdateTimestamp, value);
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public CollectionViewModel<TopicExplorerItemMessageViewModel> Messages { get; } = new();
 
     public TopicExplorerItemMessageViewModel? SelectedMessage
     {
-        get => _selectedMessage;
-        set => this.RaiseAndSetIfChanged(ref _selectedMessage, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public long TotalPayloadLength
     {
-        get => _totalPayloadLength;
-        private set => this.RaiseAndSetIfChanged(ref _totalPayloadLength, value);
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public bool TrackLatestMessage
     {
-        get => _trackLatestMessage;
+        get;
         set
         {
-            this.RaiseAndSetIfChanged(ref _trackLatestMessage, value);
+            this.RaiseAndSetIfChanged(ref field, value);
 
             // Already jump to the latest message which is currently available.
             SelectedMessage = Messages.LastOrDefault();
