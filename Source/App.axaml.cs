@@ -31,6 +31,7 @@ public sealed class App : Application
 {
     static MainViewModel? _mainViewModel;
 
+    readonly ServiceProvider _serviceProvider;
     readonly StateService _stateService;
     readonly ThemeService _themeService;
     
@@ -58,7 +59,7 @@ public sealed class App : Application
         });
         #endif
         
-        var serviceProvider = new ServiceCollection()
+        _serviceProvider = new ServiceCollection()
             // Services
             .AddSingleton<MqttClientService>()
             .AddSingleton<AppUpdateService>()
@@ -83,10 +84,10 @@ public sealed class App : Application
         var viewLocator = new ViewLocator();
         DataTemplates.Add(viewLocator);
 
-        serviceProvider.GetRequiredService<AppUpdateService>().EnableUpdateChecks();
-        _stateService = serviceProvider.GetRequiredService<StateService>();
-        _themeService = serviceProvider.GetRequiredService<ThemeService>();
-        _mainViewModel = serviceProvider.GetService<MainViewModel>();
+        _serviceProvider.GetRequiredService<AppUpdateService>().EnableUpdateChecks();
+        _stateService = _serviceProvider.GetRequiredService<StateService>();
+        _themeService = _serviceProvider.GetRequiredService<ThemeService>();
+        _mainViewModel = _serviceProvider.GetRequiredService<MainViewModel>();
         
        
     }
@@ -114,6 +115,7 @@ public sealed class App : Application
             };
 
             desktop.MainWindow = mainWindow;
+            desktop.Exit += (_, _) => _serviceProvider.Dispose();
         }
         else if (ApplicationLifetime is ISingleViewApplicationLifetime singleViewPlatform)
         {
