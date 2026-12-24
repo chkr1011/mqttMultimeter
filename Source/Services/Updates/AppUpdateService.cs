@@ -25,14 +25,14 @@ public sealed class AppUpdateService(JsonSerializerService jsonSerializerService
         {
             try
             {
-                var request = new HttpRequestMessage
+                using var request = new HttpRequestMessage
                 {
                     RequestUri = new Uri("https://api.github.com/repos/chkr1011/mqttMultimeter/releases")
                 };
 
                 request.Headers.UserAgent.ParseAdd("mqttMultimeter");
 
-                var response = await httpClient.SendAsync(request).ConfigureAwait(false);
+                using var response = await httpClient.SendAsync(request).ConfigureAwait(false);
                 var releasesJson = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
 
                 var releases = _jsonSerializerService.Deserialize<Releases>(releasesJson);
