@@ -1,8 +1,5 @@
-﻿using System;
-using System.Globalization;
-using System.Linq;
+﻿using System.Globalization;
 using System.Text;
-using System.Text.RegularExpressions;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -81,14 +78,13 @@ public sealed class HexBox : TemplatedControl
         for (var i = 0; i < buffer.Length; i++)
         {
             var @byte = buffer[i];
-            var byteHex = BitConverter.ToString(buffer, i, 1);
 
             if (!isFirst)
             {
                 contentBuilder.Append(' ');
             }
 
-            contentBuilder.Append(byteHex);
+            contentBuilder.Append($"{@byte:X2}");
 
             if (@byte is > 0x0020 and < 0x007F)
             {
@@ -163,7 +159,9 @@ public sealed class HexBox : TemplatedControl
 
     void UpdateValues()
     {
-        var lineBreaks = Regex.Matches(_contentTextBox?.Text?[..CaretIndex] ?? string.Empty, Environment.NewLine).Count;
+        var lineBreaks = (_contentTextBox?.Text is { } text
+            ? text.AsSpan(0, CaretIndex)
+            : ReadOnlySpan<char>.Empty).Count(Environment.NewLine);
 
         var offset = (CaretIndex - lineBreaks) / 3;
         var length = Value?.Length ?? 0;
@@ -178,7 +176,7 @@ public sealed class HexBox : TemplatedControl
         SetValue("Length", length.ToString(CultureInfo.InvariantCulture));
         SetValue("ValueOffset", offset.ToString(CultureInfo.InvariantCulture));
         SetValue("ValueRemaining", remaining.ToString(CultureInfo.InvariantCulture));
-        SetValue("ValueHex", buffer, 1, b => BitConverter.ToString(b, 0, 1));
+        SetValue("ValueHex", buffer, 1, b => Convert.ToHexString(b, 0, 1));
         SetValue("Value8Bit", buffer, 1, b => GetBits(b[0]));
         SetValue("ValueBoolean", buffer, 1, b => (b[0] > 0).ToString(CultureInfo.InvariantCulture));
         SetValue("ValueInt8", buffer, 1, b => b[0].ToString(CultureInfo.InvariantCulture));
