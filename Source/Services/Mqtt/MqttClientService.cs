@@ -18,7 +18,7 @@ using MQTTnet.Exceptions;
 
 namespace mqttMultimeter.Services.Mqtt;
 
-public class MqttClientService
+public class MqttClientService : IMqttClientService
 {
     const int ChannelCapacity = 50_000;
     const int UiBufferWindowMs = 200;

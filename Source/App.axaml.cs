@@ -9,6 +9,7 @@ using mqttMultimeter.Controls;
 using mqttMultimeter.Logging;
 using mqttMultimeter.Main;
 using mqttMultimeter.Pages.Connection;
+using mqttMultimeter.Pages.Connection.Export;
 using mqttMultimeter.Pages.Inflight;
 using mqttMultimeter.Pages.Inflight.Export;
 using mqttMultimeter.Pages.Info;
@@ -32,7 +33,7 @@ public sealed class App : Application
     static MainViewModel? _mainViewModel;
 
     readonly ServiceProvider _serviceProvider;
-    readonly StateService _stateService;
+    readonly IStateService _stateService;
     readonly ThemeService _themeService;
     
     internal static readonly ILoggerFactory SharedLoggerFactory = LoggerFactory.Create(builder =>
@@ -61,11 +62,12 @@ public sealed class App : Application
         
         _serviceProvider = new ServiceCollection()
             // Services
-            .AddSingleton<MqttClientService>()
+            .AddSingleton<IMqttClientService, MqttClientService>()
             .AddSingleton<AppUpdateService>()
             .AddSingleton<JsonSerializerService>()
-            .AddSingleton<StateService>()
+            .AddSingleton<IStateService, StateService>()
             .AddSingleton<ThemeService>()
+            .AddSingleton<ConnectionExportService>()
             .AddSingleton<InflightPageItemExportService>()
             // Pages
             .AddSingleton<ConnectionPageViewModel>()
@@ -85,7 +87,7 @@ public sealed class App : Application
         DataTemplates.Add(viewLocator);
 
         _serviceProvider.GetRequiredService<AppUpdateService>().EnableUpdateChecks();
-        _stateService = _serviceProvider.GetRequiredService<StateService>();
+        _stateService = _serviceProvider.GetRequiredService<IStateService>();
         _themeService = _serviceProvider.GetRequiredService<ThemeService>();
         _mainViewModel = _serviceProvider.GetRequiredService<MainViewModel>();
         

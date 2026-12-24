@@ -9,9 +9,9 @@ namespace mqttMultimeter.Pages.Publish;
 
 public sealed class PublishPageViewModel : BasePageViewModel
 {
-    readonly MqttClientService _mqttClientService;
+    readonly IMqttClientService _mqttClientService;
 
-    public PublishPageViewModel(MqttClientService mqttClientService, StateService stateService)
+    public PublishPageViewModel(IMqttClientService mqttClientService, IStateService stateService)
     {
         _mqttClientService = mqttClientService ?? throw new ArgumentNullException(nameof(mqttClientService));
 
@@ -69,7 +69,7 @@ public sealed class PublishPageViewModel : BasePageViewModel
         RequestActivation();
     }
 
-    void LoadState(StateService stateService)
+    void LoadState(IStateService stateService)
     {
         stateService.TryGet(PublishPageState.Key, out PublishPageState? state);
         PublishPageStateLoader.Apply(this, state);

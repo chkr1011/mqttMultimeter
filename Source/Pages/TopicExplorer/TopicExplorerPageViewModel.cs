@@ -29,7 +29,7 @@ public sealed partial class TopicExplorerPageViewModel : BasePageViewModel
         Dictionary<SourceList<TopicExplorerTreeNodeViewModel>, List<TopicExplorerTreeNodeViewModel>> PendingAdds,
         List<(TopicExplorerTreeNodeViewModel Node, MqttApplicationMessage Message)> MessageUpdates);
 
-    readonly MqttClientService _mqttClientService;
+    readonly IMqttClientService _mqttClientService;
     readonly ILogger<TopicExplorerPageViewModel> _logger;
 
     /// <summary>
@@ -41,9 +41,10 @@ public sealed partial class TopicExplorerPageViewModel : BasePageViewModel
     readonly SourceList<TopicExplorerTreeNodeViewModel> _rootNodes = new();
 
     CompositeDisposable _streamCleanup = new();
+    HierarchicalTreeDataGridSource<TopicExplorerTreeNodeViewModel>? _treeSource;
 
     public TopicExplorerPageViewModel(
-        MqttClientService mqttClientService,
+        IMqttClientService mqttClientService,
         ILogger<TopicExplorerPageViewModel> logger)
     {
         ArgumentNullException.ThrowIfNull(mqttClientService);
@@ -57,7 +58,6 @@ public sealed partial class TopicExplorerPageViewModel : BasePageViewModel
             .Subscribe(_ => this.RaisePropertyChanged(nameof(HasNodes)));
 
         Nodes = bindingData;
-        TreeSource = BuildTreeSource();
 
         // Subscribe to session events for reactive stream lifecycle
         _mqttClientService.MessageStreamConnected += OnMessageStreamConnected;
@@ -107,9 +107,9 @@ public sealed partial class TopicExplorerPageViewModel : BasePageViewModel
 
     /// <summary>
     /// The HierarchicalTreeDataGridSource backing the TreeDataGrid control.
-    /// Built once and kept in sync by observing the root nodes collection.
+    /// Built lazily when accessed by the UI thread and kept in sync by observing the root nodes collection.
     /// </summary>
-    public HierarchicalTreeDataGridSource<TopicExplorerTreeNodeViewModel> TreeSource { get; }
+    public HierarchicalTreeDataGridSource<TopicExplorerTreeNodeViewModel> TreeSource => _treeSource ??= BuildTreeSource();
 
     public bool TrackLatestMessageOnly
     {
@@ -127,7 +127,7 @@ public sealed partial class TopicExplorerPageViewModel : BasePageViewModel
 
     public void CollapseAll()
     {
-        TreeSource.CollapseAll();
+        _treeSource?.CollapseAll();
     }
 
     public void DeleteRetainedMessage(InflightPageItemViewModel item)
@@ -309,7 +309,7 @@ public sealed partial class TopicExplorerPageViewModel : BasePageViewModel
 
     void OnTreeSelectionChanged(object? sender, TreeSelectionModelSelectionChangedEventArgs<TopicExplorerTreeNodeViewModel> e)
     {
-        SelectedNode = TreeSource.RowSelection?.SelectedItem;
+        SelectedNode = _treeSource?.RowSelection?.SelectedItem;
     }
 
     void OnMessageStreamConnected(StreamConnectedEventArgs<MqttApplicationMessageReceivedEventArgs> args)
@@ -349,6 +349,11 @@ public sealed partial class TopicExplorerPageViewModel : BasePageViewModel
     /// </summary>
     void ExpandSubtree(TopicExplorerTreeNodeViewModel node)
     {
+        if (_treeSource == null)
+        {
+            return;
+        }
+
         // Find the row for this model in the flattened, currently-visible rows.
         for (var i = 0; i < TreeSource.Rows.Count; i++)
         {

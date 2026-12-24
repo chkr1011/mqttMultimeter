@@ -5,13 +5,32 @@ using mqttMultimeter.Services.Data;
 
 namespace mqttMultimeter.Services.State;
 
-public sealed class StateService(JsonSerializerService jsonSerializerService)
+public sealed class StateService : IStateService
 {
-    readonly JsonSerializerService _jsonSerializerService = jsonSerializerService ?? throw new ArgumentNullException(nameof(jsonSerializerService));
+    readonly JsonSerializerService _jsonSerializerService;
+    readonly string? _customStateDirectory;
     readonly HashSet<string> _keysNotToWrite = [];
     readonly Dictionary<string, JsonNode?> _state = [];
 
     bool _isLoaded;
+
+    public StateService(JsonSerializerService jsonSerializerService)
+        : this(jsonSerializerService, null)
+    {
+    }
+
+    StateService(JsonSerializerService jsonSerializerService, string? customStateDirectory)
+    {
+        _jsonSerializerService = jsonSerializerService ?? throw new ArgumentNullException(nameof(jsonSerializerService));
+        _customStateDirectory = customStateDirectory;
+    }
+
+    public static StateService CreateForDirectory(JsonSerializerService jsonSerializerService, string stateDirectory)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(stateDirectory);
+
+        return new StateService(jsonSerializerService, stateDirectory);
+    }
 
     public event EventHandler<SavingStateEventArgs>? Saving;
 
@@ -81,8 +100,14 @@ public sealed class StateService(JsonSerializerService jsonSerializerService)
         }
     }
 
-    static string GeneratePath()
+    string GeneratePath()
     {
+        if (!string.IsNullOrEmpty(_customStateDirectory))
+        {
+            Directory.CreateDirectory(_customStateDirectory);
+            return _customStateDirectory;
+        }
+
         var path = OperatingSystem.IsWindows()
             ? GeneratePathForWindows()
             : GeneratePathForLinux();

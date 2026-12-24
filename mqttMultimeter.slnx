@@ -5,4 +5,5 @@
     <Platform Name="x86" />
   </Configurations>
   <Project Path="Source/mqttMultimeter.csproj" />
+  <Project Path="Tests/mqttMultimeter.Tests/mqttMultimeter.Tests.csproj" />
 </Solution>

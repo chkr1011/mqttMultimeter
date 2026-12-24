@@ -27,6 +27,9 @@ jobs:
       - name: Install dependencies
         run: dotnet restore mqttMultimeter.slnx
 
+      - name: Run tests
+        run: dotnet test mqttMultimeter.slnx --no-restore --configuration Release
+
       # Build applications
       - name: Build win-x86
         run: dotnet publish Source\mqttMultimeter.csproj -r win-x86 -p:UseAppHost=true -p:Configuration=Release -p:PublishSingleFile=true -p:PublishReadyToRun=false -p:IncludeNativeLibrariesForSelfExtract=true --self-contained true -p:Version=${{ env.VERSION }} -p:AssemblyVersion=${{ env.VERSION }}

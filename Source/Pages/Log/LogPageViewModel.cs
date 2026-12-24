@@ -12,12 +12,12 @@ namespace mqttMultimeter.Pages.Log;
 
 public sealed class LogPageViewModel : BasePageViewModel
 {
-    readonly MqttClientService _mqttClientService;
+    readonly IMqttClientService _mqttClientService;
     readonly ReadOnlyObservableCollection<LogItemViewModel> _items;
     readonly SourceList<LogItemViewModel> _itemsSource = new();
     CompositeDisposable _streamCleanup = new();
 
-    public LogPageViewModel(MqttClientService mqttClientService)
+    public LogPageViewModel(IMqttClientService mqttClientService)
     {
         _mqttClientService = mqttClientService ?? throw new ArgumentNullException(nameof(mqttClientService));
 

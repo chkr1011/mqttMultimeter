@@ -23,13 +23,13 @@ public sealed class InflightPageViewModel : BasePageViewModel
     readonly ILogger<InflightPageViewModel> _logger;
     readonly ReadOnlyObservableCollection<InflightPageItemViewModel> _items;
     readonly SourceList<InflightPageItemViewModel> _itemsSource = new();
-    readonly MqttClientService _mqttClientService;
+    readonly IMqttClientService _mqttClientService;
 
     CompositeDisposable _streamCleanup = new();
     long _counter;
 
     public InflightPageViewModel(
-        MqttClientService mqttClientService, 
+        IMqttClientService mqttClientService, 
         InflightPageItemExportService exportService,
         ILogger<InflightPageViewModel> logger)
     {

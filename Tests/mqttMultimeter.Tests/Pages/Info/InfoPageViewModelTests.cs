@@ -1,0 +1,22 @@
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using mqttMultimeter.Pages.Info;
+using mqttMultimeter.Services.Data;
+using mqttMultimeter.Services.Updates;
+
+namespace mqttMultimeter.Tests.Pages.Info;
+
+[TestClass]
+public sealed class InfoPageViewModelTests
+{
+    [TestMethod]
+    public void Constructor_PopulatesRuntimeAndLibraryVersions()
+    {
+        var page = new InfoPageViewModel(new AppUpdateService(new JsonSerializerService()));
+
+        Assert.IsFalse(string.IsNullOrWhiteSpace(page.CurrentAppVersion));
+        Assert.IsFalse(string.IsNullOrWhiteSpace(page.MqttNetVersion));
+        Assert.IsFalse(string.IsNullOrWhiteSpace(page.DotNetVersion));
+        Assert.IsFalse(string.IsNullOrWhiteSpace(page.AvaloniaVersion));
+        Assert.IsFalse(page.IsUpdateAvailable);
+    }
+}

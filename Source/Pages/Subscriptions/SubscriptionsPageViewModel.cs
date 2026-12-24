@@ -7,9 +7,9 @@ namespace mqttMultimeter.Pages.Subscriptions;
 
 public sealed class SubscriptionsPageViewModel : BasePageViewModel
 {
-    readonly MqttClientService _mqttClientService;
+    readonly IMqttClientService _mqttClientService;
 
-    public SubscriptionsPageViewModel(MqttClientService mqttClientService, StateService stateService)
+    public SubscriptionsPageViewModel(IMqttClientService mqttClientService, IStateService stateService)
     {
         _mqttClientService = mqttClientService ?? throw new ArgumentNullException(nameof(mqttClientService));
 
@@ -60,7 +60,7 @@ public sealed class SubscriptionsPageViewModel : BasePageViewModel
         }
     }
 
-    void LoadState(StateService stateService)
+    void LoadState(IStateService stateService)
     {
         stateService.TryGet(SubscriptionsPageState.Key, out SubscriptionsPageState? state);
         SubscriptionsPageStateLoader.Apply(this, state);

@@ -39,6 +39,17 @@
                             Command="{Binding Items.Clear}">
                         <PathIcon Data="{StaticResource delete_regular}" />
                     </Button>
+                    <Separator Classes="tool_bar_separator" />
+                    <Button ToolTip.Tip="Export all connection items to JSON"
+                            Classes="tool_bar_button"
+                            Click="OnExportAllItems">
+                        <PathIcon Data="{StaticResource save_regular}" />
+                    </Button>
+                    <Button ToolTip.Tip="Import connection items from JSON"
+                            Classes="tool_bar_button"
+                            Click="OnImportItems">
+                        <PathIcon Data="{StaticResource folder_open_regular}" />
+                    </Button>
                 </StackPanel>
 
                 <ListBox Background="Transparent"
