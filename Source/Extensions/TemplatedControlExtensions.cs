@@ -1,6 +1,4 @@
-﻿using System;
-using System.Linq;
-using Avalonia;
+﻿using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
@@ -18,18 +16,14 @@ public static class TemplatedControlExtensions
 
         foreach (var child in children)
         {
-            if (child is StyledElement styledElement)
+            if (child is StyledElement styledElement && styledElement.Name == name)
             {
-                if (styledElement.Name == name)
-                {
-                    return styledElement;
-                }
+                return styledElement;
             }
 
-            var c1 = child.FindVisualChild(name);
-            if (c1 != null)
+            if (child.FindVisualChild(name) is { } match)
             {
-                return c1;
+                return match;
             }
         }
 
