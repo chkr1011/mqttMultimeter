@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace mqttMultimeter.Pages.Connection.State;
@@ -15,10 +16,29 @@ public static class ConnectionPageStateLoader
             return;
         }
 
+        Append(target, state);
+    }
+
+    public static IReadOnlyList<ConnectionItemViewModel> Append(ConnectionPageViewModel target, ConnectionPageState state)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        ArgumentNullException.ThrowIfNull(state);
+
+        var addedItems = new List<ConnectionItemViewModel>(state.Connections.Count);
+
         foreach (var connectionState in state.Connections)
         {
-            target.Items.Collection.Add(CreateItem(target, connectionState));
+            if (connectionState == null)
+            {
+                continue;
+            }
+
+            var item = CreateItem(target, connectionState);
+            target.Items.Collection.Add(item);
+            addedItems.Add(item);
         }
+
+        return addedItems;
     }
 
     static void AddDemoEntries(ConnectionPageViewModel target)

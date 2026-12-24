@@ -44,6 +44,15 @@
                         <TextBlock Text="Disconnect" />
                     </StackPanel>
                 </Button>
+                <Button Classes="image_button"
+                        Margin="10,0,0,0"
+                        ToolTip.Tip="Export connection settings to JSON"
+                        Click="OnExportItem">
+                    <StackPanel>
+                        <PathIcon Data="{StaticResource save_regular}" />
+                        <TextBlock Text="Export" />
+                    </StackPanel>
+                </Button>
             </StackPanel>
         </Grid>
 

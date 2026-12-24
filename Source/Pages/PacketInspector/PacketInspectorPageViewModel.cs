@@ -15,7 +15,7 @@ namespace mqttMultimeter.Pages.PacketInspector;
 
 public sealed class PacketInspectorPageViewModel : BasePageViewModel
 {
-    readonly MqttClientService _mqttClientService;
+    readonly IMqttClientService _mqttClientService;
     readonly SourceList<PacketViewModel> _packetsSource = new();
     readonly ReadOnlyObservableCollection<PacketViewModel> _packets;
 
@@ -24,7 +24,7 @@ public sealed class PacketInspectorPageViewModel : BasePageViewModel
     int _number;
     PacketViewModel? _selectedPacket;
 
-    public PacketInspectorPageViewModel(MqttClientService mqttClientService)
+    public PacketInspectorPageViewModel(IMqttClientService mqttClientService)
     {
         _mqttClientService = mqttClientService;
         ArgumentNullException.ThrowIfNull(mqttClientService);

@@ -46,7 +46,7 @@
         <PackageReference Include="Microsoft.Extensions.Logging" Version="11.0.1" />
         <PackageReference Include="Microsoft.Extensions.Logging.Configuration" Version="11.0.1" />
         <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="11.0.1" />
-        <PackageReference Include="MQTTnet" Version="5.2.0.1604" />
+        <PackageReference Include="MQTTnet" Version="5.2.0.1603" />
 
         <PackageReference Include="MessagePack" Version="4.1.2" />
         <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
