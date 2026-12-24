@@ -121,24 +121,23 @@ public sealed class HexBox : TemplatedControl
 
     static string GetBits(byte @byte)
     {
-        var stringBuilder = new StringBuilder();
-        var counter = 0;
-        for (var i = 7; i >= 0; i--)
+        return string.Create(9, @byte, static (span, value) =>
         {
-            stringBuilder.Append((@byte & (1 << i)) > 0 ? "1" : "0");
-
-            counter++;
-            if (counter == 4 && i != 0)
+            var pos = 0;
+            for (var i = 7; i >= 0; i--)
             {
-                stringBuilder.Append('.');
-                counter = 0;
+                span[pos++] = (value & (1 << i)) > 0 ? '1' : '0';
+                if (i == 4)
+                {
+                    span[pos++] = '.';
+                }
             }
-        }
-
-        return stringBuilder.ToString();
+        });
     }
 
-    void SetValue(string textBoxName, byte[] buffer, int bufferMinLength, Func<byte[], string> valueProvider)
+    delegate string SpanValueProvider(ReadOnlySpan<byte> buffer);
+
+    void SetValue(string textBoxName, ReadOnlySpan<byte> buffer, int bufferMinLength, SpanValueProvider valueProvider)
     {
         if (_templateNameScope?.Find<TextBox>(textBoxName) is not { } textBox)
         {
@@ -177,25 +176,27 @@ public sealed class HexBox : TemplatedControl
             remaining = 0;
         }
 
-        var buffer = Value?.Skip(offset).ToArray() ?? [];
+        var buffer = Value is not null && offset >= 0 && offset < Value.Length
+            ? Value.AsSpan(offset)
+            : ReadOnlySpan<byte>.Empty;
 
         SetValue("Length", length.ToString(CultureInfo.InvariantCulture));
         SetValue("ValueOffset", offset.ToString(CultureInfo.InvariantCulture));
         SetValue("ValueRemaining", remaining.ToString(CultureInfo.InvariantCulture));
-        SetValue("ValueHex", buffer, 1, b => Convert.ToHexString(b, 0, 1));
-        SetValue("Value8Bit", buffer, 1, b => GetBits(b[0]));
-        SetValue("ValueBoolean", buffer, 1, b => (b[0] > 0).ToString(CultureInfo.InvariantCulture));
-        SetValue("ValueInt8", buffer, 1, b => b[0].ToString(CultureInfo.InvariantCulture));
-        SetValue("ValueInt16", buffer, 2, b => BitConverter.ToInt16(b).ToString(CultureInfo.InvariantCulture));
-        SetValue("ValueUInt16", buffer, 2, b => BitConverter.ToUInt16(b).ToString(CultureInfo.InvariantCulture));
-        SetValue("ValueInt32", buffer, 4, b => BitConverter.ToInt32(b).ToString(CultureInfo.InvariantCulture));
-        SetValue("ValueUInt32", buffer, 4, b => BitConverter.ToUInt32(b).ToString(CultureInfo.InvariantCulture));
-        SetValue("ValueInt64", buffer, 8, b => BitConverter.ToInt64(b).ToString(CultureInfo.InvariantCulture));
-        SetValue("ValueUInt64", buffer, 8, b => BitConverter.ToUInt64(b).ToString(CultureInfo.InvariantCulture));
-        SetValue("ValueDouble", buffer, 8, b => BitConverter.ToDouble(b).ToString(CultureInfo.InvariantCulture));
-        SetValue("ValueFloat", buffer, 4, b => BitConverter.ToSingle(b).ToString(CultureInfo.InvariantCulture));
-        SetValue("ValueAscii", buffer, 1, b => Encoding.ASCII.GetString(b, 0, 1).ToString(CultureInfo.InvariantCulture));
-        SetValue("ValueUTF8", buffer, 2, b => Encoding.UTF8.GetString(b, 0, 2).ToString(CultureInfo.InvariantCulture));
-        SetValue("ValueUTF32", buffer, 4, b => Encoding.UTF32.GetString(b, 0, 4).ToString(CultureInfo.InvariantCulture));
+        SetValue("ValueHex", buffer, 1, static b => Convert.ToHexString(b[..1]));
+        SetValue("Value8Bit", buffer, 1, static b => GetBits(b[0]));
+        SetValue("ValueBoolean", buffer, 1, static b => (b[0] > 0).ToString(CultureInfo.InvariantCulture));
+        SetValue("ValueInt8", buffer, 1, static b => b[0].ToString(CultureInfo.InvariantCulture));
+        SetValue("ValueInt16", buffer, 2, static b => BitConverter.ToInt16(b).ToString(CultureInfo.InvariantCulture));
+        SetValue("ValueUInt16", buffer, 2, static b => BitConverter.ToUInt16(b).ToString(CultureInfo.InvariantCulture));
+        SetValue("ValueInt32", buffer, 4, static b => BitConverter.ToInt32(b).ToString(CultureInfo.InvariantCulture));
+        SetValue("ValueUInt32", buffer, 4, static b => BitConverter.ToUInt32(b).ToString(CultureInfo.InvariantCulture));
+        SetValue("ValueInt64", buffer, 8, static b => BitConverter.ToInt64(b).ToString(CultureInfo.InvariantCulture));
+        SetValue("ValueUInt64", buffer, 8, static b => BitConverter.ToUInt64(b).ToString(CultureInfo.InvariantCulture));
+        SetValue("ValueDouble", buffer, 8, static b => BitConverter.ToDouble(b).ToString(CultureInfo.InvariantCulture));
+        SetValue("ValueFloat", buffer, 4, static b => BitConverter.ToSingle(b).ToString(CultureInfo.InvariantCulture));
+        SetValue("ValueAscii", buffer, 1, static b => Encoding.ASCII.GetString(b[..1]));
+        SetValue("ValueUTF8", buffer, 2, static b => Encoding.UTF8.GetString(b[..2]));
+        SetValue("ValueUTF32", buffer, 4, static b => Encoding.UTF32.GetString(b[..4]));
     }
 }

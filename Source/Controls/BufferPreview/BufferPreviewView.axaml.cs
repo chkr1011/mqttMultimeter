@@ -93,11 +93,7 @@ public sealed class BufferInspectorView : TemplatedControl
         new BufferConverter("HEX", null, HexEncoder.GetString),
         new BufferConverter("JSON",
             "source.json.comments",
-            b =>
-            {
-                var json = Encoding.UTF8.GetString(b);
-                return JsonSerializer.Serialize(JsonNode.Parse(json), JsonSerializerOptions);
-            }),
+            b => JsonSerializer.Serialize(JsonNode.Parse(b.AsSpan()), JsonSerializerOptions)),
 
 
         new BufferConverter("MessagePack as JSON",
@@ -348,16 +344,18 @@ public sealed class BufferInspectorView : TemplatedControl
         }
         else if (SelectedFormat.Name == "Picture")
         {
+            if (_pictureBox.Child is Image { Source: Bitmap existingBitmap })
+            {
+                _pictureBox.Child = null;
+                existingBitmap.Dispose();
+            }
+
             try
             {
-                if (_pictureBox.Child is Image existingImage)
-                {
-                    ((Bitmap)existingImage.Source!).Dispose();
-                }
-
+                using var stream = new MemoryStream(buffer);
                 _pictureBox.Child = new Image
                 {
-                    Source = new Bitmap(new MemoryStream(buffer))
+                    Source = new Bitmap(stream)
                 };
             }
             catch
