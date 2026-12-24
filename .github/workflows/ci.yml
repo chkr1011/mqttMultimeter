@@ -25,7 +25,7 @@ jobs:
         uses: actions/checkout@v6
 
       - name: Install dependencies
-        run: dotnet restore Source\mqttMultimeter.sln
+        run: dotnet restore mqttMultimeter.slnx
 
       # Build applications
       - name: Build win-x86
