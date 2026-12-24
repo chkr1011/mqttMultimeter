@@ -7,10 +7,11 @@
         <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
         <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
         <Prefer32Bit>false</Prefer32Bit>
+        <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
         <!-- "UseAppHost=false" requires so that the app will start in Rider (fix pending) -->
         <UseAppHost>false</UseAppHost>
     </PropertyGroup>
-    <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">
+    <PropertyGroup Condition="'$(Configuration)'=='Debug'">
         <DebugType>embedded</DebugType>
         <DebugSymbols>true</DebugSymbols>
     </PropertyGroup>
@@ -20,7 +21,7 @@
     <ItemGroup>
         <AvaloniaResource Include="Assets\**" />
     </ItemGroup>
-    <ItemGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">
+    <ItemGroup Condition="'$(Configuration)'=='Debug'">
         <PackageReference Include="AvaloniaUI.DiagnosticsSupport" />
     </ItemGroup>
     <ItemGroup>
