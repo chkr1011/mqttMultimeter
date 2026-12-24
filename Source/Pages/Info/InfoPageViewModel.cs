@@ -16,7 +16,7 @@ public sealed class InfoPageViewModel : BasePageViewModel
     {
         _appUpdateService = appUpdateService ?? throw new ArgumentNullException(nameof(appUpdateService));
 
-        CurrentAppVersion = appUpdateService.CurrentVersion.ToString();
+        CurrentAppVersion = appUpdateService.CurrentVersionDisplay;
         MqttNetVersion = typeof(MqttClient).Assembly.GetName().Version?.ToString() ?? "<unknown>";
         DotNetVersion = Environment.Version.ToString();
         AvaloniaVersion = typeof(Label).Assembly.GetName().Version?.ToString() ?? "<unknown>";
@@ -51,7 +51,7 @@ public sealed class InfoPageViewModel : BasePageViewModel
 
     bool CheckForUpdates()
     {
-        LatestAppVersion = _appUpdateService.LatestVersion?.ToString() ?? string.Empty;
+        LatestAppVersion = _appUpdateService.LatestVersionDisplay ?? _appUpdateService.LatestVersion?.ToString() ?? string.Empty;
         IsUpdateAvailable = _appUpdateService.IsUpdateAvailable;
 
         // Keep timer running.
