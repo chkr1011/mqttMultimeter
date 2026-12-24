@@ -29,7 +29,11 @@ public sealed class TopicExplorerPageViewModelTests
             .WithPayload(Encoding.UTF8.GetBytes("22.5"))
             .Build());
 
-        await Eventually.WaitUntilAsync(() => page.HasNodes);
+        await Eventually.WaitUntilAsync(() =>
+            page.Nodes.Count == 1
+            && page.Nodes[0].Nodes.Count == 1
+            && page.Nodes[0].Nodes[0].Nodes.Count == 1
+            && page.Nodes[0].Nodes[0].Nodes[0].Item.Messages.Count == 1);
 
         Assert.HasCount(1, page.Nodes);
         var root = page.Nodes[0];
@@ -55,10 +59,14 @@ public sealed class TopicExplorerPageViewModelTests
         mqtt.EmitMessage(new MqttApplicationMessageBuilder().WithTopic("status/cpu").WithPayload("10").Build());
         mqtt.EmitMessage(new MqttApplicationMessageBuilder().WithTopic("status/cpu").WithPayload("25").Build());
 
-        await Eventually.WaitUntilAsync(() => page.HasNodes && page.Nodes[0].Nodes.Count == 1);
+        await Eventually.WaitUntilAsync(() =>
+            page.Nodes.Count == 1
+            && page.Nodes[0].Nodes.Count == 1
+            && page.Nodes[0].Nodes[0].Item.CurrentPayloadPreview == "25");
 
         var leaf = page.Nodes[0].Nodes[0];
         Assert.HasCount(1, leaf.Item.Messages);
+        Assert.AreEqual("25", leaf.Item.CurrentPayloadPreview);
 
         page.Clear();
         Assert.IsFalse(page.HasNodes);
