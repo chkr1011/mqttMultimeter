@@ -1,6 +1,5 @@
 ﻿using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
-using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 
@@ -15,11 +14,6 @@ public sealed partial class TopicExplorerTreeNodeView : UserControl
         InitializeComponent();
 
         DataContextChanged += OnDataContextChanged;
-    }
-
-    void InitializeComponent()
-    {
-        AvaloniaXamlLoader.Load(this);
     }
 
     void OnDataContextChanged(object? sender, EventArgs e)

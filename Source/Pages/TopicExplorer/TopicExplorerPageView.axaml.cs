@@ -2,7 +2,6 @@
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.Interactivity;
-using Avalonia.Markup.Xaml;
 
 namespace mqttMultimeter.Pages.TopicExplorer;
 
@@ -15,11 +14,6 @@ public sealed partial class TopicExplorerPageView : UserControl
     public TopicExplorerPageView()
     {
         InitializeComponent();
-    }
-
-    void InitializeComponent()
-    {
-        AvaloniaXamlLoader.Load(this);
     }
 
     protected override void OnLoaded(RoutedEventArgs e)
