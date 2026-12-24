@@ -7,18 +7,11 @@ using mqttMultimeter.Services.Updates.Model;
 
 namespace mqttMultimeter.Services.Updates;
 
-public sealed class AppUpdateService
+public sealed class AppUpdateService(JsonSerializerService jsonSerializerService)
 {
-    readonly JsonSerializerService _jsonSerializerService;
+    readonly JsonSerializerService _jsonSerializerService = jsonSerializerService ?? throw new ArgumentNullException(nameof(jsonSerializerService));
 
-    public AppUpdateService(JsonSerializerService jsonSerializerService)
-    {
-        _jsonSerializerService = jsonSerializerService ?? throw new ArgumentNullException(nameof(jsonSerializerService));
-
-        CurrentVersion = typeof(Program).Assembly.GetName().Version!;
-    }
-
-    public Version CurrentVersion { get; }
+    public Version CurrentVersion { get; } = typeof(Program).Assembly.GetName().Version!;
 
     public bool IsUpdateAvailable { get; private set; }
 
@@ -31,38 +24,36 @@ public sealed class AppUpdateService
 
     async Task DoUpdateChecks()
     {
-        using (var httpClient = new HttpClient())
+        using var httpClient = new HttpClient();
+        while (true)
         {
-            while (true)
+            try
             {
-                try
+                var request = new HttpRequestMessage
                 {
-                    var request = new HttpRequestMessage
-                    {
-                        RequestUri = new Uri("https://api.github.com/repos/chkr1011/mqttMultimeter/releases")
-                    };
+                    RequestUri = new Uri("https://api.github.com/repos/chkr1011/mqttMultimeter/releases")
+                };
 
-                    request.Headers.UserAgent.ParseAdd("mqttMultimeter");
+                request.Headers.UserAgent.ParseAdd("mqttMultimeter");
 
-                    var response = await httpClient.SendAsync(request).ConfigureAwait(false);
-                    var releasesJson = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+                var response = await httpClient.SendAsync(request).ConfigureAwait(false);
+                var releasesJson = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
 
-                    var releases = _jsonSerializerService.Deserialize<Releases>(releasesJson);
-                    var latestReleaseName = releases?.First().Name ?? string.Empty;
+                var releases = _jsonSerializerService.Deserialize<Releases>(releasesJson);
+                var latestReleaseName = releases?.First().Name ?? string.Empty;
 
-                    // Remove the "v" from the version from GitHub. Then it can be safely parsed.
-                    LatestVersion = Version.Parse(latestReleaseName.TrimStart('v'));
+                // Remove the "v" from the version from GitHub. Then it can be safely parsed.
+                LatestVersion = Version.Parse(latestReleaseName.TrimStart('v'));
 
-                    IsUpdateAvailable = LatestVersion > CurrentVersion;
-                }
-                catch
-                {
-                    // Do nothing for now.
-                }
-                finally
-                {
-                    await Task.Delay(TimeSpan.FromMinutes(5));
-                }
+                IsUpdateAvailable = LatestVersion > CurrentVersion;
+            }
+            catch
+            {
+                // Do nothing for now.
+            }
+            finally
+            {
+                await Task.Delay(TimeSpan.FromMinutes(5));
             }
         }
     }

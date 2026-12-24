@@ -71,7 +71,7 @@ public sealed class HexBox : TemplatedControl
             return;
         }
 
-        var buffer = Value ?? Array.Empty<byte>();
+        var buffer = Value ?? [];
 
         var column = 0;
         var contentBuilder = new StringBuilder(buffer.Length * 3);
@@ -173,7 +173,7 @@ public sealed class HexBox : TemplatedControl
             remaining = 0;
         }
 
-        var buffer = Value?.Skip(offset).ToArray() ?? Array.Empty<byte>();
+        var buffer = Value?.Skip(offset).ToArray() ?? [];
 
         SetValue("Length", length.ToString(CultureInfo.InvariantCulture));
         SetValue("ValueOffset", offset.ToString(CultureInfo.InvariantCulture));

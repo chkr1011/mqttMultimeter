@@ -21,37 +21,25 @@ namespace mqttMultimeter.Controls;
 
 public sealed class BufferEditor : TemplatedControl
 {
-    static readonly List<FilePickerFileType> FileDialogFilters = new()
-    {
-        new FilePickerFileType("JSON files")
+    static readonly List<FilePickerFileType> FileDialogFilters =
+    [
+        new("JSON files")
         {
-            Patterns = new List<string>
-            {
-                "*.json"
-            }
+            Patterns = ["*.json"]
         },
-        new FilePickerFileType("Text files")
+        new("Text files")
         {
-            Patterns = new List<string>
-            {
-                "*.txt"
-            }
+            Patterns = ["*.txt"]
         },
-        new FilePickerFileType("XML files")
+        new("XML files")
         {
-            Patterns = new List<string>
-            {
-                "*.xml"
-            }
+            Patterns = ["*.xml"]
         },
-        new FilePickerFileType("All files")
+        new("All files")
         {
-            Patterns = new List<string>
-            {
-                "*"
-            }
+            Patterns = ["*"]
         }
-    };
+    ];
 
     public static readonly StyledProperty<string?> BufferProperty = AvaloniaProperty.Register<BufferInspectorView, string?>(nameof(Buffer));
 
@@ -245,10 +233,8 @@ public sealed class BufferEditor : TemplatedControl
 
             try
             {
-                using (var stream = new StreamReader(await files[0].OpenReadAsync()))
-                {
-                    Buffer = await stream.ReadToEndAsync();
-                }
+                using var stream = new StreamReader(await files[0].OpenReadAsync());
+                Buffer = await stream.ReadToEndAsync();
             }
             catch (FileNotFoundException)
             {
@@ -318,10 +304,8 @@ public sealed class BufferEditor : TemplatedControl
                     return;
                 }
 
-                await using (var stream = new StreamWriter(await file.OpenWriteAsync()))
-                {
-                    await stream.WriteAsync(Buffer ?? string.Empty);
-                }
+                await using var stream = new StreamWriter(await file.OpenWriteAsync());
+                await stream.WriteAsync(Buffer ?? string.Empty);
             }
             catch (FileNotFoundException)
             {

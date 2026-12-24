@@ -84,7 +84,7 @@ public sealed class InflightPageItemExportService
             MessageExpiryInterval = model.MessageExpiryInterval,
             PayloadFormatIndicator = model.PayloadFormatIndicator,
             UserProperties = model.UserProperties,
-            PayloadSegment = new ArraySegment<byte>(model.Payload ?? Array.Empty<byte>())
+            PayloadSegment = new ArraySegment<byte>(model.Payload ?? [])
         };
 
         return message;
@@ -108,17 +108,8 @@ public sealed class InflightPageItemExportService
             PayloadFormatIndicator = message.PayloadFormatIndicator,
             UserProperties = message.UserProperties,
             Timestamp = item.Timestamp,
-            Payload = null // Will be set later!
+            Payload = message.Payload.Length > 0 ? message.Payload.ToArray() : []
         };
-
-        if (message.Payload.Length > 0)
-        {
-            exportMessage.Payload = message.Payload.ToArray();
-        }
-        else
-        {
-            exportMessage.Payload = [];
-        }
 
         return exportMessage;
     }

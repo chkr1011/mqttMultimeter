@@ -265,16 +265,13 @@ public sealed class BufferInspectorView : TemplatedControl
             {
                 var filePickerOptions = new FilePickerSaveOptions
                 {
-                    FileTypeChoices = new List<FilePickerFileType>
-                    {
+                    FileTypeChoices =
+                    [
                         new("Binary files")
                         {
-                            Patterns = new[]
-                            {
-                                "*.bin"
-                            }
+                            Patterns = ["*.bin"]
                         }
-                    }
+                    ]
                 };
 
                 var file = await TopLevel.GetTopLevel(this)!.StorageProvider.SaveFilePickerAsync(filePickerOptions);
@@ -284,7 +281,7 @@ public sealed class BufferInspectorView : TemplatedControl
                 }
 
                 await using var stream = await file.OpenWriteAsync();
-                await stream.WriteAsync(Buffer ?? Array.Empty<byte>());
+                await stream.WriteAsync(Buffer ?? []);
             }
             catch (FileNotFoundException)
             {
@@ -326,7 +323,7 @@ public sealed class BufferInspectorView : TemplatedControl
             return;
         }
 
-        var buffer = Buffer ?? Array.Empty<byte>();
+        var buffer = Buffer ?? [];
         if (UseBase64PreDecoding)
         {
             try
