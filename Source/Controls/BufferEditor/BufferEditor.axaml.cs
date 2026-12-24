@@ -9,7 +9,6 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using AvaloniaEdit;
 using AvaloniaEdit.TextMate;
-using mqttMultimeter.Extensions;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using TextMateSharp.Grammars;
@@ -38,23 +37,25 @@ public sealed class BufferEditor : TemplatedControl
         }
     ];
 
-    public static readonly StyledProperty<string?> BufferProperty = AvaloniaProperty.Register<BufferInspectorView, string?>(nameof(Buffer));
+    public static readonly StyledProperty<string?> BufferProperty = AvaloniaProperty.Register<BufferEditor, string?>(nameof(Buffer));
 
-    public static readonly StyledProperty<bool> IsTextProperty = AvaloniaProperty.Register<BufferInspectorView, bool>(nameof(IsText), true);
+    public static readonly StyledProperty<bool> IsTextProperty = AvaloniaProperty.Register<BufferEditor, bool>(nameof(IsText), true);
 
-    public static readonly StyledProperty<bool> IsBase64Property = AvaloniaProperty.Register<BufferInspectorView, bool>(nameof(IsBase64));
+    public static readonly StyledProperty<bool> IsBase64Property = AvaloniaProperty.Register<BufferEditor, bool>(nameof(IsBase64));
 
-    public static readonly StyledProperty<bool> IsJsonProperty = AvaloniaProperty.Register<BufferInspectorView, bool>(nameof(IsJson));
+    public static readonly StyledProperty<bool> IsJsonProperty = AvaloniaProperty.Register<BufferEditor, bool>(nameof(IsJson));
 
-    public static readonly StyledProperty<bool> IsXmlProperty = AvaloniaProperty.Register<BufferInspectorView, bool>(nameof(IsXml));
+    public static readonly StyledProperty<bool> IsXmlProperty = AvaloniaProperty.Register<BufferEditor, bool>(nameof(IsXml));
 
-    public static readonly StyledProperty<bool> IsPathProperty = AvaloniaProperty.Register<BufferInspectorView, bool>(nameof(IsPath));
+    public static readonly StyledProperty<bool> IsPathProperty = AvaloniaProperty.Register<BufferEditor, bool>(nameof(IsPath));
 
-    public static readonly StyledProperty<BufferFormat> BufferFormatProperty = AvaloniaProperty.Register<BufferInspectorView, BufferFormat>(nameof(BufferFormat));
+    public static readonly StyledProperty<BufferFormat> BufferFormatProperty = AvaloniaProperty.Register<BufferEditor, BufferFormat>(nameof(BufferFormat));
 
     readonly RegistryOptions _textEditorRegistryOptions = new(ThemeName.Dark);
 
     Button? _copyToClipboardButton;
+    Button? _decreaseFontSizeButton;
+    Button? _increaseFontSizeButton;
     bool _isUpdatingTextInternally;
     Button? _loadFromFileButton;
     Button? _reformatButton;
@@ -114,38 +115,83 @@ public sealed class BufferEditor : TemplatedControl
     {
         base.OnApplyTemplate(e);
 
-        _textEditor = (TextEditor)this.GetTemplateChild("TextEditor");
+        if (_textEditor is not null)
+        {
+            _textEditor.TextChanged -= OnTextEditorTextChanged;
+        }
+
+        if (_copyToClipboardButton is not null)
+        {
+            _copyToClipboardButton.Click -= OnCopyToClipboard;
+        }
+
+        if (_saveToFileButton is not null)
+        {
+            _saveToFileButton.Click -= OnSaveToFile;
+        }
+
+        if (_loadFromFileButton is not null)
+        {
+            _loadFromFileButton.Click -= OnLoadFromFile;
+        }
+
+        if (_reformatButton is not null)
+        {
+            _reformatButton.Click -= OnReformat;
+        }
+
+        if (_increaseFontSizeButton is not null)
+        {
+            _increaseFontSizeButton.Click -= OnIncreaseFontSize;
+        }
+
+        if (_decreaseFontSizeButton is not null)
+        {
+            _decreaseFontSizeButton.Click -= OnDecreaseFontSize;
+        }
+
+        _textEditor = e.NameScope.Get<TextEditor>("TextEditor");
         _textEditor.TextChanged += OnTextEditorTextChanged;
         _textMateInstallation = _textEditor.InstallTextMate(_textEditorRegistryOptions);
         SyncTheme();
 
-        _copyToClipboardButton = (Button)this.GetTemplateChild("CopyToClipboardButton");
+        _copyToClipboardButton = e.NameScope.Get<Button>("CopyToClipboardButton");
         _copyToClipboardButton.Click += OnCopyToClipboard;
 
-        _saveToFileButton = (Button)this.GetTemplateChild("SaveToFileButton");
+        _saveToFileButton = e.NameScope.Get<Button>("SaveToFileButton");
         _saveToFileButton.Click += OnSaveToFile;
 
-        _loadFromFileButton = (Button)this.GetTemplateChild("LoadFromFileButton");
+        _loadFromFileButton = e.NameScope.Get<Button>("LoadFromFileButton");
         _loadFromFileButton.Click += OnLoadFromFile;
 
-        _reformatButton = (Button)this.GetTemplateChild("ReformatButton");
+        _reformatButton = e.NameScope.Get<Button>("ReformatButton");
         _reformatButton.Click += OnReformat;
 
-        var increaseFontSizeButton = (Button)this.GetTemplateChild("IncreaseFontSizeButton");
-        increaseFontSizeButton.Click += (_, __) =>
-        {
-            _textEditor.FontSize += 0.5;
-        };
+        _increaseFontSizeButton = e.NameScope.Get<Button>("IncreaseFontSizeButton");
+        _increaseFontSizeButton.Click += OnIncreaseFontSize;
 
-        var decreaseFontSizeButton = (Button)this.GetTemplateChild("DecreaseFontSizeButton");
-        decreaseFontSizeButton.Click += (_, __) =>
-        {
-            _textEditor.FontSize -= 0.5;
-        };
+        _decreaseFontSizeButton = e.NameScope.Get<Button>("DecreaseFontSizeButton");
+        _decreaseFontSizeButton.Click += OnDecreaseFontSize;
 
         SyncText();
         SyncGrammar();
         SyncBufferFormat();
+    }
+
+    void OnIncreaseFontSize(object? sender, RoutedEventArgs e)
+    {
+        if (_textEditor is not null)
+        {
+            _textEditor.FontSize += 0.5;
+        }
+    }
+
+    void OnDecreaseFontSize(object? sender, RoutedEventArgs e)
+    {
+        if (_textEditor is not null)
+        {
+            _textEditor.FontSize -= 0.5;
+        }
     }
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)

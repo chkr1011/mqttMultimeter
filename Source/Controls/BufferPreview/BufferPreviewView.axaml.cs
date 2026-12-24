@@ -16,7 +16,6 @@ using Avalonia.Threading;
 using AvaloniaEdit;
 using AvaloniaEdit.TextMate;
 using MessagePack;
-using mqttMultimeter.Extensions;
 using mqttMultimeter.Services.Data;
 using mqttMultimeter.Text;
 using TextMateSharp.Grammars;
@@ -160,17 +159,27 @@ public sealed class BufferInspectorView : TemplatedControl
     {
         base.OnApplyTemplate(e);
 
-        _hexBox = (HexBox)this.GetTemplateChild("HexBox");
-        _pictureBox = (Viewbox)this.GetTemplateChild("PictureBox");
+        if (_copyToClipboardButton is not null)
+        {
+            _copyToClipboardButton.Click -= OnCopyToClipboard;
+        }
 
-        _textEditor = (TextEditor)this.GetTemplateChild("TextEditor");
+        if (_saveToFileButton is not null)
+        {
+            _saveToFileButton.Click -= OnSaveToFile;
+        }
+
+        _hexBox = e.NameScope.Get<HexBox>("HexBox");
+        _pictureBox = e.NameScope.Get<Viewbox>("PictureBox");
+
+        _textEditor = e.NameScope.Get<TextEditor>("TextEditor");
         _textMateInstallation = _textEditor.InstallTextMate(_textEditorRegistryOptions);
         SyncTheme();
 
-        _copyToClipboardButton = (Button)this.GetTemplateChild("CopyToClipboardButton");
+        _copyToClipboardButton = e.NameScope.Get<Button>("CopyToClipboardButton");
         _copyToClipboardButton.Click += OnCopyToClipboard;
 
-        _saveToFileButton = (Button)this.GetTemplateChild("SaveToFileButton");
+        _saveToFileButton = e.NameScope.Get<Button>("SaveToFileButton");
         _saveToFileButton.Click += OnSaveToFile;
 
         Sync();

@@ -3,7 +3,6 @@ using System.Text;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
-using mqttMultimeter.Extensions;
 
 namespace mqttMultimeter.Controls;
 
@@ -16,6 +15,7 @@ public sealed class HexBox : TemplatedControl
     public static readonly StyledProperty<int> CaretIndexProperty = AvaloniaProperty.Register<HexBox, int>(nameof(CaretIndex));
 
     TextBox? _contentTextBox;
+    INameScope? _templateNameScope;
 
 
     public int CaretIndex
@@ -40,7 +40,8 @@ public sealed class HexBox : TemplatedControl
     {
         base.OnApplyTemplate(e);
 
-        _contentTextBox = (TextBox)this.GetTemplateChild("PART_ContentTextBox");
+        _templateNameScope = e.NameScope;
+        _contentTextBox = e.NameScope.Get<TextBox>("PART_ContentTextBox");
 
         Dump();
         UpdateValues();
@@ -139,7 +140,10 @@ public sealed class HexBox : TemplatedControl
 
     void SetValue(string textBoxName, byte[] buffer, int bufferMinLength, Func<byte[], string> valueProvider)
     {
-        var textBox = (TextBox)this.GetTemplateChild(textBoxName);
+        if (_templateNameScope?.Find<TextBox>(textBoxName) is not { } textBox)
+        {
+            return;
+        }
 
         if (buffer.Length < bufferMinLength)
         {
@@ -153,8 +157,10 @@ public sealed class HexBox : TemplatedControl
 
     void SetValue(string textBoxName, object value)
     {
-        var textBox = (TextBox)this.GetTemplateChild(textBoxName);
-        textBox.Text = Convert.ToString(value);
+        if (_templateNameScope?.Find<TextBox>(textBoxName) is { } textBox)
+        {
+            textBox.Text = Convert.ToString(value);
+        }
     }
 
     void UpdateValues()
