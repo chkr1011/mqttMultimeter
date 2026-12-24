@@ -1,0 +1,26 @@
+<Project>
+    <PropertyGroup>
+        <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageVersion Include="Avalonia" Version="12.2.2" />
+        <PackageVersion Include="Avalonia.AvaloniaEdit" Version="12.0.0" />
+        <PackageVersion Include="Avalonia.Controls.DataGrid" Version="12.1.2" />
+        <PackageVersion Include="Avalonia.Desktop" Version="12.2.2" />
+        <PackageVersion Include="Avalonia.Fonts.Inter" Version="12.2.2" />
+        <PackageVersion Include="Avalonia.Themes.Fluent" Version="12.2.2" />
+        <PackageVersion Include="AvaloniaEdit.TextMate" Version="12.0.0" />
+        <PackageVersion Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.3" />
+        <PackageVersion Include="DynamicData" Version="9.5.0" />
+        <PackageVersion Include="Google.Protobuf" Version="3.37.1" />
+        <PackageVersion Include="MessagePack" Version="4.1.2" />
+        <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.Extensions.Logging" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.Extensions.Logging.Configuration" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.Extensions.Logging.Debug" Version="11.0.1" />
+        <PackageVersion Include="MQTTnet" Version="5.2.0.1603" />
+        <PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />
+        <PackageVersion Include="ReactiveUI.Avalonia" Version="12.1.9" />
+        <PackageVersion Include="TreeDataGrid.Avalonia" Version="12.0.0" />
+    </ItemGroup>
+</Project>
