@@ -8,6 +8,7 @@ using mqttMultimeter.Pages.Info;
 using mqttMultimeter.Pages.Log;
 using mqttMultimeter.Pages.PacketInspector;
 using mqttMultimeter.Pages.Publish;
+using mqttMultimeter.Pages.Settings;
 using mqttMultimeter.Pages.Subscriptions;
 using mqttMultimeter.Pages.TopicExplorer;
 using mqttMultimeter.Services.Mqtt;
@@ -39,6 +40,7 @@ public sealed class MainViewModel : BaseViewModel
         PacketInspectorPageViewModel packetInspectorPage,
         InfoPageViewModel infoPage,
         LogPageViewModel logPage,
+        SettingsPageViewModel settingsPage,
         IMqttClientService mqttClientService,
         ThemeService themeService,
         AppUpdateService appUpdateService)
@@ -55,6 +57,7 @@ public sealed class MainViewModel : BaseViewModel
         PacketInspectorPage = AttachEvents(packetInspectorPage);
         InfoPage = AttachEvents(infoPage);
         LogPage = AttachEvents(logPage);
+        SettingsPage = AttachEvents(settingsPage);
 
         InflightPage.RepeatMessageRequested += item => PublishPage.RepeatMessage(item);
         topicExplorerPage.RepeatMessageRequested += item => PublishPage.RepeatMessage(item);
@@ -67,6 +70,7 @@ public sealed class MainViewModel : BaseViewModel
         _themeService.ThemeChanged += OnThemeChanged;
         _appUpdateService.UpdateCheckCompleted += OnUpdateCheckCompleted;
         InfoPage.ShowUpdateDialogRequested += OnShowUpdateDialogRequested;
+        SettingsPage.ShowUpdateDialogRequested += OnShowUpdateDialogRequested;
 
         ToggleConnectionCommand = ReactiveCommand.CreateFromTask(ToggleConnectionAsync);
         ToggleThemeCommand = ReactiveCommand.Create(_themeService.ToggleTheme);
@@ -125,6 +129,8 @@ public sealed class MainViewModel : BaseViewModel
     public InfoPageViewModel InfoPage { get; }
 
     public LogPageViewModel LogPage { get; }
+
+    public SettingsPageViewModel SettingsPage { get; }
 
     public object? OverlayContent
     {
@@ -269,7 +275,7 @@ public sealed class MainViewModel : BaseViewModel
     {
         RxSchedulers.MainThreadScheduler.Schedule(() =>
         {
-            if (!_appUpdateService.IsUpdateAvailable || _hasShownStartupUpdateDialog)
+            if (!_appUpdateService.IsAutomaticUpdateCheckEnabled || !_appUpdateService.IsUpdateAvailable || _hasShownStartupUpdateDialog)
             {
                 return;
             }

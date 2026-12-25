@@ -1,0 +1,215 @@
+using Avalonia.Styling;
+using mqttMultimeter.Common;
+using mqttMultimeter.Services.Theme;
+using mqttMultimeter.Services.Updates;
+using ReactiveUI;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Concurrency;
+
+namespace mqttMultimeter.Pages.Settings;
+
+public sealed class SettingsPageViewModel : BasePageViewModel
+{
+    public const int AppearanceCategoryIndex = 0;
+    public const int UpdatesCategoryIndex = 1;
+
+    readonly ThemeService _themeService;
+    readonly AppUpdateService _appUpdateService;
+
+    public SettingsPageViewModel(ThemeService themeService, AppUpdateService appUpdateService)
+    {
+        _themeService = themeService ?? throw new ArgumentNullException(nameof(themeService));
+        _appUpdateService = appUpdateService ?? throw new ArgumentNullException(nameof(appUpdateService));
+
+        CurrentAppVersion = FormatVersion(_appUpdateService.CurrentVersionDisplay);
+
+        _themeService.ThemeChanged += OnThemeChanged;
+        _appUpdateService.UpdateCheckCompleted += OnUpdateStateChanged;
+        _appUpdateService.SettingsChanged += OnUpdateStateChanged;
+
+        CheckForUpdatesCommand = ReactiveCommand.CreateFromTask(CheckForUpdatesAsync);
+        OpenUpdateDialogCommand = ReactiveCommand.Create(OpenUpdateDialog);
+
+        RefreshUpdateStatus();
+    }
+
+    public event EventHandler? ShowUpdateDialogRequested;
+
+    public int SelectedCategoryIndex
+    {
+        get;
+        set
+        {
+            if (field == value)
+            {
+                return;
+            }
+
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(IsAppearanceSelected));
+            this.RaisePropertyChanged(nameof(IsUpdatesSelected));
+        }
+    } = AppearanceCategoryIndex;
+
+    public bool IsAppearanceSelected => SelectedCategoryIndex == AppearanceCategoryIndex;
+
+    public bool IsUpdatesSelected => SelectedCategoryIndex == UpdatesCategoryIndex;
+
+    public bool IsDarkTheme
+    {
+        get => _themeService.IsDarkTheme;
+        set
+        {
+            if (value)
+            {
+                _themeService.SetTheme(ThemeVariant.Dark);
+            }
+        }
+    }
+
+    public bool IsLightTheme
+    {
+        get => !_themeService.IsDarkTheme;
+        set
+        {
+            if (value)
+            {
+                _themeService.SetTheme(ThemeVariant.Light);
+            }
+        }
+    }
+
+    public bool CheckForUpdatesOnStartup
+    {
+        get => _appUpdateService.IsAutomaticUpdateCheckEnabled;
+        set
+        {
+            if (_appUpdateService.IsAutomaticUpdateCheckEnabled == value)
+            {
+                return;
+            }
+
+            _appUpdateService.SetAutomaticUpdateCheckEnabled(value);
+            this.RaisePropertyChanged();
+            RefreshUpdateStatus();
+        }
+    }
+
+    public string CurrentAppVersion { get; }
+
+    public bool IsCheckingForUpdates
+    {
+        get;
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref field, value);
+            RefreshUpdateStatus();
+        }
+    }
+
+    public bool IsUpdateAvailable
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    public string UpdateStatusText
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
+
+    public ReactiveCommand<RxVoid, RxVoid> CheckForUpdatesCommand { get; }
+
+    public ReactiveCommand<RxVoid, RxVoid> OpenUpdateDialogCommand { get; }
+
+    public async Task CheckForUpdatesAsync()
+    {
+        if (IsCheckingForUpdates)
+        {
+            return;
+        }
+
+        IsCheckingForUpdates = true;
+        try
+        {
+            await _appUpdateService.CheckForUpdatesAsync().ConfigureAwait(false);
+        }
+        finally
+        {
+            RxSchedulers.MainThreadScheduler.Schedule(() =>
+            {
+                IsCheckingForUpdates = false;
+                RefreshUpdateStatus();
+            });
+        }
+    }
+
+    void OpenUpdateDialog()
+    {
+        if (IsUpdateAvailable)
+        {
+            ShowUpdateDialogRequested?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    void OnThemeChanged(object? sender, EventArgs e)
+    {
+        RxSchedulers.MainThreadScheduler.Schedule(() =>
+        {
+            this.RaisePropertyChanged(nameof(IsDarkTheme));
+            this.RaisePropertyChanged(nameof(IsLightTheme));
+        });
+    }
+
+    void OnUpdateStateChanged(object? sender, EventArgs e)
+    {
+        RxSchedulers.MainThreadScheduler.Schedule(() =>
+        {
+            this.RaisePropertyChanged(nameof(CheckForUpdatesOnStartup));
+            RefreshUpdateStatus();
+        });
+    }
+
+    void RefreshUpdateStatus()
+    {
+        IsUpdateAvailable = _appUpdateService.IsUpdateAvailable;
+
+        if (IsCheckingForUpdates)
+        {
+            UpdateStatusText = "Checking GitHub for updates...";
+        }
+        else if (_appUpdateService.IsUpdateAvailable)
+        {
+            var latest = _appUpdateService.LatestVersionDisplay
+                ?? _appUpdateService.LatestVersion?.ToString()
+                ?? string.Empty;
+            UpdateStatusText = $"Update available ({FormatVersion(latest)}).";
+        }
+        else if (_appUpdateService.HasCompletedUpdateCheck)
+        {
+            UpdateStatusText = "You are using the latest version.";
+        }
+        else if (!_appUpdateService.IsAutomaticUpdateCheckEnabled)
+        {
+            UpdateStatusText = "Automatic update checks are disabled.";
+        }
+        else
+        {
+            UpdateStatusText = "Waiting for startup update check...";
+        }
+    }
+
+    static string FormatVersion(string version)
+    {
+        var trimmed = version.Trim();
+        if (string.IsNullOrEmpty(trimmed))
+        {
+            return string.Empty;
+        }
+
+        return trimmed.StartsWith('v') || trimmed.StartsWith('V')
+            ? trimmed
+            : $"v{trimmed}";
+    }
+}

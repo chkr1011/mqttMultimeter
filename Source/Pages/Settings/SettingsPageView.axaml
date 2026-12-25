@@ -1,0 +1,230 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:settings="clr-namespace:mqttMultimeter.Pages.Settings"
+             Design.Width="900"
+             Design.Height="600"
+             x:Class="mqttMultimeter.Pages.Settings.SettingsPageView"
+             x:DataType="settings:SettingsPageViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="Border.settings_card">
+            <Setter Property="Background"
+                    Value="{DynamicResource AppSurfaceBrush}" />
+            <Setter Property="BorderBrush"
+                    Value="{DynamicResource AppDividerBrush}" />
+            <Setter Property="BorderThickness"
+                    Value="1" />
+            <Setter Property="CornerRadius"
+                    Value="8" />
+            <Setter Property="Padding"
+                    Value="18,16" />
+        </Style>
+
+        <Style Selector="TextBlock.settings_section_title">
+            <Setter Property="FontSize"
+                    Value="22" />
+            <Setter Property="FontWeight"
+                    Value="SemiBold" />
+        </Style>
+
+        <Style Selector="TextBlock.settings_section_subtitle">
+            <Setter Property="FontSize"
+                    Value="13" />
+            <Setter Property="Foreground"
+                    Value="{DynamicResource AppSubtleForegroundBrush}" />
+        </Style>
+
+        <Style Selector="TextBlock.settings_card_title">
+            <Setter Property="FontSize"
+                    Value="14" />
+            <Setter Property="FontWeight"
+                    Value="SemiBold" />
+        </Style>
+
+        <Style Selector="TextBlock.settings_card_description">
+            <Setter Property="FontSize"
+                    Value="12.5" />
+            <Setter Property="Foreground"
+                    Value="{DynamicResource AppSubtleForegroundBrush}" />
+            <Setter Property="TextWrapping"
+                    Value="Wrap" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid ColumnDefinitions="230,*">
+
+        <!-- Category sidebar -->
+        <Border Grid.Column="0"
+                Background="{DynamicResource AppSurfaceBrush}"
+                BorderBrush="{DynamicResource AppDividerBrush}"
+                BorderThickness="0,0,1,0">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top"
+                           Text="Settings"
+                           FontSize="18"
+                           FontWeight="SemiBold"
+                           Margin="18,18,18,12" />
+
+                <ListBox Background="Transparent"
+                         BorderThickness="0"
+                         SelectedIndex="{CompiledBinding SelectedCategoryIndex, Mode=TwoWay}">
+                    <ListBoxItem>
+                        <Grid ColumnDefinitions="Auto,*"
+                              Margin="12,10">
+                            <PathIcon Grid.Column="0"
+                                      Data="{StaticResource weather_moon_regular}"
+                                      Width="16"
+                                      Height="16"
+                                      Margin="0,0,12,0"
+                                      VerticalAlignment="Center" />
+                            <StackPanel Grid.Column="1"
+                                        Spacing="2">
+                                <TextBlock Text="Appearance"
+                                           FontWeight="SemiBold"
+                                           FontSize="13.5" />
+                                <TextBlock Text="Theme and display"
+                                           Classes="list_item_subtitle"
+                                           FontSize="11.5" />
+                            </StackPanel>
+                        </Grid>
+                    </ListBoxItem>
+
+                    <ListBoxItem>
+                        <Grid ColumnDefinitions="Auto,*"
+                              Margin="12,10">
+                            <PathIcon Grid.Column="0"
+                                      Data="{StaticResource arrow_download_regular}"
+                                      Width="16"
+                                      Height="16"
+                                      Margin="0,0,12,0"
+                                      VerticalAlignment="Center" />
+                            <StackPanel Grid.Column="1"
+                                        Spacing="2">
+                                <TextBlock Text="Updates"
+                                           FontWeight="SemiBold"
+                                           FontSize="13.5" />
+                                <TextBlock Text="Startup check and releases"
+                                           Classes="list_item_subtitle"
+                                           FontSize="11.5" />
+                            </StackPanel>
+                        </Grid>
+                    </ListBoxItem>
+                </ListBox>
+            </DockPanel>
+        </Border>
+
+        <!-- Category content -->
+        <ScrollViewer Grid.Column="1"
+                      VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled">
+            <Grid Margin="32,24"
+                  MaxWidth="740"
+                  HorizontalAlignment="Left">
+
+                <!-- Appearance category -->
+                <StackPanel IsVisible="{CompiledBinding IsAppearanceSelected}"
+                            Spacing="18"
+                            Width="680">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Appearance"
+                                   Classes="settings_section_title" />
+                        <TextBlock Text="Customize the visual appearance of mqttMultimeter."
+                                   Classes="settings_section_subtitle" />
+                    </StackPanel>
+
+                    <Border Classes="settings_card">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Grid.Column="0"
+                                        Spacing="4"
+                                        Margin="0,0,20,0">
+                                <TextBlock Text="Color theme"
+                                           Classes="settings_card_title" />
+                                <TextBlock Text="Choose between dark and light mode. You can also toggle the theme anytime from the status bar."
+                                           Classes="settings_card_description" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1"
+                                        Orientation="Horizontal"
+                                        Spacing="12"
+                                        VerticalAlignment="Center">
+                                <RadioButton GroupName="AppTheme"
+                                             Content="Dark"
+                                             IsChecked="{CompiledBinding IsDarkTheme, Mode=TwoWay}" />
+                                <RadioButton GroupName="AppTheme"
+                                             Content="Light"
+                                             IsChecked="{CompiledBinding IsLightTheme, Mode=TwoWay}" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </StackPanel>
+
+                <!-- Updates category -->
+                <StackPanel IsVisible="{CompiledBinding IsUpdatesSelected}"
+                            Spacing="18"
+                            Width="680">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Updates"
+                                   Classes="settings_section_title" />
+                        <TextBlock Text="Control how mqttMultimeter checks GitHub for newer releases."
+                                   Classes="settings_section_subtitle" />
+                    </StackPanel>
+
+                    <Border Classes="settings_card">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Grid.Column="0"
+                                        Spacing="4"
+                                        Margin="0,0,20,0">
+                                <TextBlock Text="Check for updates on startup"
+                                           Classes="settings_card_title" />
+                                <TextBlock Text="Automatically check GitHub once when the application starts. Disable this if you install updates through a Linux package manager or distribution repository."
+                                           Classes="settings_card_description" />
+                            </StackPanel>
+
+                            <ToggleSwitch Grid.Column="1"
+                                          VerticalAlignment="Center"
+                                          OnContent="On"
+                                          OffContent="Off"
+                                          IsChecked="{CompiledBinding CheckForUpdatesOnStartup, Mode=TwoWay}" />
+                        </Grid>
+                    </Border>
+
+                    <Border Classes="settings_card">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Grid.Column="0"
+                                        Spacing="4"
+                                        Margin="0,0,20,0">
+                                <TextBlock Text="Version &amp; manual check"
+                                           Classes="settings_card_title" />
+                                <StackPanel Orientation="Horizontal"
+                                            Spacing="8">
+                                    <TextBlock Text="Installed:"
+                                               Classes="settings_card_description" />
+                                    <TextBlock Text="{CompiledBinding CurrentAppVersion}"
+                                               Classes="code_text"
+                                               FontSize="12.5"
+                                               FontWeight="SemiBold" />
+                                </StackPanel>
+                                <TextBlock Text="{CompiledBinding UpdateStatusText}"
+                                           Classes="settings_card_description" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1"
+                                        Orientation="Horizontal"
+                                        Spacing="10"
+                                        VerticalAlignment="Center">
+                                <Button Content="Check now"
+                                        IsEnabled="{CompiledBinding !IsCheckingForUpdates}"
+                                        Command="{CompiledBinding CheckForUpdatesCommand}" />
+                                <Button Content="View update"
+                                        Classes="accent"
+                                        IsVisible="{CompiledBinding IsUpdateAvailable}"
+                                        Command="{CompiledBinding OpenUpdateDialogCommand}" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </StackPanel>
+
+            </Grid>
+        </ScrollViewer>
+    </Grid>
+</UserControl>
