@@ -10,7 +10,7 @@ namespace mqttMultimeter.Pages.BrokerDashboard;
 /// </summary>
 public sealed class SysRawMetricViewModel : BaseViewModel
 {
-    readonly TimeSeriesRingBuffer _buffer = new(60);
+    readonly TimeSeriesRingBuffer _buffer = new(120);
 
     public SysRawMetricViewModel(string topic)
     {
@@ -45,11 +45,19 @@ public sealed class SysRawMetricViewModel : BaseViewModel
         private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
+    public bool IsPinned
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
     public IReadOnlyList<ChartDataPoint> Points
     {
         get;
         private set => this.RaiseAndSetIfChanged(ref field, value);
     } = [];
+
+    public TimeSeriesSnapshot GetSnapshot() => _buffer.GetSnapshot();
 
     public void Update(string payload, DateTimeOffset timestamp)
     {

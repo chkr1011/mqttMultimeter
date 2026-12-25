@@ -20,7 +20,6 @@ public static class SysMetricParser
             return SysMetricKind.Unknown;
         }
 
-        // Normalize broker-specific prefixes such as "$SYS/brokers/<node>/..." or "$SYS/broker/..."
         var normalized = topic.Trim();
         if (!normalized.StartsWith(SysTopicPrefix, StringComparison.Ordinal))
         {
@@ -41,9 +40,20 @@ public static class SysMetricParser
             "$SYS/broker/heap/current" or "$SYS/broker/memory/current" => SysMetricKind.HeapCurrent,
 
             "$SYS/broker/load/messages/received/1min" or "$SYS/broker/load/publish/received/1min" => SysMetricKind.MessagesReceived1Min,
+            "$SYS/broker/load/messages/received/5min" or "$SYS/broker/load/publish/received/5min" => SysMetricKind.MessagesReceived5Min,
+            "$SYS/broker/load/messages/received/15min" or "$SYS/broker/load/publish/received/15min" => SysMetricKind.MessagesReceived15Min,
+
             "$SYS/broker/load/messages/sent/1min" or "$SYS/broker/load/publish/sent/1min" => SysMetricKind.MessagesSent1Min,
+            "$SYS/broker/load/messages/sent/5min" or "$SYS/broker/load/publish/sent/5min" => SysMetricKind.MessagesSent5Min,
+            "$SYS/broker/load/messages/sent/15min" or "$SYS/broker/load/publish/sent/15min" => SysMetricKind.MessagesSent15Min,
+
             "$SYS/broker/load/bytes/received/1min" => SysMetricKind.BytesReceived1Min,
+            "$SYS/broker/load/bytes/received/5min" => SysMetricKind.BytesReceived5Min,
+            "$SYS/broker/load/bytes/received/15min" => SysMetricKind.BytesReceived15Min,
+
             "$SYS/broker/load/bytes/sent/1min" => SysMetricKind.BytesSent1Min,
+            "$SYS/broker/load/bytes/sent/5min" => SysMetricKind.BytesSent5Min,
+            "$SYS/broker/load/bytes/sent/15min" => SysMetricKind.BytesSent15Min,
 
             "$SYS/broker/messages/received" => SysMetricKind.MessagesReceivedTotal,
             "$SYS/broker/messages/sent" => SysMetricKind.MessagesSentTotal,
@@ -81,6 +91,38 @@ public static class SysMetricParser
     }
 
     /// <summary>
+    /// Converts a raw <c>$SYS/broker/...</c> topic path into a compact human-readable card title.
+    /// </summary>
+    public static string CreateDisplayTitle(string topic)
+    {
+        if (string.IsNullOrWhiteSpace(topic))
+        {
+            return "$SYS Metric";
+        }
+
+        var trimmed = topic.Trim();
+        if (trimmed.StartsWith("$SYS/broker/", StringComparison.Ordinal))
+        {
+            trimmed = trimmed["$SYS/broker/".Length..];
+        }
+        else if (trimmed.StartsWith("$SYS/", StringComparison.Ordinal))
+        {
+            trimmed = trimmed["$SYS/".Length..];
+        }
+
+        var parts = trimmed.Split('/', StringSplitOptions.RemoveEmptyEntries);
+        for (var i = 0; i < parts.Length; i++)
+        {
+            if (parts[i].Length > 0)
+            {
+                parts[i] = char.ToUpperInvariant(parts[i][0]) + parts[i][1..];
+            }
+        }
+
+        return parts.Length == 0 ? topic : string.Join(" · ", parts);
+    }
+
+    /// <summary>
     /// Extracts a numeric value from a <c>$SYS</c> payload string, tolerating trailing unit labels
     /// such as <c>"12345 seconds"</c> or <c>"1048576 bytes"</c>.
     /// </summary>
@@ -100,7 +142,6 @@ public static class SysMetricParser
             return true;
         }
 
-        // Try leading token before whitespace (e.g. "45210 seconds").
         var spaceIndex = span.IndexOf(' ');
         if (spaceIndex > 0)
         {
