@@ -28,6 +28,7 @@ public sealed class TimeSeriesRingBufferTests
         Assert.AreEqual(20, snapshot.Min);
         Assert.AreEqual(40, snapshot.Max);
         Assert.AreEqual(30, snapshot.Average, 0.0001);
+        Assert.AreEqual(39, snapshot.P95, 0.0001);
         Assert.AreEqual(40, snapshot.Latest);
         Assert.AreEqual(4, snapshot.Version);
     }

@@ -15,9 +15,12 @@ public sealed class SysMetricParserTests
     [DataRow("$SYS/broker/retained messages/count", SysMetricKind.RetainedMessagesCount)]
     [DataRow("$SYS/broker/heap/current", SysMetricKind.HeapCurrent)]
     [DataRow("$SYS/broker/load/messages/received/1min", SysMetricKind.MessagesReceived1Min)]
+    [DataRow("$SYS/broker/load/messages/received/5min", SysMetricKind.MessagesReceived5Min)]
+    [DataRow("$SYS/broker/load/messages/received/15min", SysMetricKind.MessagesReceived15Min)]
     [DataRow("$SYS/broker/load/messages/sent/1min", SysMetricKind.MessagesSent1Min)]
+    [DataRow("$SYS/broker/load/messages/sent/5min", SysMetricKind.MessagesSent5Min)]
     [DataRow("$SYS/broker/load/bytes/received/1min", SysMetricKind.BytesReceived1Min)]
-    [DataRow("$SYS/broker/load/bytes/sent/1min", SysMetricKind.BytesSent1Min)]
+    [DataRow("$SYS/broker/load/bytes/sent/15min", SysMetricKind.BytesSent15Min)]
     [DataRow("$SYS/brokers/emqx@127.0.0.1/version", SysMetricKind.BrokerVersion)]
     [DataRow("$SYS/custom/metric", SysMetricKind.Unknown)]
     [DataRow("sensors/temperature", SysMetricKind.Unknown)]
@@ -58,5 +61,12 @@ public sealed class SysMetricParserTests
         Assert.AreEqual("1d 2h 3m", SysMetricParser.FormatUptime("93780 seconds"));
         Assert.AreEqual("2h 15m 5s", SysMetricParser.FormatUptime("8105"));
         Assert.AreEqual("3m 10s", SysMetricParser.FormatUptime("190"));
+    }
+
+    [TestMethod]
+    public void CreateDisplayTitle_FormatsSysTopicSegmentsCleanly()
+    {
+        Assert.AreEqual("Connections · Socket · Count", SysMetricParser.CreateDisplayTitle("$SYS/broker/connections/socket/count"));
+        Assert.AreEqual("Heap · Maximum", SysMetricParser.CreateDisplayTitle("$SYS/broker/heap/maximum"));
     }
 }

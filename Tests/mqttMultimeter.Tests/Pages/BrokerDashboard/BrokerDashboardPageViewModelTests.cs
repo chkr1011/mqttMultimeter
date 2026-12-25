@@ -113,4 +113,54 @@ public sealed class BrokerDashboardPageViewModelTests
         Assert.IsFalse(dashboard.IsSysSubscribed);
         Assert.IsFalse(mqtt.IsSysTopicIsolationEnabled);
     }
+
+    [TestMethod]
+    public async Task PinningCustomTopic_AndLoadWindowComparison_AndDetailOverlay_WorkEndToEnd()
+    {
+        var mqtt = new FakeMqttClientService { IsConnected = true };
+        var dashboard = new BrokerDashboardPageViewModel(mqtt, NullLogger<BrokerDashboardPageViewModel>.Instance);
+
+        mqtt.ConnectMessageStream(bufferMs: 10);
+        await dashboard.ToggleSysSubscriptionAsync();
+
+        // Emit 1m/5m/15m load metrics + a custom numeric topic.
+        mqtt.EmitMessage(CreateMessage("$SYS/broker/load/messages/received/1min", "240.5"));
+        mqtt.EmitMessage(CreateMessage("$SYS/broker/load/messages/received/5min", "210.0"));
+        mqtt.EmitMessage(CreateMessage("$SYS/broker/load/messages/received/15min", "195.2"));
+        mqtt.EmitMessage(CreateMessage("$SYS/broker/connections/socket/count", "100"));
+        mqtt.EmitMessage(CreateMessage("$SYS/broker/connections/socket/count", "105"));
+
+        await Eventually.WaitUntilAsync(() => dashboard.TotalSysMessagesReceived == 5, timeoutMs: 2500);
+
+        // Dynamic hiding: only the 1 standard card with data is visible.
+        Assert.HasCount(1, dashboard.VisibleKpiCards);
+        Assert.AreSame(dashboard.MessagesReceivedRateCard, dashboard.VisibleKpiCards[0]);
+        Assert.AreEqual("5m 210 · 15m 195.2", dashboard.MessagesReceivedRateCard.ComparisonSummary);
+        Assert.HasCount(1, dashboard.MessagesReceivedRateCard.SecondaryPoints);
+
+        // Pin the custom raw metric and verify history is seeded immediately.
+        var socketRow = dashboard.RawMetrics.First(r => r.Topic == "$SYS/broker/connections/socket/count");
+        dashboard.TogglePinTopic(socketRow);
+
+        Assert.IsTrue(socketRow.IsPinned);
+        Assert.HasCount(2, dashboard.VisibleKpiCards);
+        var pinnedCard = dashboard.VisibleKpiCards[1];
+        Assert.IsTrue(pinnedCard.IsPinnedCustom);
+        Assert.AreEqual("105", pinnedCard.FormattedValue);
+        Assert.HasCount(2, pinnedCard.Points);
+
+        // Open detail overlay and verify stats + close.
+        dashboard.OpenCardDetail(pinnedCard);
+        Assert.IsNotNull(dashboard.ActiveDetail);
+        Assert.AreEqual("105", dashboard.ActiveDetail.LatestText);
+        Assert.AreEqual(2, dashboard.ActiveDetail.SampleCount);
+
+        dashboard.CloseDetail();
+        Assert.IsNull(dashboard.ActiveDetail);
+
+        // Unpin removes the custom KPI card.
+        dashboard.UnpinCard(pinnedCard);
+        Assert.IsFalse(socketRow.IsPinned);
+        Assert.HasCount(1, dashboard.VisibleKpiCards);
+    }
 }
