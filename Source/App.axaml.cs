@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
@@ -31,11 +32,13 @@ namespace mqttMultimeter;
 
 public sealed class App : Application
 {
+    static readonly TimeSpan MinimumSplashDuration = TimeSpan.FromSeconds(1);
+
     static MainViewModel? _mainViewModel;
 
-    readonly ServiceProvider _serviceProvider;
-    readonly IStateService _stateService;
-    readonly ThemeService _themeService;
+    ServiceProvider? _serviceProvider;
+    IStateService? _stateService;
+    ThemeService? _themeService;
     
     internal static readonly ILoggerFactory SharedLoggerFactory = LoggerFactory.Create(builder =>
     {
@@ -60,7 +63,100 @@ public sealed class App : Application
             o.AddMicrosoftLoggerObservable(_loggerFactory);
         });
         #endif
-        
+
+        var viewLocator = new ViewLocator();
+        DataTemplates.Add(viewLocator);
+    }
+
+    public override void Initialize()
+    {
+        AvaloniaXamlLoader.Load(this);
+    }
+
+    public override void OnFrameworkInitializationCompleted()
+    {
+        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+        {
+            RequestedThemeVariant = ThemeVariant.Dark;
+
+            var splashWindow = new SplashWindow(AppUpdateService.GetCurrentVersionDisplay());
+            var startupStopwatch = Stopwatch.StartNew();
+            var splashClosedCts = new CancellationTokenSource();
+            var isClosingSplashFromStartup = false;
+
+            splashWindow.Closed += (_, _) =>
+            {
+                if (!isClosingSplashFromStartup)
+                {
+                    splashClosedCts.Cancel();
+                }
+
+                splashClosedCts.Dispose();
+            };
+
+            splashWindow.Opened += (_, _) =>
+            {
+                Dispatcher.UIThread.Post(
+                    () => _ = CompleteDesktopStartupAsync(
+                        desktop,
+                        splashWindow,
+                        startupStopwatch,
+                        () => isClosingSplashFromStartup = true,
+                        splashClosedCts.Token),
+                    DispatcherPriority.Background);
+            };
+
+            desktop.MainWindow = splashWindow;
+        }
+        else if (ApplicationLifetime is ISingleViewApplicationLifetime singleViewPlatform)
+        {
+            InitializeServices();
+            _themeService!.ApplyTheme();
+
+            singleViewPlatform.MainView = new MainView
+            {
+                DataContext = _mainViewModel
+            };
+
+            ShowDamagedFilesWarningIfNeeded();
+        }
+
+        base.OnFrameworkInitializationCompleted();
+    }
+
+    public static void ShowException(Exception exception)
+    {
+        if (_mainViewModel is null)
+        {
+            return;
+        }
+
+        var viewModel = new ErrorBoxViewModel
+        {
+            Message = exception.Message,
+            Exception = exception.ToString()
+        };
+
+        var errorBox = new ErrorBox
+        {
+            DataContext = viewModel
+        };
+
+        errorBox.Closed += (_, __) =>
+        {
+            _mainViewModel.CloseOverlay(errorBox);
+        };
+
+        _mainViewModel.ShowOverlay(errorBox);
+    }
+
+    void InitializeServices()
+    {
+        if (_serviceProvider is not null)
+        {
+            return;
+        }
+
         _serviceProvider = new ServiceCollection()
             // Services
             .AddSingleton<IMqttClientService, MqttClientService>()
@@ -85,29 +181,36 @@ public sealed class App : Application
             .AddSingleton(_loggerFactory)
             .BuildServiceProvider();
 
-        var viewLocator = new ViewLocator();
-        DataTemplates.Add(viewLocator);
-
         _stateService = _serviceProvider.GetRequiredService<IStateService>();
         _themeService = _serviceProvider.GetRequiredService<ThemeService>();
         _mainViewModel = _serviceProvider.GetRequiredService<MainViewModel>();
         _serviceProvider.GetRequiredService<AppUpdateService>().StartUpdateCheck();
-        
-       
     }
 
-    
-    public override void Initialize()
+    async Task CompleteDesktopStartupAsync(
+        IClassicDesktopStyleApplicationLifetime desktop,
+        SplashWindow splashWindow,
+        Stopwatch startupStopwatch,
+        Action markClosingByApp,
+        CancellationToken cancellationToken)
     {
-        AvaloniaXamlLoader.Load(this);
-    }
-
-    public override void OnFrameworkInitializationCompleted()
-    {
-        _themeService.ApplyTheme();
-        
-        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+        try
         {
+            InitializeServices();
+            _themeService!.ApplyTheme();
+
+            var remainingDelay = SplashWindow.CalculateRemainingDelay(startupStopwatch.Elapsed, MinimumSplashDuration);
+            if (remainingDelay > TimeSpan.Zero)
+            {
+                await Task.Delay(remainingDelay, cancellationToken);
+            }
+
+            if (cancellationToken.IsCancellationRequested)
+            {
+                _serviceProvider?.Dispose();
+                return;
+            }
+
             var mainWindow = new MainWindow
             {
                 DataContext = _mainViewModel
@@ -115,53 +218,45 @@ public sealed class App : Application
 
             mainWindow.Closing += (_, __) =>
             {
-                _stateService.Write().GetAwaiter().GetResult();
+                _stateService?.Write().GetAwaiter().GetResult();
             };
 
             desktop.MainWindow = mainWindow;
-            desktop.Exit += (_, _) => _serviceProvider.Dispose();
+            desktop.Exit += (_, _) => _serviceProvider?.Dispose();
+
+            mainWindow.Show();
+            markClosingByApp();
+            splashWindow.Close();
+
+            ShowDamagedFilesWarningIfNeeded();
         }
-        else if (ApplicationLifetime is ISingleViewApplicationLifetime singleViewPlatform)
+        catch (OperationCanceledException)
         {
-            singleViewPlatform.MainView = new MainView
-            {
-                DataContext = _mainViewModel
-            };
+            _serviceProvider?.Dispose();
         }
-
-        if (_stateService.DamagedFiles.Count > 0)
+        catch (Exception exception)
         {
-            var message = $"Some saved data could not be read, so the app starts without it. The damaged files were kept:\n{string.Join('\n', _stateService.DamagedFiles)}";
-            if (_stateService.HasDataNotToSave)
-            {
-                message += "\nA file without the ending \".damaged\" could not be renamed. Changes to its data are not saved until you repair or remove it.";
-            }
-
-            ShowException(new InvalidDataException(message));
+            _logger.LogError(exception, "Failed to initialize application");
+            _serviceProvider?.Dispose();
+            markClosingByApp();
+            splashWindow.Close();
         }
-
-        base.OnFrameworkInitializationCompleted();
     }
 
-    public static void ShowException(Exception exception)
+    void ShowDamagedFilesWarningIfNeeded()
     {
-        var viewModel = new ErrorBoxViewModel
+        if (_stateService is null || _stateService.DamagedFiles.Count == 0)
         {
-            Message = exception.Message,
-            Exception = exception.ToString()
-        };
+            return;
+        }
 
-        var errorBox = new ErrorBox
+        var message = $"Some saved data could not be read, so the app starts without it. The damaged files were kept:\n{string.Join('\n', _stateService.DamagedFiles)}";
+        if (_stateService.HasDataNotToSave)
         {
-            DataContext = viewModel
-        };
+            message += "\nA file without the ending \".damaged\" could not be renamed. Changes to its data are not saved until you repair or remove it.";
+        }
 
-        errorBox.Closed += (_, __) =>
-        {
-            _mainViewModel!.CloseOverlay(errorBox);
-        };
-
-        _mainViewModel!.ShowOverlay(errorBox);
+        ShowException(new InvalidDataException(message));
     }
     
     
