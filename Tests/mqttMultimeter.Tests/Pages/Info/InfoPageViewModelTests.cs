@@ -57,4 +57,22 @@ public sealed class InfoPageViewModelTests
 
         Assert.AreEqual(1, dialogRequestedCount);
     }
+
+    [TestMethod]
+    public void CategorySelection_SwitchesBetweenAboutResourcesAndLicenses()
+    {
+        var page = new InfoPageViewModel(new AppUpdateService(new JsonSerializerService(), new InMemoryStateService()));
+
+        Assert.IsTrue(page.IsAboutSelected);
+        Assert.IsFalse(page.IsResourcesSelected);
+        Assert.IsFalse(page.IsLicensesSelected);
+
+        page.SelectedCategoryIndex = InfoPageViewModel.ResourcesCategoryIndex;
+        Assert.IsFalse(page.IsAboutSelected);
+        Assert.IsTrue(page.IsResourcesSelected);
+
+        page.SelectedCategoryIndex = InfoPageViewModel.LicensesCategoryIndex;
+        Assert.IsFalse(page.IsResourcesSelected);
+        Assert.IsTrue(page.IsLicensesSelected);
+    }
 }
