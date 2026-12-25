@@ -40,6 +40,19 @@
             <SolidColorBrush x:Key="LogErrorBrush">#DC2626</SolidColorBrush>
             <SolidColorBrush x:Key="LogVerboseBrush">#687082</SolidColorBrush>
 
+            <SolidColorBrush x:Key="ChartSeries1Brush">#2563EB</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartSeries2Brush">#16A34A</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartSeries3Brush">#D97706</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartSeries4Brush">#7C3AED</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartSeries5Brush">#0891B2</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartSeries6Brush">#E11D48</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartGridLineBrush">#285F6778</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartHoverLineBrush">#885F6778</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartTooltipBackgroundBrush">#F2FFFFFF</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartTooltipBorderBrush">#C9CFD9</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartTooltipForegroundBrush">#1B1F29</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartTrackBackgroundBrush">#E6E9F0</SolidColorBrush>
+
             <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedDisabled">#8FA8D8</SolidColorBrush>
             <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeCheckedDisabled">#7A94C7</SolidColorBrush>
             <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundCheckedDisabled">#FFFFFF</SolidColorBrush>
@@ -110,6 +123,19 @@
             <SolidColorBrush x:Key="LogWarningBrush">#FBBF24</SolidColorBrush>
             <SolidColorBrush x:Key="LogErrorBrush">#F87171</SolidColorBrush>
             <SolidColorBrush x:Key="LogVerboseBrush">#8E96A8</SolidColorBrush>
+
+            <SolidColorBrush x:Key="ChartSeries1Brush">#60A5FA</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartSeries2Brush">#4ADE80</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartSeries3Brush">#FBBF24</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartSeries4Brush">#A78BFA</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartSeries5Brush">#22D3EE</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartSeries6Brush">#FB7185</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartGridLineBrush">#338E96A8</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartHoverLineBrush">#888E96A8</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartTooltipBackgroundBrush">#F21E2028</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartTooltipBorderBrush">#3E4455</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartTooltipForegroundBrush">#E6E9F0</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartTrackBackgroundBrush">#2A2E3A</SolidColorBrush>
 
             <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedDisabled">#2E4A7D</SolidColorBrush>
             <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeCheckedDisabled">#3D5E99</SolidColorBrush>
