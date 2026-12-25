@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using mqttMultimeter.Controls;
 using mqttMultimeter.Main;
+using mqttMultimeter.Pages.BrokerDashboard;
 using mqttMultimeter.Pages.Connection;
 using mqttMultimeter.Pages.Connection.Export;
 using mqttMultimeter.Pages.Connection.State;
@@ -45,6 +46,7 @@ public sealed class MainViewModelTests
         var subscriptionsPage = new SubscriptionsPageViewModel(mqtt, state);
         var inflightPage = new InflightPageViewModel(mqtt, new InflightPageItemExportService(), NullLogger<InflightPageViewModel>.Instance);
         var topicExplorerPage = new TopicExplorerPageViewModel(mqtt, NullLogger<TopicExplorerPageViewModel>.Instance);
+        var brokerDashboardPage = new BrokerDashboardPageViewModel(mqtt, NullLogger<BrokerDashboardPageViewModel>.Instance);
         var packetInspectorPage = new PacketInspectorPageViewModel(mqtt);
         var infoPage = new InfoPageViewModel(updateService);
         var logPage = new LogPageViewModel(mqtt);
@@ -56,6 +58,7 @@ public sealed class MainViewModelTests
             subscriptionsPage,
             inflightPage,
             topicExplorerPage,
+            brokerDashboardPage,
             packetInspectorPage,
             infoPage,
             logPage,

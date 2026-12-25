@@ -11,6 +11,7 @@ using MQTTnet;
 using MQTTnet.Diagnostics.Logger;
 using MQTTnet.Diagnostics.PacketInspection;
 using MQTTnet.Packets;
+using MQTTnet.Protocol;
 
 namespace mqttMultimeter.Tests.TestInfrastructure;
 
@@ -48,6 +49,8 @@ public sealed class FakeMqttClientService : IMqttClientService
 
     public int MaxUiItems { get; set; } = MessageProcessingOptionsViewModel.DefaultMaxUiItems;
 
+    public bool IsSysTopicIsolationEnabled { get; set; }
+
     public bool IsInspectingPackets { get; private set; }
 
     public List<ConnectionItemViewModel> ConnectCalls { get; } = [];
@@ -61,6 +64,10 @@ public sealed class FakeMqttClientService : IMqttClientService
     public List<SubscriptionItemViewModel> SubscribedItems { get; } = [];
 
     public List<SubscriptionItemViewModel> UnsubscribedItems { get; } = [];
+
+    public List<string> SubscribedTopicFilters { get; } = [];
+
+    public List<string> UnsubscribedTopicFilters { get; } = [];
 
     public Func<ConnectionItemViewModel, MqttClientConnectResult>? ConnectResultFactory { get; set; }
 
@@ -112,6 +119,20 @@ public sealed class FakeMqttClientService : IMqttClientService
         return Task.FromResult(result);
     }
 
+    public Task<MqttClientSubscribeResult> Subscribe(
+        string topicFilter,
+        MqttQualityOfServiceLevel qualityOfServiceLevel = MqttQualityOfServiceLevel.AtMostOnce,
+        CancellationToken cancellationToken = default)
+    {
+        SubscribedTopicFilters.Add(topicFilter);
+        var result = new MqttClientSubscribeResult(
+            1,
+            [new MqttClientSubscribeResultItem(new MqttTopicFilter { Topic = topicFilter, QualityOfServiceLevel = qualityOfServiceLevel }, MqttClientSubscribeResultCode.GrantedQoS0)],
+            null,
+            []);
+        return Task.FromResult(result);
+    }
+
     public Task<MqttClientUnsubscribeResult> Unsubscribe(SubscriptionItemViewModel subscriptionItem)
     {
         UnsubscribedItems.Add(subscriptionItem);
@@ -121,6 +142,17 @@ public sealed class FakeMqttClientService : IMqttClientService
                 [new MqttClientUnsubscribeResultItem(subscriptionItem.Topic, MqttClientUnsubscribeResultCode.Success)],
                 null,
                 []);
+        return Task.FromResult(result);
+    }
+
+    public Task<MqttClientUnsubscribeResult> Unsubscribe(string topicFilter, CancellationToken cancellationToken = default)
+    {
+        UnsubscribedTopicFilters.Add(topicFilter);
+        var result = new MqttClientUnsubscribeResult(
+            1,
+            [new MqttClientUnsubscribeResultItem(topicFilter, MqttClientUnsubscribeResultCode.Success)],
+            null,
+            []);
         return Task.FromResult(result);
     }
 
