@@ -149,14 +149,27 @@ public sealed class BrokerDashboardPageViewModelTests
         Assert.AreEqual("105", pinnedCard.FormattedValue);
         Assert.HasCount(2, pinnedCard.Points);
 
-        // Open detail overlay and verify stats + close.
+        // Open detail overlay, detach into a standalone window, and verify live refresh continues.
         dashboard.OpenCardDetail(pinnedCard);
         Assert.IsNotNull(dashboard.ActiveDetail);
         Assert.AreEqual("105", dashboard.ActiveDetail.LatestText);
         Assert.AreEqual(2, dashboard.ActiveDetail.SampleCount);
 
-        dashboard.CloseDetail();
+        SysMetricDetailViewModel? detachedDetail = null;
+        dashboard.DetachDetailWindowRequested += d => detachedDetail = d;
+        dashboard.DetachDetail(dashboard.ActiveDetail);
+
         Assert.IsNull(dashboard.ActiveDetail);
+        Assert.IsNotNull(detachedDetail);
+        Assert.IsTrue(detachedDetail.IsDetached);
+        Assert.HasCount(1, dashboard.DetachedDetails);
+
+        mqtt.EmitMessage(CreateMessage("$SYS/broker/connections/socket/count", "112"));
+        await Eventually.WaitUntilAsync(() => detachedDetail.SampleCount == 3, timeoutMs: 2500);
+        Assert.AreEqual("112", detachedDetail.LatestText);
+
+        dashboard.RemoveDetachedDetail(detachedDetail);
+        Assert.IsEmpty(dashboard.DetachedDetails);
 
         // Unpin removes the custom KPI card.
         dashboard.UnpinCard(pinnedCard);

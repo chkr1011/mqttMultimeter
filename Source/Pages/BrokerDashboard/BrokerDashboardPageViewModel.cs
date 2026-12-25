@@ -24,6 +24,7 @@ public sealed class BrokerDashboardPageViewModel : BasePageViewModel
     readonly Dictionary<string, SysRawMetricViewModel> _rawMetricsByTopic = new(StringComparer.Ordinal);
     readonly Dictionary<string, SysMetricCardViewModel> _pinnedCardsByTopic = new(StringComparer.Ordinal);
     readonly List<SysMetricCardViewModel> _defaultCards;
+    readonly List<SysMetricDetailViewModel> _detachedDetails = [];
     readonly ReadOnlyObservableCollection<SysRawMetricViewModel> _rawMetrics;
 
     CompositeDisposable _streamCleanup = new();
@@ -112,6 +113,7 @@ public sealed class BrokerDashboardPageViewModel : BasePageViewModel
         ];
 
         TrafficProfiler = new TrafficProfilerViewModel(mqttClientService, logger);
+        TrafficProfiler.TickCompleted += (_, _) => RefreshOpenDetails();
 
         var filter = this
             .WhenAnyValue(x => x.FilterText)
@@ -168,6 +170,10 @@ public sealed class BrokerDashboardPageViewModel : BasePageViewModel
         get;
         private set => this.RaiseAndSetIfChanged(ref field, value);
     }
+
+    public IReadOnlyList<SysMetricDetailViewModel> DetachedDetails => _detachedDetails;
+
+    public event Action<SysMetricDetailViewModel>? DetachDetailWindowRequested;
 
     public bool IsConnected
     {
@@ -381,6 +387,7 @@ public sealed class BrokerDashboardPageViewModel : BasePageViewModel
             hasSecondary ? "5 min avg" : null);
 
         detail.CloseRequested += (_, _) => CloseDetail();
+        detail.DetachRequested += (_, _) => DetachDetail(detail);
         ActiveDetail = detail;
     }
 
@@ -406,6 +413,7 @@ public sealed class BrokerDashboardPageViewModel : BasePageViewModel
             rawMetric.GetSnapshot);
 
         detail.CloseRequested += (_, _) => CloseDetail();
+        detail.DetachRequested += (_, _) => DetachDetail(detail);
         ActiveDetail = detail;
     }
 
@@ -422,12 +430,46 @@ public sealed class BrokerDashboardPageViewModel : BasePageViewModel
             topic.GetSnapshot);
 
         detail.CloseRequested += (_, _) => CloseDetail();
+        detail.DetachRequested += (_, _) => DetachDetail(detail);
         ActiveDetail = detail;
+    }
+
+    public void DetachDetail(SysMetricDetailViewModel detail)
+    {
+        ArgumentNullException.ThrowIfNull(detail);
+
+        if (ReferenceEquals(ActiveDetail, detail))
+        {
+            ActiveDetail = null;
+        }
+
+        detail.IsDetached = true;
+        if (!_detachedDetails.Contains(detail))
+        {
+            _detachedDetails.Add(detail);
+        }
+
+        DetachDetailWindowRequested?.Invoke(detail);
+    }
+
+    public void RemoveDetachedDetail(SysMetricDetailViewModel detail)
+    {
+        ArgumentNullException.ThrowIfNull(detail);
+        _detachedDetails.Remove(detail);
     }
 
     public void CloseDetail()
     {
         ActiveDetail = null;
+    }
+
+    void RefreshOpenDetails()
+    {
+        ActiveDetail?.Refresh();
+        for (var i = 0; i < _detachedDetails.Count; i++)
+        {
+            _detachedDetails[i].Refresh();
+        }
     }
 
     public void Clear()
@@ -592,7 +634,7 @@ public sealed class BrokerDashboardPageViewModel : BasePageViewModel
             UpdateDistributionBars();
         }
 
-        ActiveDetail?.Refresh();
+        RefreshOpenDetails();
     }
 
     (bool DistributionChanged, bool CardActivated) ApplyMetric(SysMetricKind kind, string payload, DateTimeOffset timestamp)

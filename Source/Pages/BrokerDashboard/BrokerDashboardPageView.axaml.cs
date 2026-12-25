@@ -6,12 +6,41 @@ namespace mqttMultimeter.Pages.BrokerDashboard;
 
 public sealed partial class BrokerDashboardPageView : UserControl
 {
+    BrokerDashboardPageViewModel? _attachedViewModel;
+
     public BrokerDashboardPageView()
     {
         InitializeComponent();
+        DataContextChanged += OnDataContextChanged;
     }
 
     BrokerDashboardPageViewModel? ViewModel => DataContext as BrokerDashboardPageViewModel;
+
+    void OnDataContextChanged(object? sender, EventArgs e)
+    {
+        if (_attachedViewModel is not null)
+        {
+            _attachedViewModel.DetachDetailWindowRequested -= OnDetachDetailWindowRequested;
+            _attachedViewModel = null;
+        }
+
+        if (DataContext is BrokerDashboardPageViewModel vm)
+        {
+            _attachedViewModel = vm;
+            _attachedViewModel.DetachDetailWindowRequested += OnDetachDetailWindowRequested;
+        }
+    }
+
+    void OnDetachDetailWindowRequested(SysMetricDetailViewModel detail)
+    {
+        var window = new SysMetricDetailWindow
+        {
+            DataContext = detail
+        };
+
+        window.Closed += (_, _) => _attachedViewModel?.RemoveDetachedDetail(detail);
+        window.Show();
+    }
 
     void OnKpiCardPointerPressed(object? sender, PointerPressedEventArgs e)
     {

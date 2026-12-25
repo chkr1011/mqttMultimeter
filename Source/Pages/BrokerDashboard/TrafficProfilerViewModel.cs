@@ -103,6 +103,8 @@ public sealed class TrafficProfilerViewModel : BaseViewModel
 
     public ReactiveCommand<ReactiveUI.Primitives.RxVoid, ReactiveUI.Primitives.RxVoid> ResetCommand { get; }
 
+    public event EventHandler? TickCompleted;
+
     public SysMetricCardViewModel MessagesRateCard { get; }
 
     public SysMetricCardViewModel BandwidthRateCard { get; }
@@ -358,6 +360,7 @@ public sealed class TrafficProfilerViewModel : BaseViewModel
 
         UpdateDistributionBars();
         RebuildLeaderboard();
+        TickCompleted?.Invoke(this, EventArgs.Empty);
     }
 
     void OnMessageStreamConnected(StreamConnectedEventArgs<MqttApplicationMessageReceivedEventArgs> args)

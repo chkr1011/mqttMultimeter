@@ -43,15 +43,28 @@ public sealed class SysMetricDetailViewModel : BaseViewModel
         });
 
         CloseCommand = ReactiveCommand.Create(() => CloseRequested?.Invoke(this, EventArgs.Empty));
+        DetachCommand = ReactiveCommand.Create(() => DetachRequested?.Invoke(this, EventArgs.Empty));
 
         Refresh();
     }
 
     public event EventHandler? CloseRequested;
 
+    public event EventHandler? DetachRequested;
+
     public ReactiveCommand<ReactiveUI.Primitives.RxVoid, ReactiveUI.Primitives.RxVoid> TogglePauseCommand { get; }
 
     public ReactiveCommand<ReactiveUI.Primitives.RxVoid, ReactiveUI.Primitives.RxVoid> CloseCommand { get; }
+
+    public ReactiveCommand<ReactiveUI.Primitives.RxVoid, ReactiveUI.Primitives.RxVoid> DetachCommand { get; }
+
+    public bool IsDetached
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    public string WindowTitle => $"{Title} — mqttMultimeter";
 
     public string Title { get; }
 
