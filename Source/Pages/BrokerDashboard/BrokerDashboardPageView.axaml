@@ -64,58 +64,51 @@
 
     <Grid RowDefinitions="Auto,*">
 
-        <!-- Toolbar -->
-        <Grid Grid.Row="0"
-              Classes="tool_bar"
-              ColumnDefinitions="Auto,*,Auto">
+        <!-- Toolbar (consistent with Inflight, Topic Explorer, Packet Inspector, and Log) -->
+        <StackPanel Grid.Row="0"
+                    Classes="tool_bar">
 
-            <StackPanel Grid.Column="0"
-                        Orientation="Horizontal"
-                        Spacing="2"
-                        Margin="4,0">
+            <ToggleButton Classes="tool_bar_button"
+                          Command="{CompiledBinding ToggleSysSubscriptionCommand, Mode=OneTime}"
+                          IsChecked="{CompiledBinding IsSysSubscribed, Mode=OneWay}"
+                          IsEnabled="{CompiledBinding IsConnected}"
+                          ToolTip.Tip="{CompiledBinding SubscribeButtonText}">
+                <PathIcon Data="{StaticResource record_regular}" />
+            </ToggleButton>
 
-                <ToggleButton Classes="tool_bar_button"
-                              Width="NaN"
-                              Padding="8,0"
-                              Command="{CompiledBinding ToggleSysSubscriptionCommand, Mode=OneTime}"
-                              IsChecked="{CompiledBinding IsSysSubscribed, Mode=OneWay}"
-                              IsEnabled="{CompiledBinding IsConnected}"
-                              ToolTip.Tip="Subscribe or unsubscribe to broker $SYS/# telemetry topics">
-                    <StackPanel Orientation="Horizontal"
-                                Spacing="6"
-                                VerticalAlignment="Center">
-                        <PathIcon Data="{StaticResource record_regular}" />
-                        <TextBlock Text="{CompiledBinding SubscribeButtonText}"
-                                   FontSize="12"
-                                   VerticalAlignment="Center" />
-                    </StackPanel>
-                </ToggleButton>
-
-                <Separator Classes="tool_bar_separator" />
-
-                <CheckBox Margin="4,0"
-                          VerticalAlignment="Center"
-                          FontSize="12"
+            <ToggleButton Classes="tool_bar_button"
                           IsChecked="{CompiledBinding IsolateSysTopics}"
-                          Content="Isolate $SYS/#"
-                          ToolTip.Tip="Hide $SYS/# messages from Inflight and Topic Explorer while subscribed here" />
+                          ToolTip.Tip="Isolate $SYS/# messages from Inflight and Topic Explorer while subscribed">
+                <PathIcon Data="{StaticResource filter_regular}" />
+            </ToggleButton>
 
-                <Separator Classes="tool_bar_separator" />
+            <Separator Classes="tool_bar_separator" />
 
-                <Button Classes="tool_bar_button"
-                        ToolTip.Tip="Clear collected $SYS metrics and chart history"
-                        Command="{CompiledBinding ClearCommand, Mode=OneTime}">
-                    <PathIcon Data="{StaticResource delete_regular}" />
-                </Button>
-            </StackPanel>
+            <Button Classes="tool_bar_button"
+                    ToolTip.Tip="Clear collected $SYS metrics and chart history"
+                    Command="{CompiledBinding ClearCommand, Mode=OneTime}">
+                <PathIcon Data="{StaticResource delete_regular}" />
+            </Button>
 
-            <!-- Broker metadata badges -->
-            <StackPanel Grid.Column="2"
-                        Orientation="Horizontal"
-                        VerticalAlignment="Center"
-                        Margin="0,0,10,0"
-                        Spacing="6">
+            <Separator Classes="tool_bar_separator" />
+
+            <TextBox Width="240"
+                     Classes="tool_bar_text_box"
+                     PlaceholderText="Filter $SYS topics or values…"
+                     Text="{CompiledBinding FilterText}" />
+        </StackPanel>
+
+        <!-- Main content -->
+        <Grid Grid.Row="1"
+              RowDefinitions="Auto,Auto,Auto,Auto,*"
+              Margin="12">
+
+            <!-- Broker metadata strip (wraps cleanly on narrow windows) -->
+            <WrapPanel Grid.Row="0"
+                       Orientation="Horizontal"
+                       Margin="0,0,0,10">
                 <Border Classes="badge"
+                        Margin="0,0,8,4"
                         ToolTip.Tip="Broker version ($SYS/broker/version)">
                     <StackPanel Orientation="Horizontal"
                                 Spacing="4">
@@ -126,6 +119,7 @@
                 </Border>
 
                 <Border Classes="badge"
+                        Margin="0,0,8,4"
                         ToolTip.Tip="Broker uptime ($SYS/broker/uptime)">
                     <StackPanel Orientation="Horizontal"
                                 Spacing="4">
@@ -136,6 +130,7 @@
                 </Border>
 
                 <Border Classes="badge"
+                        Margin="0,0,8,4"
                         ToolTip.Tip="Total $SYS messages received in this session">
                     <StackPanel Orientation="Horizontal"
                                 Spacing="4">
@@ -144,16 +139,26 @@
                         <TextBlock Text="{CompiledBinding TotalSysMessagesReceived}" />
                     </StackPanel>
                 </Border>
-            </StackPanel>
-        </Grid>
 
-        <!-- Main content -->
-        <Grid Grid.Row="1"
-              RowDefinitions="Auto,Auto,Auto,*"
-              Margin="12">
+                <Border Classes="badge"
+                        Margin="0,0,8,4"
+                        IsVisible="{CompiledBinding IsSysSubscribed}"
+                        ToolTip.Tip="$SYS/# subscription is active">
+                    <TextBlock Text="$SYS/# Subscribed"
+                               Foreground="{DynamicResource AppSuccessForegroundBrush}" />
+                </Border>
+
+                <Border Classes="badge"
+                        Margin="0,0,8,4"
+                        IsVisible="{CompiledBinding IsolateSysTopics}"
+                        ToolTip.Tip="$SYS/# messages are hidden from Inflight and Topic Explorer while subscribed">
+                    <TextBlock Text="Isolated"
+                               Opacity="0.85" />
+                </Border>
+            </WrapPanel>
 
             <!-- Status / error banner -->
-            <Border Grid.Row="0"
+            <Border Grid.Row="1"
                     Margin="0,0,0,10"
                     Padding="10,6"
                     CornerRadius="4"
@@ -165,7 +170,7 @@
             </Border>
 
             <!-- Compact KPI cards with small sparklines -->
-            <WrapPanel Grid.Row="1"
+            <WrapPanel Grid.Row="2"
                        Orientation="Horizontal">
 
                 <!-- Connected Clients -->
@@ -354,7 +359,7 @@
             </WrapPanel>
 
             <!-- Compact distribution bars -->
-            <Grid Grid.Row="2"
+            <Grid Grid.Row="3"
                   ColumnDefinitions="*,10,*,10,*"
                   Margin="0,0,0,10">
 
@@ -387,28 +392,21 @@
             </Grid>
 
             <!-- Raw $SYS metrics table with inline sparklines -->
-            <Grid Grid.Row="3"
+            <Grid Grid.Row="4"
                   RowDefinitions="Auto,*">
 
-                <Grid Grid.Row="0"
-                      ColumnDefinitions="*,Auto"
-                      Margin="0,0,0,6">
-                    <StackPanel Orientation="Horizontal"
-                                Spacing="8"
-                                VerticalAlignment="Center">
-                        <TextBlock Text="All $SYS Topics"
-                                   FontWeight="SemiBold"
-                                   VerticalAlignment="Center" />
-                        <Border Classes="badge">
-                            <TextBlock Text="{CompiledBinding TrackedTopicsCount}" />
-                        </Border>
-                    </StackPanel>
-
-                    <TextBox Grid.Column="1"
-                             Width="260"
-                             PlaceholderText="Filter $SYS topics or values…"
-                             Text="{CompiledBinding FilterText}" />
-                </Grid>
+                <StackPanel Grid.Row="0"
+                            Orientation="Horizontal"
+                            Spacing="8"
+                            Margin="0,0,0,6"
+                            VerticalAlignment="Center">
+                    <TextBlock Text="All $SYS Topics"
+                               FontWeight="SemiBold"
+                               VerticalAlignment="Center" />
+                    <Border Classes="badge">
+                        <TextBlock Text="{CompiledBinding TrackedTopicsCount}" />
+                    </Border>
+                </StackPanel>
 
                 <DataGrid Grid.Row="1"
                           Background="{DynamicResource AppSurfaceBrush}"
