@@ -4,6 +4,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using mqttMultimeter.Services.Data;
 using mqttMultimeter.Services.Updates;
 using mqttMultimeter.Services.Updates.Model;
+using mqttMultimeter.Tests.TestInfrastructure;
 
 namespace mqttMultimeter.Tests.Services.Updates;
 
@@ -13,7 +14,7 @@ public sealed class AppUpdateServiceTests
     [TestMethod]
     public void CurrentVersionDisplay_DoesNotContainSourceRevisionMetadata()
     {
-        var service = new AppUpdateService(new JsonSerializerService());
+        var service = new AppUpdateService(new JsonSerializerService(), new InMemoryStateService());
 
         Assert.IsFalse(string.IsNullOrWhiteSpace(service.CurrentVersionDisplay));
         Assert.DoesNotContain('+', service.CurrentVersionDisplay);
@@ -155,6 +156,7 @@ public sealed class AppUpdateServiceTests
 
         var service = new AppUpdateService(
             new JsonSerializerService(),
+            new InMemoryStateService(),
             new Version(1, 10, 0, 318),
             "1.10.0.318",
             _ => Task.FromResult(json),
@@ -179,6 +181,7 @@ public sealed class AppUpdateServiceTests
         var eventCount = 0;
         var service = new AppUpdateService(
             new JsonSerializerService(),
+            new InMemoryStateService(),
             new Version(1, 10, 0, 318),
             "1.10.0.318",
             _ => Task.FromException<string>(new InvalidOperationException("offline")));
@@ -188,6 +191,69 @@ public sealed class AppUpdateServiceTests
         await service.CheckForUpdatesAsync();
 
         Assert.AreEqual(1, eventCount);
+        Assert.IsFalse(service.IsUpdateAvailable);
+        Assert.HasCount(0, service.PendingReleases);
+    }
+
+    [TestMethod]
+    public async Task AutomaticUpdateCheckSetting_PersistsInStateAndSkipsStartupCheckWhenDisabled()
+    {
+        var state = new InMemoryStateService();
+        state.Set(UpdateSettingsState.Key, new UpdateSettingsState { CheckForUpdatesOnStartup = false });
+
+        var fetchCount = 0;
+        var service = new AppUpdateService(
+            new JsonSerializerService(),
+            state,
+            new Version(1, 10, 0, 318),
+            "1.10.0.318",
+            _ =>
+            {
+                fetchCount++;
+                return Task.FromResult("[]");
+            });
+
+        Assert.IsFalse(service.IsAutomaticUpdateCheckEnabled);
+
+        service.StartUpdateCheck();
+        await Task.Delay(50);
+        Assert.AreEqual(0, fetchCount);
+
+        service.SetAutomaticUpdateCheckEnabled(true);
+        await state.Write();
+
+        Assert.IsTrue(state.TryGet<UpdateSettingsState>(UpdateSettingsState.Key, out var saved));
+        Assert.IsNotNull(saved);
+        Assert.IsTrue(saved.CheckForUpdatesOnStartup);
+    }
+
+    [TestMethod]
+    public async Task DisablingAutomaticUpdateCheck_ClearsPendingUpdateStatus()
+    {
+        const string json = """
+                            [
+                              {
+                                "tag_name": "v2026.12.0",
+                                "body": "* Change",
+                                "draft": false,
+                                "prerelease": false
+                              }
+                            ]
+                            """;
+
+        var service = new AppUpdateService(
+            new JsonSerializerService(),
+            new InMemoryStateService(),
+            new Version(1, 10, 0, 318),
+            "1.10.0.318",
+            _ => Task.FromResult(json));
+
+        await service.CheckForUpdatesAsync();
+        Assert.IsTrue(service.IsUpdateAvailable);
+
+        service.SetAutomaticUpdateCheckEnabled(false);
+
+        Assert.IsFalse(service.IsAutomaticUpdateCheckEnabled);
         Assert.IsFalse(service.IsUpdateAvailable);
         Assert.HasCount(0, service.PendingReleases);
     }

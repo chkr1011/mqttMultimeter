@@ -4,6 +4,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using mqttMultimeter.Pages.Info;
 using mqttMultimeter.Services.Data;
 using mqttMultimeter.Services.Updates;
+using mqttMultimeter.Tests.TestInfrastructure;
 
 namespace mqttMultimeter.Tests.Pages.Info;
 
@@ -13,7 +14,7 @@ public sealed class InfoPageViewModelTests
     [TestMethod]
     public void Constructor_PopulatesRuntimeAndLibraryVersions()
     {
-        var page = new InfoPageViewModel(new AppUpdateService(new JsonSerializerService()));
+        var page = new InfoPageViewModel(new AppUpdateService(new JsonSerializerService(), new InMemoryStateService()));
 
         Assert.IsFalse(string.IsNullOrWhiteSpace(page.CurrentAppVersion));
         Assert.IsFalse(string.IsNullOrWhiteSpace(page.MqttNetVersion));
@@ -38,6 +39,7 @@ public sealed class InfoPageViewModelTests
 
         var updateService = new AppUpdateService(
             new JsonSerializerService(),
+            new InMemoryStateService(),
             new Version(1, 10, 0, 318),
             "1.10.0.318",
             _ => Task.FromResult(json));

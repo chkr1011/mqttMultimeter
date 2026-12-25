@@ -14,6 +14,7 @@ using mqttMultimeter.Pages.Log;
 using mqttMultimeter.Pages.PacketInspector;
 using mqttMultimeter.Pages.Publish;
 using mqttMultimeter.Pages.Publish.State;
+using mqttMultimeter.Pages.Settings;
 using mqttMultimeter.Pages.Subscriptions;
 using mqttMultimeter.Pages.Subscriptions.State;
 using mqttMultimeter.Pages.TopicExplorer;
@@ -37,7 +38,7 @@ public sealed class MainViewModelTests
         state.Set(SubscriptionsPageState.Key, new SubscriptionsPageState());
 
         var serializer = new JsonSerializerService();
-        updateService ??= new AppUpdateService(serializer);
+        updateService ??= new AppUpdateService(serializer, state);
         var themeService = new ThemeService(state);
         var connectionPage = new ConnectionPageViewModel(mqtt, state, new ConnectionExportService(serializer));
         var publishPage = new PublishPageViewModel(mqtt, state);
@@ -47,6 +48,7 @@ public sealed class MainViewModelTests
         var packetInspectorPage = new PacketInspectorPageViewModel(mqtt);
         var infoPage = new InfoPageViewModel(updateService);
         var logPage = new LogPageViewModel(mqtt);
+        var settingsPage = new SettingsPageViewModel(themeService, updateService);
 
         var main = new MainViewModel(
             connectionPage,
@@ -57,6 +59,7 @@ public sealed class MainViewModelTests
             packetInspectorPage,
             infoPage,
             logPage,
+            settingsPage,
             mqtt,
             themeService,
             updateService);
@@ -117,6 +120,7 @@ public sealed class MainViewModelTests
         string? openedUrl = null;
         var updateService = new AppUpdateService(
             new JsonSerializerService(),
+            new InMemoryStateService(),
             new Version(1, 10, 0, 318),
             "1.10.0.318",
             _ => Task.FromResult(json),
@@ -165,6 +169,7 @@ public sealed class MainViewModelTests
 
         var updateService = new AppUpdateService(
             new JsonSerializerService(),
+            new InMemoryStateService(),
             new Version(1, 10, 0, 318),
             "1.10.0.318",
             _ => Task.FromResult(json));
