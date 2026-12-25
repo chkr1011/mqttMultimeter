@@ -86,10 +86,10 @@ public sealed class App : Application
         var viewLocator = new ViewLocator();
         DataTemplates.Add(viewLocator);
 
-        _serviceProvider.GetRequiredService<AppUpdateService>().EnableUpdateChecks();
         _stateService = _serviceProvider.GetRequiredService<IStateService>();
         _themeService = _serviceProvider.GetRequiredService<ThemeService>();
         _mainViewModel = _serviceProvider.GetRequiredService<MainViewModel>();
+        _serviceProvider.GetRequiredService<AppUpdateService>().StartUpdateCheck();
         
        
     }
@@ -156,11 +156,10 @@ public sealed class App : Application
 
         errorBox.Closed += (_, __) =>
         {
-            // Consider using a Stack so that multiple contents like windows etc. can be stacked.
-            _mainViewModel!.OverlayContent = null;
+            _mainViewModel!.CloseOverlay(errorBox);
         };
 
-        _mainViewModel!.OverlayContent = errorBox;
+        _mainViewModel!.ShowOverlay(errorBox);
     }
     
     

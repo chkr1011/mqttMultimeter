@@ -49,6 +49,6 @@ public sealed partial class MainView : UserControl
 
     void OnUpdateAvailableNotificationPressed(object? _, PointerPressedEventArgs __)
     {
-        ((MainViewModel)DataContext!).InfoPage.OpenReleasesUrl();
+        ((MainViewModel)DataContext!).ShowUpdateAvailableDialog();
     }
 }

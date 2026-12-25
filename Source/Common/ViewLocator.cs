@@ -42,6 +42,7 @@ sealed class ViewLocator : IDataTemplate
             ProgressIndicatorViewModel => new ProgressIndicatorView(),
             QualityOfServiceLevelSelectorViewModel => new QualityOfServiceLevelSelectorView(),
             RetainHandlingSelectorViewModel => new RetainHandlingSelectorView(),
+            UpdateAvailableViewModel => new UpdateAvailableView(),
             UserPropertiesViewModel => new UserPropertiesView(),
             _ => null
         };

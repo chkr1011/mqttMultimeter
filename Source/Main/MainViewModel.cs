@@ -1,6 +1,7 @@
 using System.Reactive.Linq;
 using Avalonia.Threading;
 using mqttMultimeter.Common;
+using mqttMultimeter.Controls;
 using mqttMultimeter.Pages.Connection;
 using mqttMultimeter.Pages.Inflight;
 using mqttMultimeter.Pages.Info;
@@ -11,9 +12,11 @@ using mqttMultimeter.Pages.Subscriptions;
 using mqttMultimeter.Pages.TopicExplorer;
 using mqttMultimeter.Services.Mqtt;
 using mqttMultimeter.Services.Theme;
+using mqttMultimeter.Services.Updates;
 using MQTTnet;
 using ReactiveUI;
 using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Concurrency;
 
 namespace mqttMultimeter.Main;
 
@@ -21,8 +24,12 @@ public sealed class MainViewModel : BaseViewModel
 {
     readonly IMqttClientService _mqttClientService;
     readonly ThemeService _themeService;
+    readonly AppUpdateService _appUpdateService;
+    readonly Queue<object> _pendingOverlays = new();
 
     DispatcherTimer? _counterTimer;
+    bool _hasShownStartupUpdateDialog;
+    UpdateAvailableViewModel? _activeUpdateDialog;
 
     public MainViewModel(ConnectionPageViewModel connectionPage,
         PublishPageViewModel publishPage,
@@ -33,10 +40,12 @@ public sealed class MainViewModel : BaseViewModel
         InfoPageViewModel infoPage,
         LogPageViewModel logPage,
         IMqttClientService mqttClientService,
-        ThemeService themeService)
+        ThemeService themeService,
+        AppUpdateService appUpdateService)
     {
         _mqttClientService = mqttClientService ?? throw new ArgumentNullException(nameof(mqttClientService));
         _themeService = themeService ?? throw new ArgumentNullException(nameof(themeService));
+        _appUpdateService = appUpdateService ?? throw new ArgumentNullException(nameof(appUpdateService));
 
         ConnectionPage = AttachEvents(connectionPage);
         PublishPage = AttachEvents(publishPage);
@@ -56,6 +65,8 @@ public sealed class MainViewModel : BaseViewModel
         _mqttClientService.MessageStreamDisconnected += OnCounterStreamDisconnected;
 
         _themeService.ThemeChanged += OnThemeChanged;
+        _appUpdateService.UpdateCheckCompleted += OnUpdateCheckCompleted;
+        InfoPage.ShowUpdateDialogRequested += OnShowUpdateDialogRequested;
 
         ToggleConnectionCommand = ReactiveCommand.CreateFromTask(ToggleConnectionAsync);
         ToggleThemeCommand = ReactiveCommand.Create(_themeService.ToggleTheme);
@@ -180,6 +191,97 @@ public sealed class MainViewModel : BaseViewModel
         DroppedCounter = _mqttClientService.DroppedMessagesCount;
         HasDroppedMessages = DroppedCounter > 0;
         ShowDroppedCounter = _mqttClientService.IsDroppingMessagesOnOverload;
+    }
+
+    public void ShowOverlay(object content)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+
+        if (OverlayContent is null)
+        {
+            OverlayContent = content;
+            return;
+        }
+
+        if (ReferenceEquals(OverlayContent, content) || _pendingOverlays.Contains(content))
+        {
+            return;
+        }
+
+        _pendingOverlays.Enqueue(content);
+    }
+
+    public void CloseOverlay(object content)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+
+        if (ReferenceEquals(OverlayContent, content))
+        {
+            OverlayContent = _pendingOverlays.Count > 0 ? _pendingOverlays.Dequeue() : null;
+            return;
+        }
+
+        if (_pendingOverlays.Count == 0)
+        {
+            return;
+        }
+
+        var remaining = _pendingOverlays.Where(item => !ReferenceEquals(item, content)).ToList();
+        _pendingOverlays.Clear();
+        foreach (var item in remaining)
+        {
+            _pendingOverlays.Enqueue(item);
+        }
+    }
+
+    public void ShowUpdateAvailableDialog()
+    {
+        if (!_appUpdateService.IsUpdateAvailable || _activeUpdateDialog is not null)
+        {
+            return;
+        }
+
+        var latestVersion = _appUpdateService.LatestVersionDisplay
+            ?? _appUpdateService.LatestVersion?.ToString()
+            ?? string.Empty;
+
+        var dialog = new UpdateAvailableViewModel(
+            _appUpdateService.CurrentVersionDisplay,
+            latestVersion,
+            _appUpdateService.PendingReleases,
+            _appUpdateService.OpenDownloadPage);
+
+        dialog.CloseRequested += (_, _) =>
+        {
+            if (ReferenceEquals(_activeUpdateDialog, dialog))
+            {
+                _activeUpdateDialog = null;
+            }
+
+            CloseOverlay(dialog);
+        };
+
+        _activeUpdateDialog = dialog;
+        ShowOverlay(dialog);
+    }
+
+    void OnUpdateCheckCompleted(object? sender, EventArgs e)
+    {
+        RxSchedulers.MainThreadScheduler.Schedule(() =>
+        {
+            if (!_appUpdateService.IsUpdateAvailable || _hasShownStartupUpdateDialog)
+            {
+                return;
+            }
+
+            _hasShownStartupUpdateDialog = true;
+            ShowUpdateAvailableDialog();
+        });
+    }
+
+    void OnShowUpdateDialogRequested(object? sender, EventArgs e)
+    {
+        ShowUpdateAvailableDialog();
     }
 
     public async Task ToggleConnectionAsync()

@@ -25,7 +25,7 @@ public sealed partial class InfoPageView : UserControl
 
     void OnLatestVersionClicked(object? sender, PointerPressedEventArgs e)
     {
-        ((InfoPageViewModel)DataContext!).OpenReleasesUrl();
+        ((InfoPageViewModel)DataContext!).HandleLatestVersionClicked();
     }
 
     void OnOpenHomepage(object? sender, RoutedEventArgs e)

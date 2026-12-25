@@ -1,10 +1,9 @@
-﻿using System.Diagnostics;
-using Avalonia.Controls;
-using Avalonia.Threading;
+﻿using Avalonia.Controls;
 using mqttMultimeter.Common;
 using mqttMultimeter.Services.Updates;
 using MQTTnet;
 using ReactiveUI;
+using ReactiveUI.Primitives.Concurrency;
 
 namespace mqttMultimeter.Pages.Info;
 
@@ -21,8 +20,11 @@ public sealed class InfoPageViewModel : BasePageViewModel
         DotNetVersion = Environment.Version.ToString();
         AvaloniaVersion = typeof(Label).Assembly.GetName().Version?.ToString() ?? "<unknown>";
 
-        DispatcherTimer.Run(CheckForUpdates, TimeSpan.FromSeconds(1));
+        UpdateStatusFromService();
+        _appUpdateService.UpdateCheckCompleted += OnUpdateCheckCompleted;
     }
+
+    public event EventHandler? ShowUpdateDialogRequested;
 
     public string AvaloniaVersion { get; }
 
@@ -46,24 +48,29 @@ public sealed class InfoPageViewModel : BasePageViewModel
 
     public void OpenReleasesUrl()
     {
-        Launch("https://github.com/chkr1011/mqttMultimeter/releases");
+        _appUpdateService.OpenReleasesUrl();
     }
 
-    bool CheckForUpdates()
+    public void HandleLatestVersionClicked()
+    {
+        if (IsUpdateAvailable)
+        {
+            ShowUpdateDialogRequested?.Invoke(this, EventArgs.Empty);
+        }
+        else
+        {
+            OpenReleasesUrl();
+        }
+    }
+
+    void OnUpdateCheckCompleted(object? sender, EventArgs e)
+    {
+        RxSchedulers.MainThreadScheduler.Schedule(UpdateStatusFromService);
+    }
+
+    void UpdateStatusFromService()
     {
         LatestAppVersion = _appUpdateService.LatestVersionDisplay ?? _appUpdateService.LatestVersion?.ToString() ?? string.Empty;
         IsUpdateAvailable = _appUpdateService.IsUpdateAvailable;
-
-        // Keep timer running.
-        return true;
-    }
-
-    static void Launch(string fileName)
-    {
-        Process.Start(new ProcessStartInfo
-        {
-            FileName = fileName,
-            UseShellExecute = true
-        });
     }
 }
