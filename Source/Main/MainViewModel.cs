@@ -2,6 +2,7 @@ using System.Reactive.Linq;
 using Avalonia.Threading;
 using mqttMultimeter.Common;
 using mqttMultimeter.Controls;
+using mqttMultimeter.Pages.BrokerDashboard;
 using mqttMultimeter.Pages.Connection;
 using mqttMultimeter.Pages.Inflight;
 using mqttMultimeter.Pages.Info;
@@ -37,6 +38,7 @@ public sealed class MainViewModel : BaseViewModel
         SubscriptionsPageViewModel subscriptionsPage,
         InflightPageViewModel inflightPage,
         TopicExplorerPageViewModel topicExplorerPage,
+        BrokerDashboardPageViewModel brokerDashboardPage,
         PacketInspectorPageViewModel packetInspectorPage,
         InfoPageViewModel infoPage,
         LogPageViewModel logPage,
@@ -54,6 +56,7 @@ public sealed class MainViewModel : BaseViewModel
         SubscriptionsPage = AttachEvents(subscriptionsPage);
         InflightPage = AttachEvents(inflightPage);
         TopicExplorerPage = AttachEvents(topicExplorerPage);
+        BrokerDashboardPage = AttachEvents(brokerDashboardPage);
         PacketInspectorPage = AttachEvents(packetInspectorPage);
         InfoPage = AttachEvents(infoPage);
         LogPage = AttachEvents(logPage);
@@ -145,6 +148,8 @@ public sealed class MainViewModel : BaseViewModel
     public SubscriptionsPageViewModel SubscriptionsPage { get; }
 
     public TopicExplorerPageViewModel TopicExplorerPage { get; }
+
+    public BrokerDashboardPageViewModel BrokerDashboardPage { get; }
 
     TPage AttachEvents<TPage>(TPage page) where TPage : BasePageViewModel
     {

@@ -1,0 +1,488 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:dashboard="clr-namespace:mqttMultimeter.Pages.BrokerDashboard"
+             xmlns:charts="clr-namespace:mqttMultimeter.Controls.Charts"
+             Design.Width="1000"
+             Design.Height="650"
+             x:Class="mqttMultimeter.Pages.BrokerDashboard.BrokerDashboardPageView"
+             x:DataType="dashboard:BrokerDashboardPageViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="Border.kpi_card">
+            <Setter Property="Background"
+                    Value="{DynamicResource AppSurfaceBrush}" />
+            <Setter Property="BorderBrush"
+                    Value="{DynamicResource AppDividerBrush}" />
+            <Setter Property="BorderThickness"
+                    Value="1" />
+            <Setter Property="CornerRadius"
+                    Value="6" />
+            <Setter Property="Padding"
+                    Value="12,10" />
+            <Setter Property="Margin"
+                    Value="0,0,10,10" />
+            <Setter Property="Width"
+                    Value="236" />
+        </Style>
+
+        <Style Selector="Border.distribution_card">
+            <Setter Property="Background"
+                    Value="{DynamicResource AppSurfaceBrush}" />
+            <Setter Property="BorderBrush"
+                    Value="{DynamicResource AppDividerBrush}" />
+            <Setter Property="BorderThickness"
+                    Value="1" />
+            <Setter Property="CornerRadius"
+                    Value="6" />
+            <Setter Property="Padding"
+                    Value="12,10" />
+        </Style>
+
+        <Style Selector="TextBlock.kpi_title">
+            <Setter Property="FontSize"
+                    Value="12" />
+            <Setter Property="FontWeight"
+                    Value="Medium" />
+            <Setter Property="Foreground"
+                    Value="{DynamicResource AppSubtleForegroundBrush}" />
+        </Style>
+
+        <Style Selector="TextBlock.kpi_value">
+            <Setter Property="FontSize"
+                    Value="20" />
+            <Setter Property="FontWeight"
+                    Value="SemiBold" />
+        </Style>
+
+        <Style Selector="TextBlock.kpi_sub">
+            <Setter Property="FontSize"
+                    Value="11" />
+            <Setter Property="Foreground"
+                    Value="{DynamicResource AppSubtleForegroundBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid RowDefinitions="Auto,*">
+
+        <!-- Toolbar -->
+        <Grid Grid.Row="0"
+              Background="{DynamicResource AppHeaderSurfaceBrush}"
+              ColumnDefinitions="Auto,*,Auto">
+
+            <StackPanel Grid.Column="0"
+                        Classes="tool_bar"
+                        Orientation="Horizontal">
+
+                <ToggleButton Classes="tool_bar_button"
+                              Padding="10,4"
+                              Command="{CompiledBinding ToggleSysSubscriptionCommand, Mode=OneTime}"
+                              IsChecked="{CompiledBinding IsSysSubscribed, Mode=OneWay}"
+                              IsEnabled="{CompiledBinding IsConnected}"
+                              ToolTip.Tip="Subscribe or unsubscribe to broker $SYS/# telemetry topics">
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="6">
+                        <PathIcon Data="{StaticResource record_regular}"
+                                  Width="14"
+                                  Height="14" />
+                        <TextBlock Text="{CompiledBinding SubscribeButtonText}"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                </ToggleButton>
+
+                <Separator />
+
+                <CheckBox Margin="6,0"
+                          VerticalAlignment="Center"
+                          IsChecked="{CompiledBinding IsolateSysTopics}"
+                          Content="Isolate $SYS/#"
+                          ToolTip.Tip="Hide $SYS/# messages from Inflight and Topic Explorer while subscribed here" />
+
+                <Separator />
+
+                <Button Classes="tool_bar_button"
+                        ToolTip.Tip="Clear collected $SYS metrics and chart history"
+                        Command="{CompiledBinding ClearCommand, Mode=OneTime}">
+                    <PathIcon Data="{StaticResource delete_regular}" />
+                </Button>
+            </StackPanel>
+
+            <!-- Broker metadata badges -->
+            <StackPanel Grid.Column="2"
+                        Orientation="Horizontal"
+                        VerticalAlignment="Center"
+                        Margin="0,0,12,0"
+                        Spacing="8">
+                <Border Classes="badge"
+                        ToolTip.Tip="Broker version ($SYS/broker/version)">
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="4">
+                        <TextBlock Text="Broker:"
+                                   Opacity="0.7" />
+                        <TextBlock Text="{CompiledBinding BrokerVersion}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Classes="badge"
+                        ToolTip.Tip="Broker uptime ($SYS/broker/uptime)">
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="4">
+                        <TextBlock Text="Uptime:"
+                                   Opacity="0.7" />
+                        <TextBlock Text="{CompiledBinding BrokerUptime}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Classes="badge"
+                        ToolTip.Tip="Total $SYS messages received in this session">
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="4">
+                        <TextBlock Text="$SYS msgs:"
+                                   Opacity="0.7" />
+                        <TextBlock Text="{CompiledBinding TotalSysMessagesReceived}" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Grid>
+
+        <!-- Main content -->
+        <Grid Grid.Row="1"
+              RowDefinitions="Auto,Auto,Auto,*"
+              Margin="12">
+
+            <!-- Status / error banner -->
+            <Border Grid.Row="0"
+                    Margin="0,0,0,10"
+                    Padding="10,6"
+                    CornerRadius="4"
+                    Background="{DynamicResource StatusWarningBackgroundBrush}"
+                    IsVisible="{CompiledBinding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <TextBlock Text="{CompiledBinding StatusMessage}"
+                           Foreground="{DynamicResource StatusWarningForegroundBrush}"
+                           TextWrapping="Wrap" />
+            </Border>
+
+            <!-- Compact KPI cards with small sparklines -->
+            <WrapPanel Grid.Row="1"
+                       Orientation="Horizontal">
+
+                <!-- Connected Clients -->
+                <Border Classes="kpi_card"
+                        ToolTip.Tip="{CompiledBinding ClientsConnectedCard.Subtitle}">
+                    <StackPanel Spacing="4">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Classes="kpi_title"
+                                       Text="{CompiledBinding ClientsConnectedCard.Title}" />
+                            <TextBlock Grid.Column="1"
+                                       Classes="kpi_sub"
+                                       Text="{CompiledBinding ClientsConnectedCard.DeltaText}" />
+                        </Grid>
+                        <TextBlock Classes="kpi_value"
+                                   Text="{CompiledBinding ClientsConnectedCard.FormattedValue}" />
+                        <charts:SparklineControl Height="46"
+                                                 Points="{CompiledBinding ClientsConnectedCard.Points}"
+                                                 Mode="{CompiledBinding ClientsConnectedCard.Mode}"
+                                                 Stroke="{DynamicResource ChartSeries1Brush}"
+                                                 ShowAverageLine="True" />
+                        <TextBlock Classes="kpi_sub"
+                                   Text="{CompiledBinding ClientsConnectedCard.MinMaxSummary}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Subscriptions -->
+                <Border Classes="kpi_card"
+                        ToolTip.Tip="{CompiledBinding SubscriptionsCard.Subtitle}">
+                    <StackPanel Spacing="4">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Classes="kpi_title"
+                                       Text="{CompiledBinding SubscriptionsCard.Title}" />
+                            <TextBlock Grid.Column="1"
+                                       Classes="kpi_sub"
+                                       Text="{CompiledBinding SubscriptionsCard.DeltaText}" />
+                        </Grid>
+                        <TextBlock Classes="kpi_value"
+                                   Text="{CompiledBinding SubscriptionsCard.FormattedValue}" />
+                        <charts:SparklineControl Height="46"
+                                                 Points="{CompiledBinding SubscriptionsCard.Points}"
+                                                 Mode="{CompiledBinding SubscriptionsCard.Mode}"
+                                                 Stroke="{DynamicResource ChartSeries2Brush}"
+                                                 ShowAverageLine="True" />
+                        <TextBlock Classes="kpi_sub"
+                                   Text="{CompiledBinding SubscriptionsCard.MinMaxSummary}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Retained Messages -->
+                <Border Classes="kpi_card"
+                        ToolTip.Tip="{CompiledBinding RetainedMessagesCard.Subtitle}">
+                    <StackPanel Spacing="4">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Classes="kpi_title"
+                                       Text="{CompiledBinding RetainedMessagesCard.Title}" />
+                            <TextBlock Grid.Column="1"
+                                       Classes="kpi_sub"
+                                       Text="{CompiledBinding RetainedMessagesCard.DeltaText}" />
+                        </Grid>
+                        <TextBlock Classes="kpi_value"
+                                   Text="{CompiledBinding RetainedMessagesCard.FormattedValue}" />
+                        <charts:SparklineControl Height="46"
+                                                 Points="{CompiledBinding RetainedMessagesCard.Points}"
+                                                 Mode="{CompiledBinding RetainedMessagesCard.Mode}"
+                                                 Stroke="{DynamicResource ChartSeries3Brush}" />
+                        <TextBlock Classes="kpi_sub"
+                                   Text="{CompiledBinding RetainedMessagesCard.MinMaxSummary}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Heap Memory -->
+                <Border Classes="kpi_card"
+                        ToolTip.Tip="{CompiledBinding HeapMemoryCard.Subtitle}">
+                    <StackPanel Spacing="4">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Classes="kpi_title"
+                                       Text="{CompiledBinding HeapMemoryCard.Title}" />
+                            <TextBlock Grid.Column="1"
+                                       Classes="kpi_sub"
+                                       Text="{CompiledBinding HeapMemoryCard.DeltaText}" />
+                        </Grid>
+                        <TextBlock Classes="kpi_value"
+                                   Text="{CompiledBinding HeapMemoryCard.FormattedValue}" />
+                        <charts:SparklineControl Height="46"
+                                                 Points="{CompiledBinding HeapMemoryCard.Points}"
+                                                 Mode="{CompiledBinding HeapMemoryCard.Mode}"
+                                                 Stroke="{DynamicResource ChartSeries4Brush}"
+                                                 Unit="B" />
+                        <TextBlock Classes="kpi_sub"
+                                   Text="{CompiledBinding HeapMemoryCard.MinMaxSummary}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Messages Received / min -->
+                <Border Classes="kpi_card"
+                        ToolTip.Tip="{CompiledBinding MessagesReceivedRateCard.Subtitle}">
+                    <StackPanel Spacing="4">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Classes="kpi_title"
+                                       Text="{CompiledBinding MessagesReceivedRateCard.Title}" />
+                            <TextBlock Grid.Column="1"
+                                       Classes="kpi_sub"
+                                       Text="{CompiledBinding MessagesReceivedRateCard.DeltaText}" />
+                        </Grid>
+                        <TextBlock Classes="kpi_value"
+                                   Text="{CompiledBinding MessagesReceivedRateCard.FormattedValue}" />
+                        <charts:SparklineControl Height="46"
+                                                 Points="{CompiledBinding MessagesReceivedRateCard.Points}"
+                                                 Mode="{CompiledBinding MessagesReceivedRateCard.Mode}"
+                                                 Stroke="{DynamicResource ChartSeries1Brush}"
+                                                 Unit="/min" />
+                        <TextBlock Classes="kpi_sub"
+                                   Text="{CompiledBinding MessagesReceivedRateCard.MinMaxSummary}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Messages Sent / min -->
+                <Border Classes="kpi_card"
+                        ToolTip.Tip="{CompiledBinding MessagesSentRateCard.Subtitle}">
+                    <StackPanel Spacing="4">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Classes="kpi_title"
+                                       Text="{CompiledBinding MessagesSentRateCard.Title}" />
+                            <TextBlock Grid.Column="1"
+                                       Classes="kpi_sub"
+                                       Text="{CompiledBinding MessagesSentRateCard.DeltaText}" />
+                        </Grid>
+                        <TextBlock Classes="kpi_value"
+                                   Text="{CompiledBinding MessagesSentRateCard.FormattedValue}" />
+                        <charts:SparklineControl Height="46"
+                                                 Points="{CompiledBinding MessagesSentRateCard.Points}"
+                                                 Mode="{CompiledBinding MessagesSentRateCard.Mode}"
+                                                 Stroke="{DynamicResource ChartSeries2Brush}"
+                                                 Unit="/min" />
+                        <TextBlock Classes="kpi_sub"
+                                   Text="{CompiledBinding MessagesSentRateCard.MinMaxSummary}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Bytes Received / min -->
+                <Border Classes="kpi_card"
+                        ToolTip.Tip="{CompiledBinding BytesReceivedRateCard.Subtitle}">
+                    <StackPanel Spacing="4">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Classes="kpi_title"
+                                       Text="{CompiledBinding BytesReceivedRateCard.Title}" />
+                            <TextBlock Grid.Column="1"
+                                       Classes="kpi_sub"
+                                       Text="{CompiledBinding BytesReceivedRateCard.DeltaText}" />
+                        </Grid>
+                        <TextBlock Classes="kpi_value"
+                                   Text="{CompiledBinding BytesReceivedRateCard.FormattedValue}" />
+                        <charts:SparklineControl Height="46"
+                                                 Points="{CompiledBinding BytesReceivedRateCard.Points}"
+                                                 Mode="{CompiledBinding BytesReceivedRateCard.Mode}"
+                                                 Stroke="{DynamicResource ChartSeries5Brush}"
+                                                 Unit="B/min" />
+                        <TextBlock Classes="kpi_sub"
+                                   Text="{CompiledBinding BytesReceivedRateCard.MinMaxSummary}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Bytes Sent / min -->
+                <Border Classes="kpi_card"
+                        ToolTip.Tip="{CompiledBinding BytesSentRateCard.Subtitle}">
+                    <StackPanel Spacing="4">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Classes="kpi_title"
+                                       Text="{CompiledBinding BytesSentRateCard.Title}" />
+                            <TextBlock Grid.Column="1"
+                                       Classes="kpi_sub"
+                                       Text="{CompiledBinding BytesSentRateCard.DeltaText}" />
+                        </Grid>
+                        <TextBlock Classes="kpi_value"
+                                   Text="{CompiledBinding BytesSentRateCard.FormattedValue}" />
+                        <charts:SparklineControl Height="46"
+                                                 Points="{CompiledBinding BytesSentRateCard.Points}"
+                                                 Mode="{CompiledBinding BytesSentRateCard.Mode}"
+                                                 Stroke="{DynamicResource ChartSeries6Brush}"
+                                                 Unit="B/min" />
+                        <TextBlock Classes="kpi_sub"
+                                   Text="{CompiledBinding BytesSentRateCard.MinMaxSummary}" />
+                    </StackPanel>
+                </Border>
+
+            </WrapPanel>
+
+            <!-- Compact distribution bars -->
+            <Grid Grid.Row="2"
+                  ColumnDefinitions="*,10,*,10,*"
+                  Margin="0,0,0,10">
+
+                <Border Grid.Column="0"
+                        Classes="distribution_card">
+                    <StackPanel Spacing="6">
+                        <TextBlock Classes="kpi_title"
+                                   Text="Messages Balance (Total)" />
+                        <charts:SegmentedBarControl Segments="{CompiledBinding MessageBalanceSegments}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="2"
+                        Classes="distribution_card">
+                    <StackPanel Spacing="6">
+                        <TextBlock Classes="kpi_title"
+                                   Text="Bytes Balance (Total)" />
+                        <charts:SegmentedBarControl Segments="{CompiledBinding ByteBalanceSegments}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="4"
+                        Classes="distribution_card">
+                    <StackPanel Spacing="6">
+                        <TextBlock Classes="kpi_title"
+                                   Text="Clients Balance" />
+                        <charts:SegmentedBarControl Segments="{CompiledBinding ClientBalanceSegments}" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Raw $SYS metrics table with inline sparklines -->
+            <Grid Grid.Row="3"
+                  RowDefinitions="Auto,*">
+
+                <Grid Grid.Row="0"
+                      ColumnDefinitions="*,Auto"
+                      Margin="0,0,0,6">
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="8"
+                                VerticalAlignment="Center">
+                        <TextBlock Text="All $SYS Topics"
+                                   FontWeight="SemiBold"
+                                   VerticalAlignment="Center" />
+                        <Border Classes="badge">
+                            <TextBlock Text="{CompiledBinding TrackedTopicsCount}" />
+                        </Border>
+                    </StackPanel>
+
+                    <TextBox Grid.Column="1"
+                             Width="260"
+                             PlaceholderText="Filter $SYS topics or values…"
+                             Text="{CompiledBinding FilterText}" />
+                </Grid>
+
+                <DataGrid Grid.Row="1"
+                          Background="{DynamicResource AppSurfaceBrush}"
+                          ItemsSource="{CompiledBinding RawMetrics}"
+                          IsReadOnly="True"
+                          CanUserReorderColumns="True"
+                          CanUserResizeColumns="True">
+                    <DataGrid.Columns>
+                        <DataGridTemplateColumn Header="Topic"
+                                                Width="2*">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate x:DataType="dashboard:SysRawMetricViewModel">
+                                    <TextBlock Margin="6,0"
+                                               VerticalAlignment="Center"
+                                               Classes="code_text"
+                                               Text="{CompiledBinding Topic}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
+                        <DataGridTemplateColumn Header="Value"
+                                                Width="*">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate x:DataType="dashboard:SysRawMetricViewModel">
+                                    <TextBlock Margin="6,0"
+                                               VerticalAlignment="Center"
+                                               Classes="code_text"
+                                               Text="{CompiledBinding CurrentValue}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
+                        <DataGridTemplateColumn Header="Trend"
+                                                Width="120">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate x:DataType="dashboard:SysRawMetricViewModel">
+                                    <charts:SparklineControl Margin="6,2"
+                                                             Width="104"
+                                                             Height="22"
+                                                             IsVisible="{CompiledBinding HasNumericHistory}"
+                                                             Points="{CompiledBinding Points}"
+                                                             Mode="Line"
+                                                             Stroke="{DynamicResource ChartSeries1Brush}"
+                                                             StrokeThickness="1.5"
+                                                             ShowLastPointMarker="True" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
+                        <DataGridTemplateColumn Header="Updates"
+                                                Width="80">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate x:DataType="dashboard:SysRawMetricViewModel">
+                                    <TextBlock Margin="6,0"
+                                               HorizontalAlignment="Right"
+                                               VerticalAlignment="Center"
+                                               Classes="code_text"
+                                               Text="{CompiledBinding UpdateCount}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
+                        <DataGridTemplateColumn Header="Last Updated"
+                                                Width="100">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate x:DataType="dashboard:SysRawMetricViewModel">
+                                    <TextBlock Margin="6,0"
+                                               HorizontalAlignment="Right"
+                                               VerticalAlignment="Center"
+                                               Classes="code_text"
+                                               Text="{CompiledBinding LastUpdatedDisplay}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Grid>
+        </Grid>
+    </Grid>
+</UserControl>

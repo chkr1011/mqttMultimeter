@@ -9,6 +9,7 @@ using Microsoft.Extensions.Logging;
 using mqttMultimeter.Controls;
 using mqttMultimeter.Logging;
 using mqttMultimeter.Main;
+using mqttMultimeter.Pages.BrokerDashboard;
 using mqttMultimeter.Pages.Connection;
 using mqttMultimeter.Pages.Connection.Export;
 using mqttMultimeter.Pages.Inflight;
@@ -172,6 +173,7 @@ public sealed class App : Application
             .AddSingleton<SubscriptionsPageViewModel>()
             .AddSingleton<PacketInspectorPageViewModel>()
             .AddSingleton<TopicExplorerPageViewModel>()
+            .AddSingleton<BrokerDashboardPageViewModel>()
             .AddSingleton<InflightPageViewModel>()
             .AddSingleton<LogPageViewModel>()
             .AddSingleton<SettingsPageViewModel>()
