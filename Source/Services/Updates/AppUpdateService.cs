@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Net.Http.Headers;
 using System.Reflection;
 using mqttMultimeter.Services.Data;
+using mqttMultimeter.Services.State;
 using mqttMultimeter.Services.Updates.Model;
 
 namespace mqttMultimeter.Services.Updates;
@@ -20,9 +21,10 @@ public sealed class AppUpdateService
 
     int _startupCheckStarted;
 
-    public AppUpdateService(JsonSerializerService jsonSerializerService)
+    public AppUpdateService(JsonSerializerService jsonSerializerService, IStateService stateService)
         : this(
             jsonSerializerService,
+            stateService,
             typeof(Program).Assembly.GetName().Version!,
             GetCurrentVersionDisplay(),
             FetchReleasesFromGitHubAsync,
@@ -32,19 +34,31 @@ public sealed class AppUpdateService
 
     internal AppUpdateService(
         JsonSerializerService jsonSerializerService,
+        IStateService stateService,
         Version currentVersion,
         string currentVersionDisplay,
         Func<CancellationToken, Task<string>> fetchReleasesJsonAsync,
         Action<string>? openUrl = null)
     {
         _jsonSerializerService = jsonSerializerService ?? throw new ArgumentNullException(nameof(jsonSerializerService));
+        ArgumentNullException.ThrowIfNull(stateService);
+
         CurrentVersion = currentVersion ?? throw new ArgumentNullException(nameof(currentVersion));
         CurrentVersionDisplay = currentVersionDisplay ?? throw new ArgumentNullException(nameof(currentVersionDisplay));
         _fetchReleasesJsonAsync = fetchReleasesJsonAsync ?? throw new ArgumentNullException(nameof(fetchReleasesJsonAsync));
         _openUrl = openUrl ?? LaunchUrl;
+
+        stateService.Saving += SaveState;
+        LoadState(stateService);
     }
 
     public event EventHandler? UpdateCheckCompleted;
+
+    public event EventHandler? SettingsChanged;
+
+    public bool IsAutomaticUpdateCheckEnabled { get; private set; } = true;
+
+    public bool HasCompletedUpdateCheck { get; private set; }
 
     public Version CurrentVersion { get; }
 
@@ -68,8 +82,32 @@ public sealed class AppUpdateService
         return NormalizeVersion(latest) > NormalizeVersion(current);
     }
 
+    public void SetAutomaticUpdateCheckEnabled(bool enabled)
+    {
+        if (IsAutomaticUpdateCheckEnabled == enabled)
+        {
+            return;
+        }
+
+        IsAutomaticUpdateCheckEnabled = enabled;
+
+        if (!enabled)
+        {
+            IsUpdateAvailable = false;
+            PendingReleases = [];
+            UpdateCheckCompleted?.Invoke(this, EventArgs.Empty);
+        }
+
+        SettingsChanged?.Invoke(this, EventArgs.Empty);
+    }
+
     public void StartUpdateCheck()
     {
+        if (!IsAutomaticUpdateCheckEnabled)
+        {
+            return;
+        }
+
         if (Interlocked.Exchange(ref _startupCheckStarted, 1) != 0)
         {
             return;
@@ -91,6 +129,7 @@ public sealed class AppUpdateService
             LatestReleaseUrl = result.LatestReleaseUrl;
             PendingReleases = result.PendingReleases;
             IsUpdateAvailable = result.IsUpdateAvailable;
+            HasCompletedUpdateCheck = true;
         }
         catch
         {
@@ -254,6 +293,28 @@ public sealed class AppUpdateService
             FileName = url,
             UseShellExecute = true
         });
+    }
+
+    void LoadState(IStateService stateService)
+    {
+        if (stateService.TryGet<UpdateSettingsState>(UpdateSettingsState.Key, out var state) && state is not null)
+        {
+            IsAutomaticUpdateCheckEnabled = state.CheckForUpdatesOnStartup;
+        }
+        else
+        {
+            IsAutomaticUpdateCheckEnabled = true;
+        }
+    }
+
+    void SaveState(object? sender, SavingStateEventArgs eventArgs)
+    {
+        var state = new UpdateSettingsState
+        {
+            CheckForUpdatesOnStartup = IsAutomaticUpdateCheckEnabled
+        };
+
+        eventArgs.StateService.Set(UpdateSettingsState.Key, state);
     }
 
     static Version NormalizeVersion(Version version)
