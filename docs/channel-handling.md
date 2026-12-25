@@ -136,6 +136,17 @@ To prevent accidental disconnections:
     logged. Note that the status bar **Dropped** counter tracks message-channel drops;
     packet-inspection drops are not included in that counter.
 
+### Keep-alive with a busy broker
+
+MQTTnet closes the connection when a ping is not answered within half of the keep-alive
+interval. A broker that sends a lot of data, for example after a subscription to `#`, can
+answer later than that while messages still arrive.
+
+`MqttClientService.KeepConnectionAliveAsync` avoids this. It sends a ping every quarter of
+the interval as long as complete packets arrive, including the answers to earlier pings. An
+unanswered ping does not close the connection. When nothing arrives anymore, it stops, and
+the keep-alive of MQTTnet detects the dead connection. The packet inspector shows these pings.
+
 ### MQTTnet source code analysis
 
 The race condition occurs in the following MQTTnet code paths:

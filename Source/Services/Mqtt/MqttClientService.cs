@@ -24,6 +24,10 @@ public class MqttClientService : IMqttClientService
     const int UiBufferWindowMs = 200;
     const int CounterUpdateIntervalMs = 200;
 
+    // The MQTTnet default (8 KB) also sets the size of the socket receive buffer. That limits the
+    // download to a few KB per round trip, which is too slow for a busy broker on the internet.
+    const int TcpBufferSize = 1024 * 1024;
+
     readonly ILogger<MqttClientService> _logger;
     readonly MqttNetEventLogger _mqttNetEventLogger = new();
 
@@ -32,6 +36,7 @@ public class MqttClientService : IMqttClientService
     CancellationTokenSource? _channelCancellationTokenSource;
     Task? _receivedMessagesTask;
     Task? _packetInspectionTask;
+    Task? _keepAliveTask;
     bool _waitForMessageChannel;
     bool _isInspectingPackets;
 
@@ -44,6 +49,7 @@ public class MqttClientService : IMqttClientService
     IObservable<MqttNetLogMessagePublishedEventArgs>? _logStream;
 
     IMqttClient? _mqttClient;
+    long _receivedPacketsCount;
     long _receivedMessagesCount;
     long _enqueuedMessagesCount;
     long _notifiedMessagesCount;
@@ -163,6 +169,7 @@ public class MqttClientService : IMqttClientService
         if (item.ServerOptions.SelectedTransport.Value == Transport.Tcp)
         {
             clientOptionsBuilder.WithTcpServer(item.ServerOptions.Host, item.ServerOptions.Port);
+            clientOptionsBuilder.WithTcpServer(o => o.BufferSize = TcpBufferSize);
         }
         else
         {
@@ -237,6 +244,18 @@ public class MqttClientService : IMqttClientService
         // never left running when no MQTT session exists.
         StartChannelProcessing(item.MessageProcessingOptions);
         StartReactiveStreams();
+
+        // MQTTnet always uses its own keep alive period, even when the server sends a longer one.
+        var keepAliveSeconds = item.SessionOptions.KeepAliveInterval;
+        if (result.ServerKeepAlive > 0 && (keepAliveSeconds == 0 || result.ServerKeepAlive < keepAliveSeconds))
+        {
+            keepAliveSeconds = result.ServerKeepAlive;
+        }
+
+        if (keepAliveSeconds > 0)
+        {
+            _keepAliveTask = KeepConnectionAliveAsync(_mqttClient, TimeSpan.FromSeconds(keepAliveSeconds), _channelCancellationTokenSource!.Token);
+        }
 
         return result;
     }
@@ -402,8 +421,77 @@ public class MqttClientService : IMqttClientService
         }
     }
 
+    /// <summary>
+    /// Sends pings while the broker keeps sending packets, even when it does not answer them.
+    /// MQTTnet closes the connection when one of its own pings is not answered within half of the
+    /// keep alive period, but a busy broker can be that late while messages still arrive.
+    /// When nothing arrives anymore this method stops sending, so that the MQTTnet keep alive
+    /// takes over and detects the dead connection.
+    /// </summary>
+    async Task KeepConnectionAliveAsync(IMqttClient client, TimeSpan keepAlive, CancellationToken cancellationToken)
+    {
+        var interval = keepAlive / 4;
+        var receivedAtLastPing = -1L;
+
+        try
+        {
+            using var timer = new PeriodicTimer(interval);
+            while (await timer.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false) && client.IsConnected)
+            {
+                var received = Volatile.Read(ref _receivedPacketsCount);
+                if (received == receivedAtLastPing)
+                {
+                    continue;
+                }
+
+                receivedAtLastPing = received;
+
+                // Waits for at most one interval, so a late answer does not delay the next ping.
+                await SendPingAsync(client, interval, cancellationToken).ConfigureAwait(false);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Expected on disconnect.
+        }
+        catch (Exception exception)
+        {
+            // An error here must not block the next connect or disconnect. The MQTTnet keep alive takes over.
+            _logger.LogPingFailed(exception);
+        }
+    }
+
+    async Task SendPingAsync(IMqttClient client, TimeSpan answerTimeout, CancellationToken cancellationToken)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(answerTimeout);
+
+        try
+        {
+            await client.PingAsync(timeout.Token).ConfigureAwait(false);
+        }
+        catch (Exception) when (cancellationToken.IsCancellationRequested || !client.IsConnected)
+        {
+            // Expected when the connection ends.
+        }
+        catch (Exception exception) when (exception is OperationCanceledException or MqttCommunicationTimedOutException)
+        {
+            _logger.LogPingNotAnswered();
+        }
+        catch (Exception exception)
+        {
+            _logger.LogPingFailed(exception);
+        }
+    }
+
     Task OnInspectPacket(InspectMqttPacketEventArgs eventArgs)
     {
+        if (eventArgs.Direction == MqttPacketFlowDirection.Inbound)
+        {
+            // Only the receive loop writes this counter.
+            Volatile.Write(ref _receivedPacketsCount, _receivedPacketsCount + 1);
+        }
+
         // IMPORTANT: This method is called on the MQTT client's internal packet processing thread.
         // Return immediately if inspection is not enabled.
         if (!_isInspectingPackets)
@@ -609,7 +697,8 @@ public class MqttClientService : IMqttClientService
             _packetInspectionChannel?.Writer.TryComplete();
             var receivedMessagesTask = _receivedMessagesTask;
             var packetInspectionTask = _packetInspectionTask;
-            var tasks = new List<Task>(2);
+            var keepAliveTask = _keepAliveTask;
+            var tasks = new List<Task>(3);
             if (receivedMessagesTask is not null)
             {
                 tasks.Add(receivedMessagesTask);
@@ -618,6 +707,11 @@ public class MqttClientService : IMqttClientService
             if (packetInspectionTask is not null)
             {
                 tasks.Add(packetInspectionTask);
+            }
+
+            if (keepAliveTask is not null)
+            {
+                tasks.Add(keepAliveTask);
             }
 
             if (tasks.Count > 0)
@@ -640,6 +734,7 @@ public class MqttClientService : IMqttClientService
         {
             _receivedMessagesTask = null;
             _packetInspectionTask = null;
+            _keepAliveTask = null;
             _receivedMessagesChannel = null;
             _packetInspectionChannel = null;
 
@@ -782,5 +877,11 @@ internal static partial class MqttClientServiceExtensions
 
     [LoggerMessage(EventId = 9, Level = LogLevel.Warning, Message = "Channel processing task faulted during shutdown.")]
     public static partial void LogChannelProcessingShutdownError(this ILogger<MqttClientService> logger, Exception exception);
+
+    [LoggerMessage(EventId = 10, Level = LogLevel.Debug, Message = "The broker did not answer a ping in time.")]
+    public static partial void LogPingNotAnswered(this ILogger<MqttClientService> logger);
+
+    [LoggerMessage(EventId = 11, Level = LogLevel.Error, Message = "Sending a ping failed.")]
+    public static partial void LogPingFailed(this ILogger<MqttClientService> logger, Exception exception);
 }
 
