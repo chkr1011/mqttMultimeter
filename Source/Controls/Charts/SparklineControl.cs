@@ -17,11 +17,20 @@ public sealed class SparklineControl : Control
     public static readonly StyledProperty<IReadOnlyList<ChartDataPoint>?> PointsProperty =
         AvaloniaProperty.Register<SparklineControl, IReadOnlyList<ChartDataPoint>?>(nameof(Points));
 
+    public static readonly StyledProperty<IReadOnlyList<ChartDataPoint>?> SecondaryPointsProperty =
+        AvaloniaProperty.Register<SparklineControl, IReadOnlyList<ChartDataPoint>?>(nameof(SecondaryPoints));
+
+    public static readonly StyledProperty<IBrush?> SecondaryStrokeProperty =
+        AvaloniaProperty.Register<SparklineControl, IBrush?>(nameof(SecondaryStroke));
+
     public static readonly StyledProperty<SparklineMode> ModeProperty =
         AvaloniaProperty.Register<SparklineControl, SparklineMode>(nameof(Mode), SparklineMode.Area);
 
     public static readonly StyledProperty<IBrush?> StrokeProperty =
         AvaloniaProperty.Register<SparklineControl, IBrush?>(nameof(Stroke));
+
+    public static readonly StyledProperty<int> AccentIndexProperty =
+        AvaloniaProperty.Register<SparklineControl, int>(nameof(AccentIndex), 1);
 
     public static readonly StyledProperty<IBrush?> FillProperty =
         AvaloniaProperty.Register<SparklineControl, IBrush?>(nameof(Fill));
@@ -56,8 +65,11 @@ public sealed class SparklineControl : Control
     {
         AffectsRender<SparklineControl>(
             PointsProperty,
+            SecondaryPointsProperty,
+            SecondaryStrokeProperty,
             ModeProperty,
             StrokeProperty,
+            AccentIndexProperty,
             FillProperty,
             StrokeThicknessProperty,
             ShowLastPointMarkerProperty,
@@ -80,6 +92,18 @@ public sealed class SparklineControl : Control
         set => SetValue(PointsProperty, value);
     }
 
+    public IReadOnlyList<ChartDataPoint>? SecondaryPoints
+    {
+        get => GetValue(SecondaryPointsProperty);
+        set => SetValue(SecondaryPointsProperty, value);
+    }
+
+    public IBrush? SecondaryStroke
+    {
+        get => GetValue(SecondaryStrokeProperty);
+        set => SetValue(SecondaryStrokeProperty, value);
+    }
+
     public SparklineMode Mode
     {
         get => GetValue(ModeProperty);
@@ -90,6 +114,12 @@ public sealed class SparklineControl : Control
     {
         get => GetValue(StrokeProperty);
         set => SetValue(StrokeProperty, value);
+    }
+
+    public int AccentIndex
+    {
+        get => GetValue(AccentIndexProperty);
+        set => SetValue(AccentIndexProperty, value);
     }
 
     public IBrush? Fill
@@ -205,7 +235,8 @@ public sealed class SparklineControl : Control
             return;
         }
 
-        var strokeBrush = Stroke ?? ResolveThemeBrush("ChartSeries1Brush", Brushes.DodgerBlue);
+        var paletteIndex = ((Math.Max(1, AccentIndex) - 1) % 6) + 1;
+        var strokeBrush = Stroke ?? ResolveThemeBrush($"ChartSeries{paletteIndex}Brush", Brushes.DodgerBlue);
         var padX = ShowLastPointMarker ? 4.0 : 1.5;
         var padY = Math.Min(4.0, height * 0.12);
         var plotWidth = Math.Max(1.0, width - padX * 2);
@@ -216,7 +247,16 @@ public sealed class SparklineControl : Control
             ? TimeSeriesRingBuffer.DownsampleLttb(rawPoints, maxVisualPoints)
             : rawPoints;
 
-        ComputeRange(points, out var minVal, out var maxVal, out var avgVal);
+        var rawSecondary = SecondaryPoints;
+        IReadOnlyList<ChartDataPoint>? secondaryPoints = null;
+        if (rawSecondary is { Count: >= 2 })
+        {
+            secondaryPoints = rawSecondary.Count > maxVisualPoints
+                ? TimeSeriesRingBuffer.DownsampleLttb(rawSecondary, maxVisualPoints)
+                : rawSecondary;
+        }
+
+        ComputeRange(points, secondaryPoints, out var minVal, out var maxVal, out var avgVal);
         var range = maxVal - minVal;
 
         double MapX(int index) =>
@@ -242,6 +282,21 @@ public sealed class SparklineControl : Control
             var gridBrush = ResolveThemeBrush("ChartGridLineBrush", Brushes.Gray);
             var dashPen = new Pen(gridBrush, 1, new DashStyle([3, 3], 0));
             context.DrawLine(dashPen, new Point(padX, avgY), new Point(padX + plotWidth, avgY));
+        }
+
+        if (secondaryPoints is { Count: >= 2 })
+        {
+            var secScreen = new Point[secondaryPoints.Count];
+            for (var i = 0; i < secondaryPoints.Count; i++)
+            {
+                var sx = padX + (plotWidth * i / (secondaryPoints.Count - 1));
+                secScreen[i] = new Point(sx, MapY(secondaryPoints[i].Value));
+            }
+
+            var secBrush = SecondaryStroke ?? ResolveThemeBrush("AppSubtleForegroundBrush", Brushes.Gray);
+            var secPen = new Pen(secBrush, Math.Max(1.0, StrokeThickness - 0.5), new DashStyle([3, 2], 0), PenLineCap.Round, PenLineJoin.Round);
+            var secGeometry = BuildLineGeometry(secScreen, SparklineMode.Line);
+            context.DrawGeometry(null, secPen, secGeometry);
         }
 
         if (points.Count == 1)
@@ -305,7 +360,12 @@ public sealed class SparklineControl : Control
         context.DrawLine(pen, new Point(2, midY), new Point(width - 2, midY));
     }
 
-    void ComputeRange(IReadOnlyList<ChartDataPoint> points, out double minVal, out double maxVal, out double avgVal)
+    void ComputeRange(
+        IReadOnlyList<ChartDataPoint> points,
+        IReadOnlyList<ChartDataPoint>? secondaryPoints,
+        out double minVal,
+        out double maxVal,
+        out double avgVal)
     {
         var dataMin = double.MaxValue;
         var dataMax = double.MinValue;
@@ -317,6 +377,16 @@ public sealed class SparklineControl : Control
             if (v < dataMin) dataMin = v;
             if (v > dataMax) dataMax = v;
             sum += v;
+        }
+
+        if (secondaryPoints is not null)
+        {
+            for (var i = 0; i < secondaryPoints.Count; i++)
+            {
+                var v = secondaryPoints[i].Value;
+                if (v < dataMin) dataMin = v;
+                if (v > dataMax) dataMax = v;
+            }
         }
 
         avgVal = sum / points.Count;

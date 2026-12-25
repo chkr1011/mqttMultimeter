@@ -5,13 +5,12 @@ namespace mqttMultimeter.Controls.Charts;
 /// </summary>
 public sealed class TimeSeriesSnapshot
 {
-    public static readonly TimeSeriesSnapshot Empty = new([], 0, 0, 0, 0, 0);
-
     public TimeSeriesSnapshot(
         IReadOnlyList<ChartDataPoint> points,
         double min,
         double max,
         double average,
+        double p95,
         double latest,
         long version)
     {
@@ -19,9 +18,12 @@ public sealed class TimeSeriesSnapshot
         Min = min;
         Max = max;
         Average = average;
+        P95 = p95;
         Latest = latest;
         Version = version;
     }
+
+    public static readonly TimeSeriesSnapshot Empty = new([], 0, 0, 0, 0, 0, 0);
 
     public IReadOnlyList<ChartDataPoint> Points { get; }
 
@@ -34,6 +36,8 @@ public sealed class TimeSeriesSnapshot
     public double Max { get; }
 
     public double Average { get; }
+
+    public double P95 { get; }
 
     public double Latest { get; }
 
@@ -132,10 +136,11 @@ public sealed class TimeSeriesRingBuffer
         {
             if (_count == 0)
             {
-                return new TimeSeriesSnapshot([], 0, 0, 0, 0, _version);
+                return new TimeSeriesSnapshot([], 0, 0, 0, 0, 0, _version);
             }
 
             var points = new ChartDataPoint[_count];
+            var sortedValues = new double[_count];
             var startIndex = _count == Capacity ? _head : 0;
 
             var min = double.MaxValue;
@@ -146,6 +151,7 @@ public sealed class TimeSeriesRingBuffer
             {
                 var point = _buffer[(startIndex + i) % Capacity];
                 points[i] = point;
+                sortedValues[i] = point.Value;
 
                 if (point.Value < min)
                 {
@@ -160,14 +166,44 @@ public sealed class TimeSeriesRingBuffer
                 sum += point.Value;
             }
 
+            Array.Sort(sortedValues);
+            var p95 = ComputePercentileSorted(sortedValues, 0.95);
+
             return new TimeSeriesSnapshot(
                 points,
                 min,
                 max,
                 sum / _count,
+                p95,
                 points[^1].Value,
                 _version);
         }
+    }
+
+    public static double ComputePercentileSorted(double[] sortedValues, double percentile)
+    {
+        ArgumentNullException.ThrowIfNull(sortedValues);
+        if (sortedValues.Length == 0)
+        {
+            return 0;
+        }
+
+        if (sortedValues.Length == 1)
+        {
+            return sortedValues[0];
+        }
+
+        var clamped = Math.Clamp(percentile, 0.0, 1.0);
+        var position = clamped * (sortedValues.Length - 1);
+        var lower = (int)Math.Floor(position);
+        var upper = (int)Math.Ceiling(position);
+        if (lower == upper)
+        {
+            return sortedValues[lower];
+        }
+
+        var fraction = position - lower;
+        return sortedValues[lower] + (sortedValues[upper] - sortedValues[lower]) * fraction;
     }
 
     /// <summary>
