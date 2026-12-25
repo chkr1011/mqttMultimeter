@@ -44,6 +44,7 @@ public sealed class MqttMessageFlowIntegrationTests
         state.Set(SubscriptionsPageState.Key, new SubscriptionsPageState());
 
         var serializer = new JsonSerializerService();
+        var updateService = new AppUpdateService(serializer);
         var main = new MainViewModel(
             new ConnectionPageViewModel(mqtt, state, new ConnectionExportService(serializer)),
             new PublishPageViewModel(mqtt, state),
@@ -51,10 +52,11 @@ public sealed class MqttMessageFlowIntegrationTests
             new InflightPageViewModel(mqtt, new InflightPageItemExportService(), NullLogger<InflightPageViewModel>.Instance),
             new TopicExplorerPageViewModel(mqtt, NullLogger<TopicExplorerPageViewModel>.Instance),
             new PacketInspectorPageViewModel(mqtt),
-            new InfoPageViewModel(new AppUpdateService(serializer)),
+            new InfoPageViewModel(updateService),
             new LogPageViewModel(mqtt),
             mqtt,
-            new ThemeService(state));
+            new ThemeService(state),
+            updateService);
 
         object? activatedPage = null;
         main.ActivatePageRequested += (sender, _) => activatedPage = sender;

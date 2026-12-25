@@ -1,7 +1,9 @@
 using System;
+using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using mqttMultimeter.Services.Data;
 using mqttMultimeter.Services.Updates;
+using mqttMultimeter.Services.Updates.Model;
 
 namespace mqttMultimeter.Tests.Services.Updates;
 
@@ -30,5 +32,163 @@ public sealed class AppUpdateServiceTests
         var current = Version.Parse(currentText);
 
         Assert.AreEqual(expected, AppUpdateService.IsNewerVersion(latest, current));
+    }
+
+    [TestMethod]
+    public void EvaluateReleases_ReturnsAllNewerReleasesOrderedDescendingAndFiltersDraftsAndPrereleases()
+    {
+        var releases = new[]
+        {
+            new Release
+            {
+                TagName = "v2026.12.1",
+                Draft = true,
+                Body = "Draft changelog"
+            },
+            new Release
+            {
+                TagName = "v2026.12.2",
+                Prerelease = true,
+                Body = "Prerelease changelog"
+            },
+            new Release
+            {
+                TagName = "not-a-version",
+                Name = "invalid",
+                Body = "Invalid"
+            },
+            new Release
+            {
+                TagName = "v2026.11.0",
+                Body = "Line 1\r\nLine 2",
+                HtmlUrl = "https://github.com/chkr1011/mqttMultimeter/releases/tag/v2026.11.0",
+                PublishedAt = new DateTimeOffset(2026, 11, 5, 10, 0, 0, TimeSpan.Zero)
+            },
+            new Release
+            {
+                TagName = "v2026.12.0",
+                Body = "  Latest release notes  ",
+                HtmlUrl = "https://github.com/chkr1011/mqttMultimeter/releases/tag/v2026.12.0",
+                PublishedAt = new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero)
+            },
+            new Release
+            {
+                TagName = "v1.10.0.318",
+                Body = "Current release"
+            },
+            new Release
+            {
+                TagName = "v1.9.0.290",
+                Body = "Older release"
+            }
+        };
+
+        var result = AppUpdateService.EvaluateReleases(releases, new Version(1, 10, 0, 318));
+
+        Assert.IsTrue(result.IsUpdateAvailable);
+        Assert.AreEqual(new Version(2026, 12, 0), result.LatestVersion);
+        Assert.AreEqual("2026.12.0", result.LatestVersionDisplay);
+        Assert.AreEqual("https://github.com/chkr1011/mqttMultimeter/releases/tag/v2026.12.0", result.LatestReleaseUrl);
+        Assert.HasCount(2, result.PendingReleases);
+        Assert.AreEqual("2026.12.0", result.PendingReleases[0].VersionDisplay);
+        Assert.AreEqual("Latest release notes", result.PendingReleases[0].Changelog);
+        Assert.AreEqual("2026.11.0", result.PendingReleases[1].VersionDisplay);
+        Assert.AreEqual("Line 1\nLine 2", result.PendingReleases[1].Changelog);
+    }
+
+    [TestMethod]
+    public void EvaluateReleases_FallsBackToNameAndDefaultChangelogAndReleasesUrl()
+    {
+        var releases = new[]
+        {
+            new Release
+            {
+                TagName = null,
+                Name = "v2026.12.0",
+                Body = "   ",
+                HtmlUrl = "http://insecure.example.com/release"
+            }
+        };
+
+        var result = AppUpdateService.EvaluateReleases(releases, new Version(1, 10, 0, 318));
+
+        Assert.IsTrue(result.IsUpdateAvailable);
+        Assert.AreEqual("2026.12.0", result.LatestVersionDisplay);
+        Assert.AreEqual(AppUpdateService.ReleasesUrl, result.LatestReleaseUrl);
+        Assert.HasCount(1, result.PendingReleases);
+        Assert.AreEqual("No changelog provided.", result.PendingReleases[0].Changelog);
+    }
+
+    [TestMethod]
+    public async Task CheckForUpdatesAsync_PopulatesStateRaisesEventAndOpensDownloadPage()
+    {
+        const string json = """
+                            [
+                              {
+                                "tag_name": "v2026.12.0",
+                                "name": "v2026.12.0",
+                                "body": "* Feature B",
+                                "html_url": "https://github.com/chkr1011/mqttMultimeter/releases/tag/v2026.12.0",
+                                "draft": false,
+                                "prerelease": false
+                              },
+                              {
+                                "tag_name": "v2026.11.0",
+                                "name": "v2026.11.0",
+                                "body": "* Feature A",
+                                "html_url": "https://github.com/chkr1011/mqttMultimeter/releases/tag/v2026.11.0",
+                                "draft": false,
+                                "prerelease": false
+                              },
+                              {
+                                "tag_name": "v1.10.0.318",
+                                "name": "v1.10.0.318",
+                                "body": "* Old",
+                                "draft": false,
+                                "prerelease": false
+                              }
+                            ]
+                            """;
+
+        string? openedUrl = null;
+        var eventCount = 0;
+
+        var service = new AppUpdateService(
+            new JsonSerializerService(),
+            new Version(1, 10, 0, 318),
+            "1.10.0.318",
+            _ => Task.FromResult(json),
+            url => openedUrl = url);
+
+        service.UpdateCheckCompleted += (_, _) => eventCount++;
+
+        await service.CheckForUpdatesAsync();
+
+        Assert.AreEqual(1, eventCount);
+        Assert.IsTrue(service.IsUpdateAvailable);
+        Assert.AreEqual("2026.12.0", service.LatestVersionDisplay);
+        Assert.HasCount(2, service.PendingReleases);
+
+        service.OpenDownloadPage();
+        Assert.AreEqual("https://github.com/chkr1011/mqttMultimeter/releases/tag/v2026.12.0", openedUrl);
+    }
+
+    [TestMethod]
+    public async Task CheckForUpdatesAsync_HandlesFetchFailureGracefully()
+    {
+        var eventCount = 0;
+        var service = new AppUpdateService(
+            new JsonSerializerService(),
+            new Version(1, 10, 0, 318),
+            "1.10.0.318",
+            _ => Task.FromException<string>(new InvalidOperationException("offline")));
+
+        service.UpdateCheckCompleted += (_, _) => eventCount++;
+
+        await service.CheckForUpdatesAsync();
+
+        Assert.AreEqual(1, eventCount);
+        Assert.IsFalse(service.IsUpdateAvailable);
+        Assert.HasCount(0, service.PendingReleases);
     }
 }
