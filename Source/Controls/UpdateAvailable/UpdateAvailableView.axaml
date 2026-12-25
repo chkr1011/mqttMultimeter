@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="clr-namespace:mqttMultimeter.Controls"
+             xmlns:markdown="clr-namespace:mqttMultimeter.Controls.Markdown"
              Design.Width="680"
              Design.Height="540"
              Width="680"
@@ -57,32 +58,39 @@
                     BorderThickness="1">
                 <Grid ColumnDefinitions="*,Auto,*">
                     <StackPanel Grid.Column="0"
+                                HorizontalAlignment="Center"
                                 Spacing="2">
                         <TextBlock Text="Current version"
                                    FontSize="11"
+                                   HorizontalAlignment="Center"
                                    Foreground="{DynamicResource AppSubtleForegroundBrush}" />
                         <TextBlock Text="{CompiledBinding CurrentVersion}"
                                    Classes="code_text"
                                    FontSize="14"
-                                   FontWeight="SemiBold" />
+                                   FontWeight="SemiBold"
+                                   HorizontalAlignment="Center" />
                     </StackPanel>
 
                     <TextBlock Grid.Column="1"
                                Text="→"
                                FontSize="18"
                                Margin="16,0"
+                               HorizontalAlignment="Center"
                                VerticalAlignment="Center"
                                Foreground="{DynamicResource AppSubtleForegroundBrush}" />
 
                     <StackPanel Grid.Column="2"
+                                HorizontalAlignment="Center"
                                 Spacing="2">
                         <TextBlock Text="Latest version"
                                    FontSize="11"
+                                   HorizontalAlignment="Center"
                                    Foreground="{DynamicResource AppSubtleForegroundBrush}" />
                         <TextBlock Text="{CompiledBinding LatestVersion}"
                                    Classes="code_text"
                                    FontSize="14"
                                    FontWeight="SemiBold"
+                                   HorizontalAlignment="Center"
                                    Foreground="{DynamicResource AppSuccessForegroundBrush}" />
                     </StackPanel>
                 </Grid>
@@ -125,10 +133,7 @@
                                                        Foreground="{DynamicResource AppSubtleForegroundBrush}" />
                                         </Grid>
 
-                                        <SelectableTextBlock Text="{CompiledBinding Changelog}"
-                                                             TextWrapping="Wrap"
-                                                             FontSize="12.5"
-                                                             LineHeight="19" />
+                                        <markdown:MarkdownView Markdown="{CompiledBinding Changelog}" />
                                     </StackPanel>
                                 </Border>
                             </DataTemplate>
