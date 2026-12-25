@@ -15,6 +15,7 @@ using MQTTnet;
 using MQTTnet.Diagnostics.Logger;
 using MQTTnet.Diagnostics.PacketInspection;
 using MQTTnet.Exceptions;
+using MQTTnet.Protocol;
 
 namespace mqttMultimeter.Services.Mqtt;
 
@@ -116,6 +117,8 @@ public class MqttClientService : IMqttClientService
     /// are removed so the list size matches this limit exactly.
     /// </summary>
     public int MaxUiItems { get; private set; } = MessageProcessingOptionsViewModel.DefaultMaxUiItems;
+
+    public bool IsSysTopicIsolationEnabled { get; set; }
 
     public async Task<MqttClientConnectResult> Connect(ConnectionItemViewModel item)
     {
@@ -350,13 +353,43 @@ public class MqttClientService : IMqttClientService
         return await _mqttClient!.SubscribeAsync(subscribeOptions).ConfigureAwait(false);
     }
 
+    public async Task<MqttClientSubscribeResult> Subscribe(
+        string topicFilter,
+        MqttQualityOfServiceLevel qualityOfServiceLevel = MqttQualityOfServiceLevel.AtMostOnce,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(topicFilter);
+
+        ThrowIfNotConnected();
+
+        var filter = new MqttTopicFilterBuilder()
+            .WithTopic(topicFilter)
+            .WithQualityOfServiceLevel(qualityOfServiceLevel)
+            .Build();
+
+        var subscribeOptions = new MqttClientSubscribeOptionsBuilder()
+            .WithTopicFilter(filter)
+            .Build();
+
+        return await _mqttClient!.SubscribeAsync(subscribeOptions, cancellationToken).ConfigureAwait(false);
+    }
+
     public async Task<MqttClientUnsubscribeResult> Unsubscribe(SubscriptionItemViewModel subscriptionItem)
     {
         ArgumentNullException.ThrowIfNull(subscriptionItem);
 
         ThrowIfNotConnected();
 
-        return await _mqttClient.UnsubscribeAsync(subscriptionItem.Topic).ConfigureAwait(false);
+        return await _mqttClient!.UnsubscribeAsync(subscriptionItem.Topic).ConfigureAwait(false);
+    }
+
+    public async Task<MqttClientUnsubscribeResult> Unsubscribe(string topicFilter, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(topicFilter);
+
+        ThrowIfNotConnected();
+
+        return await _mqttClient!.UnsubscribeAsync(topicFilter, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>

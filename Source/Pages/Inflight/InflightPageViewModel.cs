@@ -162,7 +162,9 @@ public sealed class InflightPageViewModel : BasePageViewModel
 
         var subscription = ReactiveUI.Primitives.LinqExtensions.ObserveOn(
                 args.Stream
-                    .Where(e => IsRecordingEnabled)
+                    .Where(e => IsRecordingEnabled
+                                && (!_mqttClientService.IsSysTopicIsolationEnabled
+                                    || !e.ApplicationMessage.Topic.StartsWith("$SYS/", StringComparison.Ordinal)))
                     .Select(e => CreateItemViewModel(e.ApplicationMessage, DateTime.Now))  // transform on stream thread
                     .Buffer(TimeSpan.FromMilliseconds(args.BufferMs))
                     .Where(batch => batch.Count > 0),
