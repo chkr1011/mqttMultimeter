@@ -1,6 +1,4 @@
-﻿using System;
-
-namespace mqttMultimeter.Controls;
+﻿namespace mqttMultimeter.Controls;
 
 public sealed class BufferConverter(string name, string? grammar, Func<byte[], string> convert)
 {

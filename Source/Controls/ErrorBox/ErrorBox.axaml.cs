@@ -1,8 +1,6 @@
-﻿using System;
-using Avalonia;
+﻿using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
-using Avalonia.Markup.Xaml;
 
 namespace mqttMultimeter.Controls;
 
@@ -21,11 +19,6 @@ public sealed partial class ErrorBox : UserControl
     {
         get => GetValue(MessageProperty);
         set => SetValue(MessageProperty, value);
-    }
-
-    void InitializeComponent()
-    {
-        AvaloniaXamlLoader.Load(this);
     }
 
     void OnButtonCloseClicked(object? sender, RoutedEventArgs e)

@@ -1,50 +1,63 @@
-using System;
-using System.Collections.Generic;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
+using mqttMultimeter.Controls;
+using mqttMultimeter.Main;
+using mqttMultimeter.Pages.Connection;
+using mqttMultimeter.Pages.Inflight;
+using mqttMultimeter.Pages.Info;
+using mqttMultimeter.Pages.Log;
+using mqttMultimeter.Pages.PacketInspector;
+using mqttMultimeter.Pages.Publish;
+using mqttMultimeter.Pages.Settings;
+using mqttMultimeter.Pages.Subscriptions;
+using mqttMultimeter.Pages.TopicExplorer;
 
 namespace mqttMultimeter.Common;
 
 sealed class ViewLocator : IDataTemplate
 {
-    readonly Dictionary<string, Type> _viewTypeCache = new();
-
     public Control Build(object? viewModel)
     {
-        if (viewModel == null)
+        if (viewModel is null)
         {
             return new TextBlock();
         }
 
-        var viewModelTypeName = viewModel.GetType().FullName!;
-
-        if (!_viewTypeCache.TryGetValue(viewModelTypeName, out var viewType))
+        Control? control = viewModel switch
         {
-            // This project expects that a view is located in the same namespace with "ViewModel"
-            // replaced with "View"!
-            var viewName = viewModel.GetType().FullName!.Replace("ViewModel", "View");
-            viewType = Type.GetType(viewName);
+            MainViewModel => new MainView(),
+            ConnectionPageViewModel => new ConnectionPageView(),
+            ConnectionItemViewModel => new ConnectionItemView(),
+            PublishPageViewModel => new PublishPageView(),
+            PublishItemViewModel => new PublishItemView(),
+            SubscriptionsPageViewModel => new SubscriptionsPageView(),
+            SubscriptionItemViewModel => new SubscriptionItemView(),
+            InflightPageViewModel => new InflightPageView(),
+            PacketInspectorPageViewModel => new PacketInspectorPageView(),
+            TopicExplorerPageViewModel => new TopicExplorerPageView(),
+            TopicExplorerItemViewModel => new TopicExplorerItemView(),
+            TopicExplorerItemMessageViewModel => new TopicExplorerItemMessageView(),
+            TopicExplorerTreeNodeViewModel => new TopicExplorerTreeNodeView(),
+            InfoPageViewModel => new InfoPageView(),
+            LogPageViewModel => new LogPageView(),
+            SettingsPageViewModel => new SettingsPageView(),
+            ProgressIndicatorViewModel => new ProgressIndicatorView(),
+            QualityOfServiceLevelSelectorViewModel => new QualityOfServiceLevelSelectorView(),
+            RetainHandlingSelectorViewModel => new RetainHandlingSelectorView(),
+            UpdateAvailableViewModel => new UpdateAvailableView(),
+            UserPropertiesViewModel => new UserPropertiesView(),
+            _ => null
+        };
 
-            if (viewType != null)
-            {
-                _viewTypeCache[viewModelTypeName] = viewType;
-            }
-        }
-
-        if (viewType != null)
+        if (control is not null)
         {
-            if (Activator.CreateInstance(viewType) is not Control control)
-            {
-                throw new InvalidOperationException($"Unable to create view of type '{viewType.FullName}'.");
-            }
-
             control.DataContext = viewModel;
             return control;
         }
 
         return new TextBlock
         {
-            Text = $"View not found for view model {viewModelTypeName}."
+            Text = $"View not found for view model {viewModel.GetType().FullName}."
         };
     }
 

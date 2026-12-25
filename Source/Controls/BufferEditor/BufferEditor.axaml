@@ -8,12 +8,12 @@
                                Height="600" />
     </Design.PreviewWith>
 
-    <Style Selector="controls|BufferEditor > Border">
+    <Style Selector="controls|BufferEditor /template/ Border#PART_RootBorder">
         <Setter Property="BorderBrush"
                 Value="{DynamicResource TextControlBorderBrush}" />
     </Style>
 
-    <Style Selector="controls|BufferEditor:focus-within > Border">
+    <Style Selector="controls|BufferEditor:focus-within /template/ Border#PART_RootBorder">
         <Setter Property="BorderBrush"
                 Value="{DynamicResource TextControlBorderBrushFocused}" />
     </Style>
@@ -21,13 +21,20 @@
     <Style Selector="controls|BufferEditor">
         <Setter Property="Template">
             <ControlTemplate TargetType="{x:Type controls:BufferEditor}">
-                <Border BorderThickness="{DynamicResource TextControlBorderThemeThickness}"
-                        Background="{DynamicResource TextControlBackground}">
-                    <Grid RowDefinitions="Auto,*">
+                <Panel>
+                    <Border Margin="1"
+                            CornerRadius="5"
+                            Background="{DynamicResource TextControlBackground}">
+                        <Grid RowDefinitions="Auto,*">
 
                         <!-- The tool bar. -->
-                        <Grid Grid.Row="0"
-                              Classes="tool_bar"
+                        <Border Grid.Row="0"
+                                CornerRadius="5,5,0,0"
+                                Background="{DynamicResource AppSurfaceBrush}"
+                                BorderThickness="0,0,0,1"
+                                BorderBrush="{DynamicResource AppDividerBrush}">
+                        <Grid Classes="tool_bar"
+                              Background="Transparent"
                               ColumnDefinitions="Auto,*,Auto">
 
                             <!-- The buttons -->
@@ -123,6 +130,7 @@
                                              Content="Path" />
                             </StackPanel>
                         </Grid>
+                        </Border>
 
                         <avaloniaEdit:TextEditor Grid.Row="1"
                                                  x:Name="TextEditor"
@@ -131,8 +139,14 @@
                                                  Margin="5"
                                                  Classes="code_text"
                                                  ShowLineNumbers="True" />
-                    </Grid>
-                </Border>
+                        </Grid>
+                    </Border>
+                    <Border x:Name="PART_RootBorder"
+                            IsHitTestVisible="False"
+                            BorderThickness="{DynamicResource TextControlBorderThemeThickness}"
+                            CornerRadius="6"
+                            Background="Transparent" />
+                </Panel>
             </ControlTemplate>
         </Setter>
     </Style>

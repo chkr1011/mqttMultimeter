@@ -1,213 +1,465 @@
 ﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:info="clr-namespace:mqttMultimeter.Pages.Info"
-             Design.Width="800"
-             Design.Height="450"
-             Margin="10"
+             xmlns:markdown="clr-namespace:mqttMultimeter.Controls.Markdown"
+             Design.Width="900"
+             Design.Height="600"
              x:Class="mqttMultimeter.Pages.Info.InfoPageView"
              x:DataType="info:InfoPageViewModel">
-    <Design.DataContext>
-        <info:InfoPageViewModel />
-    </Design.DataContext>
 
     <UserControl.Styles>
-
-        <Style Selector="TextBlock.version_text">
-            <Setter Property="Margin"
-                    Value="10,0,10,0" />
+        <Style Selector="Border.info_card">
+            <Setter Property="Background"
+                    Value="{DynamicResource AppSurfaceBrush}" />
+            <Setter Property="BorderBrush"
+                    Value="{DynamicResource AppDividerBrush}" />
+            <Setter Property="BorderThickness"
+                    Value="1" />
+            <Setter Property="CornerRadius"
+                    Value="8" />
+            <Setter Property="Padding"
+                    Value="18,16" />
         </Style>
-        
-        <Style Selector="Label.version_text">
-            <Setter Property="Margin"
-                    Value="10,0,10,0" />
+
+        <Style Selector="TextBlock.info_section_title">
+            <Setter Property="FontSize"
+                    Value="22" />
+            <Setter Property="FontWeight"
+                    Value="SemiBold" />
         </Style>
 
-        <Style Selector="Label.h1 AccessText">
+        <Style Selector="TextBlock.info_section_subtitle">
+            <Setter Property="FontSize"
+                    Value="13" />
+            <Setter Property="Foreground"
+                    Value="{DynamicResource AppSubtleForegroundBrush}" />
+        </Style>
+
+        <Style Selector="TextBlock.info_card_title">
             <Setter Property="FontSize"
                     Value="14" />
             <Setter Property="FontWeight"
-                    Value="Bold" />
+                    Value="SemiBold" />
         </Style>
 
-        <Style Selector="Label.no_update_available">
+        <Style Selector="TextBlock.info_card_description">
+            <Setter Property="FontSize"
+                    Value="12.5" />
             <Setter Property="Foreground"
-                    Value="Green" />
+                    Value="{DynamicResource AppSubtleForegroundBrush}" />
+            <Setter Property="TextWrapping"
+                    Value="Wrap" />
         </Style>
 
-        <Style Selector="Label.update_available">
+        <Style Selector="Border.library_pill">
+            <Setter Property="Background"
+                    Value="{DynamicResource AppBadgeBackgroundBrush}" />
+            <Setter Property="CornerRadius"
+                    Value="5" />
+            <Setter Property="Padding"
+                    Value="10,4" />
+            <Setter Property="Margin"
+                    Value="0,0,8,8" />
+        </Style>
+
+        <Style Selector="Border.library_pill TextBlock">
             <Setter Property="Foreground"
-                    Value="Orange" />
+                    Value="{DynamicResource AppBadgeForegroundBrush}" />
+            <Setter Property="FontSize"
+                    Value="12" />
+        </Style>
+
+        <Style Selector="TextBlock.no_update_available">
+            <Setter Property="Foreground"
+                    Value="{DynamicResource AppSuccessForegroundBrush}" />
+        </Style>
+
+        <Style Selector="TextBlock.update_available">
+            <Setter Property="Foreground"
+                    Value="{DynamicResource AppWarningForegroundBrush}" />
         </Style>
     </UserControl.Styles>
 
-    <ScrollViewer>
-        <StackPanel>
+    <Grid ColumnDefinitions="230,*">
 
-            <StackPanel Margin="0,10,0,0"
-                        HorizontalAlignment="Left">
+        <!-- Category sidebar -->
+        <Border Grid.Column="0"
+                Background="{DynamicResource AppSurfaceBrush}"
+                BorderBrush="{DynamicResource AppDividerBrush}"
+                BorderThickness="0,0,1,0">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top"
+                           Text="Info"
+                           FontSize="18"
+                           FontWeight="SemiBold"
+                           Margin="18,18,18,12" />
 
-                <!-- The App Title -->
-                <StackPanel Orientation="Vertical"
-                            HorizontalAlignment="Center">
-                    <Image Source="/Assets/App128.png"
-                           Width="82"
-                           HorizontalAlignment="Center"
-                           Height="82" />
-                    <TextBlock FontSize="42"
-                               Margin="0,20,0,0"
-                               Text="mqttMultimeter" />
-                </StackPanel>
+                <ListBox Background="Transparent"
+                         BorderThickness="0"
+                         SelectedIndex="{CompiledBinding SelectedCategoryIndex, Mode=TwoWay}">
+                    <ListBoxItem>
+                        <Grid ColumnDefinitions="Auto,*"
+                              Margin="12,10">
+                            <PathIcon Grid.Column="0"
+                                      Data="{StaticResource info_regular}"
+                                      Width="16"
+                                      Height="16"
+                                      Margin="0,0,12,0"
+                                      VerticalAlignment="Center" />
+                            <StackPanel Grid.Column="1"
+                                        Spacing="2">
+                                <TextBlock Text="About"
+                                           FontWeight="SemiBold"
+                                           FontSize="13.5" />
+                                <TextBlock Text="App, versions and links"
+                                           Classes="list_item_subtitle"
+                                           FontSize="11.5" />
+                            </StackPanel>
+                        </Grid>
+                    </ListBoxItem>
 
-                <!-- The buttons -->
-                <StackPanel Orientation="Horizontal"
-                            Margin="0,20,0,0">
-                    <StackPanel.Styles>
-                        <Style Selector="Button">
-                            <Setter Property="Margin"
-                                    Value="0,0,10,0" />
-                            <Setter Property="Width"
-                                    Value="125" />
-                        </Style>
-                        <Style Selector="Button TextBlock">
-                            <Setter Property="HorizontalAlignment"
-                                    Value="Center" />
-                            <Setter Property="Margin"
-                                    Value="0,5,0,0" />
-                        </Style>
-                    </StackPanel.Styles>
+                    <ListBoxItem>
+                        <Grid ColumnDefinitions="Auto,*"
+                              Margin="12,10">
+                            <PathIcon Grid.Column="0"
+                                      Data="{StaticResource globe_regular}"
+                                      Width="16"
+                                      Height="16"
+                                      Margin="0,0,12,0"
+                                      VerticalAlignment="Center" />
+                            <StackPanel Grid.Column="1"
+                                        Spacing="2">
+                                <TextBlock Text="Resources"
+                                           FontWeight="SemiBold"
+                                           FontSize="13.5" />
+                                <TextBlock Text="MQTT specs and tutorials"
+                                           Classes="list_item_subtitle"
+                                           FontSize="11.5" />
+                            </StackPanel>
+                        </Grid>
+                    </ListBoxItem>
 
-                    <Button Click="OnOpenHomepage">
-                        <StackPanel>
-                            <PathIcon Data="{StaticResource home_regular}" />
-                            <TextBlock Text="Homepage" />
-                        </StackPanel>
-                    </Button>
-                    <Button Click="OnReportBug">
-                        <StackPanel>
-                            <PathIcon Data="{StaticResource bug_regular}" />
-                            <TextBlock Text="Report Bug" />
-                        </StackPanel>
-                    </Button>
-                    <Button Click="OnRequestFeature">
-                        <StackPanel>
-                            <PathIcon Data="{StaticResource add_square_regular}" />
-                            <TextBlock Text="Request Feature" />
-                        </StackPanel>
-                    </Button>
-                </StackPanel>
+                    <ListBoxItem>
+                        <Grid ColumnDefinitions="Auto,*"
+                              Margin="12,10">
+                            <PathIcon Grid.Column="0"
+                                      Data="{StaticResource code_regular}"
+                                      Width="16"
+                                      Height="16"
+                                      Margin="0,0,12,0"
+                                      VerticalAlignment="Center" />
+                            <StackPanel Grid.Column="1"
+                                        Spacing="2">
+                                <TextBlock Text="Licenses"
+                                           FontWeight="SemiBold"
+                                           FontSize="13.5" />
+                                <TextBlock Text="Third-party libraries"
+                                           Classes="list_item_subtitle"
+                                           FontSize="11.5" />
+                            </StackPanel>
+                        </Grid>
+                    </ListBoxItem>
+                </ListBox>
+            </DockPanel>
+        </Border>
 
-                <!-- The versions -->
-                <Label Classes="h1"
-                       Margin="0,20,0,0"
-                       Content="Versions" />
+        <!-- Category content -->
+        <ScrollViewer Grid.Column="1"
+                      VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled">
+            <Grid Margin="32,24"
+                  MaxWidth="740"
+                  HorizontalAlignment="Left">
 
-                <Grid Margin="10,0,0,0"
-                      ColumnDefinitions="Auto,Auto,Auto"
-                      RowDefinitions="Auto,Auto,Auto,Auto">
-
-                    <Label Classes="value caption"
-                           Grid.Column="0"
-                           Grid.Row="0"
-                           Content="App version" />
-                    <Label Content="{Binding CurrentAppVersion}"
-                           Classes="value version_text code_text"
-                           Grid.Column="1"
-                           Grid.Row="0" />
-
-                    <StackPanel Orientation="Horizontal"
-                                Grid.Column="2"
-                                Grid.Row="0"
-                                IsVisible="{Binding IsLatestAppVersionVisible}">
-                        <Label Content="Latest version:" />
-                        <Label Classes.no_update_available="{Binding !IsUpdateAvailable}"
-                                   Classes.update_available="{Binding IsUpdateAvailable}"
-                                   Margin="10,0,0,0"
-                                   Cursor="Hand"
-                                   PointerPressed="OnLatestVersionClicked"
-                                   Content="{Binding LatestAppVersion}"
-                                   Classes="value version_text code_text" />
+                <!-- About category -->
+                <StackPanel IsVisible="{CompiledBinding IsAboutSelected}"
+                            Spacing="18"
+                            Width="680">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="About"
+                                   Classes="info_section_title" />
+                        <TextBlock Text="Application details, runtime versions, and project links."
+                                   Classes="info_section_subtitle" />
                     </StackPanel>
 
-                    <Label Classes="caption value"
-                           Grid.Column="0"
-                           Grid.Row="1"
-                           Content="MQTTnet version" />
-                    <Label Content="{Binding MqttNetVersion}"
-                           Classes="value version_text code_text"
-                           Grid.Row="1"
-                           Grid.Column="1" />
+                    <!-- App hero card -->
+                    <Border Classes="info_card">
+                        <StackPanel Spacing="16">
+                            <Grid ColumnDefinitions="Auto,*">
+                                <Image Grid.Column="0"
+                                       Source="/Assets/App128.png"
+                                       Width="56"
+                                       Height="56"
+                                       Margin="0,0,16,0"
+                                       VerticalAlignment="Center" />
 
-                    <Label Classes="caption value"
-                           Grid.Column="0"
-                           Grid.Row="2"
-                           Content="Avalonia version" />
-                    <Label Content="{Binding AvaloniaVersion}"
-                           Classes="value version_text code_text"
-                           Grid.Row="2"
-                           Grid.Column="1" />
+                                <StackPanel Grid.Column="1"
+                                            VerticalAlignment="Center"
+                                            Spacing="3">
+                                    <TextBlock Text="mqttMultimeter"
+                                               FontSize="20"
+                                               FontWeight="SemiBold" />
+                                    <TextBlock Text="The diagnostic tool for MQTT."
+                                               Classes="info_card_description" />
+                                </StackPanel>
+                            </Grid>
 
-                    <Label Classes="caption value"
-                           Grid.Column="0"
-                           Grid.Row="3"
-                           Content=".NET Framework version" />
-                    <Label Content="{Binding DotNetVersion}"
-                               Classes="value version_text code_text"
-                               Grid.Column="1"
-                               Grid.Row="3" />
-                </Grid>
+                            <Border Height="1"
+                                    Background="{DynamicResource AppDividerBrush}" />
 
-                <!-- The used libraries -->
-                <Label Classes="h1"
-                       Margin="0,20,0,0"
-                       Content="Used libraries" />
+                            <StackPanel Orientation="Horizontal"
+                                        Spacing="10">
+                                <Button Click="OnOpenHomepage">
+                                    <StackPanel Orientation="Horizontal"
+                                                Spacing="8"
+                                                VerticalAlignment="Center">
+                                        <PathIcon Data="{StaticResource home_regular}"
+                                                  Width="14"
+                                                  Height="14" />
+                                        <TextBlock Text="Homepage" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Click="OnReportBug">
+                                    <StackPanel Orientation="Horizontal"
+                                                Spacing="8"
+                                                VerticalAlignment="Center">
+                                        <PathIcon Data="{StaticResource bug_regular}"
+                                                  Width="14"
+                                                  Height="14" />
+                                        <TextBlock Text="Report Bug" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Click="OnRequestFeature">
+                                    <StackPanel Orientation="Horizontal"
+                                                Spacing="8"
+                                                VerticalAlignment="Center">
+                                        <PathIcon Data="{StaticResource add_square_regular}"
+                                                  Width="14"
+                                                  Height="14" />
+                                        <TextBlock Text="Request Feature" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
 
-                <StackPanel Orientation="Vertical"
-                            Margin="10,0,0,0">
-                    <TextBlock Text="- Avalonia"
-                               Classes="code_text value" />
-                    <TextBlock Text="- MessagePack for C#"
-                               Classes="code_text value" />
-                    <TextBlock Text="- MQTTnet"
-                               Classes="code_text value" />
-                    <TextBlock Text="- ReactiveUI"
-                               Classes="code_text value" />
-                    <TextBlock Text="- SimpleInjector"
-                               Classes="code_text value" />
-                    <TextBlock Text="- Fluent UI System Icons"
-                               Classes="code_text value" />
+                    <!-- Versions card -->
+                    <Border Classes="info_card">
+                        <StackPanel Spacing="12">
+                            <TextBlock Text="Versions"
+                                       Classes="info_card_title" />
+
+                            <Grid ColumnDefinitions="*,Auto,Auto"
+                                  RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+
+                                <TextBlock Grid.Row="0"
+                                           Grid.Column="0"
+                                           Text="App version"
+                                           Classes="info_card_description" />
+                                <TextBlock Grid.Row="0"
+                                           Grid.Column="1"
+                                           Text="{CompiledBinding CurrentAppVersion}"
+                                           Classes="code_text"
+                                           FontWeight="SemiBold" />
+                                <StackPanel Grid.Row="0"
+                                            Grid.Column="2"
+                                            Orientation="Horizontal"
+                                            Spacing="6"
+                                            Margin="14,0,0,0"
+                                            IsVisible="{CompiledBinding HasLatestAppVersion}">
+                                    <TextBlock Text="Latest:"
+                                               Classes="info_card_description" />
+                                    <TextBlock Text="{CompiledBinding LatestAppVersion}"
+                                               Classes="code_text"
+                                               Classes.no_update_available="{CompiledBinding !IsUpdateAvailable}"
+                                               Classes.update_available="{CompiledBinding IsUpdateAvailable}"
+                                               FontWeight="SemiBold"
+                                               Cursor="Hand"
+                                               PointerPressed="OnLatestVersionClicked" />
+                                </StackPanel>
+
+                                <Border Grid.Row="1"
+                                        Grid.ColumnSpan="3"
+                                        Height="1"
+                                        Margin="0,10"
+                                        Background="{DynamicResource AppDividerBrush}" />
+
+                                <TextBlock Grid.Row="2"
+                                           Grid.Column="0"
+                                           Text="MQTTnet version"
+                                           Classes="info_card_description" />
+                                <TextBlock Grid.Row="2"
+                                           Grid.Column="1"
+                                           Grid.ColumnSpan="2"
+                                           HorizontalAlignment="Right"
+                                           Text="{CompiledBinding MqttNetVersion}"
+                                           Classes="code_text" />
+
+                                <Border Grid.Row="3"
+                                        Grid.ColumnSpan="3"
+                                        Height="1"
+                                        Margin="0,10"
+                                        Background="{DynamicResource AppDividerBrush}" />
+
+                                <TextBlock Grid.Row="4"
+                                           Grid.Column="0"
+                                           Text="Avalonia version"
+                                           Classes="info_card_description" />
+                                <TextBlock Grid.Row="4"
+                                           Grid.Column="1"
+                                           Grid.ColumnSpan="2"
+                                           HorizontalAlignment="Right"
+                                           Text="{CompiledBinding AvaloniaVersion}"
+                                           Classes="code_text" />
+
+                                <Border Grid.Row="5"
+                                        Grid.ColumnSpan="3"
+                                        Height="1"
+                                        Margin="0,10"
+                                        Background="{DynamicResource AppDividerBrush}" />
+
+                                <TextBlock Grid.Row="6"
+                                           Grid.Column="0"
+                                           Text=".NET version"
+                                           Classes="info_card_description" />
+                                <TextBlock Grid.Row="6"
+                                           Grid.Column="1"
+                                           Grid.ColumnSpan="2"
+                                           HorizontalAlignment="Right"
+                                           Text="{CompiledBinding DotNetVersion}"
+                                           Classes="code_text" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Used libraries card -->
+                    <Border Classes="info_card">
+                        <StackPanel Spacing="12">
+                            <TextBlock Text="Used libraries"
+                                       Classes="info_card_title" />
+                            <WrapPanel>
+                                <Border Classes="library_pill">
+                                    <TextBlock Text="Avalonia" />
+                                </Border>
+                                <Border Classes="library_pill">
+                                    <TextBlock Text="AvaloniaEdit" />
+                                </Border>
+                                <Border Classes="library_pill">
+                                    <TextBlock Text="MessagePack for C#" />
+                                </Border>
+                                <Border Classes="library_pill">
+                                    <TextBlock Text="MQTTnet" />
+                                </Border>
+                                <Border Classes="library_pill">
+                                    <TextBlock Text="ReactiveUI" />
+                                </Border>
+                                <Border Classes="library_pill">
+                                    <TextBlock Text="TreeDataGrid" />
+                                </Border>
+                                <Border Classes="library_pill">
+                                    <TextBlock Text="Fluent UI System Icons" />
+                                </Border>
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
 
-                <!-- MQTT spec -->
-                <Label Classes="h1"
-                       Margin="0,20,0,5"
-                       Content="MQTT Tutorials and References" />
+                <!-- Resources category -->
+                <StackPanel IsVisible="{CompiledBinding IsResourcesSelected}"
+                            Spacing="18"
+                            Width="680">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Resources"
+                                   Classes="info_section_title" />
+                        <TextBlock Text="Official MQTT protocol specifications and learning references."
+                                   Classes="info_section_subtitle" />
+                    </StackPanel>
 
-                <StackPanel Margin="10,0,0,0">
-                    <Button Click="OpenUrlFromButtonContent">https://www.hivemq.com/mqtt/mqtt-protocol/</Button>
+                    <Border Classes="info_card">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Grid.Column="0"
+                                        Spacing="4"
+                                        Margin="0,0,20,0">
+                                <TextBlock Text="MQTT Tutorials and References"
+                                           Classes="info_card_title" />
+                                <TextBlock Text="HiveMQ MQTT protocol overview and guides."
+                                           Classes="info_card_description" />
+                                <TextBlock Text="https://www.hivemq.com/mqtt/mqtt-protocol/"
+                                           Classes="code_text info_card_description" />
+                            </StackPanel>
+
+                            <Button Grid.Column="1"
+                                    VerticalAlignment="Center"
+                                    Content="Open"
+                                    Tag="https://www.hivemq.com/mqtt/mqtt-protocol/"
+                                    Click="OpenUrlFromButtonTag" />
+                        </Grid>
+                    </Border>
+
+                    <Border Classes="info_card">
+                        <StackPanel Spacing="14">
+                            <TextBlock Text="MQTT Specifications"
+                                       Classes="info_card_title" />
+
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Grid.Column="0"
+                                            Spacing="3"
+                                            Margin="0,0,20,0">
+                                    <TextBlock Text="MQTT Version 5.0"
+                                               FontWeight="SemiBold"
+                                               FontSize="13.5" />
+                                    <TextBlock Text="https://docs.oasis-open.org/mqtt/mqtt/v5.0/mqtt-v5.0.html"
+                                               Classes="code_text info_card_description" />
+                                </StackPanel>
+
+                                <Button Grid.Column="1"
+                                        VerticalAlignment="Center"
+                                        Content="Open"
+                                        Tag="https://docs.oasis-open.org/mqtt/mqtt/v5.0/mqtt-v5.0.html"
+                                        Click="OpenUrlFromButtonTag" />
+                            </Grid>
+
+                            <Border Height="1"
+                                    Background="{DynamicResource AppDividerBrush}" />
+
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Grid.Column="0"
+                                            Spacing="3"
+                                            Margin="0,0,20,0">
+                                    <TextBlock Text="MQTT Version 3.1.1"
+                                               FontWeight="SemiBold"
+                                               FontSize="13.5" />
+                                    <TextBlock Text="http://docs.oasis-open.org/mqtt/mqtt/v3.1.1/mqtt-v3.1.1.html"
+                                               Classes="code_text info_card_description" />
+                                </StackPanel>
+
+                                <Button Grid.Column="1"
+                                        VerticalAlignment="Center"
+                                        Content="Open"
+                                        Tag="http://docs.oasis-open.org/mqtt/mqtt/v3.1.1/mqtt-v3.1.1.html"
+                                        Click="OpenUrlFromButtonTag" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
 
-                <!-- MQTT spec -->
-                <Label Classes="h1"
-                       Margin="0,20,0,5"
-                       Content="MQTT Specification" />
+                <!-- Licenses category -->
+                <StackPanel IsVisible="{CompiledBinding IsLicensesSelected}"
+                            Spacing="18"
+                            Width="680">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Licenses"
+                                   Classes="info_section_title" />
+                        <TextBlock Text="Third-party open-source licenses used by mqttMultimeter."
+                                   Classes="info_section_subtitle" />
+                    </StackPanel>
 
-                <StackPanel Margin="10,0,0,0">
-                    <Button Click="OpenUrlFromButtonContent">https://docs.oasis-open.org/mqtt/mqtt/v5.0/mqtt-v5.0.html</Button>
-                    <Button Click="OpenUrlFromButtonContent">http://docs.oasis-open.org/mqtt/mqtt/v3.1.1/mqtt-v3.1.1.html</Button>
+                    <Border Classes="info_card">
+                        <markdown:MarkdownView x:Name="Licenses" />
+                    </Border>
                 </StackPanel>
 
-                <!-- The Licenses -->
-                <Label Classes="h1"
-                       Margin="0,20,0,5"
-                       Content="Licenses" />
-            </StackPanel>
-
-            <TextBlock Margin="10,0,0,0"
-                       Width="640"
-                       HorizontalAlignment="Left"
-                       x:Name="Licenses"
-                       TextWrapping="Wrap" />
-
-        </StackPanel>
-    </ScrollViewer>
+            </Grid>
+        </ScrollViewer>
+    </Grid>
 </UserControl>

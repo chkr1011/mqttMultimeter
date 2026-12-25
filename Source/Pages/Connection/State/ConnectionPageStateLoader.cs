@@ -1,6 +1,3 @@
-using System;
-using System.Linq;
-
 namespace mqttMultimeter.Pages.Connection.State;
 
 public static class ConnectionPageStateLoader
@@ -15,10 +12,29 @@ public static class ConnectionPageStateLoader
             return;
         }
 
+        Append(target, state);
+    }
+
+    public static IReadOnlyList<ConnectionItemViewModel> Append(ConnectionPageViewModel target, ConnectionPageState state)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        ArgumentNullException.ThrowIfNull(state);
+
+        var addedItems = new List<ConnectionItemViewModel>(state.Connections.Count);
+
         foreach (var connectionState in state.Connections)
         {
-            target.Items.Collection.Add(CreateItem(target, connectionState));
+            if (connectionState == null)
+            {
+                continue;
+            }
+
+            var item = CreateItem(target, connectionState);
+            target.Items.Collection.Add(item);
+            addedItems.Add(item);
         }
+
+        return addedItems;
     }
 
     static void AddDemoEntries(ConnectionPageViewModel target)
@@ -72,6 +88,13 @@ public static class ConnectionPageStateLoader
 
                 // If there was a password saved in the state we assume that it should be saved (also in the future).
                 SaveCertificatePassword = !string.IsNullOrEmpty(state.CertificatePassword)
+            },
+            MessageProcessingOptions =
+            {
+                MaxUiItems = state.MaxUiItems is > 0
+                    ? Math.Clamp(state.MaxUiItems.Value, MessageProcessingOptionsViewModel.MinMaxUiItems, MessageProcessingOptionsViewModel.MaxMaxUiItems)
+                    : MessageProcessingOptionsViewModel.DefaultMaxUiItems,
+                DropMessagesOnOverload = state.DropMessagesOnOverload ?? MessageProcessingOptionsViewModel.DefaultDropMessagesOnOverload
             }
         };
 

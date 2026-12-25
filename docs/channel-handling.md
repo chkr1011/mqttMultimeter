@@ -6,12 +6,17 @@ This app uses a three-stage pipeline per connection:
 2. **Reactive streams** (distribution): `Subject<T>` → hot `IObservable<T>` for multicasting.
 3. **Subscriber pipelines** (transformation + batched UI): `.Select(Map)` → `.Buffer(N ms)` → `.ObserveOn(UI)` → `SourceList.Edit()`.
 
-Both the message channel and the packet inspection channel share the same buffering
-strategy configured in the Connection page under Message Processing.
+Both the message channel and the packet inspection channel use a bounded
+50,000-item channel with fixed internal pipeline parameters (200 ms UI batching
+window, 200 ms status-bar counter refresh). Two high-level options can be
+configured and persisted per connection under **Message Processing**:
 
-**Important:** The packet inspection channel always uses non-blocking writes internally,
-regardless of the configured full mode. See [Packet inspection and keep-alive](#packet-inspection-and-keep-alive)
-for details.
+- **Max UI items** (default `50,000`, range `1,000`–`100,000`)
+- **Drop messages on overload** (default enabled)
+
+**Important:** The packet inspection channel always uses `DropOldest` and
+non-blocking writes internally, regardless of the connection's overload setting.
+See [Packet inspection and keep-alive](#packet-inspection-and-keep-alive) for details.
 
 ## Why channels
 
@@ -27,140 +32,53 @@ on these concepts, see:
 For high-throughput scenarios (8K+ messages/second), see the dedicated
 [High-throughput guide](high-throughput-guide.md).
 
-## Bounded vs unbounded
+## Bounded channels and overload behavior
 
-### Bounded channels
+Both channels are always **bounded** with a capacity of **50,000 items**. In .NET,
+`BoundedChannel<T>` grows its internal buffer on demand rather than pre-allocating
+all slots up front, so normal low-traffic sessions incur no extra memory overhead
+while unexpected traffic bursts (such as subscribing to `#` on a busy broker) are
+safely capped against out-of-memory conditions.
 
-Bounded channels have a fixed capacity. When the buffer is full, a "full mode" decides
-what happens next.
+Each connection can choose how the message channel reacts if all 50,000 slots fill up
+via **Drop messages on overload** (persisted per server):
 
-Pros
-- Predictable memory usage.
-- Better control under heavy load.
-- Supports backpressure or selective dropping.
+### Drop messages on overload enabled (`DropOldest`, default)
 
-Cons
-- Data can be delayed or dropped when producers are faster than consumers.
-- Requires tuning capacity and full mode to match workload.
-
-When to use
-- Long-running sessions where stability matters.
-- High-throughput brokers where memory limits are important.
-- UI responsiveness is critical and you can tolerate drops.
-
-### Unbounded channels
-
-Unbounded channels grow as needed until memory runs out.
+Drops the oldest queued item when the channel is full and keeps the newest data.
 
 Pros
-- No drops caused by the buffer being full.
-- Simple behavior under normal load.
+- Bounds channel memory when the consumer thread falls behind the incoming rate.
+- Keeps the most recent messages when the channel overflows.
+- Keeps `AutoAcknowledge = true` so dropped QoS 1/2 messages are never left
+  unacknowledged at the broker.
 
 Cons
-- Memory usage can grow without limit on sustained high throughput.
-- Risk of large GC pauses or application instability.
-
-When to use
-- Short sessions or low message volume.
-- Environments with plenty of memory and predictable traffic.
-
-## Full modes (bounded only)
-
-The full mode decides how the channel behaves when it reaches capacity.
-
-### Wait
-
-The producer waits until a slot is free.
-
-Pros
-- No drops; preserves ordering.
-- Natural backpressure.
-
-Cons
-- Producers can block; may increase latency.
-- MQTT processing may slow down under heavy load.
+- Older queued messages are lost if arrival rate exceeds consumer throughput.
+- Does **not** throttle UI-thread rendering load: if the consumer drains the channel
+  faster than the UI thread can render batches, items queue downstream in Rx and no
+  channel drops occur. Lower **Max UI items** to reduce UI-thread load.
 
 Use when
-- You prefer correctness over latency.
-- You can accept backpressure on incoming traffic.
+- Monitoring busy brokers or wildcard (`#`) subscriptions where freshness and bounded
+  channel memory matter most.
 
-### Drop newest
+### Drop messages on overload disabled (`Wait` / backpressure)
 
-Drops the newest item and keeps older buffered items.
-
-Pros
-- Preserves older backlog.
-- Stable memory usage.
-
-Cons
-- You may miss the most recent data.
-
-Use when
-- Older data is more important than the latest.
-- You want to avoid churn in the buffer.
-
-### Drop oldest
-
-Drops the oldest item and keeps the most recent data.
+The producer waits until a channel slot becomes free, and `AutoAcknowledge` is set
+to `false` so `PUBACK`/`PUBREC` is only sent once the consumer drains the message.
 
 Pros
-- Keeps latest information.
-- Good for live dashboards.
+- Lossless channel ingestion; preserves ordering.
+- Applies MQTT flow control for **QoS 1/2** via deferred acknowledgments and `ReceiveMaximum`.
 
 Cons
-- Loses historical backlog.
+- Can slow down incoming QoS 1/2 delivery under heavy consumer load.
+- For **QoS 0**, waiting does not slow down the broker (there are no QoS 0
+  acknowledgments); MQTTnet continues buffering incoming packets internally.
 
 Use when
-- You care more about current state than history.
-
-### Drop write
-
-Rejects the write immediately when full.
-
-Pros
-- Minimal overhead on the producer.
-- Explicitly signals overload (drop counters increase).
-
-Cons
-- Drops are frequent under sustained load.
-
-Use when
-- You want hard limits and can accept data loss.
-- You are monitoring drop counters and sizing accordingly.
-
-## Capacity
-
-Capacity is the maximum buffered items per channel. Increasing capacity reduces drops
-but increases memory use and can increase latency during catch-up.
-
-Tips
-- Start small and increase while monitoring drop counters and UI responsiveness.
-- If drops are frequent, consider higher capacity or a different full mode.
-
-## Delays
-
-Two independent delays can be configured:
-
-- Message delay: applied after each message delivery to UI handlers.
-- Packet delay: applied after each packet inspection callback.
-
-Purpose
-- Avoid flooding the UI thread dispatcher queue with pending tasks. Even when work
-  is scheduled at the lowest priority, the dispatcher must still manage that queue.
-  If the queue grows, the dispatcher spends more time scanning to find higher-priority
-  work, which degrades overall responsiveness.
-- Smooth bursty traffic so the UI thread can render and remain responsive.
-- Reduce CPU spikes from rapid handler callbacks.
-- Give expensive packet inspectors time to keep up.
-
-Tradeoffs
-- Adds latency to delivery and inspection.
-- Can increase buffered items if producers are faster than consumers.
-
-Examples
-- If the UI feels laggy during bursts, start with 2-5 ms delays and adjust.
-- If packet inspection is heavy (large payloads), a larger packet delay can help.
-- If you need low latency, keep delays at 0 and rely on capacity/full mode.
+- Lossless channel ingestion is required for QoS 1/2 workloads.
 
 ## Observability
 
@@ -169,15 +87,14 @@ Use the status bar counters to monitor:
 - Received: total messages received in the session.
 - Notified: messages delivered to handlers.
 - Buffered: messages currently queued.
-- Dropped: messages discarded due to bounded/full-mode settings.
+- Dropped: messages discarded when **Drop messages on overload** is enabled.
 
-Counters are refreshed via a `DispatcherTimer` on the UI thread. The default
-interval is 200 ms (configurable per profile via **Counter update (ms)**). This is
-fast enough for visual feedback while avoiding unnecessary UI thread wake-ups. The
-timer is created on connect and stopped/disposed on disconnect.
+Counters are refreshed via a `DispatcherTimer` on the UI thread every **200 ms**.
+This is fast enough for visual feedback while avoiding unnecessary UI thread wake-ups.
+The timer is created on connect and stopped/disposed on disconnect.
 
-If buffered keeps growing or drops are increasing, consider adjusting capacity,
-full mode, or delays.
+If the UI feels sluggish on a high-traffic server, lower **Max UI items** for that
+connection (or pause Topic Explorer recording during extreme bursts).
 
 ## Packet inspection and keep-alive
 
@@ -218,6 +135,17 @@ To prevent accidental disconnections:
 4. **Drops are logged.** When packet enqueueing fails due to overload, the drop is
     logged. Note that the status bar **Dropped** counter tracks message-channel drops;
     packet-inspection drops are not included in that counter.
+
+### Keep-alive with a busy broker
+
+MQTTnet closes the connection when a ping is not answered within half of the keep-alive
+interval. A broker that sends a lot of data, for example after a subscription to `#`, can
+answer later than that while messages still arrive.
+
+`MqttClientService.KeepConnectionAliveAsync` avoids this. It sends a ping every quarter of
+the interval as long as complete packets arrive, including the answers to earlier pings. An
+unanswered ping does not close the connection. When nothing arrives anymore, it stops, and
+the keep-alive of MQTTnet detects the dead connection. The packet inspector shows these pings.
 
 ### MQTTnet source code analysis
 
@@ -276,12 +204,11 @@ returns `Task.CompletedTask` immediately.
 
 ### Recommendations for packet inspection
 
-- Use a generous capacity if you want to capture more packets.
-- Accept that under extreme load, some packets may be dropped to keep the
-  connection alive.
-- If you see frequent packet drops, increase capacity or reduce traffic.
-- Do not rely on Wait mode for lossless packet capture; the connection would
-  disconnect before you see the benefit.
+- The packet inspection channel is fixed at 50,000 items with `DropOldest` and
+  non-blocking `TryWrite`.
+- Under extreme load, oldest packets are dropped to keep the connection alive.
+- Packet inspection never uses `Wait` mode because blocking the MQTT receive loop
+  would starve keep-alive packets and disconnect the client.
 
 ## Thread safety and counters
 
@@ -336,9 +263,10 @@ while (await reader.WaitToReadAsync(ct).ConfigureAwait(false))
         _notifiedMessagesCount++;
         _messageSubject?.OnNext(eventArgs);  // single-writer: only this task calls OnNext
 
-        var delayMs = Volatile.Read(ref _messageProcessingDelayMs);
-        if (delayMs > 0)
-            await Task.Delay(delayMs, ct).ConfigureAwait(false);
+        if (!eventArgs.AutoAcknowledge)
+        {
+            await eventArgs.AcknowledgeAsync(ct).ConfigureAwait(false);
+        }
     }
 }
 ```
@@ -491,8 +419,8 @@ On **Connect**:
 4. Each subscriber builds its pipeline and stores the subscription in a `CompositeDisposable`.
 
 On **Disconnect**:
-1. The message channel is completed. In `Wait` mode the disconnect could otherwise wait forever
-   for a handler that is blocked on a full channel.
+1. The message channel is completed. Without dropping on overload, the disconnect could otherwise
+   wait forever for a handler that is blocked on a full channel whose consumer has failed.
 2. The client sends the DISCONNECT. The consumer tasks still run, because canceling them first
    made the broker miss the DISCONNECT in some cases.
 3. `StopReactiveStreams()` calls `OnCompleted()` + `Dispose()` on subjects.
@@ -510,8 +438,8 @@ not on the UI thread. This moves ViewModel creation off the UI thread:
 
 ```csharp
 stream
-    .Select(MapPacket)                     // ← runs on consumer task thread
-    .Buffer(TimeSpan.FromMilliseconds(500)) // ← collects already-mapped VMs
+    .Select(MapPacket)                      // ← runs on consumer task thread
+    .Buffer(TimeSpan.FromMilliseconds(200)) // ← collects already-mapped VMs
     .Where(batch => batch.Count > 0)
     .ObserveOn(RxApp.MainThreadScheduler)   // ← only the insert hits the UI thread
     .Subscribe(batch => InsertBatch(batch));
@@ -546,15 +474,14 @@ None of this needs the UI thread. Only the `SourceList.Edit()` bulk insert
 
 | Subscriber | `.Select()` maps | Buffer | UI work |
 |------------|-------------------|--------|---------|
-| Inflight | `EventArgs` → `InflightPageItemViewModel` | configurable (profile) | `SourceList.AddRangeAndTrim()` via `Edit()` |
-| Packet Inspector | `InspectMqttPacketEventArgs` → `PacketViewModel` | configurable (profile) | `SourceList.AddRangeAndTrim()` via `Edit()` |
-| Log | `MqttNetLogMessagePublishedEventArgs` → `LogItemViewModel` | configurable (profile) | `SourceList.AddRangeAndTrim()` via `Edit()` |
-| Topic Explorer | `EventArgs` → `MqttApplicationMessage` (unwrap) → `PrepareBatchInserts` (tree walk + node creation) | configurable (profile) | `FlushBatchInserts`: `Edit()` per SourceList + `AddMessage()` |
+| Inflight | `EventArgs` → `InflightPageItemViewModel` | 200 ms | `SourceList.AddRangeAndTrim()` via `Edit()` |
+| Packet Inspector | `InspectMqttPacketEventArgs` → `PacketViewModel` | 200 ms | `SourceList.AddRangeAndTrim()` via `Edit()` |
+| Log | `MqttNetLogMessagePublishedEventArgs` → `LogItemViewModel` | 200 ms | `SourceList.AddRangeAndTrim()` via `Edit()` |
+| Topic Explorer | `EventArgs` → `MqttApplicationMessage` (unwrap) → `PrepareBatchInserts` (tree walk + node creation) | 200 ms | `FlushBatchInserts`: `Edit()` per SourceList + `AddMessage()` |
 
-Buffer windows are set per-profile (Low = 50 ms, Medium = 150 ms, High = 300 ms).
-A shorter window gives faster on-screen updates but wakes the UI thread more often;
-a longer window reduces UI thread pressure at the cost of perceived latency.
-See the high-throughput guide for a detailed explanation of the trade-off.
+A fixed 200 ms buffer window caps UI updates at ~5 batches/second under heavy load,
+keeping UI-thread load significantly lower than shorter windows (such as 50–100 ms)
+at 50,000 UI items while staying responsive for live monitoring.
 
 ### Topic Explorer two-phase offload
 

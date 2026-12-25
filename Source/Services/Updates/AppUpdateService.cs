@@ -1,143 +1,373 @@
-﻿using System;
 using System.Diagnostics;
-using System.Net.Http;
-using System.Threading;
-using System.Threading.Tasks;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
+using System.Net.Http.Headers;
+using System.Reflection;
 using mqttMultimeter.Services.Data;
 using mqttMultimeter.Services.State;
 using mqttMultimeter.Services.Updates.Model;
 
 namespace mqttMultimeter.Services.Updates;
 
-public sealed class AppUpdateService : BackgroundService, IAsyncDisposable
+public sealed class AppUpdateService
 {
-    // For example when the app starts before the network is ready.
-    static readonly TimeSpan RetryInterval = TimeSpan.FromHours(1);
+    public const string ReleasesUrl = "https://github.com/chkr1011/mqttMultimeter/releases";
 
-    readonly IAppPackage _appPackage;
+    public const string DisableUpdateCheckEnvironmentVariable = "MQTT_MULTIMETER_DISABLE_UPDATE_CHECK";
+
+    const string FlatpakIdEnvironmentVariable = "FLATPAK_ID";
+    const string FlatpakInfoPath = "/.flatpak-info";
+    const string GitHubReleasesApiUrl = "https://api.github.com/repos/chkr1011/mqttMultimeter/releases?per_page=100";
+
+    static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(15);
+
     readonly JsonSerializerService _jsonSerializerService;
-    readonly ILogger<AppUpdateService> _logger;
-    readonly SemaphoreSlim _settingsChanged = new(0);
+    readonly Func<CancellationToken, Task<string>> _fetchReleasesJsonAsync;
+    readonly Action<string> _openUrl;
 
-    volatile UpdateSettings _settings;
+    int _startupCheckStarted;
 
-    public AppUpdateService(JsonSerializerService jsonSerializerService,
-        IAppPackage appPackage,
-        StateService stateService,
-        ILogger<AppUpdateService> logger)
+    public AppUpdateService(JsonSerializerService jsonSerializerService, IStateService stateService)
+        : this(
+            jsonSerializerService,
+            stateService,
+            typeof(Program).Assembly.GetName().Version!,
+            GetCurrentVersionDisplay(),
+            FetchReleasesFromGitHubAsync,
+            LaunchUrl,
+            // The Microsoft Store updates the app itself.
+            IsDisabledByEnvironment(Environment.GetEnvironmentVariable, File.Exists) || WindowsAppPackage.IsCurrentProcessPackaged())
     {
-        ArgumentNullException.ThrowIfNull(stateService);
-
-        _appPackage = appPackage ?? throw new ArgumentNullException(nameof(appPackage));
-        _jsonSerializerService = jsonSerializerService ?? throw new ArgumentNullException(nameof(jsonSerializerService));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
-
-        stateService.TryGet(UpdateSettings.Key, out UpdateSettings? settings);
-        _settings = settings ?? new UpdateSettings();
-        stateService.Saving += (_, e) => e.StateService.Set(UpdateSettings.Key, _settings);
-
-        CurrentVersion = typeof(Program).Assembly.GetName().Version!;
     }
 
+    internal AppUpdateService(
+        JsonSerializerService jsonSerializerService,
+        IStateService stateService,
+        Version currentVersion,
+        string currentVersionDisplay,
+        Func<CancellationToken, Task<string>> fetchReleasesJsonAsync,
+        Action<string>? openUrl = null,
+        bool isUpdateCheckExternallyDisabled = false)
+    {
+        _jsonSerializerService = jsonSerializerService ?? throw new ArgumentNullException(nameof(jsonSerializerService));
+        ArgumentNullException.ThrowIfNull(stateService);
+
+        CurrentVersion = currentVersion ?? throw new ArgumentNullException(nameof(currentVersion));
+        CurrentVersionDisplay = currentVersionDisplay ?? throw new ArgumentNullException(nameof(currentVersionDisplay));
+        _fetchReleasesJsonAsync = fetchReleasesJsonAsync ?? throw new ArgumentNullException(nameof(fetchReleasesJsonAsync));
+        _openUrl = openUrl ?? LaunchUrl;
+        IsUpdateCheckExternallyDisabled = isUpdateCheckExternallyDisabled;
+
+        stateService.Saving += SaveState;
+        LoadState(stateService);
+    }
+
+    public event EventHandler? UpdateCheckCompleted;
+
+    public event EventHandler? SettingsChanged;
+
+    public bool IsUpdateCheckExternallyDisabled { get; }
+
+    public bool IsAutomaticUpdateCheckEnabled => !IsUpdateCheckExternallyDisabled && _isAutomaticUpdateCheckEnabled;
+
+    public bool HasCompletedUpdateCheck { get; private set; }
+
+    bool _isAutomaticUpdateCheckEnabled = true;
+
     public Version CurrentVersion { get; }
+
+    public string CurrentVersionDisplay { get; }
 
     public bool IsUpdateAvailable { get; private set; }
 
     public Version? LatestVersion { get; private set; }
 
-    /// <summary>
-    /// Changes take effect at once. They only cause a check when one is due.
-    /// </summary>
-    public UpdateSettings Settings
+    public string? LatestVersionDisplay { get; private set; }
+
+    public string LatestReleaseUrl { get; private set; } = ReleasesUrl;
+
+    public IReadOnlyList<UpdateReleaseInfo> PendingReleases { get; private set; } = [];
+
+    public static bool IsNewerVersion(Version latest, Version current)
     {
-        get => _settings;
-        set
-        {
-            _settings = value ?? throw new ArgumentNullException(nameof(value));
-            _settingsChanged.Release();
-        }
+        ArgumentNullException.ThrowIfNull(latest);
+        ArgumentNullException.ThrowIfNull(current);
+
+        return NormalizeVersion(latest) > NormalizeVersion(current);
     }
 
-    /// <summary>
-    /// Called by the container. <see cref="BackgroundService.Dispose" /> only requests the
-    /// cancellation, so wait here until the running check has really ended.
-    /// </summary>
-    public async ValueTask DisposeAsync()
+    public void SetAutomaticUpdateCheckEnabled(bool enabled)
     {
-        await StopAsync(CancellationToken.None).ConfigureAwait(false);
-        Dispose();
-    }
-
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
-    {
-        if (_appPackage.IsPackaged)
+        if (IsUpdateCheckExternallyDisabled || _isAutomaticUpdateCheckEnabled == enabled)
         {
-            // Whoever installed the package also updates it.
             return;
         }
 
-        using var httpClient = new HttpClient();
-        long? lastCheck = null;
-        var hasLastCheckFailed = false;
+        _isAutomaticUpdateCheckEnabled = enabled;
 
-        while (true)
+        if (!enabled)
         {
-            var settings = _settings;
-            var wait = Timeout.InfiniteTimeSpan;
-
-            if (settings.IsCheckEnabled)
-            {
-                var interval = hasLastCheckFailed ? RetryInterval : settings.CheckInterval;
-                wait = lastCheck == null ? TimeSpan.Zero : interval - Stopwatch.GetElapsedTime(lastCheck.Value);
-
-                if (wait <= TimeSpan.Zero)
-                {
-                    hasLastCheckFailed = !await CheckForUpdate(httpClient, stoppingToken).ConfigureAwait(false);
-                    lastCheck = Stopwatch.GetTimestamp();
-                    continue;
-                }
-            }
-
-            // Ends when the next check is due or when the settings have changed.
-            await _settingsChanged.WaitAsync(wait, stoppingToken).ConfigureAwait(false);
+            IsUpdateAvailable = false;
+            PendingReleases = [];
+            UpdateCheckCompleted?.Invoke(this, EventArgs.Empty);
         }
+
+        SettingsChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>
-    /// Returns false when the check has failed.
-    /// </summary>
-    async Task<bool> CheckForUpdate(HttpClient httpClient, CancellationToken cancellationToken)
+    internal static bool IsDisabledByEnvironment(Func<string, string?> getEnvironmentVariable, Func<string, bool> fileExists)
+    {
+        ArgumentNullException.ThrowIfNull(getEnvironmentVariable);
+        ArgumentNullException.ThrowIfNull(fileExists);
+
+        var envValue = getEnvironmentVariable(DisableUpdateCheckEnvironmentVariable)?.Trim();
+        if (string.Equals(envValue, "1", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(envValue, "true", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(envValue, "yes", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        if (!string.IsNullOrWhiteSpace(getEnvironmentVariable(FlatpakIdEnvironmentVariable)) ||
+            fileExists(FlatpakInfoPath))
+        {
+            return true;
+        }
+
+        return false;
+    }
+
+    public void StartUpdateCheck()
+    {
+        if (!IsAutomaticUpdateCheckEnabled)
+        {
+            return;
+        }
+
+        if (Interlocked.Exchange(ref _startupCheckStarted, 1) != 0)
+        {
+            return;
+        }
+
+        _ = Task.Run(() => CheckForUpdatesAsync(CancellationToken.None));
+    }
+
+    public async Task CheckForUpdatesAsync(CancellationToken cancellationToken = default)
     {
         try
         {
-            using var request = new HttpRequestMessage
-            {
-                RequestUri = new Uri("https://api.github.com/repos/chkr1011/mqttMultimeter/releases/latest")
-            };
+            var releasesJson = await _fetchReleasesJsonAsync(cancellationToken).ConfigureAwait(false);
+            var releases = _jsonSerializerService.Deserialize<Releases>(releasesJson);
+            var result = EvaluateReleases(releases, CurrentVersion);
 
-            request.Headers.UserAgent.ParseAdd("mqttMultimeter");
-
-            using var response = await httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
-            response.EnsureSuccessStatusCode();
-
-            var releaseJson = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-
-            var latestRelease = _jsonSerializerService.Deserialize<Release>(releaseJson);
-            var latestReleaseName = latestRelease?.Name ?? string.Empty;
-
-            // Remove the "v" from the version from GitHub. Then it can be safely parsed.
-            LatestVersion = Version.Parse(latestReleaseName.TrimStart('v'));
-
-            IsUpdateAvailable = LatestVersion > CurrentVersion;
-            return true;
+            LatestVersion = result.LatestVersion;
+            LatestVersionDisplay = result.LatestVersionDisplay;
+            LatestReleaseUrl = result.LatestReleaseUrl;
+            PendingReleases = result.PendingReleases;
+            IsUpdateAvailable = result.IsUpdateAvailable;
+            HasCompletedUpdateCheck = true;
         }
-        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+        catch
         {
-            // Being offline or an unexpected answer is no problem. The next check tries again.
-            _logger.LogDebug(exception, "Checking for updates failed.");
-            return false;
+            // Ignore network or parsing failures so startup is never disrupted.
         }
+        finally
+        {
+            UpdateCheckCompleted?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    public void OpenDownloadPage()
+    {
+        var targetUrl = IsValidHttpsUrl(LatestReleaseUrl) ? LatestReleaseUrl : ReleasesUrl;
+        _openUrl(targetUrl);
+    }
+
+    public void OpenReleasesUrl()
+    {
+        _openUrl(ReleasesUrl);
+    }
+
+    internal static UpdateCheckResult EvaluateReleases(IEnumerable<Release>? releases, Version currentVersion)
+    {
+        ArgumentNullException.ThrowIfNull(currentVersion);
+
+        if (releases is null)
+        {
+            return UpdateCheckResult.Empty;
+        }
+
+        var parsedByNormalizedVersion = new Dictionary<Version, UpdateReleaseInfo>();
+
+        foreach (var release in releases)
+        {
+            if (release is null || release.Draft || release.Prerelease)
+            {
+                continue;
+            }
+
+            if (!TryParseReleaseVersion(release, out var version, out var versionDisplay))
+            {
+                continue;
+            }
+
+            var normalized = NormalizeVersion(version);
+            if (parsedByNormalizedVersion.ContainsKey(normalized))
+            {
+                continue;
+            }
+
+            var changelog = NormalizeChangelog(release.Body);
+            var releaseUrl = IsValidHttpsUrl(release.HtmlUrl) ? release.HtmlUrl : null;
+
+            parsedByNormalizedVersion[normalized] = new UpdateReleaseInfo(
+                version,
+                versionDisplay,
+                release.PublishedAt,
+                changelog,
+                releaseUrl);
+        }
+
+        if (parsedByNormalizedVersion.Count == 0)
+        {
+            return UpdateCheckResult.Empty;
+        }
+
+        var orderedReleases = parsedByNormalizedVersion
+            .OrderByDescending(pair => pair.Key)
+            .Select(pair => pair.Value)
+            .ToList();
+
+        var latest = orderedReleases[0];
+        var pendingReleases = orderedReleases
+            .Where(release => IsNewerVersion(release.Version, currentVersion))
+            .ToList();
+
+        return new UpdateCheckResult(
+            latest.Version,
+            latest.VersionDisplay,
+            latest.ReleaseUrl ?? ReleasesUrl,
+            pendingReleases);
+    }
+
+    public static string GetCurrentVersionDisplay()
+    {
+        var informationalVersion = typeof(Program).Assembly
+            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()
+            ?.InformationalVersion;
+
+        if (!string.IsNullOrWhiteSpace(informationalVersion))
+        {
+            var plusIndex = informationalVersion.IndexOf('+');
+            return plusIndex >= 0 ? informationalVersion[..plusIndex] : informationalVersion;
+        }
+
+        return typeof(Program).Assembly.GetName().Version?.ToString() ?? string.Empty;
+    }
+
+    static async Task<string> FetchReleasesFromGitHubAsync(CancellationToken cancellationToken)
+    {
+        using var httpClient = new HttpClient
+        {
+            Timeout = RequestTimeout
+        };
+
+        using var request = new HttpRequestMessage(HttpMethod.Get, GitHubReleasesApiUrl);
+        request.Headers.UserAgent.ParseAdd("mqttMultimeter");
+        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
+
+        using var response = await httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        response.EnsureSuccessStatusCode();
+
+        return await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    static bool TryParseReleaseVersion(Release release, out Version version, out string versionDisplay)
+    {
+        var candidates = new[] { release.TagName, release.Name };
+
+        foreach (var candidate in candidates)
+        {
+            if (string.IsNullOrWhiteSpace(candidate))
+            {
+                continue;
+            }
+
+            var trimmed = candidate.Trim().TrimStart('v', 'V');
+            if (Version.TryParse(trimmed, out var parsed))
+            {
+                version = parsed;
+                versionDisplay = trimmed;
+                return true;
+            }
+        }
+
+        version = null!;
+        versionDisplay = string.Empty;
+        return false;
+    }
+
+    static string NormalizeChangelog(string? body)
+    {
+        if (string.IsNullOrWhiteSpace(body))
+        {
+            return "No changelog provided.";
+        }
+
+        return body.Replace("\r\n", "\n").Trim();
+    }
+
+    static bool IsValidHttpsUrl(string? url)
+    {
+        return Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps;
+    }
+
+    static void LaunchUrl(string url)
+    {
+        Process.Start(new ProcessStartInfo
+        {
+            FileName = url,
+            UseShellExecute = true
+        });
+    }
+
+    void LoadState(IStateService stateService)
+    {
+        if (stateService.TryGet<UpdateSettingsState>(UpdateSettingsState.Key, out var state) && state is not null)
+        {
+            _isAutomaticUpdateCheckEnabled = state.CheckForUpdatesOnStartup;
+        }
+        else
+        {
+            _isAutomaticUpdateCheckEnabled = true;
+        }
+    }
+
+    void SaveState(object? sender, SavingStateEventArgs eventArgs)
+    {
+        var state = new UpdateSettingsState
+        {
+            CheckForUpdatesOnStartup = _isAutomaticUpdateCheckEnabled
+        };
+
+        eventArgs.StateService.Set(UpdateSettingsState.Key, state);
+    }
+
+    static Version NormalizeVersion(Version version)
+    {
+        return new Version(
+            version.Major,
+            version.Minor,
+            version.Build < 0 ? 0 : version.Build,
+            version.Revision < 0 ? 0 : version.Revision);
+    }
+
+    internal sealed record UpdateCheckResult(
+        Version? LatestVersion,
+        string? LatestVersionDisplay,
+        string LatestReleaseUrl,
+        IReadOnlyList<UpdateReleaseInfo> PendingReleases)
+    {
+        public static UpdateCheckResult Empty { get; } = new(null, null, ReleasesUrl, []);
+
+        public bool IsUpdateAvailable => PendingReleases.Count > 0;
     }
 }

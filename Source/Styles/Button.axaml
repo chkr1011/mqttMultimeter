@@ -8,16 +8,18 @@
         <Setter Property="HorizontalContentAlignment"
                 Value="Center" />
         <Setter Property="MinHeight"
-                Value="26" />
+                Value="28" />
+        <Setter Property="Padding"
+                Value="12,5" />
         <Setter Property="VerticalContentAlignment"
                 Value="Center" />
         <Setter Property="BorderThickness"
-                Value="0" />
+                Value="1" />
     </Style>
 
     <Style Selector="ToggleButton">
-        <Setter Property="BorderThickness"
-                Value="0" />
+        <Setter Property="MinHeight"
+                Value="28" />
     </Style>
 
     <!-- Image button -->
@@ -26,8 +28,6 @@
                 Value="16" />
         <Setter Property="Height"
                 Value="16" />
-        <Setter Property="MinWidth"
-                Value="80" />
     </Style>
 
     <Style Selector="Button.image_button > StackPanel">

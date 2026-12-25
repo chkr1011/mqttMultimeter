@@ -22,8 +22,8 @@ chmod +x "$app/Contents/MacOS/mqttMultimeter"
 
 plist="$app/Contents/Info.plist"
 cp "$script_dir/Info.plist" "$plist"
-# Apple allows at most three parts here, so 1.11.0.<run> becomes 1.11.<run>.
-short_version=$(echo "$version" | awk -F. '{ print $1 "." $2 "." $4 }')
+# Apple allows at most three parts here, so 2026.12.3.0 becomes 2026.12.3.
+short_version=$(echo "$version" | cut -d. -f1-3)
 plutil -replace CFBundleVersion -string "$short_version" "$plist"
 plutil -replace CFBundleShortVersionString -string "$short_version" "$plist"
 

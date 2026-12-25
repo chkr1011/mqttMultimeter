@@ -6,6 +6,7 @@
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceInclude Source="/Assets/VectorIcons.axaml" />
+                <ResourceInclude Source="/Styles/ThemeResources.axaml" />
             </ResourceDictionary.MergedDictionaries>
 
             <!-- 
@@ -16,10 +17,10 @@
             - Fallback = Courier New
             -->
             <FontFamily x:Key="MonospaceFontFamily">Ubuntu Mono,Lucida Console,SF Mono,Courier New</FontFamily>
-            
-            <SolidColorBrush x:Key="AppLightGreen">#2200EE00</SolidColorBrush>
 
-            <system:Double x:Key="ControlContentThemeFontSize">12</system:Double>
+            <system:Double x:Key="ControlContentThemeFontSize">13</system:Double>
+            <CornerRadius x:Key="ControlCornerRadius">6</CornerRadius>
+            <CornerRadius x:Key="OverlayCornerRadius">8</CornerRadius>
 
             <!-- Patch some ugly parts of the default theme. -->
             <Thickness x:Key="TextControlBorderThemeThickness">1</Thickness>
@@ -27,7 +28,38 @@
         </ResourceDictionary>
     </Application.Resources>
     <Application.Styles>
-        <FluentTheme />
+        <FluentTheme>
+            <FluentTheme.Palettes>
+                <ColorPaletteResources x:Key="Light"
+                                       Accent="#2563EB"
+                                       RegionColor="#FFFFFF"
+                                       AltHigh="#FFFFFF"
+                                       ChromeLow="#F4F5F7"
+                                       ChromeMedium="#EAECEF"
+                                       ChromeMediumLow="#E2E5EC"
+                                       ChromeHigh="#CFD4DF"
+                                       BaseHigh="#1B1F29"
+                                       BaseMediumHigh="#434A59"
+                                       BaseMedium="#687082"
+                                       BaseLow="#DFE2E8"
+                                       ListLow="#ECEFF4"
+                                       ListMedium="#DCE6FA" />
+                <ColorPaletteResources x:Key="Dark"
+                                       Accent="#3574F0"
+                                       RegionColor="#191B20"
+                                       AltHigh="#191B20"
+                                       ChromeLow="#1E2028"
+                                       ChromeMedium="#252832"
+                                       ChromeMediumLow="#2B2F3B"
+                                       ChromeHigh="#3A3F4E"
+                                       BaseHigh="#E6E9F0"
+                                       BaseMediumHigh="#B4BAC8"
+                                       BaseMedium="#8B92A3"
+                                       BaseLow="#323644"
+                                       ListLow="#232630"
+                                       ListMedium="#2D3242" />
+            </FluentTheme.Palettes>
+        </FluentTheme>
         <StyleInclude Source="avares://AvaloniaEdit/Themes/Fluent/AvaloniaEdit.xaml" />
         <StyleInclude Source="avares://Avalonia.Controls.TreeDataGrid/Themes/Fluent.axaml"/>
         
@@ -66,7 +98,7 @@
             <Style.Animations>
                 <Animation Duration="0:0:1.5" FillMode="Forward">
                     <KeyFrame Cue="0%">
-                        <Setter Property="Background" Value="#4400EE00" />
+                        <Setter Property="Background" Value="#3322C55E" />
                     </KeyFrame>
                     <KeyFrame Cue="100%">
                         <Setter Property="Background" Value="Transparent" />
@@ -85,11 +117,6 @@
                     Value="Continue" />
         </Style>
 
-        <Style Selector=":is(TemplatedControl)">
-            <Setter Property="CornerRadius"
-                    Value="0" />
-        </Style>
-
         <Style Selector="Label.caption">
             <Setter Property="Margin"
                     Value="0,5,20,5" />
@@ -102,7 +129,11 @@
 
         <Style Selector="TextBlock.note">
             <Setter Property="FontWeight"
-                    Value="SemiLight" />
+                    Value="Normal" />
+            <Setter Property="FontSize"
+                    Value="12" />
+            <Setter Property="Foreground"
+                    Value="{DynamicResource AppSubtleForegroundBrush}" />
             <Setter Property="Margin"
                     Value="10,5,0,5" />
         </Style>
@@ -127,13 +158,27 @@
         <Style Selector="ListBoxItem">
             <Setter Property="Padding"
                     Value="0" />
+            <Setter Property="Margin"
+                    Value="6,2" />
+            <Setter Property="CornerRadius"
+                    Value="6" />
             <Setter Property="HorizontalContentAlignment"
                     Value="Stretch" />
         </Style>
 
+        <Style Selector="TextBlock.list_item_subtitle">
+            <Setter Property="Foreground"
+                    Value="{DynamicResource AppSubtleForegroundBrush}" />
+        </Style>
+
+        <Style Selector="ListBoxItem:selected TextBlock.list_item_subtitle">
+            <Setter Property="Foreground"
+                    Value="{DynamicResource AppListItemSelectedSubtitleBrush}" />
+        </Style>
+
         <Style Selector="Window">
             <Setter Property="Background"
-                    Value="#212121" />
+                    Value="{DynamicResource AppBackgroundBrush}" />
         </Style>
     </Application.Styles>
 </Application>

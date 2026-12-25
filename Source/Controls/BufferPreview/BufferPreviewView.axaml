@@ -11,18 +11,27 @@
     <Style Selector="controls|BufferInspectorView">
         <Setter Property="Template">
             <ControlTemplate TargetType="{x:Type controls:BufferInspectorView}">
-                <Border BorderThickness="{DynamicResource TextControlBorderThemeThickness}"
-                        Background="{DynamicResource TextControlBackground}">
+                <Panel>
+                    <Border Margin="1"
+                            CornerRadius="5"
+                            Background="{DynamicResource TextControlBackground}">
 
-                    <!-- The text base previews. -->
-                    <Grid RowDefinitions="Auto,*"
-                          x:Name="Container">
+                        <!-- The text base previews. -->
+                        <Grid RowDefinitions="Auto,*"
+                              x:Name="Container">
 
                         <!-- Options -->
+                        <Border Grid.Row="0"
+                                CornerRadius="5,5,0,0"
+                                Background="{DynamicResource AppSurfaceBrush}"
+                                BorderThickness="0,0,0,1"
+                                BorderBrush="{DynamicResource AppDividerBrush}">
                         <Grid Classes="tool_bar"
+                              Background="Transparent"
                               ColumnDefinitions="Auto,*,Auto">
                             <StackPanel Orientation="Horizontal"
                                         Classes="tool_bar"
+                                        Background="Transparent"
                                         Grid.Column="0">
 
                                 <!-- The Text Wrapping button -->
@@ -81,6 +90,7 @@
 
                             </StackPanel>
                         </Grid>
+                        </Border>
 
                         <avaloniaEdit:TextEditor WordWrap="{CompiledBinding ElementName=TextWrappingCheckBox, Path=IsChecked}"
                                                  IsReadOnly="True"
@@ -103,18 +113,24 @@
                                  Stretch="Uniform"
                                  x:Name="PictureBox"
                                  IsVisible="{CompiledBinding ShowPicture, RelativeSource={RelativeSource TemplatedParent}}" />
-                    </Grid>
-                </Border>
+                        </Grid>
+                    </Border>
+                    <Border x:Name="PART_RootBorder"
+                            IsHitTestVisible="False"
+                            BorderThickness="{DynamicResource TextControlBorderThemeThickness}"
+                            CornerRadius="6"
+                            Background="Transparent" />
+                </Panel>
             </ControlTemplate>
         </Setter>
     </Style>
 
-    <Style Selector="controls|BufferInspectorView /template/ Border">
+    <Style Selector="controls|BufferInspectorView /template/ Border#PART_RootBorder">
         <Setter Property="BorderBrush"
                 Value="{DynamicResource TextControlBorderBrush}" />
     </Style>
 
-    <Style Selector="controls|BufferInspectorView:focus-within /template/ Border">
+    <Style Selector="controls|BufferInspectorView:focus-within /template/ Border#PART_RootBorder">
         <Setter Property="BorderBrush"
                 Value="{DynamicResource TextControlBorderBrushFocused}" />
     </Style>

@@ -23,7 +23,7 @@
         <Grid ColumnDefinitions="*,Auto,3*">
 
             <!-- The list of publish items. -->
-            <Grid Background="#262626"
+            <Grid Background="{DynamicResource AppSurfaceBrush}"
                   RowDefinitions="Auto,*">
 
                 <StackPanel Orientation="Horizontal"

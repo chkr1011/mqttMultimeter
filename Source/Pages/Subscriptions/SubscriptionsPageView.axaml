@@ -18,11 +18,12 @@
     <Grid ColumnDefinitions="*,Auto,3*">
 
         <!-- The list of subscription items. -->
-        <Grid Background="#262626"
+        <Grid Background="{DynamicResource AppSurfaceBrush}"
               RowDefinitions="Auto,*">
 
             <StackPanel Orientation="Horizontal"
                         Grid.Row="0"
+                        Classes="tool_bar"
                         Margin="0">
                 <Button ToolTip.Tip="Add subscription item"
                         Classes="tool_bar_button"

@@ -1,5 +1,3 @@
-﻿using System;
-using System.Threading.Tasks;
 using mqttMultimeter.Common;
 using ReactiveUI;
 
@@ -40,5 +38,10 @@ public sealed class ConnectionItemViewModel : BaseViewModel
     public Task Disconnect()
     {
         return OwnerPage.Disconnect(this);
+    }
+
+    public Task ExportAsync(Stream stream, CancellationToken cancellationToken = default)
+    {
+        return OwnerPage.ExportItemAsync(this, stream, cancellationToken);
     }
 }

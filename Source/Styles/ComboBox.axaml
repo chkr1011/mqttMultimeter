@@ -13,15 +13,14 @@
 
     <Styles.Resources>
         <!-- These resources are used by the default theme! -->
-        <x:Double x:Key="ComboBoxMinHeight">26</x:Double>
-        <CornerRadius x:Key="OverlayCornerRadius">0</CornerRadius>
+        <x:Double x:Key="ComboBoxMinHeight">28</x:Double>
     </Styles.Resources>
 
     <Style Selector="ComboBox">
         <Setter Property="Padding"
-                Value="3" />
+                Value="8,4" />
         <Setter Property="MinHeight"
-                Value="16" />
+                Value="28" />
     </Style>
 
     <Style Selector="ComboBox Viewbox">

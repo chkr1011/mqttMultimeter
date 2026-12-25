@@ -7,33 +7,28 @@ namespace mqttMultimeter.Pages.Publish;
 
 public sealed class PublishResponseViewModel : BaseViewModel
 {
-    ushort? _packetIdentifier;
-    int? _reasonCode;
-    string? _reasonCodeText;
-    string? _reasonString;
-
     public ushort? PacketIdentifier
     {
-        get => _packetIdentifier;
-        set => this.RaiseAndSetIfChanged(ref _packetIdentifier, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public int? ReasonCode
     {
-        get => _reasonCode;
-        set => this.RaiseAndSetIfChanged(ref _reasonCode, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public string? ReasonCodeText
     {
-        get => _reasonCodeText;
-        set => this.RaiseAndSetIfChanged(ref _reasonCodeText, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public string? ReasonString
     {
-        get => _reasonString;
-        set => this.RaiseAndSetIfChanged(ref _reasonString, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public UserPropertiesViewModel UserProperties { get; } = new();

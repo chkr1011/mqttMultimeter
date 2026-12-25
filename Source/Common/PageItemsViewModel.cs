@@ -5,14 +5,12 @@ namespace mqttMultimeter.Common;
 
 public sealed class PageItemsViewModel<TItem> : BaseViewModel
 {
-    TItem? _selectedItem;
-
-    public ObservableCollection<TItem> Collection { get; } = new();
+    public ObservableCollection<TItem> Collection { get; } = [];
 
     public TItem? SelectedItem
     {
-        get => _selectedItem;
-        set => this.RaiseAndSetIfChanged(ref _selectedItem, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public void Clear()

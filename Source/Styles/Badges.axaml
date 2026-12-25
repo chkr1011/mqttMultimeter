@@ -9,15 +9,21 @@
     </Design.PreviewWith>
 
     <Style Selector="Border.badge">
+        <Setter Property="CornerRadius"
+                Value="4" />
         <Setter Property="Padding"
-                Value="5" />
+                Value="6,2" />
         <Setter Property="Background"
-                Value="#212121" />
+                Value="{DynamicResource AppBadgeBackgroundBrush}" />
     </Style>
 
     <Style Selector="Border.badge TextBlock">
+        <Setter Property="FontSize"
+                Value="11" />
+        <Setter Property="FontWeight"
+                Value="SemiBold" />
         <Setter Property="Foreground"
-                Value="White" />
+                Value="{DynamicResource AppBadgeForegroundBrush}" />
         <Setter Property="FontFamily"
                 Value="{StaticResource MonospaceFontFamily}" />
     </Style>
@@ -26,14 +32,14 @@
         <Setter Property="ToolTip.Tip"
                 Value="Retain" />
         <Setter Property="Background"
-                Value="HotPink" />
+                Value="{DynamicResource AppRetainBadgeBackgroundBrush}" />
     </Style>
 
     <Style Selector="Border.badge_retain > TextBlock">
         <Setter Property="Text"
                 Value="R" />
         <Setter Property="Foreground"
-                Value="Black" />
+                Value="{DynamicResource AppRetainBadgeForegroundBrush}" />
     </Style>
 
 </Styles>

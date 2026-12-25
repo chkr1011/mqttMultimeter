@@ -1,7 +1,4 @@
-using System;
-using System.IO;
-using System.Threading;
-using System.Threading.Tasks;
+using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
@@ -13,6 +10,7 @@ using mqttMultimeter.Controls;
 using mqttMultimeter.Logging;
 using mqttMultimeter.Main;
 using mqttMultimeter.Pages.Connection;
+using mqttMultimeter.Pages.Connection.Export;
 using mqttMultimeter.Pages.Inflight;
 using mqttMultimeter.Pages.Inflight.Export;
 using mqttMultimeter.Pages.Info;
@@ -25,6 +23,7 @@ using mqttMultimeter.Pages.TopicExplorer;
 using mqttMultimeter.Services.Data;
 using mqttMultimeter.Services.Mqtt;
 using mqttMultimeter.Services.State;
+using mqttMultimeter.Services.Theme;
 using mqttMultimeter.Services.Updates;
 using ReactiveUI;
 using ViewLocator = mqttMultimeter.Common.ViewLocator;
@@ -33,10 +32,13 @@ namespace mqttMultimeter;
 
 public sealed class App : Application, IAsyncDisposable
 {
+    static readonly TimeSpan MinimumSplashDuration = TimeSpan.FromSeconds(1);
+
     static MainViewModel? _mainViewModel;
 
-    readonly ServiceProvider _serviceProvider;
-    readonly StateService _stateService;
+    ServiceProvider? _serviceProvider;
+    IStateService? _stateService;
+    ThemeService? _themeService;
     
     internal static readonly ILoggerFactory SharedLoggerFactory = LoggerFactory.Create(builder =>
     {
@@ -61,48 +63,18 @@ public sealed class App : Application, IAsyncDisposable
             o.AddMicrosoftLoggerObservable(_loggerFactory);
         });
         #endif
-        
-        _serviceProvider = new ServiceCollection()
-            // Services
-            .AddSingleton<MqttClientService>()
-            .AddSingleton<AppUpdateService>()
-            .AddSingleton<IAppPackage>(OperatingSystem.IsWindows() ? new WindowsAppPackage() : new UnpackagedApp())
-            .AddSingleton<JsonSerializerService>()
-            .AddSingleton<StateService>()
-            .AddSingleton<InflightPageItemExportService>()
-            // Pages
-            .AddSingleton<ConnectionPageViewModel>()
-            .AddSingleton<PublishPageViewModel>()
-            .AddSingleton<SubscriptionsPageViewModel>()
-            .AddSingleton<PacketInspectorPageViewModel>()
-            .AddSingleton<TopicExplorerPageViewModel>()
-            .AddSingleton<InflightPageViewModel>()
-            .AddSingleton<LogPageViewModel>()
-            .AddSingleton<SettingsPageViewModel>()
-            .AddSingleton<SettingsSectionViewModel, UpdateSettingsViewModel>()
-            .AddSingleton<InfoPageViewModel>()
-            .AddSingleton<MainViewModel>()
-            .AddTransient(typeof(ILogger<>), typeof(Logger<>))
-            // The container only disposes what it creates itself, which includes the result of a factory.
-            .AddSingleton<ILoggerFactory>(_ => _loggerFactory)
-            .BuildServiceProvider();
 
         var viewLocator = new ViewLocator();
         DataTemplates.Add(viewLocator);
-
-        _stateService = _serviceProvider.GetRequiredService<StateService>();
-        _mainViewModel = _serviceProvider.GetService<MainViewModel>();
-        
-       
     }
 
-    
     /// <summary>
-    /// Disposes every service that the container has created.
+    /// Disposes every service that the container has created. Called once the UI loop has ended,
+    /// however the app was closed.
     /// </summary>
     public ValueTask DisposeAsync()
     {
-        return _serviceProvider.DisposeAsync();
+        return _serviceProvider?.DisposeAsync() ?? ValueTask.CompletedTask;
     }
 
     public override void Initialize()
@@ -112,49 +84,62 @@ public sealed class App : Application, IAsyncDisposable
 
     public override void OnFrameworkInitializationCompleted()
     {
-        Current!.RequestedThemeVariant = ThemeVariant.Dark;
-        
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            var mainWindow = new MainWindow
+            RequestedThemeVariant = ThemeVariant.Dark;
+
+            var splashWindow = new SplashWindow(AppUpdateService.GetCurrentVersionDisplay());
+            var startupStopwatch = Stopwatch.StartNew();
+            var splashClosedCts = new CancellationTokenSource();
+            var isClosingSplashFromStartup = false;
+
+            splashWindow.Closed += (_, _) =>
             {
-                DataContext = _mainViewModel
+                if (!isClosingSplashFromStartup)
+                {
+                    splashClosedCts.Cancel();
+                }
+
+                splashClosedCts.Dispose();
             };
 
-            mainWindow.Closing += (_, __) =>
+            splashWindow.Opened += (_, _) =>
             {
-                _stateService.Write().GetAwaiter().GetResult();
+                Dispatcher.UIThread.Post(
+                    () => _ = CompleteDesktopStartupAsync(
+                        desktop,
+                        splashWindow,
+                        startupStopwatch,
+                        () => isClosingSplashFromStartup = true,
+                        splashClosedCts.Token),
+                    DispatcherPriority.Background);
             };
 
-            desktop.MainWindow = mainWindow;
+            desktop.MainWindow = splashWindow;
         }
         else if (ApplicationLifetime is ISingleViewApplicationLifetime singleViewPlatform)
         {
+            InitializeServices();
+            _themeService!.ApplyTheme();
+
             singleViewPlatform.MainView = new MainView
             {
                 DataContext = _mainViewModel
             };
+
+            ShowDamagedFilesWarningIfNeeded();
         }
-
-        if (_stateService.DamagedFiles.Count > 0)
-        {
-            var message = $"Some saved data could not be read, so the app starts without it. The damaged files were kept:\n{string.Join('\n', _stateService.DamagedFiles)}";
-            if (_stateService.HasDataNotToSave)
-            {
-                message += "\nA file without the ending \".damaged\" could not be renamed. Changes to its data are not saved until you repair or remove it.";
-            }
-
-            ShowException(new InvalidDataException(message));
-        }
-
-        // Returns at once, the checks run in the background.
-        _serviceProvider.GetRequiredService<AppUpdateService>().StartAsync(CancellationToken.None);
 
         base.OnFrameworkInitializationCompleted();
     }
 
     public static void ShowException(Exception exception)
     {
+        if (_mainViewModel is null)
+        {
+            return;
+        }
+
         var viewModel = new ErrorBoxViewModel
         {
             Message = exception.Message,
@@ -168,11 +153,117 @@ public sealed class App : Application, IAsyncDisposable
 
         errorBox.Closed += (_, __) =>
         {
-            // Consider using a Stack so that multiple contents like windows etc. can be stacked.
-            _mainViewModel!.OverlayContent = null;
+            _mainViewModel.CloseOverlay(errorBox);
         };
 
-        _mainViewModel!.OverlayContent = errorBox;
+        _mainViewModel.ShowOverlay(errorBox);
+    }
+
+    void InitializeServices()
+    {
+        if (_serviceProvider is not null)
+        {
+            return;
+        }
+
+        _serviceProvider = new ServiceCollection()
+            // Services
+            .AddSingleton<IMqttClientService, MqttClientService>()
+            .AddSingleton<AppUpdateService>()
+            .AddSingleton<JsonSerializerService>()
+            .AddSingleton<IStateService, StateService>()
+            .AddSingleton<ThemeService>()
+            .AddSingleton<ConnectionExportService>()
+            .AddSingleton<InflightPageItemExportService>()
+            // Pages
+            .AddSingleton<ConnectionPageViewModel>()
+            .AddSingleton<PublishPageViewModel>()
+            .AddSingleton<SubscriptionsPageViewModel>()
+            .AddSingleton<PacketInspectorPageViewModel>()
+            .AddSingleton<TopicExplorerPageViewModel>()
+            .AddSingleton<InflightPageViewModel>()
+            .AddSingleton<LogPageViewModel>()
+            .AddSingleton<SettingsPageViewModel>()
+            .AddSingleton<InfoPageViewModel>()
+            .AddSingleton<MainViewModel>()
+            .AddTransient(typeof(ILogger<>), typeof(Logger<>))
+            // The container only disposes what it creates itself, which includes the result of a factory.
+            .AddSingleton<ILoggerFactory>(_ => _loggerFactory)
+            .BuildServiceProvider();
+
+        _stateService = _serviceProvider.GetRequiredService<IStateService>();
+        _themeService = _serviceProvider.GetRequiredService<ThemeService>();
+        _mainViewModel = _serviceProvider.GetRequiredService<MainViewModel>();
+        _serviceProvider.GetRequiredService<AppUpdateService>().StartUpdateCheck();
+    }
+
+    async Task CompleteDesktopStartupAsync(
+        IClassicDesktopStyleApplicationLifetime desktop,
+        SplashWindow splashWindow,
+        Stopwatch startupStopwatch,
+        Action markClosingByApp,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            InitializeServices();
+            _themeService!.ApplyTheme();
+
+            var remainingDelay = SplashWindow.CalculateRemainingDelay(startupStopwatch.Elapsed, MinimumSplashDuration);
+            if (remainingDelay > TimeSpan.Zero)
+            {
+                await Task.Delay(remainingDelay, cancellationToken);
+            }
+
+            if (cancellationToken.IsCancellationRequested)
+            {
+                return;
+            }
+
+            var mainWindow = new MainWindow
+            {
+                DataContext = _mainViewModel
+            };
+
+            mainWindow.Closing += (_, __) =>
+            {
+                _stateService?.Write().GetAwaiter().GetResult();
+            };
+
+            desktop.MainWindow = mainWindow;
+
+            mainWindow.Show();
+            markClosingByApp();
+            splashWindow.Close();
+
+            ShowDamagedFilesWarningIfNeeded();
+        }
+        catch (OperationCanceledException)
+        {
+            // The splash window was closed, so the app is closing.
+        }
+        catch (Exception exception)
+        {
+            _logger.LogError(exception, "Failed to initialize application");
+            markClosingByApp();
+            splashWindow.Close();
+        }
+    }
+
+    void ShowDamagedFilesWarningIfNeeded()
+    {
+        if (_stateService is null || _stateService.DamagedFiles.Count == 0)
+        {
+            return;
+        }
+
+        var message = $"Some saved data could not be read, so the app starts without it. The damaged files were kept:\n{string.Join('\n', _stateService.DamagedFiles)}";
+        if (_stateService.HasDataNotToSave)
+        {
+            message += "\nA file without the ending \".damaged\" could not be renamed. Changes to its data are not saved until you repair or remove it.";
+        }
+
+        ShowException(new InvalidDataException(message));
     }
     
     

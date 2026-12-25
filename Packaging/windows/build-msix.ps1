@@ -13,10 +13,10 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-# The Store reserves the fourth version part and requires it to be 0, while the CI
-# puts the run number there. The run number replaces the third part. It always grows,
-# so a newer build also has a higher package version.
-$packageVersion = "$($Version.Major).$($Version.Minor).$($Version.Revision).0"
+# The Store reserves the fourth version part and requires it to be 0.
+if ($Version.Revision -ne 0) {
+    throw "The version must have four parts and end with 0, for example 2026.12.3.0. It is $Version."
+}
 
 $makeAppx = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\makeappx.exe" |
     Sort-Object { [version] $_.Directory.Parent.Name } |
@@ -40,7 +40,7 @@ foreach ($architecture in $Architectures) {
         Publisher            = $Publisher
         PublisherDisplayName = $PublisherDisplayName
         DisplayName          = $DisplayName
-        Version              = $packageVersion
+        Version              = $Version
         Architecture         = $architecture
     }
     $manifest = Get-Content (Join-Path $PSScriptRoot 'AppxManifest.xml') -Raw
@@ -53,7 +53,7 @@ foreach ($architecture in $Architectures) {
     if ($LASTEXITCODE -ne 0) { throw "Packing $architecture failed." }
 }
 
-& $makeAppx.FullName bundle /o /bv $packageVersion /d $packagesPath /p $OutputPath
+& $makeAppx.FullName bundle /o /bv $Version /d $packagesPath /p $OutputPath
 if ($LASTEXITCODE -ne 0) { throw 'Creating the bundle failed.' }
 
 Remove-Item $workPath -Recurse -Force

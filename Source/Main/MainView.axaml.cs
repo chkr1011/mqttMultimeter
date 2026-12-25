@@ -1,7 +1,5 @@
-using System;
 using Avalonia.Controls;
 using Avalonia.Input;
-using Avalonia.Markup.Xaml;
 
 namespace mqttMultimeter.Main;
 
@@ -12,11 +10,6 @@ public sealed partial class MainView : UserControl
         InitializeComponent();
 
         DataContextChanged += OnDataContextChanged;
-    }
-
-    void InitializeComponent()
-    {
-        AvaloniaXamlLoader.Load(this);
     }
 
     void OnActivatePageRequested(object? sender, EventArgs e)
@@ -56,6 +49,6 @@ public sealed partial class MainView : UserControl
 
     void OnUpdateAvailableNotificationPressed(object? _, PointerPressedEventArgs __)
     {
-        ((MainViewModel)DataContext!).InfoPage.OpenReleasesUrl();
+        ((MainViewModel)DataContext!).ShowUpdateAvailableDialog();
     }
 }

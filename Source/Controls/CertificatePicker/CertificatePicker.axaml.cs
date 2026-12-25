@@ -5,7 +5,6 @@ using Avalonia.Data;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
-using mqttMultimeter.Extensions;
 
 namespace mqttMultimeter.Controls;
 
@@ -34,15 +33,26 @@ public sealed class CertificatePicker : TemplatedControl
     {
         base.OnApplyTemplate(e);
 
-        _pickButton = (Button)this.GetTemplateChild("PART_PickButton");
-        _pickButton.Click += OnPickButtonClicked;
+        if (_pickButton is not null)
+        {
+            _pickButton.Click -= OnPickButtonClicked;
+        }
+
+        _pickButton = e.NameScope.Find<Button>("PART_PickButton");
+        if (_pickButton is not null)
+        {
+            _pickButton.Click += OnPickButtonClicked;
+        }
     }
-    
+
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
 
-        IsCertificateSelected = !string.IsNullOrEmpty(Path);
+        if (change.Property == PathProperty)
+        {
+            IsCertificateSelected = !string.IsNullOrEmpty(Path);
+        }
     }
 
     void OnPickButtonClicked(object? sender, RoutedEventArgs e)
@@ -52,18 +62,13 @@ public sealed class CertificatePicker : TemplatedControl
             var filePickerOptions = new FilePickerOpenOptions
             {
                 AllowMultiple = false,
-                FileTypeFilter = new[]
-                {
+                FileTypeFilter =
+                [
                     new FilePickerFileType("Certificates")
                     {
-                        Patterns = new[]
-                        {
-                            "*.pem",
-                            "*.crt",
-                            "*.pfx"
-                        }
+                        Patterns = ["*.pem", "*.crt", "*.pfx"]
                     }
-                }
+                ]
             };
             
             var files = await TopLevel.GetTopLevel(this)!.StorageProvider.OpenFilePickerAsync(filePickerOptions);

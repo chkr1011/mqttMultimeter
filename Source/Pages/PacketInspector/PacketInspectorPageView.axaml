@@ -37,7 +37,7 @@
 
             <!-- The data grid with items -->
             <DataGrid Grid.Column="0"
-                      Background="#262626"
+                      Background="{DynamicResource AppSurfaceBrush}"
                       SelectedItem="{Binding SelectedPacket}"
                       ItemsSource="{Binding Packets}">
                 <DataGrid.Columns>
@@ -123,7 +123,7 @@
                   RowDefinitions="Auto,*">
                 <Border Grid.Row="0"
                         Height="31"
-                        Background="Black">
+                        Background="{DynamicResource AppHeaderSurfaceBrush}">
                     <Label Margin="5,0"
                            Classes="tool_bar_label"
                            Content="Selected packet" />

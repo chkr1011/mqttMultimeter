@@ -12,16 +12,75 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  VERSION: "1.11.0.${{github.run_number}}"
   PUBLISH_OPTIONS: "-p:Configuration=Release -p:UseAppHost=true -p:PublishSingleFile=true -p:PublishReadyToRun=false -p:IncludeNativeLibrariesForSelfExtract=true --self-contained true"
 
 jobs:
+  # One job for all others, so that every file of a release has the same version.
+  version:
+    runs-on: ubuntu-latest
+
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      package-version: ${{ steps.version.outputs.package-version }}
+      options: ${{ steps.version.outputs.options }}
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v6
+
+      - name: Determine version
+        id: version
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $now = [DateTimeOffset]::UtcNow
+          $yearMonth = $now.ToString('yyyy.MM', [System.Globalization.CultureInfo]::InvariantCulture)
+          $rawTags = git ls-remote --tags origin "refs/tags/v${yearMonth}.*" "refs/tags/${yearMonth}.*"
+          if ($LASTEXITCODE -ne 0) {
+              throw "git ls-remote failed with exit code $LASTEXITCODE"
+          }
+          $pattern = "refs/tags/v?$([regex]::Escape($yearMonth))\.(\d+)$"
+          $builds = @($rawTags | ForEach-Object {
+              if ($_ -match $pattern) {
+                  [int]$Matches[1]
+              }
+          })
+          $nextBuild = if ($builds.Count -gt 0) { ($builds | Measure-Object -Maximum).Maximum + 1 } else { 0 }
+          $version = "$yearMonth.$nextBuild"
+          $assemblyVersion = "$($now.Year).$($now.Month).$nextBuild.0"
+          Write-Host "Computed version: $version (AssemblyVersion: $assemblyVersion)"
+          @(
+              "version=$version"
+              "package-version=$assemblyVersion"
+              "options=-p:Version=$version -p:AssemblyVersion=$assemblyVersion -p:FileVersion=$assemblyVersion -p:InformationalVersion=$version"
+          ) | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+
+  test:
+    # windows-latest is required due to some resource stuff.
+    runs-on: windows-latest
+
+    steps:
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Checkout Code
+        uses: actions/checkout@v6
+
+      - name: Run tests
+        run: dotnet test mqttMultimeter.slnx --configuration Release
+
   # The .app bundle needs macOS tools and Unix file permissions. One job builds both
   # architectures, because GitHub has few macOS runners.
   # GitHub is short of arm64 runners (macos-latest) and cancels a job that gets none within
   # about 15 minutes. The Intel runners have their own pool. GitHub retires this image in fall 2027.
   macos-dmg:
     runs-on: macos-15-intel
+    needs: version
+    env:
+      PACKAGE_VERSION: ${{ needs.version.outputs.package-version }}
+      VERSION_OPTIONS: ${{ needs.version.outputs.options }}
 
     steps:
       - name: Setup .NET SDK
@@ -35,8 +94,8 @@ jobs:
       - name: Build dmg files
         run: |
           for arch in x64 arm64; do
-            dotnet publish Source/mqttMultimeter.csproj -r osx-$arch $PUBLISH_OPTIONS -p:IncludeAllContentForSelfExtract=true -p:Version=$VERSION -p:AssemblyVersion=$VERSION
-            ./Packaging/macos/build-dmg.sh Source/bin/Release/osx-$arch/publish $VERSION mqttMultimeter-macOS-$arch.dmg
+            dotnet publish Source/mqttMultimeter.csproj -r osx-$arch $PUBLISH_OPTIONS -p:IncludeAllContentForSelfExtract=true $VERSION_OPTIONS
+            ./Packaging/macos/build-dmg.sh Source/bin/Release/osx-$arch/publish $PACKAGE_VERSION mqttMultimeter-macOS-$arch.dmg
           done
 
       # Install from the dmg like a user would and check that the app stays up.
@@ -58,8 +117,10 @@ jobs:
 
   build:
     name: build (${{ matrix.name }})
-    # windows-latest is required due to some resource stuff.
     runs-on: windows-latest
+    needs: version
+    env:
+      VERSION_OPTIONS: ${{ needs.version.outputs.options }}
 
     strategy:
       # A problem on one platform does not hide the result of the others.
@@ -86,7 +147,7 @@ jobs:
 
       - name: Build
         shell: bash
-        run: dotnet publish Source/mqttMultimeter.csproj -r ${{ matrix.rid }} $PUBLISH_OPTIONS ${{ matrix.options }} -p:Version=$VERSION -p:AssemblyVersion=$VERSION
+        run: dotnet publish Source/mqttMultimeter.csproj -r ${{ matrix.rid }} $PUBLISH_OPTIONS ${{ matrix.options }} $VERSION_OPTIONS
 
       - name: Zip build
         uses: vimtor/action-zip@v1
@@ -103,6 +164,10 @@ jobs:
   # Builds the three Windows versions itself. That is faster than waiting for the build jobs.
   store:
     runs-on: windows-latest
+    needs: version
+    env:
+      PACKAGE_VERSION: ${{ needs.version.outputs.package-version }}
+      VERSION_OPTIONS: ${{ needs.version.outputs.options }}
 
     steps:
       - name: Setup .NET SDK
@@ -117,7 +182,7 @@ jobs:
         shell: bash
         run: |
           for arch in x86 x64 arm64; do
-            dotnet publish Source/mqttMultimeter.csproj -r win-$arch $PUBLISH_OPTIONS -p:Version=$VERSION -p:AssemblyVersion=$VERSION
+            dotnet publish Source/mqttMultimeter.csproj -r win-$arch $PUBLISH_OPTIONS $VERSION_OPTIONS
           done
 
       # The identity comes from the reserved app name in Partner Center.
@@ -131,7 +196,7 @@ jobs:
           DISPLAY_NAME: ${{ vars.STORE_DISPLAY_NAME || 'MQTT Multimeter' }}
         run: |
           ./Packaging/windows/build-msix.ps1 `
-            -Version $env:VERSION `
+            -Version $env:PACKAGE_VERSION `
             -PublishRoot Source/bin/Release `
             -OutputPath mqttMultimeter-store.msixbundle `
             -IdentityName $env:IDENTITY_NAME `
@@ -156,9 +221,11 @@ jobs:
   # without the dmg files. Running the failed job again creates it anew with them,
   # as long as nothing newer was pushed.
   release:
-    needs: [build, store, macos-dmg]
-    if: ${{ !cancelled() && github.event_name == 'push' && needs.build.result == 'success' && needs.store.result == 'success' }}
+    needs: [version, test, build, store, macos-dmg]
+    if: ${{ !cancelled() && github.event_name == 'push' && needs.test.result == 'success' && needs.build.result == 'success' && needs.store.result == 'success' }}
     runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
 
     steps:
       # The wait for a macOS runner differs a lot, so an older run can get here after a newer one.
@@ -193,6 +260,7 @@ jobs:
         with:
           draft: true
           tag_name: v${{ env.VERSION }}
+          name: v${{ env.VERSION }}
           generate_release_notes: true
           files: |
             ./mqttMultimeter-windows-arm.zip

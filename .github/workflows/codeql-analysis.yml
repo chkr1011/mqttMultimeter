@@ -38,13 +38,13 @@ jobs:
 
     steps:
 
-    - name: Install .NET 9
-      uses: actions/setup-dotnet@v4
+    - name: Install .NET 10
+      uses: actions/setup-dotnet@v5
       with:
-        dotnet-version: '9.0.x'
+        dotnet-version: '10.0.x'
 
     - name: Checkout repository
-      uses: actions/checkout@v3
+      uses: actions/checkout@v6
 
     # Initializes the CodeQL tools for scanning.
     - name: Initialize CodeQL
