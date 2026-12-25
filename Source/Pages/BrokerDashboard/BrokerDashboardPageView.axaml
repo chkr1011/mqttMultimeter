@@ -66,38 +66,41 @@
 
         <!-- Toolbar -->
         <Grid Grid.Row="0"
-              Background="{DynamicResource AppHeaderSurfaceBrush}"
+              Classes="tool_bar"
               ColumnDefinitions="Auto,*,Auto">
 
             <StackPanel Grid.Column="0"
-                        Classes="tool_bar"
-                        Orientation="Horizontal">
+                        Orientation="Horizontal"
+                        Spacing="2"
+                        Margin="4,0">
 
                 <ToggleButton Classes="tool_bar_button"
-                              Padding="10,4"
+                              Width="NaN"
+                              Padding="8,0"
                               Command="{CompiledBinding ToggleSysSubscriptionCommand, Mode=OneTime}"
                               IsChecked="{CompiledBinding IsSysSubscribed, Mode=OneWay}"
                               IsEnabled="{CompiledBinding IsConnected}"
                               ToolTip.Tip="Subscribe or unsubscribe to broker $SYS/# telemetry topics">
                     <StackPanel Orientation="Horizontal"
-                                Spacing="6">
-                        <PathIcon Data="{StaticResource record_regular}"
-                                  Width="14"
-                                  Height="14" />
+                                Spacing="6"
+                                VerticalAlignment="Center">
+                        <PathIcon Data="{StaticResource record_regular}" />
                         <TextBlock Text="{CompiledBinding SubscribeButtonText}"
+                                   FontSize="12"
                                    VerticalAlignment="Center" />
                     </StackPanel>
                 </ToggleButton>
 
-                <Separator />
+                <Separator Classes="tool_bar_separator" />
 
-                <CheckBox Margin="6,0"
+                <CheckBox Margin="4,0"
                           VerticalAlignment="Center"
+                          FontSize="12"
                           IsChecked="{CompiledBinding IsolateSysTopics}"
                           Content="Isolate $SYS/#"
                           ToolTip.Tip="Hide $SYS/# messages from Inflight and Topic Explorer while subscribed here" />
 
-                <Separator />
+                <Separator Classes="tool_bar_separator" />
 
                 <Button Classes="tool_bar_button"
                         ToolTip.Tip="Clear collected $SYS metrics and chart history"
@@ -110,8 +113,8 @@
             <StackPanel Grid.Column="2"
                         Orientation="Horizontal"
                         VerticalAlignment="Center"
-                        Margin="0,0,12,0"
-                        Spacing="8">
+                        Margin="0,0,10,0"
+                        Spacing="6">
                 <Border Classes="badge"
                         ToolTip.Tip="Broker version ($SYS/broker/version)">
                     <StackPanel Orientation="Horizontal"
