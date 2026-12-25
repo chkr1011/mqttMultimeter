@@ -1,0 +1,99 @@
+using System.Text;
+using System.Threading.Tasks;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using mqttMultimeter.Main;
+using mqttMultimeter.Pages.Connection;
+using mqttMultimeter.Pages.Connection.Export;
+using mqttMultimeter.Pages.Connection.State;
+using mqttMultimeter.Pages.Inflight;
+using mqttMultimeter.Pages.Inflight.Export;
+using mqttMultimeter.Pages.Info;
+using mqttMultimeter.Pages.Log;
+using mqttMultimeter.Pages.PacketInspector;
+using mqttMultimeter.Pages.Publish;
+using mqttMultimeter.Pages.Publish.State;
+using mqttMultimeter.Pages.Settings;
+using mqttMultimeter.Pages.Subscriptions;
+using mqttMultimeter.Pages.Subscriptions.State;
+using mqttMultimeter.Pages.TopicExplorer;
+using mqttMultimeter.Services.Data;
+using mqttMultimeter.Services.Theme;
+using mqttMultimeter.Services.Updates;
+using mqttMultimeter.Tests.TestInfrastructure;
+using MQTTnet;
+
+namespace mqttMultimeter.Tests.Integration;
+
+[TestClass]
+public sealed class MqttMessageFlowIntegrationTests
+{
+    [TestMethod]
+    public async Task IncomingMessage_FlowsToInflightAndTopicExplorer_AndRepeatActivatesPublishPage()
+    {
+        var mqtt = new FakeMqttClientService
+        {
+            ReceivedMessagesCount = 42,
+            NotifiedMessagesCount = 40,
+            BufferedMessagesCount = 1,
+            DroppedMessagesCount = 1,
+            IsDroppingMessagesOnOverload = true
+        };
+        using var applicationLog = new TemporaryApplicationLog();
+        var state = new InMemoryStateService();
+        state.Set(ConnectionPageState.Key, new ConnectionPageState());
+        state.Set(PublishPageState.Key, new PublishPageState());
+        state.Set(SubscriptionsPageState.Key, new SubscriptionsPageState());
+
+        var serializer = new JsonSerializerService();
+        var themeService = new ThemeService(state);
+        var updateService = new AppUpdateService(serializer, state);
+        var main = new MainViewModel(
+            new ConnectionPageViewModel(mqtt, state, new ConnectionExportService(serializer)),
+            new PublishPageViewModel(mqtt, state),
+            new SubscriptionsPageViewModel(mqtt, state),
+            new InflightPageViewModel(mqtt, new InflightPageItemExportService(), NullLogger<InflightPageViewModel>.Instance),
+            new TopicExplorerPageViewModel(mqtt, NullLogger<TopicExplorerPageViewModel>.Instance),
+            new PacketInspectorPageViewModel(mqtt),
+            new InfoPageViewModel(updateService),
+            new LogPageViewModel(mqtt, applicationLog.Log),
+            new SettingsPageViewModel(themeService, updateService, new LogSettingsViewModel(applicationLog.Log, state)),
+            mqtt,
+            themeService,
+            updateService);
+
+        object? activatedPage = null;
+        main.ActivatePageRequested += (sender, _) => activatedPage = sender;
+
+        mqtt.ConnectMessageStream(bufferMs: 10, maxUiItems: 100, counterUpdateMs: 10);
+        mqtt.EmitMessage(new MqttApplicationMessageBuilder()
+            .WithTopic("factory/zone1/alarm")
+            .WithPayload(Encoding.UTF8.GetBytes("overheat"))
+            .Build());
+
+        await Eventually.WaitUntilAsync(() => main.InflightPage.Items.Count == 1 && main.TopicExplorerPage.HasNodes, timeoutMs: 2500);
+
+        Assert.HasCount(1, main.InflightPage.Items);
+        var inflightItem = main.InflightPage.Items[0];
+        Assert.AreEqual("factory/zone1/alarm", inflightItem.Topic);
+
+        // Repeat from TopicExplorer forwards to PublishPage and requests activation.
+        main.TopicExplorerPage.RepeatMessage(inflightItem);
+
+        Assert.AreSame(main.PublishPage, activatedPage);
+        Assert.HasCount(1, main.PublishPage.Items.Collection);
+        var repeated = main.PublishPage.Items.Collection[0];
+        Assert.AreEqual("factory/zone1/alarm", repeated.Topic);
+        Assert.AreEqual("overheat", repeated.Payload);
+
+        // Disconnecting flushes final counters into MainViewModel.
+        mqtt.DisconnectMessageStream();
+
+        Assert.AreEqual(42, main.ReceivedCounter);
+        Assert.AreEqual(40, main.NotifiedCounter);
+        Assert.AreEqual(1, main.BufferedCounter);
+        Assert.AreEqual(1, main.DroppedCounter);
+        Assert.IsTrue(main.HasDroppedMessages);
+        Assert.IsTrue(main.ShowDroppedCounter);
+    }
+}

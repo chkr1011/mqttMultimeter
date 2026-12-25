@@ -1,7 +1,5 @@
-﻿using System;
-using Avalonia.Controls;
+﻿using Avalonia.Controls;
 using Avalonia.Interactivity;
-using Avalonia.Markup.Xaml;
 using Avalonia.Platform.Storage;
 
 namespace mqttMultimeter.Pages.Log;
@@ -11,11 +9,6 @@ public sealed partial class LogPageView : UserControl
     public LogPageView()
     {
         InitializeComponent();
-    }
-
-    void InitializeComponent()
-    {
-        AvaloniaXamlLoader.Load(this);
     }
 
     // It is safe to use async void here, because this is an event handler and we catch all exceptions.

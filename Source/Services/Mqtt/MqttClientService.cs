@@ -1,15 +1,10 @@
-﻿using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Net.Security;
+﻿using System.Net.Security;
 using System.Reactive.Linq;
 using System.Reactive.Subjects;
 using System.Security.Authentication;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
-using System.Threading;
 using System.Threading.Channels;
-using System.Threading.Tasks;
 using Avalonia.Threading;
 using Microsoft.Extensions.Logging;
 using mqttMultimeter.Controls;
@@ -24,8 +19,16 @@ using MQTTnet.Exceptions;
 
 namespace mqttMultimeter.Services.Mqtt;
 
-public class MqttClientService
+public class MqttClientService : IMqttClientService
 {
+    const int ChannelCapacity = 50_000;
+    const int UiBufferWindowMs = 200;
+    const int CounterUpdateIntervalMs = 200;
+
+    // The MQTTnet default (8 KB) also sets the size of the socket receive buffer. That limits the
+    // download to a few KB per round trip, which is too slow for a busy broker on the internet.
+    const int TcpBufferSize = 1024 * 1024;
+
     readonly ILogger<MqttClientService> _logger;
     readonly DropReporter _dropReporter;
     readonly MqttNetEventLogger _mqttNetEventLogger = new();
@@ -35,10 +38,9 @@ public class MqttClientService
     CancellationTokenSource? _channelCancellationTokenSource;
     Task? _receivedMessagesTask;
     Task? _packetInspectionTask;
+    Task? _keepAliveTask;
     bool _waitForMessageChannel;
     bool _isInspectingPackets;
-    int _messageProcessingDelayMs;
-    int _packetInspectionDelayMs;
 
     // Reactive subjects for hot observable streams (one per session)
     Subject<MqttApplicationMessageReceivedEventArgs>? _messageSubject;
@@ -49,6 +51,7 @@ public class MqttClientService
     IObservable<MqttNetLogMessagePublishedEventArgs>? _logStream;
 
     IMqttClient? _mqttClient;
+    long _receivedPacketsCount;
     long _receivedMessagesCount;
     long _enqueuedMessagesCount;
     long _notifiedMessagesCount;
@@ -109,29 +112,13 @@ public class MqttClientService
 
     public long DroppedMessagesCount => _droppedMessagesCount;
 
-    /// <summary>
-    /// Buffer window (ms) for message-based reactive subscribers (Inflight, TopicExplorer, Log).
-    /// Set from <see cref="MessageProcessingOptionsViewModel"/> at connect time.
-    /// </summary>
-    public int MessageBufferMs { get; private set; } = 200;
-
-    /// <summary>
-    /// Buffer window (ms) for the packet-inspection reactive subscriber.
-    /// Set from <see cref="MessageProcessingOptionsViewModel"/> at connect time.
-    /// </summary>
-    public int PacketBufferMs { get; private set; } = 500;
+    public bool IsDroppingMessagesOnOverload => !_waitForMessageChannel;
 
     /// <summary>
     /// Maximum items kept per UI-bound list. When exceeded the oldest items
     /// are removed so the list size matches this limit exactly.
     /// </summary>
-    public int MaxUiItems { get; private set; } = 150_000;
-
-    /// <summary>
-    /// Interval (ms) at which the status-bar counters are refreshed.
-    /// Set from <see cref="MessageProcessingOptionsViewModel"/> at connect time.
-    /// </summary>
-    public int CounterUpdateMs { get; private set; } = 200;
+    public int MaxUiItems { get; private set; } = MessageProcessingOptionsViewModel.DefaultMaxUiItems;
 
     public async Task<MqttClientConnectResult> Connect(ConnectionItemViewModel item)
     {
@@ -144,8 +131,18 @@ public class MqttClientService
             StopReactiveStreams();
             await StopChannelProcessingAsync().ConfigureAwait(false);
 
-            await _mqttClient.DisconnectAsync();
-            _mqttClient.Dispose();
+            try
+            {
+                if (_mqttClient.IsConnected)
+                {
+                    await _mqttClient.DisconnectAsync().ConfigureAwait(false);
+                }
+            }
+            finally
+            {
+                _mqttClient.Dispose();
+                _mqttClient = null;
+            }
         }
 
         _mqttClient = new MqttClientFactory(_mqttNetEventLogger).CreateMqttClient();
@@ -176,6 +173,7 @@ public class MqttClientService
         if (item.ServerOptions.SelectedTransport.Value == Transport.Tcp)
         {
             clientOptionsBuilder.WithTcpServer(item.ServerOptions.Host, item.ServerOptions.Port);
+            clientOptionsBuilder.WithTcpServer(o => o.BufferSize = TcpBufferSize);
         }
         else
         {
@@ -256,6 +254,18 @@ public class MqttClientService
         // never left running when no MQTT session exists.
         StartChannelProcessing(item.MessageProcessingOptions);
         StartReactiveStreams();
+
+        // MQTTnet always uses its own keep alive period, even when the server sends a longer one.
+        var keepAliveSeconds = item.SessionOptions.KeepAliveInterval;
+        if (result.ServerKeepAlive > 0 && (keepAliveSeconds == 0 || result.ServerKeepAlive < keepAliveSeconds))
+        {
+            keepAliveSeconds = result.ServerKeepAlive;
+        }
+
+        if (keepAliveSeconds > 0)
+        {
+            _keepAliveTask = KeepConnectionAliveAsync(_mqttClient, TimeSpan.FromSeconds(keepAliveSeconds), _channelCancellationTokenSource!.Token);
+        }
 
         return result;
     }
@@ -385,12 +395,12 @@ public class MqttClientService
     {
         // Single writer thread - plain increment is safe
         _receivedMessagesCount++;
-        // Auto acknowledge is disabled to allow the message to be processed in the channel 
-        // and observable stream before it is acknowledged.
-        // When disable the client will not automatically send PUBACK/PUBREC
-        // if the AcknowledgeAsync is not called, the broker will consider the message 
-        // as not acknowledged and may redeliver it based on its retry policy.
-        eventArgs.AutoAcknowledge = false;
+
+        // In backpressure (Wait) mode, disable auto-acknowledge so PUBACK/PUBREC is sent
+        // only after the consumer drains the message, applying MQTT flow control.
+        // In drop mode, keep auto-acknowledge enabled so messages dropped by the channel
+        // are never left unacknowledged at the broker.
+        eventArgs.AutoAcknowledge = !_waitForMessageChannel;
         var channel = _receivedMessagesChannel;
         if (channel == null)
         {
@@ -424,8 +434,77 @@ public class MqttClientService
         }
     }
 
+    /// <summary>
+    /// Sends pings while the broker keeps sending packets, even when it does not answer them.
+    /// MQTTnet closes the connection when one of its own pings is not answered within half of the
+    /// keep alive period, but a busy broker can be that late while messages still arrive.
+    /// When nothing arrives anymore this method stops sending, so that the MQTTnet keep alive
+    /// takes over and detects the dead connection.
+    /// </summary>
+    async Task KeepConnectionAliveAsync(IMqttClient client, TimeSpan keepAlive, CancellationToken cancellationToken)
+    {
+        var interval = keepAlive / 4;
+        var receivedAtLastPing = -1L;
+
+        try
+        {
+            using var timer = new PeriodicTimer(interval);
+            while (await timer.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false) && client.IsConnected)
+            {
+                var received = Volatile.Read(ref _receivedPacketsCount);
+                if (received == receivedAtLastPing)
+                {
+                    continue;
+                }
+
+                receivedAtLastPing = received;
+
+                // Waits for at most one interval, so a late answer does not delay the next ping.
+                await SendPingAsync(client, interval, cancellationToken).ConfigureAwait(false);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Expected on disconnect.
+        }
+        catch (Exception exception)
+        {
+            // An error here must not block the next connect or disconnect. The MQTTnet keep alive takes over.
+            _logger.LogPingFailed(exception);
+        }
+    }
+
+    async Task SendPingAsync(IMqttClient client, TimeSpan answerTimeout, CancellationToken cancellationToken)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(answerTimeout);
+
+        try
+        {
+            await client.PingAsync(timeout.Token).ConfigureAwait(false);
+        }
+        catch (Exception) when (cancellationToken.IsCancellationRequested || !client.IsConnected)
+        {
+            // Expected when the connection ends.
+        }
+        catch (Exception exception) when (exception is OperationCanceledException or MqttCommunicationTimedOutException)
+        {
+            _logger.LogPingNotAnswered();
+        }
+        catch (Exception exception)
+        {
+            _logger.LogPingFailed(exception);
+        }
+    }
+
     Task OnInspectPacket(InspectMqttPacketEventArgs eventArgs)
     {
+        if (eventArgs.Direction == MqttPacketFlowDirection.Inbound)
+        {
+            // Only the receive loop writes this counter.
+            Volatile.Write(ref _receivedPacketsCount, _receivedPacketsCount + 1);
+        }
+
         // IMPORTANT: This method is called on the MQTT client's internal packet processing thread.
         // Return immediately if inspection is not enabled.
         if (!_isInspectingPackets)
@@ -518,12 +597,22 @@ public class MqttClientService
                     // Push into the hot observable stream for all reactive subscribers
                     _messageSubject?.OnNext(eventArgs);
 
-                    await eventArgs.AcknowledgeAsync(cancellationToken).ConfigureAwait(false);
-
-                    var delayMs = _messageProcessingDelayMs;
-                    if (delayMs > 0)
+                    if (!eventArgs.AutoAcknowledge && _mqttClient?.IsConnected == true)
                     {
-                        await Task.Delay(delayMs, cancellationToken).ConfigureAwait(false);
+                        try
+                        {
+                            await eventArgs.AcknowledgeAsync(cancellationToken).ConfigureAwait(false);
+                        }
+                        catch (OperationCanceledException)
+                        {
+                            throw;
+                        }
+                        catch (Exception ex) when (ex is MqttCommunicationException or ObjectDisposedException or InvalidOperationException)
+                        {
+                            // Connection was lost or client disposed while acknowledging; avoid faulting
+                            // the consumer task so subsequent reconnects are never blocked.
+                            _logger.LogMessageAcknowledgeFailed(eventArgs.PacketIdentifier, ex);
+                        }
                     }
                 }
             }
@@ -545,14 +634,6 @@ public class MqttClientService
                 {
                     // Push into the hot observable stream for all reactive subscribers
                     _packetSubject?.OnNext(eventArgs);
-
-                    // Wait here to avoid flooding the message inspectors with packets when they are not able to keep up.
-                    // This will also increase the responsiveness of the UI when inspecting packets.
-                    var delayMs = _packetInspectionDelayMs;
-                    if (delayMs > 0)
-                    {
-                        await Task.Delay(delayMs, cancellationToken).ConfigureAwait(false);
-                    }
                 }
             }
         }
@@ -568,16 +649,10 @@ public class MqttClientService
         _channelCancellationTokenSource?.Dispose();
         _channelCancellationTokenSource = new CancellationTokenSource();
 
-        _messageProcessingDelayMs = Math.Max(0, options.MessageProcessingDelayMs);
-        _packetInspectionDelayMs = Math.Max(0, options.PacketInspectionDelayMs);
-
-        // Store buffer times for reactive stream subscribers
-        MessageBufferMs = Math.Max(50, options.MessageBufferMs);
-        PacketBufferMs = Math.Max(50, options.PacketBufferMs);
-
-        // Store UI list limits
-        MaxUiItems = Math.Max(1_000, options.MaxUiItems);
-        CounterUpdateMs = Math.Max(50, options.CounterUpdateMs);
+        MaxUiItems = Math.Clamp(
+            options.MaxUiItems,
+            MessageProcessingOptionsViewModel.MinMaxUiItems,
+            MessageProcessingOptionsViewModel.MaxMaxUiItems);
 
         // Reset counters for new session
         _receivedMessagesCount = 0;
@@ -585,49 +660,27 @@ public class MqttClientService
         _notifiedMessagesCount = 0;
         _droppedMessagesCount = 0;
 
-        _waitForMessageChannel = options is
+        _waitForMessageChannel = !options.DropMessagesOnOverload;
+
+        var boundedMessageOptions = new BoundedChannelOptions(ChannelCapacity)
         {
-            UseBoundedChannel: true
-        } && options.SelectedFullMode.Value == BoundedChannelFullMode.Wait;
+            FullMode = options.DropMessagesOnOverload
+                ? BoundedChannelFullMode.DropOldest
+                : BoundedChannelFullMode.Wait,
+            SingleReader = true,
+            SingleWriter = true
+        };
 
-        if (options.UseBoundedChannel)
+        // Packet inspection always drops oldest on overload so keep-alive processing is never blocked.
+        var boundedInspectionOptions = new BoundedChannelOptions(ChannelCapacity)
         {
-            var boundedMessageOptions = new BoundedChannelOptions(Math.Max(1, options.Capacity))
-            {
-                FullMode = options.SelectedFullMode.Value,
-                SingleReader = true,
-                SingleWriter = true
-            };
+            FullMode = BoundedChannelFullMode.DropOldest,
+            SingleReader = true,
+            SingleWriter = false // Multiple thread pool threads may write
+        };
 
-            // Packet inspection channel uses thread pool offloading, so multiple threads may write
-            var boundedInspectionOptions = new BoundedChannelOptions(Math.Max(1, options.Capacity))
-            {
-                FullMode = options.SelectedFullMode.Value,
-                SingleReader = true,
-                SingleWriter = false  // Multiple thread pool threads may write
-            };
-
-            _receivedMessagesChannel = Channel.CreateBounded<MqttApplicationMessageReceivedEventArgs>(boundedMessageOptions, OnMessageDropped);
-            _packetInspectionChannel = Channel.CreateBounded<InspectMqttPacketEventArgs>(boundedInspectionOptions, OnPacketInspectionDropped);
-        }
-        else
-        {
-            var unboundedMessageOptions = new UnboundedChannelOptions
-            {
-                SingleReader = true,
-                SingleWriter = true
-            };
-
-            // Packet inspection channel uses thread pool offloading, so multiple threads may write
-            var unboundedInspectionOptions = new UnboundedChannelOptions
-            {
-                SingleReader = true,
-                SingleWriter = false  // Multiple thread pool threads may write
-            };
-
-            _receivedMessagesChannel = Channel.CreateUnbounded<MqttApplicationMessageReceivedEventArgs>(unboundedMessageOptions);
-            _packetInspectionChannel = Channel.CreateUnbounded<InspectMqttPacketEventArgs>(unboundedInspectionOptions);
-        }
+        _receivedMessagesChannel = Channel.CreateBounded<MqttApplicationMessageReceivedEventArgs>(boundedMessageOptions, OnMessageDropped);
+        _packetInspectionChannel = Channel.CreateBounded<InspectMqttPacketEventArgs>(boundedInspectionOptions, OnPacketInspectionDropped);
 
         var cancellationToken = _channelCancellationTokenSource.Token;
 
@@ -652,43 +705,59 @@ public class MqttClientService
             return;
         }
 
-        await cancellationTokenSource.CancelAsync().ConfigureAwait(false);
-        _receivedMessagesChannel?.Writer.TryComplete();
-        _packetInspectionChannel?.Writer.TryComplete();
-        var receivedMessagesTask = _receivedMessagesTask;
-        var packetInspectionTask = _packetInspectionTask;
-        var tasks = new List<Task>(2);
-        if (receivedMessagesTask is not null)
+        try
         {
-            tasks.Add(receivedMessagesTask);
-        }
-
-        if (packetInspectionTask is not null)
-        {
-            tasks.Add(packetInspectionTask);
-        }
-
-        if (tasks.Count > 0)
-        {
-            try
+            await cancellationTokenSource.CancelAsync().ConfigureAwait(false);
+            _receivedMessagesChannel?.Writer.TryComplete();
+            _packetInspectionChannel?.Writer.TryComplete();
+            var receivedMessagesTask = _receivedMessagesTask;
+            var packetInspectionTask = _packetInspectionTask;
+            var keepAliveTask = _keepAliveTask;
+            var tasks = new List<Task>(3);
+            if (receivedMessagesTask is not null)
             {
-                await Task.WhenAll(tasks).ConfigureAwait(false);
+                tasks.Add(receivedMessagesTask);
             }
-            catch (OperationCanceledException)
+
+            if (packetInspectionTask is not null)
             {
-                // Expected during normal shutdown after CancelAsync().
+                tasks.Add(packetInspectionTask);
+            }
+
+            if (keepAliveTask is not null)
+            {
+                tasks.Add(keepAliveTask);
+            }
+
+            if (tasks.Count > 0)
+            {
+                try
+                {
+                    await Task.WhenAll(tasks).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException)
+                {
+                    // Expected during normal shutdown after CancelAsync().
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogChannelProcessingShutdownError(ex);
+                }
             }
         }
+        finally
+        {
+            await _dropReporter.StopAsync().ConfigureAwait(false);
 
-        await _dropReporter.StopAsync().ConfigureAwait(false);
+            _receivedMessagesTask = null;
+            _packetInspectionTask = null;
+            _keepAliveTask = null;
+            _receivedMessagesChannel = null;
+            _packetInspectionChannel = null;
 
-        _receivedMessagesTask = null;
-        _packetInspectionTask = null;
-        _receivedMessagesChannel = null;
-        _packetInspectionChannel = null;
-
-        _channelCancellationTokenSource = null;
-        cancellationTokenSource.Dispose();
+            _channelCancellationTokenSource = null;
+            cancellationTokenSource.Dispose();
+        }
     }
 
 
@@ -763,11 +832,11 @@ public class MqttClientService
 
         // Notify subscribers that new streams are available
         MessageStreamConnected?.Invoke(new StreamConnectedEventArgs<MqttApplicationMessageReceivedEventArgs>(
-            _messageStream, MessageBufferMs, MaxUiItems, CounterUpdateMs));
+            _messageStream, UiBufferWindowMs, MaxUiItems, CounterUpdateIntervalMs));
         PacketStreamConnected?.Invoke(new StreamConnectedEventArgs<InspectMqttPacketEventArgs>(
-            _packetStream, PacketBufferMs, MaxUiItems, CounterUpdateMs));
+            _packetStream, UiBufferWindowMs, MaxUiItems, CounterUpdateIntervalMs));
         LogStreamConnected?.Invoke(new StreamConnectedEventArgs<MqttNetLogMessagePublishedEventArgs>(
-            _logStream, MessageBufferMs, MaxUiItems, CounterUpdateMs));
+            _logStream, UiBufferWindowMs, MaxUiItems, CounterUpdateIntervalMs));
     }
 
     /// <summary>
@@ -830,17 +899,28 @@ internal static partial class MqttClientServiceExtensions
     [LoggerMessage(EventId = 7, Level = LogLevel.Debug, Message = "Received messages channel processing was canceled.")]
     public static partial void LogReceivedMessagesProcessingCanceled(this ILogger<MqttClientService> logger);
 
-    [LoggerMessage(EventId = 8, Level = LogLevel.Information, Message = "Connected to the MQTT broker.")]
+    [LoggerMessage(EventId = 8, Level = LogLevel.Warning, Message = "Failed to acknowledge message {PacketIdentifier} because the connection was lost or closed.")]
+    public static partial void LogMessageAcknowledgeFailed(this ILogger<MqttClientService> logger, ushort packetIdentifier, Exception exception);
+
+    [LoggerMessage(EventId = 9, Level = LogLevel.Warning, Message = "Channel processing task faulted during shutdown.")]
+    public static partial void LogChannelProcessingShutdownError(this ILogger<MqttClientService> logger, Exception exception);
+
+    [LoggerMessage(EventId = 10, Level = LogLevel.Debug, Message = "The broker did not answer a ping in time.")]
+    public static partial void LogPingNotAnswered(this ILogger<MqttClientService> logger);
+
+    [LoggerMessage(EventId = 11, Level = LogLevel.Error, Message = "Sending a ping failed.")]
+    public static partial void LogPingFailed(this ILogger<MqttClientService> logger, Exception exception);
+
+    [LoggerMessage(EventId = 13, Level = LogLevel.Information, Message = "Connected to the MQTT broker.")]
     public static partial void LogConnected(this ILogger<MqttClientService> logger);
 
-    [LoggerMessage(EventId = 9, Level = LogLevel.Warning, Message = "Lost the connection to the MQTT broker. Reason: {Reason}")]
+    [LoggerMessage(EventId = 14, Level = LogLevel.Warning, Message = "Lost the connection to the MQTT broker. Reason: {Reason}")]
     public static partial void LogConnectionLost(this ILogger<MqttClientService> logger, Exception? exception, MqttClientDisconnectReason reason);
 
-    [LoggerMessage(EventId = 10, Level = LogLevel.Warning, Message = "Lost the connection to the MQTT broker. The broker or the network closed the connection and gave no reason.")]
+    [LoggerMessage(EventId = 15, Level = LogLevel.Warning, Message = "Lost the connection to the MQTT broker. The broker or the network closed the connection and gave no reason.")]
     public static partial void LogConnectionClosedWithoutReason(this ILogger<MqttClientService> logger);
 
-    [LoggerMessage(EventId = 11, Level = LogLevel.Warning, Message = "Lost the connection to the MQTT broker because of an error: {ErrorMessage}")]
+    [LoggerMessage(EventId = 16, Level = LogLevel.Warning, Message = "Lost the connection to the MQTT broker because of an error: {ErrorMessage}")]
     public static partial void LogConnectionFailed(this ILogger<MqttClientService> logger, Exception exception, string errorMessage);
-
 }
 

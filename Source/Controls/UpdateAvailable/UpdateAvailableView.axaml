@@ -1,0 +1,173 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:mqttMultimeter.Controls"
+             xmlns:markdown="clr-namespace:mqttMultimeter.Controls.Markdown"
+             Design.Width="680"
+             Design.Height="540"
+             Width="680"
+             MaxHeight="560"
+             x:Class="mqttMultimeter.Controls.UpdateAvailableView"
+             x:DataType="controls:UpdateAvailableViewModel">
+    <Design.DataContext>
+        <controls:UpdateAvailableViewModel />
+    </Design.DataContext>
+
+    <Border Background="{DynamicResource AppSurfaceBrush}"
+            CornerRadius="10"
+            BoxShadow="0 12 32 0 #40000000"
+            BorderThickness="1"
+            BorderBrush="{DynamicResource AppDividerBrush}"
+            ClipToBounds="True">
+
+        <Grid RowDefinitions="Auto,Auto,*,Auto">
+
+            <!-- Header -->
+            <Border Grid.Row="0"
+                    Background="{DynamicResource AppHeaderSurfaceBrush}"
+                    BorderBrush="{DynamicResource AppDividerBrush}"
+                    BorderThickness="0,0,0,1"
+                    Padding="20,16">
+                <Grid ColumnDefinitions="Auto,*">
+                    <Image Grid.Column="0"
+                           Source="/Assets/App128.png"
+                           Width="40"
+                           Height="40"
+                           Margin="0,0,14,0"
+                           VerticalAlignment="Center" />
+
+                    <StackPanel Grid.Column="1"
+                                VerticalAlignment="Center"
+                                Spacing="2">
+                        <TextBlock Text="Update Available"
+                                   FontSize="18"
+                                   FontWeight="SemiBold" />
+                        <TextBlock Text="{CompiledBinding SummaryText}"
+                                   FontSize="13"
+                                   Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Version comparison -->
+            <Border Grid.Row="1"
+                    Margin="20,16,20,0"
+                    Padding="14,10"
+                    CornerRadius="6"
+                    Background="{DynamicResource AppBackgroundBrush}"
+                    BorderBrush="{DynamicResource AppDividerBrush}"
+                    BorderThickness="1">
+                <Grid ColumnDefinitions="*,Auto,*">
+                    <StackPanel Grid.Column="0"
+                                HorizontalAlignment="Center"
+                                Spacing="2">
+                        <TextBlock Text="Current version"
+                                   FontSize="11"
+                                   HorizontalAlignment="Center"
+                                   Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+                        <TextBlock Text="{CompiledBinding CurrentVersion}"
+                                   Classes="code_text"
+                                   FontSize="14"
+                                   FontWeight="SemiBold"
+                                   HorizontalAlignment="Center" />
+                    </StackPanel>
+
+                    <TextBlock Grid.Column="1"
+                               Text="→"
+                               FontSize="18"
+                               Margin="16,0"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"
+                               Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+
+                    <StackPanel Grid.Column="2"
+                                HorizontalAlignment="Center"
+                                Spacing="2">
+                        <TextBlock Text="Latest version"
+                                   FontSize="11"
+                                   HorizontalAlignment="Center"
+                                   Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+                        <TextBlock Text="{CompiledBinding LatestVersion}"
+                                   Classes="code_text"
+                                   FontSize="14"
+                                   FontWeight="SemiBold"
+                                   HorizontalAlignment="Center"
+                                   Foreground="{DynamicResource AppSuccessForegroundBrush}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Changelogs -->
+            <Grid Grid.Row="2"
+                  RowDefinitions="Auto,*"
+                  Margin="20,14,20,0">
+                <TextBlock Grid.Row="0"
+                           Text="Changelog"
+                           FontSize="13"
+                           FontWeight="SemiBold"
+                           Margin="0,0,0,8" />
+
+                <ScrollViewer Grid.Row="1"
+                              MaxHeight="300"
+                              VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled">
+                    <ItemsControl ItemsSource="{CompiledBinding Releases}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="controls:UpdateReleaseViewModel">
+                                <Border Margin="0,0,0,10"
+                                        Padding="14,12"
+                                        CornerRadius="6"
+                                        Background="{DynamicResource AppBackgroundBrush}"
+                                        BorderBrush="{DynamicResource AppDividerBrush}"
+                                        BorderThickness="1">
+                                    <StackPanel Spacing="8">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <TextBlock Grid.Column="0"
+                                                       Text="{CompiledBinding VersionDisplay}"
+                                                       Classes="code_text"
+                                                       FontSize="14"
+                                                       FontWeight="SemiBold" />
+                                            <TextBlock Grid.Column="1"
+                                                       Text="{CompiledBinding PublishedDateDisplay}"
+                                                       IsVisible="{CompiledBinding HasPublishedDate}"
+                                                       FontSize="12"
+                                                       Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+                                        </Grid>
+
+                                        <markdown:MarkdownView Markdown="{CompiledBinding Changelog}" />
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Grid>
+
+            <!-- Footer buttons -->
+            <Border Grid.Row="3"
+                    Margin="0,12,0,0"
+                    Padding="20,14"
+                    BorderBrush="{DynamicResource AppDividerBrush}"
+                    BorderThickness="0,1,0,0">
+                <StackPanel HorizontalAlignment="Right"
+                            Orientation="Horizontal"
+                            Spacing="10">
+                    <Button IsCancel="True"
+                            Command="{CompiledBinding CancelCommand}"
+                            Content="Cancel" />
+                    <Button IsDefault="True"
+                            Classes="accent"
+                            Command="{CompiledBinding DownloadCommand}">
+                        <StackPanel Orientation="Horizontal"
+                                    Spacing="8"
+                                    VerticalAlignment="Center">
+                            <PathIcon Data="{StaticResource arrow_download_regular}"
+                                      Width="14"
+                                      Height="14" />
+                            <TextBlock Text="Download on GitHub" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Border>
+</UserControl>

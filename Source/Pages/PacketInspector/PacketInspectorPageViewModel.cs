@@ -1,9 +1,6 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Reactive.Disposables;
 using System.Reactive.Linq;
-using System.Threading;
 using DynamicData;
 using mqttMultimeter.Common;
 using mqttMultimeter.Extensions;
@@ -15,16 +12,14 @@ namespace mqttMultimeter.Pages.PacketInspector;
 
 public sealed class PacketInspectorPageViewModel : BasePageViewModel
 {
-    readonly MqttClientService _mqttClientService;
+    readonly IMqttClientService _mqttClientService;
     readonly SourceList<PacketViewModel> _packetsSource = new();
     readonly ReadOnlyObservableCollection<PacketViewModel> _packets;
 
     CompositeDisposable _streamCleanup = new();
-    bool _isRecordingEnabled;
     int _number;
-    PacketViewModel? _selectedPacket;
 
-    public PacketInspectorPageViewModel(MqttClientService mqttClientService)
+    public PacketInspectorPageViewModel(IMqttClientService mqttClientService)
     {
         _mqttClientService = mqttClientService;
         ArgumentNullException.ThrowIfNull(mqttClientService);
@@ -42,18 +37,18 @@ public sealed class PacketInspectorPageViewModel : BasePageViewModel
 
     public bool IsRecordingEnabled
     {
-        get => _isRecordingEnabled;
-        private set => this.RaiseAndSetIfChanged(ref _isRecordingEnabled, value);
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public ReadOnlyObservableCollection<PacketViewModel> Packets => _packets;
 
     public PacketViewModel? SelectedPacket
     {
-        get => _selectedPacket;
+        get;
         set
         {
-            this.RaiseAndSetIfChanged(ref _selectedPacket, value);
+            this.RaiseAndSetIfChanged(ref field, value);
             this.RaisePropertyChanged(nameof(SelectedPacketData));
         }
     }
@@ -62,7 +57,7 @@ public sealed class PacketInspectorPageViewModel : BasePageViewModel
     /// Null-safe accessor for <see cref="SelectedPacket"/>.<see cref="PacketViewModel.Data"/>.
     /// Avoids compiled binding errors when no packet is selected.
     /// </summary>
-    public byte[]? SelectedPacketData => _selectedPacket?.Data;
+    public byte[]? SelectedPacketData => SelectedPacket?.Data;
 
     public void StartStopRecording()
     {

@@ -14,7 +14,7 @@
         <Setter Property="Margin"
                 Value="0" />
         <Setter Property="Background"
-                Value="Black" />
+                Value="{DynamicResource AppDividerBrush}" />
         <Setter Property="IsTabStop"
                 Value="False" />
     </Style>
@@ -27,7 +27,7 @@
         <Setter Property="Margin"
                 Value="0" />
         <Setter Property="Background"
-                Value="Black" />
+                Value="{DynamicResource AppDividerBrush}" />
         <Setter Property="IsTabStop"
                 Value="False" />
         <Setter Property="ResizeBehavior"

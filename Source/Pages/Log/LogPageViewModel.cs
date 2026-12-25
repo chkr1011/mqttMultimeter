@@ -1,11 +1,6 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Collections.ObjectModel;
-using System.IO;
-using System.Linq;
+﻿using System.Collections.ObjectModel;
 using System.Reactive.Disposables;
 using System.Reactive.Linq;
-using System.Threading.Tasks;
 using DynamicData;
 using Microsoft.Extensions.Logging;
 using mqttMultimeter.Common;
@@ -19,8 +14,7 @@ namespace mqttMultimeter.Pages.Log;
 
 public sealed class LogPageViewModel : BasePageViewModel
 {
-    bool _isRecordingEnabled;
-    readonly MqttClientService _mqttClientService;
+    readonly IMqttClientService _mqttClientService;
     readonly ReadOnlyObservableCollection<LogItemViewModel> _applicationItems;
     readonly SourceList<LogItemViewModel> _applicationItemsSource = new();
     readonly ReadOnlyObservableCollection<LogItemViewModel> _clientItems;
@@ -28,7 +22,7 @@ public sealed class LogPageViewModel : BasePageViewModel
     CompositeDisposable _streamCleanup = new();
     EnumViewModel<LogSource> _selectedSource;
 
-    public LogPageViewModel(MqttClientService mqttClientService, ApplicationLog applicationLog)
+    public LogPageViewModel(IMqttClientService mqttClientService, ApplicationLog applicationLog)
     {
         _mqttClientService = mqttClientService ?? throw new ArgumentNullException(nameof(mqttClientService));
         ArgumentNullException.ThrowIfNull(applicationLog);
@@ -63,8 +57,8 @@ public sealed class LogPageViewModel : BasePageViewModel
 
     public bool IsRecordingEnabled
     {
-        get => _isRecordingEnabled;
-        private set => this.RaiseAndSetIfChanged(ref _isRecordingEnabled, value);
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     /// <summary>

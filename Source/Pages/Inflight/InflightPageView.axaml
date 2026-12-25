@@ -63,8 +63,9 @@
 
                 <!-- The data grid with items -->
                 <DataGrid Grid.Column="0"
-                          Background="#262626"
+                          Background="{DynamicResource AppSurfaceBrush}"
                           x:Name="PART_Items"
+                          SelectedItem="{CompiledBinding SelectedItem, Mode=TwoWay}"
                           ItemsSource="{CompiledBinding Items, Mode=OneTime}">
                     <DataGrid.Columns>
                         <!-- The number column -->
@@ -134,21 +135,16 @@
                       RowDefinitions="Auto,*">
                     <Border Grid.Row="0"
                             Height="31"
-                            Background="Black">
+                            Background="{DynamicResource AppHeaderSurfaceBrush}">
                         <Label Margin="5,0"
                                Classes="tool_bar_label"
                                Content="Selected message" />
                     </Border>
 
-                    <ContentPresenter Grid.Row="1"
-                                      Content="{Binding ElementName=PART_Items, Path=SelectedItem}">
-                        <!-- It seems we need the data template here even if it works without such a template in other areas!? -->
-                        <ContentPresenter.ContentTemplate>
-                            <DataTemplate DataType="{x:Type inflight:InflightPageItemViewModel}">
-                                <inflight:InflightPageItemView />
-                            </DataTemplate>
-                        </ContentPresenter.ContentTemplate>
-                    </ContentPresenter>
+                    <Border Grid.Row="1"
+                            IsVisible="{CompiledBinding SelectedItem, Converter={x:Static ObjectConverters.IsNotNull}}">
+                        <inflight:InflightPageItemView DataContext="{CompiledBinding SelectedItem}" />
+                    </Border>
 
                 </Grid>
             </Grid>

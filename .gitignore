@@ -30,8 +30,8 @@ bld/
 [Oo]bj/
 [Ll]og/
 [Ll]ogs/
-# The sources of the Log page are not build output.
-!Source/Pages/Log/
+# The sources and tests of the Log page are not build output.
+!**/Pages/Log/
 
 # Visual Studio 2015/2017 cache/options directory
 .vs/

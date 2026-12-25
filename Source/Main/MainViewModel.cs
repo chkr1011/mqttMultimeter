@@ -1,8 +1,7 @@
-using System;
 using System.Reactive.Linq;
-using System.Threading.Tasks;
 using Avalonia.Threading;
 using mqttMultimeter.Common;
+using mqttMultimeter.Controls;
 using mqttMultimeter.Pages.Connection;
 using mqttMultimeter.Pages.Inflight;
 using mqttMultimeter.Pages.Info;
@@ -13,24 +12,25 @@ using mqttMultimeter.Pages.Settings;
 using mqttMultimeter.Pages.Subscriptions;
 using mqttMultimeter.Pages.TopicExplorer;
 using mqttMultimeter.Services.Mqtt;
+using mqttMultimeter.Services.Theme;
+using mqttMultimeter.Services.Updates;
 using MQTTnet;
 using ReactiveUI;
 using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Concurrency;
 
 namespace mqttMultimeter.Main;
 
 public sealed class MainViewModel : BaseViewModel
 {
-    readonly MqttClientService _mqttClientService;
+    readonly IMqttClientService _mqttClientService;
+    readonly ThemeService _themeService;
+    readonly AppUpdateService _appUpdateService;
+    readonly Queue<object> _pendingOverlays = new();
 
     DispatcherTimer? _counterTimer;
-    long _receivedCounter;
-    long _notifiedCounter;
-    long _bufferedCounter;
-    long _droppedCounter;
-    bool _showDroppedCounter;
-    bool _hasDroppedMessages;
-    object? _overlayContent;
+    bool _hasShownStartupUpdateDialog;
+    UpdateAvailableViewModel? _activeUpdateDialog;
 
     public MainViewModel(ConnectionPageViewModel connectionPage,
         PublishPageViewModel publishPage,
@@ -41,9 +41,13 @@ public sealed class MainViewModel : BaseViewModel
         InfoPageViewModel infoPage,
         LogPageViewModel logPage,
         SettingsPageViewModel settingsPage,
-        MqttClientService mqttClientService)
+        IMqttClientService mqttClientService,
+        ThemeService themeService,
+        AppUpdateService appUpdateService)
     {
         _mqttClientService = mqttClientService ?? throw new ArgumentNullException(nameof(mqttClientService));
+        _themeService = themeService ?? throw new ArgumentNullException(nameof(themeService));
+        _appUpdateService = appUpdateService ?? throw new ArgumentNullException(nameof(appUpdateService));
 
         ConnectionPage = AttachEvents(connectionPage);
         PublishPage = AttachEvents(publishPage);
@@ -63,49 +67,61 @@ public sealed class MainViewModel : BaseViewModel
         _mqttClientService.MessageStreamConnected += OnCounterStreamConnected;
         _mqttClientService.MessageStreamDisconnected += OnCounterStreamDisconnected;
 
+        _themeService.ThemeChanged += OnThemeChanged;
+        _appUpdateService.UpdateCheckCompleted += OnUpdateCheckCompleted;
+        InfoPage.ShowUpdateDialogRequested += OnShowUpdateDialogRequested;
+        SettingsPage.ShowUpdateDialogRequested += OnShowUpdateDialogRequested;
+
         ToggleConnectionCommand = ReactiveCommand.CreateFromTask(ToggleConnectionAsync);
+        ToggleThemeCommand = ReactiveCommand.Create(_themeService.ToggleTheme);
     }
 
     public event EventHandler? ActivatePageRequested;
 
     public ReactiveCommand<RxVoid, RxVoid> ToggleConnectionCommand { get; }
 
+    public ReactiveCommand<RxVoid, RxVoid> ToggleThemeCommand { get; }
+
+    public bool IsDarkTheme => _themeService.IsDarkTheme;
+
+    public string ThemeToggleTooltip => IsDarkTheme ? "Switch to Light theme" : "Switch to Dark theme";
+
     public ConnectionPageViewModel ConnectionPage { get; }
 
     public long ReceivedCounter
     {
-        get => _receivedCounter;
-        set => this.RaiseAndSetIfChanged(ref _receivedCounter, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public long NotifiedCounter
     {
-        get => _notifiedCounter;
-        set => this.RaiseAndSetIfChanged(ref _notifiedCounter, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public long BufferedCounter
     {
-        get => _bufferedCounter;
-        set => this.RaiseAndSetIfChanged(ref _bufferedCounter, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public long DroppedCounter
     {
-        get => _droppedCounter;
-        set => this.RaiseAndSetIfChanged(ref _droppedCounter, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public bool ShowDroppedCounter
     {
-        get => _showDroppedCounter;
-        set => this.RaiseAndSetIfChanged(ref _showDroppedCounter, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public bool HasDroppedMessages
     {
-        get => _hasDroppedMessages;
-        set => this.RaiseAndSetIfChanged(ref _hasDroppedMessages, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public InflightPageViewModel InflightPage { get; }
@@ -118,8 +134,8 @@ public sealed class MainViewModel : BaseViewModel
 
     public object? OverlayContent
     {
-        get => _overlayContent;
-        set => this.RaiseAndSetIfChanged(ref _overlayContent, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public PacketInspectorPageViewModel PacketInspectorPage { get; }
@@ -167,6 +183,12 @@ public sealed class MainViewModel : BaseViewModel
 
     void OnCounterTimerTick(object? sender, EventArgs e) => UpdateCounter();
 
+    void OnThemeChanged(object? sender, EventArgs e)
+    {
+        this.RaisePropertyChanged(nameof(IsDarkTheme));
+        this.RaisePropertyChanged(nameof(ThemeToggleTooltip));
+    }
+
     void UpdateCounter()
     {
         ReceivedCounter = _mqttClientService.ReceivedMessagesCount;
@@ -174,17 +196,98 @@ public sealed class MainViewModel : BaseViewModel
         BufferedCounter = _mqttClientService.BufferedMessagesCount;
         DroppedCounter = _mqttClientService.DroppedMessagesCount;
         HasDroppedMessages = DroppedCounter > 0;
+        ShowDroppedCounter = _mqttClientService.IsDroppingMessagesOnOverload;
+    }
 
-        var selectedItem = ConnectionPage.Items.SelectedItem;
-        if (selectedItem == null)
+    public void ShowOverlay(object content)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+
+        if (OverlayContent is null)
         {
-            ShowDroppedCounter = false;
+            OverlayContent = content;
+            return;
         }
-        else
+
+        if (ReferenceEquals(OverlayContent, content) || _pendingOverlays.Contains(content))
         {
-            var options = selectedItem.MessageProcessingOptions;
-            ShowDroppedCounter = options.UseBoundedChannel && options.SelectedFullMode.Value != System.Threading.Channels.BoundedChannelFullMode.Wait;
+            return;
         }
+
+        _pendingOverlays.Enqueue(content);
+    }
+
+    public void CloseOverlay(object content)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+
+        if (ReferenceEquals(OverlayContent, content))
+        {
+            OverlayContent = _pendingOverlays.Count > 0 ? _pendingOverlays.Dequeue() : null;
+            return;
+        }
+
+        if (_pendingOverlays.Count == 0)
+        {
+            return;
+        }
+
+        var remaining = _pendingOverlays.Where(item => !ReferenceEquals(item, content)).ToList();
+        _pendingOverlays.Clear();
+        foreach (var item in remaining)
+        {
+            _pendingOverlays.Enqueue(item);
+        }
+    }
+
+    public void ShowUpdateAvailableDialog()
+    {
+        if (!_appUpdateService.IsUpdateAvailable || _activeUpdateDialog is not null)
+        {
+            return;
+        }
+
+        var latestVersion = _appUpdateService.LatestVersionDisplay
+            ?? _appUpdateService.LatestVersion?.ToString()
+            ?? string.Empty;
+
+        var dialog = new UpdateAvailableViewModel(
+            _appUpdateService.CurrentVersionDisplay,
+            latestVersion,
+            _appUpdateService.PendingReleases,
+            _appUpdateService.OpenDownloadPage);
+
+        dialog.CloseRequested += (_, _) =>
+        {
+            if (ReferenceEquals(_activeUpdateDialog, dialog))
+            {
+                _activeUpdateDialog = null;
+            }
+
+            CloseOverlay(dialog);
+        };
+
+        _activeUpdateDialog = dialog;
+        ShowOverlay(dialog);
+    }
+
+    void OnUpdateCheckCompleted(object? sender, EventArgs e)
+    {
+        RxSchedulers.MainThreadScheduler.Schedule(() =>
+        {
+            if (!_appUpdateService.IsAutomaticUpdateCheckEnabled || !_appUpdateService.IsUpdateAvailable || _hasShownStartupUpdateDialog)
+            {
+                return;
+            }
+
+            _hasShownStartupUpdateDialog = true;
+            ShowUpdateAvailableDialog();
+        });
+    }
+
+    void OnShowUpdateDialogRequested(object? sender, EventArgs e)
+    {
+        ShowUpdateAvailableDialog();
     }
 
     public async Task ToggleConnectionAsync()

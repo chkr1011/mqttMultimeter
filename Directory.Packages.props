@@ -1,0 +1,34 @@
+<Project>
+    <PropertyGroup>
+        <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageVersion Include="Avalonia" Version="12.2.2" />
+        <PackageVersion Include="Avalonia.AvaloniaEdit" Version="12.0.0" />
+        <PackageVersion Include="Avalonia.Controls.DataGrid" Version="12.1.2" />
+        <PackageVersion Include="Avalonia.Desktop" Version="12.2.2" />
+        <PackageVersion Include="Avalonia.Fonts.Inter" Version="12.2.2" />
+        <PackageVersion Include="Avalonia.Themes.Fluent" Version="12.2.2" />
+        <PackageVersion Include="AvaloniaEdit.TextMate" Version="12.0.0" />
+        <PackageVersion Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.3" />
+        <PackageVersion Include="DynamicData" Version="9.5.0" />
+        <PackageVersion Include="Google.Protobuf" Version="3.37.1" />
+        <PackageVersion Include="MessagePack" Version="4.1.2" />
+        <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.Extensions.Logging" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.Extensions.Logging.Configuration" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.Extensions.Logging.Debug" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.0.1" />
+        <PackageVersion Include="Moq" Version="4.20.72" />
+        <PackageVersion Include="MQTTnet" Version="5.2.0.1603" />
+        <PackageVersion Include="MSTest.TestAdapter" Version="4.0.2" />
+        <PackageVersion Include="MSTest.TestFramework" Version="4.0.2" />
+        <PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />
+        <PackageVersion Include="ReactiveUI.Avalonia" Version="12.1.9" />
+        <PackageVersion Include="Serilog" Version="4.4.2" />
+        <PackageVersion Include="Serilog.Extensions.Logging" Version="10.0.0" />
+        <PackageVersion Include="Serilog.Sinks.Async" Version="2.2.0" />
+        <PackageVersion Include="Serilog.Sinks.File" Version="7.0.0" />
+        <PackageVersion Include="TreeDataGrid.Avalonia" Version="12.0.0" />
+    </ItemGroup>
+</Project>

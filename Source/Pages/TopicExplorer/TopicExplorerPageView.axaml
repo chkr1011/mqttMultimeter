@@ -25,7 +25,7 @@
 
             <!-- The tree of topics. -->
             <Grid Grid.Column="0"
-                  Background="#262626"
+                  Background="{DynamicResource AppSurfaceBrush}"
                   RowDefinitions="Auto,*">
 
                 <!-- Tool Bar -->

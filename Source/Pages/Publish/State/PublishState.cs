@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using mqttMultimeter.Services.State.Model;
 using MQTTnet.Protocol;
 

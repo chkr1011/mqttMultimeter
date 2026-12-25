@@ -7,12 +7,6 @@ namespace mqttMultimeter.Pages.Connection;
 
 public sealed class ConnectResponseViewModel : BaseViewModel
 {
-    public ConnectResponseViewModel()
-    {
-        ReasonCodeText = string.Empty;
-        ReasonString = string.Empty;
-    }
-
     public bool? IsSessionPresent
     {
         get;
@@ -29,13 +23,13 @@ public sealed class ConnectResponseViewModel : BaseViewModel
     {
         get;
         set => this.RaiseAndSetIfChanged(ref field, value);
-    }
+    } = string.Empty;
 
     public string ReasonString
     {
         get;
         set => this.RaiseAndSetIfChanged(ref field, value);
-    }
+    } = string.Empty;
 
     public UserPropertiesViewModel UserProperties { get; } = new();
 

@@ -1,5 +1,4 @@
-﻿using System;
-using MQTTnet;
+﻿using MQTTnet;
 
 namespace mqttMultimeter.Pages.Inflight;
 

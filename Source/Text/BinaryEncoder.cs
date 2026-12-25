@@ -1,31 +1,24 @@
-﻿using System.Text;
-
-namespace mqttMultimeter.Text;
+﻿namespace mqttMultimeter.Text;
 
 public static class BinaryEncoder
 {
     public static string GetString(byte[]? buffer)
     {
-        if (buffer == null)
+        if (buffer is null or [])
         {
             return string.Empty;
         }
 
-        if (buffer.Length == 0)
+        return string.Create(buffer.Length * 8, buffer, static (span, bytes) =>
         {
-            return string.Empty;
-        }
-
-        var output = new StringBuilder(buffer.Length * 8);
-        foreach (var @byte in buffer)
-        {
-            for (var i = 0; i < 8; i++)
+            var pos = 0;
+            foreach (var @byte in bytes)
             {
-                var flag = (@byte & (1 << i)) > 0;
-                output.Append(flag ? '1' : '0');
+                for (var i = 0; i < 8; i++)
+                {
+                    span[pos++] = (@byte & (1 << i)) > 0 ? '1' : '0';
+                }
             }
-        }
-
-        return output.ToString();
+        });
     }
 }

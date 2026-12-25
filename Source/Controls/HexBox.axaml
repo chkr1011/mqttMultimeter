@@ -8,7 +8,7 @@
 
     <Style Selector="controls|HexBox">
         <Setter Property="Background"
-                Value="#66000000" />
+                Value="{DynamicResource AppHexBoxBackgroundBrush}" />
         <Setter Property="Template">
             <ControlTemplate TargetType="{x:Type controls:HexBox}">
                 <Border CornerRadius="{TemplateBinding CornerRadius}"
@@ -37,7 +37,7 @@
                                                        VerticalAlignment="Top"
                                                        Margin="0,0,10,10"
                                                        Text="00 01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 0F"
-                                                       Foreground="{StaticResource SystemAccentColor}" />
+                                                       Foreground="{DynamicResource SystemAccentColor}" />
 
                                             <TextBlock Grid.Row="0"
                                                        Grid.Column="2"
@@ -45,7 +45,7 @@
                                                        VerticalAlignment="Top"
                                                        FontSize="{StaticResource ControlContentThemeFontSize}"
                                                        Text="Decoded Text"
-                                                       Foreground="{StaticResource SystemAccentColor}" />
+                                                       Foreground="{DynamicResource SystemAccentColor}" />
 
                                             <!-- The hex content -->
                                             <TextPresenter x:Name="PART_TextPresenter"
@@ -73,7 +73,7 @@
                                                        VerticalAlignment="Top"
                                                        Text="{CompiledBinding Preview, RelativeSource={RelativeSource AncestorType={x:Type controls:HexBox}}}"
                                                        x:Name="PART_PreviewTextBlock"
-                                                       Foreground="Gray" />
+                                                       Foreground="{DynamicResource AppSubtleForegroundBrush}" />
                                         </Grid>
                                     </ScrollViewer>
 
@@ -82,7 +82,9 @@
                         </TextBox>
 
                         <!-- The parsed values -->
-                        <Border Background="#FF262626"
+                        <Border Background="{DynamicResource AppSurfaceBrush}"
+                                BorderThickness="0,1,0,0"
+                                BorderBrush="{DynamicResource AppDividerBrush}"
                                 Grid.Row="1">
                             <controls:AutoGrid Margin="10,10,0,10"
                                                ColumnDefinitions="Auto,*,Auto,*"

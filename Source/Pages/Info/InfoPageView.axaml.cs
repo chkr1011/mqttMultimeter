@@ -1,10 +1,8 @@
 ﻿using System.Diagnostics;
-using System.IO;
 using System.Reflection;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.Markup.Xaml;
 
 namespace mqttMultimeter.Pages.Info;
 
@@ -13,18 +11,16 @@ public sealed partial class InfoPageView : UserControl
     public InfoPageView()
     {
         InitializeComponent();
-    }
-
-    void InitializeComponent()
-    {
-        AvaloniaXamlLoader.Load(this);
-
-        var licenses = this.FindControl<TextBlock>("Licenses")!;
-        licenses.Text = ReadEmbeddedMarkdown();
+        Licenses.Markdown = ReadEmbeddedMarkdown();
     }
 
     static void Launch(string fileName)
     {
+        if (string.IsNullOrWhiteSpace(fileName))
+        {
+            return;
+        }
+
         Process.Start(new ProcessStartInfo
         {
             FileName = fileName,
@@ -34,7 +30,7 @@ public sealed partial class InfoPageView : UserControl
 
     void OnLatestVersionClicked(object? sender, PointerPressedEventArgs e)
     {
-        ((InfoPageViewModel)DataContext!).OpenReleasesUrl();
+        ((InfoPageViewModel)DataContext!).HandleLatestVersionClicked();
     }
 
     void OnOpenHomepage(object? sender, RoutedEventArgs e)
@@ -52,9 +48,9 @@ public sealed partial class InfoPageView : UserControl
         Launch("https://github.com/chkr1011/mqttMultimeter/issues/new");
     }
 
-    void OpenUrlFromButtonContent(object? sender, RoutedEventArgs e)
+    void OpenUrlFromButtonTag(object? sender, RoutedEventArgs e)
     {
-        Launch((sender as Button)?.Content as string ?? string.Empty);
+        Launch((sender as Button)?.Tag as string ?? string.Empty);
     }
 
     static string ReadEmbeddedMarkdown()

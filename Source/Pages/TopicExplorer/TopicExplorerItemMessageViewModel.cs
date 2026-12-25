@@ -1,4 +1,3 @@
-using System;
 using System.Buffers;
 using System.Text;
 using mqttMultimeter.Common;
@@ -41,22 +40,42 @@ public sealed class TopicExplorerItemMessageViewModel : BaseViewModel
             return string.Empty;
         }
 
+        // TODO: To settings.
+        const int maxPreviewLength = 100;
+        // Upper bound in UTF-8 bytes for 100 characters (max 4 bytes/char) plus margin for stripped CRs.
+        const int maxBytesToDecode = 512;
+
         try
         {
-            var preview = new StringBuilder();
-            preview.Append(Encoding.UTF8.GetString(payload));
-            preview = preview.Replace("\r", string.Empty);
-            preview = preview.Replace("\n", " ");
+            var isByteTruncated = payload.Length > maxBytesToDecode;
+            var slice = isByteTruncated ? payload.Slice(0, maxBytesToDecode) : payload;
+            var text = Encoding.UTF8.GetString(slice);
 
-            // TODO: To settings.
-            const int maxPreviewLength = 100;
+            var preview = new StringBuilder(Math.Min(text.Length, maxPreviewLength + 4));
+            var truncated = isByteTruncated;
 
-            if (preview.Length < maxPreviewLength)
+            foreach (var ch in text)
             {
-                return preview.ToString();
+                if (ch == '\r')
+                {
+                    continue;
+                }
+
+                if (preview.Length >= maxPreviewLength)
+                {
+                    truncated = true;
+                    break;
+                }
+
+                preview.Append(ch == '\n' ? ' ' : ch);
             }
 
-            return preview.ToString(0, maxPreviewLength) + " ...";
+            if (truncated)
+            {
+                preview.Append(" ...");
+            }
+
+            return preview.ToString();
         }
         catch
         {

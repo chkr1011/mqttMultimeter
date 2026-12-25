@@ -1,0 +1,50 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="mqttMultimeter.Main.SplashWindow"
+        Title="mqttMultimeter"
+        Icon="/Assets/Icons/App.ico"
+        Width="540"
+        Height="375"
+        CanResize="False"
+        ShowInTaskbar="False"
+        Topmost="True"
+        WindowDecorations="None"
+        WindowStartupLocation="CenterScreen"
+        TransparencyLevelHint="Transparent"
+        Background="Transparent">
+    <Border Background="{DynamicResource AppSurfaceBrush}"
+            BorderBrush="{DynamicResource AppDividerBrush}"
+            BorderThickness="1"
+            CornerRadius="14"
+            ClipToBounds="True"
+            Padding="48,40">
+        <StackPanel HorizontalAlignment="Center"
+                    VerticalAlignment="Center">
+            <Image Source="/Assets/App128.png"
+                   Width="112"
+                   Height="112"
+                   HorizontalAlignment="Center"
+                   Margin="0,0,0,22" />
+
+            <TextBlock Text="mqttMultimeter"
+                       FontSize="30"
+                       FontWeight="Bold"
+                       HorizontalAlignment="Center"
+                       TextAlignment="Center"
+                       Margin="0,0,0,8" />
+
+            <TextBlock Text="The diagnostic tool for MQTT."
+                       FontSize="16"
+                       Opacity="0.85"
+                       HorizontalAlignment="Center"
+                       TextAlignment="Center"
+                       Margin="0,0,0,24" />
+
+            <TextBlock x:Name="VersionTextBlock"
+                       FontSize="13"
+                       Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                       HorizontalAlignment="Center"
+                       TextAlignment="Center" />
+        </StackPanel>
+    </Border>
+</Window>

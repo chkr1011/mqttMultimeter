@@ -8,9 +8,28 @@
 
     <Style Selector="NumericUpDown">
         <Setter Property="MinHeight"
-                Value="26" />
-        <Setter Property="Padding"
-                Value="3" />
+                Value="28" />
+    </Style>
+
+    <Style Selector="NumericUpDown:disabled">
+        <Setter Property="BorderBrush"
+                Value="{DynamicResource TextControlBorderBrushDisabled}" />
+        <Setter Property="Background"
+                Value="{DynamicResource TextControlBackgroundDisabled}" />
+    </Style>
+
+    <Style Selector="ButtonSpinner:disabled">
+        <Setter Property="BorderBrush"
+                Value="{DynamicResource TextControlBorderBrushDisabled}" />
+        <Setter Property="Background"
+                Value="{DynamicResource TextControlBackgroundDisabled}" />
+    </Style>
+
+    <Style Selector="ButtonSpinner:disabled /template/ RepeatButton /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="BorderBrush"
+                Value="{DynamicResource TextControlBorderBrushDisabled}" />
+        <Setter Property="Background"
+                Value="{DynamicResource TextControlBackgroundDisabled}" />
     </Style>
 
 </Styles>

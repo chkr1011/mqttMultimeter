@@ -1,0 +1,9 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Project Path="Source/mqttMultimeter.csproj" />
+  <Project Path="Tests/mqttMultimeter.Tests/mqttMultimeter.Tests.csproj" />
+</Solution>

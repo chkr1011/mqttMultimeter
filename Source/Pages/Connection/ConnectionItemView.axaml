@@ -24,14 +24,8 @@
             <StackPanel Grid.Column="1"
                         Margin="10,0,0,0"
                         Orientation="Horizontal">
-                <StackPanel.Styles>
-                    <Style Selector="Button">
-                        <Setter Property="Background"
-                                Value="{DynamicResource SystemAccentColor}" />
-                    </Style>
-                </StackPanel.Styles>
                 <Button IsDefault="True"
-                        Classes="image_button"
+                        Classes="accent image_button"
                         MinWidth="100"
                         Margin="0,0,10,0"
                         IsEnabled="{Binding OwnerPage.CanConnect}"
@@ -41,13 +35,22 @@
                         <TextBlock Text="Connect" />
                     </StackPanel>
                 </Button>
-                <Button Classes="image_button"
+                <Button Classes="accent image_button"
                         MinWidth="100"
                         IsEnabled="{Binding OwnerPage.CanDisconnect}"
                         Command="{Binding Disconnect, Mode=OneTime}">
                     <StackPanel>
                         <PathIcon Data="{StaticResource plug_disconnected_regular}" />
                         <TextBlock Text="Disconnect" />
+                    </StackPanel>
+                </Button>
+                <Button Classes="image_button"
+                        Margin="10,0,0,0"
+                        ToolTip.Tip="Export connection settings to JSON"
+                        Click="OnExportItem">
+                    <StackPanel>
+                        <PathIcon Data="{StaticResource save_regular}" />
+                        <TextBlock Text="Export" />
                     </StackPanel>
                 </Button>
             </StackPanel>

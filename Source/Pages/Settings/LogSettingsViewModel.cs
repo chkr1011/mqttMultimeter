@@ -1,8 +1,5 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
+using mqttMultimeter.Common;
 using mqttMultimeter.Logging;
 using mqttMultimeter.Services.State;
 using ReactiveUI;
@@ -13,12 +10,12 @@ namespace mqttMultimeter.Pages.Settings;
 /// <summary>
 /// The log settings being edited. Nothing changes until they are applied.
 /// </summary>
-public sealed class LogSettingsViewModel : SettingsSectionViewModel
+public sealed class LogSettingsViewModel : BaseViewModel
 {
     readonly ApplicationLog _applicationLog;
-    readonly StateService _stateService;
+    readonly IStateService _stateService;
 
-    public LogSettingsViewModel(ApplicationLog applicationLog, StateService stateService)
+    public LogSettingsViewModel(ApplicationLog applicationLog, IStateService stateService)
     {
         _applicationLog = applicationLog ?? throw new ArgumentNullException(nameof(applicationLog));
         _stateService = stateService ?? throw new ArgumentNullException(nameof(stateService));
@@ -33,8 +30,6 @@ public sealed class LogSettingsViewModel : SettingsSectionViewModel
         ApplyCommand = ReactiveCommand.CreateFromTask(Apply);
         RefreshStatus();
     }
-
-    public override string Title => "Log";
 
     /// <summary>
     /// Cannot run again while it runs.

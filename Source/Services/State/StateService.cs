@@ -1,22 +1,36 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.IO;
+﻿using System.Diagnostics;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using System.Threading.Tasks;
 using mqttMultimeter.Services.Data;
 
 namespace mqttMultimeter.Services.State;
 
-/// <param name="stateFolder">Where the state files are, or null for the folder of the user.</param>
-public sealed class StateService(JsonSerializerService jsonSerializerService, string? stateFolder = null)
+public sealed class StateService : IStateService
 {
-    readonly JsonSerializerService _jsonSerializerService = jsonSerializerService ?? throw new ArgumentNullException(nameof(jsonSerializerService));
+    readonly JsonSerializerService _jsonSerializerService;
+    readonly string? _customStateDirectory;
     readonly HashSet<string> _keysNotToWrite = [];
-    readonly Dictionary<string, JsonNode?> _state = new();
+    readonly Dictionary<string, JsonNode?> _state = [];
 
     bool _isLoaded;
+
+    public StateService(JsonSerializerService jsonSerializerService)
+        : this(jsonSerializerService, null)
+    {
+    }
+
+    StateService(JsonSerializerService jsonSerializerService, string? customStateDirectory)
+    {
+        _jsonSerializerService = jsonSerializerService ?? throw new ArgumentNullException(nameof(jsonSerializerService));
+        _customStateDirectory = customStateDirectory;
+    }
+
+    public static StateService CreateForDirectory(JsonSerializerService jsonSerializerService, string stateDirectory)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(stateDirectory);
+
+        return new StateService(jsonSerializerService, stateDirectory);
+    }
 
     public event EventHandler<SavingStateEventArgs>? Saving;
 
@@ -35,17 +49,9 @@ public sealed class StateService(JsonSerializerService jsonSerializerService, st
     /// </summary>
     public static string GetFolder(string name)
     {
-        string path;
-
-        // This will work for Linux and macOS.
-        if (Environment.OSVersion.Platform == PlatformID.Unix)
-        {
-            path = GeneratePathForLinux();
-        }
-        else
-        {
-            path = GeneratePathForWindows();
-        }
+        var path = OperatingSystem.IsWindows()
+            ? GeneratePathForWindows()
+            : GeneratePathForLinux();
 
         Migrate(path);
 
@@ -66,11 +72,6 @@ public sealed class StateService(JsonSerializerService jsonSerializerService, st
 
     public void Set<TData>(string key, TData? data)
     {
-        if (_state == null)
-        {
-            throw new InvalidOperationException("The storage is not loaded.");
-        }
-
         _state[key] = _jsonSerializerService.SerializeToNode(data);
     }
 
@@ -148,7 +149,7 @@ public sealed class StateService(JsonSerializerService jsonSerializerService, st
 
     string GeneratePath()
     {
-        var path = stateFolder ?? GetFolder("State");
+        var path = string.IsNullOrEmpty(_customStateDirectory) ? GetFolder("State") : _customStateDirectory;
         Directory.CreateDirectory(path);
 
         return path;

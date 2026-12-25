@@ -1,5 +1,3 @@
-using System;
-
 namespace mqttMultimeter.Services.Mqtt;
 
 /// <summary>
