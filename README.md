@@ -21,6 +21,7 @@ The protocol implementation is based on the _MQTTnet_ project. The application u
 * Subscribing of messages.
 * MQTTv5 features like user properties etc.
 * Storage of application state (connections, subscriptions etc.).
+* Light and dark theme.
 
 ## Supported operating systems
 
@@ -49,6 +50,12 @@ The protocol implementation is based on the _MQTTnet_ project. The application u
 
 <p align="center">
 <img src="Images/Screenshots/TopicExplorerPage.png">
+</p>
+
+The same page in the light theme:
+
+<p align="center">
+<img src="Images/Screenshots/TopicExplorerPageLight.png">
 </p>
 
 ### Connect Page
