@@ -16,6 +16,14 @@ public sealed partial class TopicExplorerPageView : UserControl
         InitializeComponent();
     }
 
+    void OnUnmutePrefixClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string prefix } && _currentVm is not null)
+        {
+            _currentVm.UnmuteSubtree(prefix);
+        }
+    }
+
     protected override void OnLoaded(RoutedEventArgs e)
     {
         base.OnLoaded(e);
