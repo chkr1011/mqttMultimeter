@@ -11,11 +11,16 @@ public sealed partial class InfoPageView : UserControl
     public InfoPageView()
     {
         InitializeComponent();
-        Licenses.Text = ReadEmbeddedMarkdown();
+        Licenses.Markdown = ReadEmbeddedMarkdown();
     }
 
     static void Launch(string fileName)
     {
+        if (string.IsNullOrWhiteSpace(fileName))
+        {
+            return;
+        }
+
         Process.Start(new ProcessStartInfo
         {
             FileName = fileName,
@@ -25,7 +30,7 @@ public sealed partial class InfoPageView : UserControl
 
     void OnLatestVersionClicked(object? sender, PointerPressedEventArgs e)
     {
-        ((InfoPageViewModel)DataContext!).OpenReleasesUrl();
+        ((InfoPageViewModel)DataContext!).HandleLatestVersionClicked();
     }
 
     void OnOpenHomepage(object? sender, RoutedEventArgs e)
@@ -43,9 +48,9 @@ public sealed partial class InfoPageView : UserControl
         Launch("https://github.com/chkr1011/mqttMultimeter/issues/new");
     }
 
-    void OpenUrlFromButtonContent(object? sender, RoutedEventArgs e)
+    void OpenUrlFromButtonTag(object? sender, RoutedEventArgs e)
     {
-        Launch((sender as Button)?.Content as string ?? string.Empty);
+        Launch((sender as Button)?.Tag as string ?? string.Empty);
     }
 
     static string ReadEmbeddedMarkdown()

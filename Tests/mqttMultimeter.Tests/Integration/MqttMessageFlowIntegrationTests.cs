@@ -13,6 +13,7 @@ using mqttMultimeter.Pages.Log;
 using mqttMultimeter.Pages.PacketInspector;
 using mqttMultimeter.Pages.Publish;
 using mqttMultimeter.Pages.Publish.State;
+using mqttMultimeter.Pages.Settings;
 using mqttMultimeter.Pages.Subscriptions;
 using mqttMultimeter.Pages.Subscriptions.State;
 using mqttMultimeter.Pages.TopicExplorer;
@@ -44,6 +45,8 @@ public sealed class MqttMessageFlowIntegrationTests
         state.Set(SubscriptionsPageState.Key, new SubscriptionsPageState());
 
         var serializer = new JsonSerializerService();
+        var themeService = new ThemeService(state);
+        var updateService = new AppUpdateService(serializer, state);
         var main = new MainViewModel(
             new ConnectionPageViewModel(mqtt, state, new ConnectionExportService(serializer)),
             new PublishPageViewModel(mqtt, state),
@@ -51,10 +54,12 @@ public sealed class MqttMessageFlowIntegrationTests
             new InflightPageViewModel(mqtt, new InflightPageItemExportService(), NullLogger<InflightPageViewModel>.Instance),
             new TopicExplorerPageViewModel(mqtt, NullLogger<TopicExplorerPageViewModel>.Instance),
             new PacketInspectorPageViewModel(mqtt),
-            new InfoPageViewModel(new AppUpdateService(serializer)),
+            new InfoPageViewModel(updateService),
             new LogPageViewModel(mqtt),
+            new SettingsPageViewModel(themeService, updateService),
             mqtt,
-            new ThemeService(state));
+            themeService,
+            updateService);
 
         object? activatedPage = null;
         main.ActivatePageRequested += (sender, _) => activatedPage = sender;

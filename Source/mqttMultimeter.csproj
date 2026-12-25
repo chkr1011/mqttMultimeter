@@ -46,6 +46,7 @@
         <PackageReference Include="TreeDataGrid.Avalonia" />
     </ItemGroup>
     <ItemGroup>
+        <InternalsVisibleTo Include="mqttMultimeter.Tests" />
         <None Remove="Pages\Info\Readme.md" />
         <EmbeddedResource Include="Pages\Info\Readme.md" />
     </ItemGroup>

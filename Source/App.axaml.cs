@@ -17,6 +17,7 @@ using mqttMultimeter.Pages.Info;
 using mqttMultimeter.Pages.Log;
 using mqttMultimeter.Pages.PacketInspector;
 using mqttMultimeter.Pages.Publish;
+using mqttMultimeter.Pages.Settings;
 using mqttMultimeter.Pages.Subscriptions;
 using mqttMultimeter.Pages.TopicExplorer;
 using mqttMultimeter.Services.Data;
@@ -143,11 +144,10 @@ public sealed class App : Application
 
         errorBox.Closed += (_, __) =>
         {
-            // Consider using a Stack so that multiple contents like windows etc. can be stacked.
-            _mainViewModel.OverlayContent = null;
+            _mainViewModel.CloseOverlay(errorBox);
         };
 
-        _mainViewModel.OverlayContent = errorBox;
+        _mainViewModel.ShowOverlay(errorBox);
     }
 
     void InitializeServices()
@@ -174,16 +174,17 @@ public sealed class App : Application
             .AddSingleton<TopicExplorerPageViewModel>()
             .AddSingleton<InflightPageViewModel>()
             .AddSingleton<LogPageViewModel>()
+            .AddSingleton<SettingsPageViewModel>()
             .AddSingleton<InfoPageViewModel>()
             .AddSingleton<MainViewModel>()
             .AddTransient(typeof(ILogger<>), typeof(Logger<>))
             .AddSingleton(_loggerFactory)
             .BuildServiceProvider();
 
-        _serviceProvider.GetRequiredService<AppUpdateService>().EnableUpdateChecks();
         _stateService = _serviceProvider.GetRequiredService<IStateService>();
         _themeService = _serviceProvider.GetRequiredService<ThemeService>();
         _mainViewModel = _serviceProvider.GetRequiredService<MainViewModel>();
+        _serviceProvider.GetRequiredService<AppUpdateService>().StartUpdateCheck();
     }
 
     async Task CompleteDesktopStartupAsync(
