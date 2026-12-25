@@ -5,7 +5,7 @@
 [![Downloads](https://img.shields.io/github/downloads/chkr1011/mqttMultimeter/total?color=green)](https://github.com/chkr1011/mqttMultimeter/releases)
 [![CI](https://github.com/chkr1011/mqttMultimeter/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/chkr1011/mqttMultimeter/actions/workflows/ci.yml)
 [![Join the chat at https://gitter.im/MQTTnet/community](https://badges.gitter.im/MQTTnet/community.svg)](https://gitter.im/MQTTnet/community?utm_source=badge&utm_medium=badge&utm_campaign=pr-badge&utm_content=badge)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://raw.githubusercontent.com/chkr1011/MQTTnetApp/main/LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://raw.githubusercontent.com/chkr1011/mqttMultimeter/main/LICENSE)
   
 **MQTT Multimeter** alias MQTTnetApp is a cross platform .NET application for MQTT communication testing and analysing.
 
@@ -36,6 +36,10 @@ The protocol implementation is based on the _MQTTnet_ project. The application u
 * 5.0.0
 * 3.1.1
 * 3.1.0
+
+## Update checks
+
+On startup, mqttMultimeter checks the GitHub Releases API (`api.github.com`) for newer versions. This can be disabled in **Settings** or by setting the environment variable `MQTT_MULTIMETER_DISABLE_UPDATE_CHECK=1` (automatically disabled in Flatpak builds).
 
 ## Screenshots
 
