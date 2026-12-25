@@ -41,6 +41,7 @@ sealed class ViewLocator : IDataTemplate
             InfoPageViewModel => new InfoPageView(),
             LogPageViewModel => new LogPageView(),
             SettingsPageViewModel => new SettingsPageView(),
+            LogSettingsViewModel => new LogSettingsView(),
             ProgressIndicatorViewModel => new ProgressIndicatorView(),
             QualityOfServiceLevelSelectorViewModel => new QualityOfServiceLevelSelectorView(),
             RetainHandlingSelectorViewModel => new RetainHandlingSelectorView(),
