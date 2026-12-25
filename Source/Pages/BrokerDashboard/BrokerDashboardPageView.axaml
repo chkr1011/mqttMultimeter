@@ -144,6 +144,59 @@
             <Setter Property="Margin"
                     Value="0" />
         </Style>
+
+        <!-- Full-row selection only: hide per-cell focus/current visual highlight -->
+        <Style Selector="DataGrid.row_select_only DataGridCell">
+            <Setter Property="FocusAdorner"
+                    Value="{x:Null}" />
+        </Style>
+
+        <Style Selector="DataGrid.row_select_only DataGridCell:current /template/ Rectangle#CurrencyVisual">
+            <Setter Property="IsVisible"
+                    Value="False" />
+        </Style>
+
+        <Style Selector="DataGrid.row_select_only DataGridCell:focus /template/ Grid#FocusVisual">
+            <Setter Property="IsVisible"
+                    Value="False" />
+        </Style>
+
+        <Style Selector="DataGrid.row_select_only DataGridCell /template/ Rectangle#InvalidVisualElement">
+            <Setter Property="IsVisible"
+                    Value="False" />
+        </Style>
+
+        <Style Selector="GridSplitter.dashboard_splitter">
+            <Setter Property="Height"
+                    Value="5" />
+            <Setter Property="MinHeight"
+                    Value="5" />
+            <Setter Property="Margin"
+                    Value="0,4" />
+            <Setter Property="HorizontalAlignment"
+                    Value="Stretch" />
+            <Setter Property="ResizeBehavior"
+                    Value="PreviousAndNext" />
+            <Setter Property="ResizeDirection"
+                    Value="Rows" />
+            <Setter Property="Width"
+                    Value="NaN" />
+            <Setter Property="MinWidth"
+                    Value="0" />
+            <Setter Property="CornerRadius"
+                    Value="2" />
+            <Setter Property="Background"
+                    Value="{DynamicResource AppDividerBrush}" />
+            <Setter Property="Cursor"
+                    Value="SizeNorthSouth" />
+            <Setter Property="IsTabStop"
+                    Value="False" />
+        </Style>
+
+        <Style Selector="GridSplitter.dashboard_splitter:pointerover">
+            <Setter Property="Background"
+                    Value="{DynamicResource AppSidebarSelectedIconBrush}" />
+        </Style>
     </UserControl.Styles>
 
     <controls:Overlay IsOverlayVisible="{CompiledBinding ActiveDetail, Converter={x:Static ObjectConverters.IsNotNull}}"
@@ -199,9 +252,9 @@
                                  Text="{CompiledBinding FilterText}" />
                     </StackPanel>
 
-                    <!-- Main $SYS content with resizable GridSplitter (Auto height avoids dead whitespace) -->
+                    <!-- Main $SYS content with manual horizontal GridSplitter -->
                     <Grid Grid.Row="1"
-                          RowDefinitions="Auto,Auto,Auto,6,*"
+                          RowDefinitions="Auto,Auto,Auto,Auto,*"
                           Margin="12,10,12,12">
 
                         <!-- Broker metadata strip (wraps cleanly on narrow windows) -->
@@ -272,7 +325,7 @@
 
                         <!-- Top pane: KPI cards (aligned 4-column UniformGrid) + Balance bars -->
                         <ScrollViewer Grid.Row="2"
-                                      MaxHeight="420"
+                                      MinHeight="110"
                                       VerticalScrollBarVisibility="Auto">
                             <StackPanel Spacing="2">
 
@@ -368,15 +421,15 @@
                             </StackPanel>
                         </ScrollViewer>
 
-                        <!-- Horizontal GridSplitter between cards and table -->
+                        <!-- Manual horizontal GridSplitter between charts and table -->
                         <GridSplitter Grid.Row="3"
-                                      ResizeDirection="Rows"
-                                      Background="Transparent" />
+                                      Classes="dashboard_splitter" />
 
                         <!-- Bottom resizable pane: All $SYS topics table with Pin + inline sparklines -->
                         <Grid Grid.Row="4"
                               RowDefinitions="Auto,*"
-                              Margin="0,4,0,0">
+                              MinHeight="120"
+                              Margin="0,2,0,0">
 
                             <Grid Grid.Row="0"
                                   ColumnDefinitions="*,Auto"
@@ -399,8 +452,10 @@
                             </Grid>
 
                             <DataGrid Grid.Row="1"
+                                      Classes="row_select_only"
                                       Background="{DynamicResource AppSurfaceBrush}"
                                       ItemsSource="{CompiledBinding RawMetrics}"
+                                      SelectionMode="Single"
                                       IsReadOnly="True"
                                       CanUserReorderColumns="True"
                                       CanUserResizeColumns="True"
@@ -540,7 +595,7 @@
                     </StackPanel>
 
                     <Grid Grid.Row="1"
-                          RowDefinitions="Auto,Auto,Auto,4,*"
+                          RowDefinitions="Auto,Auto,Auto,*"
                           Margin="12,10,12,12">
 
                         <!-- Summary & anomaly badges -->
@@ -613,10 +668,13 @@
                             </Border>
                         </WrapPanel>
 
-                        <!-- 4 KPI cards aligned in 4-column UniformGrid -->
-                        <UniformGrid Grid.Row="1"
-                                     Columns="4"
-                                     Margin="0,0,-10,0">
+                        <!-- Top resizable pane: 4 KPI cards + QoS/Retain distribution bars -->
+                        <ScrollViewer Grid.Row="1"
+                                      MinHeight="110"
+                                      VerticalScrollBarVisibility="Auto">
+                            <StackPanel Spacing="2">
+                                <UniformGrid Columns="4"
+                                             Margin="0,0,-10,0">
 
                             <!-- Traffic Rate -->
                             <Border Classes="kpi_card"
@@ -722,47 +780,52 @@
                                                Text="{CompiledBinding MinMaxSummary}" />
                                 </StackPanel>
                             </Border>
-                        </UniformGrid>
+                                </UniformGrid>
 
-                        <!-- QoS & Retain distribution bars -->
-                        <Grid Grid.Row="2"
-                              ColumnDefinitions="*,10,*"
-                              Margin="0,0,0,6">
-                            <Border Grid.Column="0"
-                                    Classes="distribution_card">
-                                <StackPanel Spacing="6">
-                                    <TextBlock Classes="kpi_title"
-                                               Text="QoS Breakdown" />
-                                    <charts:SegmentedBarControl Segments="{CompiledBinding QosDistributionSegments}" />
-                                </StackPanel>
-                            </Border>
+                                <!-- QoS & Retain distribution bars -->
+                                <Grid ColumnDefinitions="*,10,*"
+                                      Margin="0,0,0,6">
+                                    <Border Grid.Column="0"
+                                            Classes="distribution_card">
+                                        <StackPanel Spacing="6">
+                                            <TextBlock Classes="kpi_title"
+                                                       Text="QoS Breakdown" />
+                                            <charts:SegmentedBarControl Segments="{CompiledBinding QosDistributionSegments}" />
+                                        </StackPanel>
+                                    </Border>
 
-                            <Border Grid.Column="2"
-                                    Classes="distribution_card">
-                                <StackPanel Spacing="6">
-                                    <TextBlock Classes="kpi_title"
-                                               Text="Retained vs. Live" />
-                                    <charts:SegmentedBarControl Segments="{CompiledBinding RetainDistributionSegments}" />
-                                </StackPanel>
-                            </Border>
-                        </Grid>
+                                    <Border Grid.Column="2"
+                                            Classes="distribution_card">
+                                        <StackPanel Spacing="6">
+                                            <TextBlock Classes="kpi_title"
+                                                       Text="Retained vs. Live" />
+                                            <charts:SegmentedBarControl Segments="{CompiledBinding RetainDistributionSegments}" />
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+                            </StackPanel>
+                        </ScrollViewer>
 
-                        <GridSplitter Grid.Row="3"
-                                      ResizeDirection="Rows"
-                                      Background="Transparent" />
+                        <!-- Manual horizontal GridSplitter between charts and leaderboard -->
+                        <GridSplitter Grid.Row="2"
+                                      Classes="dashboard_splitter" />
 
                         <!-- Top Topics Leaderboard -->
-                        <Grid Grid.Row="4"
+                        <Grid Grid.Row="3"
                               RowDefinitions="Auto,*"
-                              Margin="0,4,0,0">
+                              MinHeight="120"
+                              Margin="0,2,0,0">
                             <TextBlock Grid.Row="0"
                                        Margin="0,0,0,6"
                                        FontWeight="SemiBold"
                                        Text="Top Topics Leaderboard" />
 
                             <DataGrid Grid.Row="1"
+                                      Classes="row_select_only"
                                       Background="{DynamicResource AppSurfaceBrush}"
                                       ItemsSource="{CompiledBinding TopTopics}"
+                                      SelectedItem="{CompiledBinding SelectedTopic, Mode=TwoWay}"
+                                      SelectionMode="Single"
                                       IsReadOnly="True"
                                       CanUserReorderColumns="True"
                                       CanUserResizeColumns="True"

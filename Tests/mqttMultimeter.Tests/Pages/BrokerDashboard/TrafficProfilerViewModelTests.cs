@@ -66,8 +66,21 @@ public sealed class TrafficProfilerViewModelTests
         Assert.AreEqual(2, profiler.TopTopics[0].MessageCount);
         Assert.HasCount(1, profiler.TopTopics[0].Points);
 
+        // Selection must remain stable across subsequent live ticks even when ranking updates.
+        var selected = profiler.TopTopics[1];
+        profiler.SelectedTopic = selected;
+        mqtt.EmitMessage(new MqttApplicationMessage
+        {
+            Topic = "sensors/room1/temp",
+            PayloadSegment = new ArraySegment<byte>(Encoding.UTF8.GetBytes("22.5"))
+        });
+        profiler.FlushTick(DateTimeOffset.UtcNow.AddSeconds(1), elapsedSecondsOverride: 1.0);
+
+        Assert.AreSame(selected, profiler.SelectedTopic);
+
         profiler.Reset();
         Assert.AreEqual(0, profiler.TotalMessages);
+        Assert.IsNull(profiler.SelectedTopic);
         Assert.IsEmpty(profiler.TopTopics);
         Assert.IsFalse(profiler.HasAnomalies);
     }

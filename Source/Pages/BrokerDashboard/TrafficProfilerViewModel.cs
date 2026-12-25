@@ -115,6 +115,12 @@ public sealed class TrafficProfilerViewModel : BaseViewModel
 
     public ObservableCollection<TrafficProfilerTopicViewModel> TopTopics { get; } = [];
 
+    public TrafficProfilerTopicViewModel? SelectedTopic
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
     public bool IsPaused
     {
         get;
@@ -215,6 +221,7 @@ public sealed class TrafficProfilerViewModel : BaseViewModel
         }
 
         _topics.Clear();
+        SelectedTopic = null;
         TopTopics.Clear();
         _payloadSizesBuffer.Clear();
 
@@ -498,10 +505,41 @@ public sealed class TrafficProfilerViewModel : BaseViewModel
             .Take(MaxLeaderboardTopics)
             .ToList();
 
-        TopTopics.Clear();
-        foreach (var item in ranked)
+        var previousSelection = SelectedTopic;
+        var rankedSet = new HashSet<TrafficProfilerTopicViewModel>(ranked);
+
+        // Remove items no longer in the top N without clearing the collection.
+        for (var i = TopTopics.Count - 1; i >= 0; i--)
         {
-            TopTopics.Add(item);
+            if (!rankedSet.Contains(TopTopics[i]))
+            {
+                TopTopics.RemoveAt(i);
+            }
+        }
+
+        // Synchronize order in-place so the DataGrid preserves row selection across live ticks.
+        for (var targetIndex = 0; targetIndex < ranked.Count; targetIndex++)
+        {
+            var item = ranked[targetIndex];
+            if (targetIndex < TopTopics.Count && ReferenceEquals(TopTopics[targetIndex], item))
+            {
+                continue;
+            }
+
+            var existingIndex = TopTopics.IndexOf(item);
+            if (existingIndex >= 0)
+            {
+                TopTopics.Move(existingIndex, targetIndex);
+            }
+            else
+            {
+                TopTopics.Insert(targetIndex, item);
+            }
+        }
+
+        if (previousSelection is not null && rankedSet.Contains(previousSelection))
+        {
+            SelectedTopic = previousSelection;
         }
     }
 }
