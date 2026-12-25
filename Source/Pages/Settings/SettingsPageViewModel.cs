@@ -79,6 +79,8 @@ public sealed class SettingsPageViewModel : BasePageViewModel
         }
     }
 
+    public bool IsAutomaticUpdateCheckVisible => !_appUpdateService.IsUpdateCheckExternallyDisabled;
+
     public bool CheckForUpdatesOnStartup
     {
         get => _appUpdateService.IsAutomaticUpdateCheckEnabled;
@@ -116,8 +118,14 @@ public sealed class SettingsPageViewModel : BasePageViewModel
     public string UpdateStatusText
     {
         get;
-        private set => this.RaiseAndSetIfChanged(ref field, value);
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(HasUpdateStatus));
+        }
     } = string.Empty;
+
+    public bool HasUpdateStatus => !string.IsNullOrEmpty(UpdateStatusText);
 
     public ReactiveCommand<RxVoid, RxVoid> CheckForUpdatesCommand { get; }
 
@@ -189,6 +197,10 @@ public sealed class SettingsPageViewModel : BasePageViewModel
         else if (_appUpdateService.HasCompletedUpdateCheck)
         {
             UpdateStatusText = "You are using the latest version.";
+        }
+        else if (_appUpdateService.IsUpdateCheckExternallyDisabled)
+        {
+            UpdateStatusText = string.Empty;
         }
         else if (!_appUpdateService.IsAutomaticUpdateCheckEnabled)
         {

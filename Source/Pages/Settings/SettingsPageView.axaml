@@ -169,7 +169,8 @@
                                    Classes="settings_section_subtitle" />
                     </StackPanel>
 
-                    <Border Classes="settings_card">
+                    <Border Classes="settings_card"
+                            IsVisible="{CompiledBinding IsAutomaticUpdateCheckVisible}">
                         <Grid ColumnDefinitions="*,Auto">
                             <StackPanel Grid.Column="0"
                                         Spacing="4"
@@ -205,6 +206,7 @@
                                                FontWeight="SemiBold" />
                                 </StackPanel>
                                 <TextBlock Text="{CompiledBinding UpdateStatusText}"
+                                           IsVisible="{CompiledBinding HasUpdateStatus}"
                                            Classes="settings_card_description" />
                             </StackPanel>
 

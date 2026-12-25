@@ -11,6 +11,10 @@ public sealed class AppUpdateService
 {
     public const string ReleasesUrl = "https://github.com/chkr1011/mqttMultimeter/releases";
 
+    public const string DisableUpdateCheckEnvironmentVariable = "MQTT_MULTIMETER_DISABLE_UPDATE_CHECK";
+
+    const string FlatpakIdEnvironmentVariable = "FLATPAK_ID";
+    const string FlatpakInfoPath = "/.flatpak-info";
     const string GitHubReleasesApiUrl = "https://api.github.com/repos/chkr1011/mqttMultimeter/releases?per_page=100";
 
     static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(15);
@@ -28,7 +32,8 @@ public sealed class AppUpdateService
             typeof(Program).Assembly.GetName().Version!,
             GetCurrentVersionDisplay(),
             FetchReleasesFromGitHubAsync,
-            LaunchUrl)
+            LaunchUrl,
+            IsDisabledByEnvironment(Environment.GetEnvironmentVariable, File.Exists))
     {
     }
 
@@ -38,7 +43,8 @@ public sealed class AppUpdateService
         Version currentVersion,
         string currentVersionDisplay,
         Func<CancellationToken, Task<string>> fetchReleasesJsonAsync,
-        Action<string>? openUrl = null)
+        Action<string>? openUrl = null,
+        bool isUpdateCheckExternallyDisabled = false)
     {
         _jsonSerializerService = jsonSerializerService ?? throw new ArgumentNullException(nameof(jsonSerializerService));
         ArgumentNullException.ThrowIfNull(stateService);
@@ -47,6 +53,7 @@ public sealed class AppUpdateService
         CurrentVersionDisplay = currentVersionDisplay ?? throw new ArgumentNullException(nameof(currentVersionDisplay));
         _fetchReleasesJsonAsync = fetchReleasesJsonAsync ?? throw new ArgumentNullException(nameof(fetchReleasesJsonAsync));
         _openUrl = openUrl ?? LaunchUrl;
+        IsUpdateCheckExternallyDisabled = isUpdateCheckExternallyDisabled;
 
         stateService.Saving += SaveState;
         LoadState(stateService);
@@ -56,9 +63,13 @@ public sealed class AppUpdateService
 
     public event EventHandler? SettingsChanged;
 
-    public bool IsAutomaticUpdateCheckEnabled { get; private set; } = true;
+    public bool IsUpdateCheckExternallyDisabled { get; }
+
+    public bool IsAutomaticUpdateCheckEnabled => !IsUpdateCheckExternallyDisabled && _isAutomaticUpdateCheckEnabled;
 
     public bool HasCompletedUpdateCheck { get; private set; }
+
+    bool _isAutomaticUpdateCheckEnabled = true;
 
     public Version CurrentVersion { get; }
 
@@ -84,12 +95,12 @@ public sealed class AppUpdateService
 
     public void SetAutomaticUpdateCheckEnabled(bool enabled)
     {
-        if (IsAutomaticUpdateCheckEnabled == enabled)
+        if (IsUpdateCheckExternallyDisabled || _isAutomaticUpdateCheckEnabled == enabled)
         {
             return;
         }
 
-        IsAutomaticUpdateCheckEnabled = enabled;
+        _isAutomaticUpdateCheckEnabled = enabled;
 
         if (!enabled)
         {
@@ -99,6 +110,28 @@ public sealed class AppUpdateService
         }
 
         SettingsChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    internal static bool IsDisabledByEnvironment(Func<string, string?> getEnvironmentVariable, Func<string, bool> fileExists)
+    {
+        ArgumentNullException.ThrowIfNull(getEnvironmentVariable);
+        ArgumentNullException.ThrowIfNull(fileExists);
+
+        var envValue = getEnvironmentVariable(DisableUpdateCheckEnvironmentVariable)?.Trim();
+        if (string.Equals(envValue, "1", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(envValue, "true", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(envValue, "yes", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        if (!string.IsNullOrWhiteSpace(getEnvironmentVariable(FlatpakIdEnvironmentVariable)) ||
+            fileExists(FlatpakInfoPath))
+        {
+            return true;
+        }
+
+        return false;
     }
 
     public void StartUpdateCheck()
@@ -299,11 +332,11 @@ public sealed class AppUpdateService
     {
         if (stateService.TryGet<UpdateSettingsState>(UpdateSettingsState.Key, out var state) && state is not null)
         {
-            IsAutomaticUpdateCheckEnabled = state.CheckForUpdatesOnStartup;
+            _isAutomaticUpdateCheckEnabled = state.CheckForUpdatesOnStartup;
         }
         else
         {
-            IsAutomaticUpdateCheckEnabled = true;
+            _isAutomaticUpdateCheckEnabled = true;
         }
     }
 
@@ -311,7 +344,7 @@ public sealed class AppUpdateService
     {
         var state = new UpdateSettingsState
         {
-            CheckForUpdatesOnStartup = IsAutomaticUpdateCheckEnabled
+            CheckForUpdatesOnStartup = _isAutomaticUpdateCheckEnabled
         };
 
         eventArgs.StateService.Set(UpdateSettingsState.Key, state);
