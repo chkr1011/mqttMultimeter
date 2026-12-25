@@ -257,4 +257,58 @@ public sealed class AppUpdateServiceTests
         Assert.IsFalse(service.IsUpdateAvailable);
         Assert.HasCount(0, service.PendingReleases);
     }
+
+    [TestMethod]
+    [DataRow("1", null, false, true)]
+    [DataRow("true", null, false, true)]
+    [DataRow("YES", null, false, true)]
+    [DataRow("0", null, false, false)]
+    [DataRow("false", null, false, false)]
+    [DataRow(null, "io.github.chkr1011.mqttMultimeter", false, true)]
+    [DataRow(null, null, true, true)]
+    [DataRow(null, null, false, false)]
+    public void IsDisabledByEnvironment_DetectsCustomEnvVarAndFlatpak(
+        string? envValue,
+        string? flatpakId,
+        bool hasFlatpakInfoFile,
+        bool expected)
+    {
+        var result = AppUpdateService.IsDisabledByEnvironment(
+            name => name switch
+            {
+                AppUpdateService.DisableUpdateCheckEnvironmentVariable => envValue,
+                "FLATPAK_ID" => flatpakId,
+                _ => null
+            },
+            path => path == "/.flatpak-info" && hasFlatpakInfoFile);
+
+        Assert.AreEqual(expected, result);
+    }
+
+    [TestMethod]
+    public async Task ExternallyDisabledUpdateCheck_PreventsStartupCheckAndCannotBeReenabled()
+    {
+        var fetchCount = 0;
+        var service = new AppUpdateService(
+            new JsonSerializerService(),
+            new InMemoryStateService(),
+            new Version(1, 10, 0, 318),
+            "1.10.0.318",
+            _ =>
+            {
+                fetchCount++;
+                return Task.FromResult("[]");
+            },
+            isUpdateCheckExternallyDisabled: true);
+
+        Assert.IsTrue(service.IsUpdateCheckExternallyDisabled);
+        Assert.IsFalse(service.IsAutomaticUpdateCheckEnabled);
+
+        service.SetAutomaticUpdateCheckEnabled(true);
+        Assert.IsFalse(service.IsAutomaticUpdateCheckEnabled);
+
+        service.StartUpdateCheck();
+        await Task.Delay(50);
+        Assert.AreEqual(0, fetchCount);
+    }
 }

@@ -87,4 +87,24 @@ public sealed class SettingsPageViewModelTests
         viewModel.OpenUpdateDialogCommand.Execute().Subscribe();
         Assert.AreEqual(1, dialogRequests);
     }
+
+    [TestMethod]
+    public void ExternallyDisabledUpdateCheck_HidesAutoUpdateToggleWithoutNotice()
+    {
+        var state = new InMemoryStateService();
+        var updateService = new AppUpdateService(
+            new JsonSerializerService(),
+            state,
+            new Version(1, 10, 0, 318),
+            "1.10.0.318",
+            _ => Task.FromResult("[]"),
+            isUpdateCheckExternallyDisabled: true);
+
+        var viewModel = new SettingsPageViewModel(new ThemeService(state), updateService);
+
+        Assert.IsFalse(viewModel.IsAutomaticUpdateCheckVisible);
+        Assert.IsFalse(viewModel.CheckForUpdatesOnStartup);
+        Assert.IsFalse(viewModel.HasUpdateStatus);
+        Assert.AreEqual(string.Empty, viewModel.UpdateStatusText);
+    }
 }
