@@ -5,7 +5,6 @@ using Avalonia.Controls.Documents;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Avalonia.Styling;
 
 namespace mqttMultimeter.Controls.Markdown;
 
@@ -13,6 +12,9 @@ public sealed class MarkdownView : UserControl
 {
     public static readonly StyledProperty<string?> MarkdownProperty =
         AvaloniaProperty.Register<MarkdownView, string?>(nameof(Markdown));
+
+    static readonly Cursor HandCursor = new(StandardCursorType.Hand);
+    static readonly Cursor TextCursor = new(StandardCursorType.Ibeam);
 
     readonly StackPanel _rootPanel = new()
     {
@@ -62,35 +64,25 @@ public sealed class MarkdownView : UserControl
 
     Control BuildHeading(MarkdownHeadingBlock heading, bool isFirst)
     {
-        var textBlock = new SelectableTextBlock
-        {
-            TextWrapping = TextWrapping.Wrap,
-            FontWeight = FontWeight.SemiBold,
-            FontSize = heading.Level switch
+        var textBlock = CreateRichTextBlock(
+            heading.Inlines,
+            fontSize: heading.Level switch
             {
                 1 => 16,
                 2 => 14.5,
                 3 => 13.5,
                 _ => 13
             },
-            Margin = isFirst ? new Thickness(0, 0, 0, 2) : new Thickness(0, 8, 0, 2)
-        };
+            fontWeight: FontWeight.SemiBold);
 
-        AppendInlines(textBlock.Inlines!, heading.Inlines);
+        textBlock.Margin = isFirst ? new Thickness(0, 0, 0, 2) : new Thickness(0, 8, 0, 2);
         return textBlock;
     }
 
     Control BuildParagraph(MarkdownParagraphBlock paragraph, bool isFirst)
     {
-        var textBlock = new SelectableTextBlock
-        {
-            TextWrapping = TextWrapping.Wrap,
-            FontSize = 12.5,
-            LineHeight = 19,
-            Margin = isFirst ? new Thickness(0) : new Thickness(0, 4, 0, 0)
-        };
-
-        AppendInlines(textBlock.Inlines!, paragraph.Inlines);
+        var textBlock = CreateRichTextBlock(paragraph.Inlines, fontSize: 13);
+        textBlock.Margin = isFirst ? new Thickness(0) : new Thickness(0, 4, 0, 0);
         return textBlock;
     }
 
@@ -105,20 +97,13 @@ public sealed class MarkdownView : UserControl
         var marker = new TextBlock
         {
             Text = listItem.Marker,
-            FontSize = 12.5,
-            LineHeight = 19,
+            FontSize = 13,
             Margin = new Thickness(0, 0, 8, 0),
             VerticalAlignment = VerticalAlignment.Top
         };
         marker.Bind(TextBlock.ForegroundProperty, this.GetResourceObservable("AppSubtleForegroundBrush"));
 
-        var content = new SelectableTextBlock
-        {
-            TextWrapping = TextWrapping.Wrap,
-            FontSize = 12.5,
-            LineHeight = 19
-        };
-        AppendInlines(content.Inlines!, listItem.Inlines);
+        var content = CreateRichTextBlock(listItem.Inlines, fontSize: 13);
 
         Grid.SetColumn(marker, 0);
         Grid.SetColumn(content, 1);
@@ -134,6 +119,7 @@ public sealed class MarkdownView : UserControl
             Text = codeBlock.Code,
             FontSize = 12,
             TextWrapping = TextWrapping.Wrap,
+            VerticalAlignment = VerticalAlignment.Top,
             Classes = { "code_text" }
         };
 
@@ -162,9 +148,37 @@ public sealed class MarkdownView : UserControl
         return border;
     }
 
-    void AppendInlines(InlineCollection target, IReadOnlyList<MarkdownInline> inlines)
+    SelectableTextBlock CreateRichTextBlock(
+        IReadOnlyList<MarkdownInline> inlines,
+        double fontSize,
+        FontWeight? fontWeight = null)
+    {
+        var textBlock = new SelectableTextBlock
+        {
+            TextWrapping = TextWrapping.Wrap,
+            FontSize = fontSize,
+            VerticalAlignment = VerticalAlignment.Top
+        };
+
+        if (fontWeight.HasValue)
+        {
+            textBlock.FontWeight = fontWeight.Value;
+        }
+
+        var linkRanges = AppendInlines(textBlock.Inlines!, inlines);
+        if (linkRanges.Count > 0)
+        {
+            AttachLinkInteraction(textBlock, linkRanges);
+        }
+
+        return textBlock;
+    }
+
+    List<LinkRange> AppendInlines(InlineCollection target, IReadOnlyList<MarkdownInline> inlines)
     {
         var monospaceFont = TryFindMonospaceFont();
+        var linkRanges = new List<LinkRange>();
+        var currentOffset = 0;
 
         foreach (var inline in inlines)
         {
@@ -172,6 +186,7 @@ public sealed class MarkdownView : UserControl
             {
                 case MarkdownTextInline textInline:
                     target.Add(new Run(textInline.Text));
+                    currentOffset += textInline.Text.Length;
                     break;
 
                 case MarkdownBoldInline boldInline:
@@ -179,6 +194,7 @@ public sealed class MarkdownView : UserControl
                     {
                         Inlines = { new Run(boldInline.Text) }
                     });
+                    currentOffset += boldInline.Text.Length;
                     break;
 
                 case MarkdownItalicInline italicInline:
@@ -186,56 +202,125 @@ public sealed class MarkdownView : UserControl
                     {
                         Inlines = { new Run(italicInline.Text) }
                     });
+                    currentOffset += italicInline.Text.Length;
                     break;
 
                 case MarkdownCodeInline codeInline:
-                    var codeRun = new Run(codeInline.Code)
+                    target.Add(new Run(codeInline.Code)
                     {
                         FontFamily = monospaceFont
-                    };
-                    target.Add(codeRun);
+                    });
+                    currentOffset += codeInline.Code.Length;
                     break;
 
                 case MarkdownLinkInline linkInline:
-                    target.Add(BuildLinkInline(linkInline));
+                    var linkRun = new Run(linkInline.Label)
+                    {
+                        TextDecorations = TextDecorations.Underline
+                    };
+                    linkRun.Bind(TextElement.ForegroundProperty, this.GetResourceObservable("AppSidebarSelectedIconBrush"));
+                    target.Add(linkRun);
+
+                    linkRanges.Add(new LinkRange(currentOffset, linkInline.Label.Length, linkInline.Url));
+                    currentOffset += linkInline.Label.Length;
                     break;
             }
         }
+
+        return linkRanges;
     }
 
-    Inline BuildLinkInline(MarkdownLinkInline link)
+    static void AttachLinkInteraction(SelectableTextBlock textBlock, List<LinkRange> linkRanges)
     {
-        var labelText = new TextBlock
+        Point? pressedPoint = null;
+        string? pressedUrl = null;
+
+        textBlock.PointerMoved += (_, e) =>
         {
-            Text = link.Label,
-            FontSize = 12.5,
-            TextWrapping = TextWrapping.Wrap
+            var url = HitTestLinkUrl(textBlock, e.GetPosition(textBlock), linkRanges);
+            if (url is not null)
+            {
+                textBlock.Cursor = HandCursor;
+                ToolTip.SetTip(textBlock, url);
+            }
+            else
+            {
+                textBlock.Cursor = TextCursor;
+                ToolTip.SetTip(textBlock, null);
+            }
         };
 
-        var button = new HyperlinkButton
+        textBlock.PointerExited += (_, _) =>
         {
-            Content = labelText,
-            Padding = new Thickness(0),
-            MinHeight = 0,
-            MinWidth = 0,
-            BorderThickness = new Thickness(0),
-            VerticalAlignment = VerticalAlignment.Center,
-            Cursor = new Cursor(StandardCursorType.Hand)
+            textBlock.Cursor = TextCursor;
+            ToolTip.SetTip(textBlock, null);
         };
 
-        ToolTip.SetTip(button, link.Url);
-
-        button.Click += (_, e) =>
+        textBlock.PointerPressed += (_, e) =>
         {
-            OpenUrl(link.Url);
-            e.Handled = true;
+            if (!e.GetCurrentPoint(textBlock).Properties.IsLeftButtonPressed)
+            {
+                return;
+            }
+
+            var position = e.GetPosition(textBlock);
+            var url = HitTestLinkUrl(textBlock, position, linkRanges);
+            if (url is not null)
+            {
+                pressedPoint = position;
+                pressedUrl = url;
+            }
+            else
+            {
+                pressedPoint = null;
+                pressedUrl = null;
+            }
         };
 
-        return new InlineUIContainer
+        textBlock.PointerReleased += (_, e) =>
         {
-            BaselineAlignment = BaselineAlignment.Center,
-            Child = button
+            if (pressedUrl is null || pressedPoint is null)
+            {
+                return;
+            }
+
+            var releasePosition = e.GetPosition(textBlock);
+            var dx = releasePosition.X - pressedPoint.Value.X;
+            var dy = releasePosition.Y - pressedPoint.Value.Y;
+            var isClick = (dx * dx) + (dy * dy) <= 16;
+
+            var urlToOpen = pressedUrl;
+            pressedPoint = null;
+            pressedUrl = null;
+
+            if (isClick && string.IsNullOrEmpty(textBlock.SelectedText))
+            {
+                OpenUrl(urlToOpen);
+            }
         };
+    }
+
+    static string? HitTestLinkUrl(TextBlock textBlock, Point point, List<LinkRange> linkRanges)
+    {
+        var adjusted = new Point(
+            point.X - textBlock.Padding.Left,
+            point.Y - textBlock.Padding.Top);
+
+        var hit = textBlock.TextLayout.HitTestPoint(adjusted);
+        if (!hit.IsInside)
+        {
+            return null;
+        }
+
+        foreach (var range in linkRanges)
+        {
+            if (hit.TextPosition >= range.Start && hit.TextPosition < range.Start + range.Length)
+            {
+                return range.Url;
+            }
+        }
+
+        return null;
     }
 
     FontFamily TryFindMonospaceFont()
@@ -264,4 +349,6 @@ public sealed class MarkdownView : UserControl
             // Ignore browser launch failures.
         }
     }
+
+    readonly record struct LinkRange(int Start, int Length, string Url);
 }

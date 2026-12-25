@@ -31,9 +31,9 @@ public sealed class MarkdownParserTests
         Assert.AreEqual("•", firstItem.Marker);
         Assert.IsInstanceOfType<MarkdownTextInline>(firstItem.Inlines[0]);
         Assert.AreEqual("TopicExplorer", ((MarkdownCodeInline)firstItem.Inlines[1]).Code);
-        Assert.AreEqual(
-            "https://github.com/chkr1011/mqttMultimeter/pull/121",
-            ((MarkdownLinkInline)firstItem.Inlines[3]).Url);
+        var prLink = (MarkdownLinkInline)firstItem.Inlines[3];
+        Assert.AreEqual("#121", prLink.Label);
+        Assert.AreEqual("https://github.com/chkr1011/mqttMultimeter/pull/121", prLink.Url);
 
         var secondItem = blocks[2] as MarkdownListItemBlock;
         Assert.IsNotNull(secondItem);
@@ -43,9 +43,9 @@ public sealed class MarkdownParserTests
         var footer = blocks[3] as MarkdownParagraphBlock;
         Assert.IsNotNull(footer);
         Assert.AreEqual("Full Changelog", ((MarkdownBoldInline)footer.Inlines[0]).Text);
-        Assert.AreEqual(
-            "https://github.com/chkr1011/mqttMultimeter/compare/v1.10.0...v2026.12.0",
-            ((MarkdownLinkInline)footer.Inlines[2]).Url);
+        var compareLink = (MarkdownLinkInline)footer.Inlines[2];
+        Assert.AreEqual("v1.10.0...v2026.12.0", compareLink.Label);
+        Assert.AreEqual("https://github.com/chkr1011/mqttMultimeter/compare/v1.10.0...v2026.12.0", compareLink.Url);
     }
 
     [TestMethod]

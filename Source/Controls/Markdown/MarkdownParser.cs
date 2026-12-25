@@ -20,6 +20,12 @@ public static partial class MarkdownParser
     [GeneratedRegex(@"^https?://[^\s<>()]+", RegexOptions.IgnoreCase)]
     private static partial Regex BareUrlRegex();
 
+    [GeneratedRegex(@"^https?://github\.com/[^/]+/[^/]+/(?:pull|issues)/(\d+)$", RegexOptions.IgnoreCase)]
+    private static partial Regex GitHubPullOrIssueRegex();
+
+    [GeneratedRegex(@"^https?://github\.com/[^/]+/[^/]+/compare/([^\s]+)$", RegexOptions.IgnoreCase)]
+    private static partial Regex GitHubCompareRegex();
+
     public static IReadOnlyList<MarkdownBlock> Parse(string? markdown)
     {
         if (string.IsNullOrWhiteSpace(markdown))
@@ -196,7 +202,7 @@ public static partial class MarkdownParser
                     if (IsAllowedLinkUrl(rawUrl))
                     {
                         FlushText(buffer, result);
-                        result.Add(new MarkdownLinkInline(rawUrl, rawUrl));
+                        result.Add(new MarkdownLinkInline(FormatBareUrlLabel(rawUrl), rawUrl));
                         index += rawUrl.Length;
                         continue;
                     }
@@ -261,6 +267,23 @@ public static partial class MarkdownParser
     static string TrimTrailingPunctuation(string url)
     {
         return url.TrimEnd('.', ',', ';', ':', '!', '?', ')');
+    }
+
+    static string FormatBareUrlLabel(string url)
+    {
+        var prOrIssueMatch = GitHubPullOrIssueRegex().Match(url);
+        if (prOrIssueMatch.Success)
+        {
+            return $"#{prOrIssueMatch.Groups[1].Value}";
+        }
+
+        var compareMatch = GitHubCompareRegex().Match(url);
+        if (compareMatch.Success)
+        {
+            return compareMatch.Groups[1].Value;
+        }
+
+        return url;
     }
 
     static bool IsAllowedLinkUrl(string url)
