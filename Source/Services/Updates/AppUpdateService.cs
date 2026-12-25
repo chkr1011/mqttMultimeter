@@ -69,7 +69,7 @@ public sealed class AppUpdateService(JsonSerializerService jsonSerializerService
         }
     }
 
-    static string GetCurrentVersionDisplay()
+    public static string GetCurrentVersionDisplay()
     {
         var informationalVersion = typeof(Program).Assembly
             .GetCustomAttribute<AssemblyInformationalVersionAttribute>()
