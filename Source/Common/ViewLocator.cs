@@ -38,6 +38,7 @@ sealed class ViewLocator : IDataTemplate
             TopicExplorerItemViewModel => new TopicExplorerItemView(),
             TopicExplorerItemMessageViewModel => new TopicExplorerItemMessageView(),
             TopicExplorerTreeNodeViewModel => new TopicExplorerTreeNodeView(),
+            RecursiveDeleteRetainedViewModel => new RecursiveDeleteRetainedView(),
             InfoPageViewModel => new InfoPageView(),
             LogPageViewModel => new LogPageView(),
             SettingsPageViewModel => new SettingsPageView(),
