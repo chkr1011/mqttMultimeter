@@ -106,12 +106,58 @@
             <Setter Property="Background"
                     Value="{DynamicResource AppToolbarButtonHoverBrush}" />
         </Style>
+
+        <!-- Clean themed sub-tab header bar for Broker ($SYS) / Live Traffic Profiler -->
+        <Style Selector="TabControl.dashboard_tabs /template/ ItemsPresenter#PART_ItemsPresenter">
+            <Setter Property="Margin"
+                    Value="0" />
+        </Style>
+
+        <Style Selector="TabControl.dashboard_tabs > TabItem">
+            <Setter Property="FontSize"
+                    Value="13" />
+            <Setter Property="FontWeight"
+                    Value="Medium" />
+            <Setter Property="Padding"
+                    Value="14,7" />
+            <Setter Property="Margin"
+                    Value="0,0,2,0" />
+            <Setter Property="MinHeight"
+                    Value="34" />
+            <Setter Property="Foreground"
+                    Value="{DynamicResource AppSubtleForegroundBrush}" />
+        </Style>
+
+        <Style Selector="TabControl.dashboard_tabs > TabItem:pointerover">
+            <Setter Property="Foreground"
+                    Value="{DynamicResource AppBadgeForegroundBrush}" />
+        </Style>
+
+        <Style Selector="TabControl.dashboard_tabs > TabItem:selected">
+            <Setter Property="FontWeight"
+                    Value="SemiBold" />
+            <Setter Property="Foreground"
+                    Value="{DynamicResource AppSidebarSelectedIconBrush}" />
+        </Style>
+
+        <Style Selector="TabControl.dashboard_tabs > TabItem > Border > Panel > ContentPresenter">
+            <Setter Property="Margin"
+                    Value="0" />
+        </Style>
     </UserControl.Styles>
 
     <controls:Overlay IsOverlayVisible="{CompiledBinding ActiveDetail, Converter={x:Static ObjectConverters.IsNotNull}}"
                       OverlayContent="{CompiledBinding ActiveDetail}">
 
-        <TabControl>
+        <TabControl Classes="dashboard_tabs"
+                    Background="{DynamicResource AppBackgroundBrush}">
+            <TabControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal"
+                                Background="{DynamicResource AppHeaderSurfaceBrush}"
+                                Margin="0" />
+                </ItemsPanelTemplate>
+            </TabControl.ItemsPanel>
 
             <!-- ============================================================ -->
             <!-- Tab 1: Broker ($SYS) Dashboard                               -->
@@ -153,9 +199,9 @@
                                  Text="{CompiledBinding FilterText}" />
                     </StackPanel>
 
-                    <!-- Main $SYS content with resizable GridSplitter -->
+                    <!-- Main $SYS content with resizable GridSplitter (Auto height avoids dead whitespace) -->
                     <Grid Grid.Row="1"
-                          RowDefinitions="Auto,Auto,*,4,*"
+                          RowDefinitions="Auto,Auto,Auto,6,*"
                           Margin="12,10,12,12">
 
                         <!-- Broker metadata strip (wraps cleanly on narrow windows) -->
@@ -224,8 +270,9 @@
                                        TextWrapping="Wrap" />
                         </Border>
 
-                        <!-- Top resizable pane: KPI cards (aligned 4-column UniformGrid) + Balance bars -->
+                        <!-- Top pane: KPI cards (aligned 4-column UniformGrid) + Balance bars -->
                         <ScrollViewer Grid.Row="2"
+                                      MaxHeight="420"
                                       VerticalScrollBarVisibility="Auto">
                             <StackPanel Spacing="2">
 

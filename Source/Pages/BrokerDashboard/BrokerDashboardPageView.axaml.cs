@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -16,19 +17,48 @@ public sealed partial class BrokerDashboardPageView : UserControl
 
     BrokerDashboardPageViewModel? ViewModel => DataContext as BrokerDashboardPageViewModel;
 
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        AttachViewModel();
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        DetachViewModel();
+        base.OnDetachedFromVisualTree(e);
+    }
+
     void OnDataContextChanged(object? sender, EventArgs e)
     {
-        if (_attachedViewModel is not null)
+        DetachViewModel();
+        if (VisualRoot is not null)
         {
-            _attachedViewModel.DetachDetailWindowRequested -= OnDetachDetailWindowRequested;
-            _attachedViewModel = null;
+            AttachViewModel();
+        }
+    }
+
+    void AttachViewModel()
+    {
+        if (DataContext is not BrokerDashboardPageViewModel vm || ReferenceEquals(_attachedViewModel, vm))
+        {
+            return;
         }
 
-        if (DataContext is BrokerDashboardPageViewModel vm)
+        DetachViewModel();
+        _attachedViewModel = vm;
+        _attachedViewModel.DetachDetailWindowRequested += OnDetachDetailWindowRequested;
+    }
+
+    void DetachViewModel()
+    {
+        if (_attachedViewModel is null)
         {
-            _attachedViewModel = vm;
-            _attachedViewModel.DetachDetailWindowRequested += OnDetachDetailWindowRequested;
+            return;
         }
+
+        _attachedViewModel.DetachDetailWindowRequested -= OnDetachDetailWindowRequested;
+        _attachedViewModel = null;
     }
 
     void OnDetachDetailWindowRequested(SysMetricDetailViewModel detail)
