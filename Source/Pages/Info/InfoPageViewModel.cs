@@ -9,6 +9,10 @@ namespace mqttMultimeter.Pages.Info;
 
 public sealed class InfoPageViewModel : BasePageViewModel
 {
+    public const int AboutCategoryIndex = 0;
+    public const int ResourcesCategoryIndex = 1;
+    public const int LicensesCategoryIndex = 2;
+
     readonly AppUpdateService _appUpdateService;
 
     public InfoPageViewModel(AppUpdateService appUpdateService)
@@ -26,6 +30,29 @@ public sealed class InfoPageViewModel : BasePageViewModel
 
     public event EventHandler? ShowUpdateDialogRequested;
 
+    public int SelectedCategoryIndex
+    {
+        get;
+        set
+        {
+            if (field == value)
+            {
+                return;
+            }
+
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(IsAboutSelected));
+            this.RaisePropertyChanged(nameof(IsResourcesSelected));
+            this.RaisePropertyChanged(nameof(IsLicensesSelected));
+        }
+    } = AboutCategoryIndex;
+
+    public bool IsAboutSelected => SelectedCategoryIndex == AboutCategoryIndex;
+
+    public bool IsResourcesSelected => SelectedCategoryIndex == ResourcesCategoryIndex;
+
+    public bool IsLicensesSelected => SelectedCategoryIndex == LicensesCategoryIndex;
+
     public string AvaloniaVersion { get; }
 
     public string CurrentAppVersion { get; }
@@ -41,8 +68,14 @@ public sealed class InfoPageViewModel : BasePageViewModel
     public string LatestAppVersion
     {
         get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
+        set
+        {
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(HasLatestAppVersion));
+        }
     } = string.Empty;
+
+    public bool HasLatestAppVersion => !string.IsNullOrWhiteSpace(LatestAppVersion);
 
     public string MqttNetVersion { get; }
 
