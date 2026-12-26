@@ -186,6 +186,7 @@
 
         <!-- The response -->
         <controls:GroupBox Grid.Row="2"
+                           Margin="0,10,0,0"
                            Header="Response">
             <TabControl>
                 <TabItem Header="General">

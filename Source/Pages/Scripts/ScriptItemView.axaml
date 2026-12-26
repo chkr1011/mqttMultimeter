@@ -376,13 +376,8 @@
                       Background="{DynamicResource AppDividerBrush}" />
 
         <!-- Bottom Console & Test Sandbox -->
-        <Border Grid.Row="4"
-                CornerRadius="6"
-                Background="{DynamicResource AppBackgroundBrush}"
-                BorderBrush="{DynamicResource AppDividerBrush}"
-                BorderThickness="1">
-            <TabControl Padding="10,8,10,10"
-                        SelectedIndex="{CompiledBinding SelectedOutputTabIndex, Mode=TwoWay}">
+        <TabControl Grid.Row="4"
+                    SelectedIndex="{CompiledBinding SelectedOutputTabIndex, Mode=TwoWay}">
 
                 <!-- Tab 1: Console Output -->
                 <TabItem Header="Console">
@@ -528,8 +523,7 @@
                     </Grid>
                 </TabItem>
 
-            </TabControl>
-        </Border>
+        </TabControl>
 
     </Grid>
 </UserControl>

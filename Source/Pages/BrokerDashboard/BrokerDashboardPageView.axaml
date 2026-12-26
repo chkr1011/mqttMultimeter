@@ -111,6 +111,10 @@
         <Style Selector="TabControl.dashboard_tabs">
             <Setter Property="Padding"
                     Value="0" />
+            <Setter Property="BorderThickness"
+                    Value="0" />
+            <Setter Property="CornerRadius"
+                    Value="0" />
         </Style>
 
         <Style Selector="TabControl.dashboard_tabs /template/ controls|ConnectedTabStripChrome#PART_TabStripChrome">
