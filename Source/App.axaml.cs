@@ -23,6 +23,7 @@ using mqttMultimeter.Pages.Subscriptions;
 using mqttMultimeter.Pages.TopicExplorer;
 using mqttMultimeter.Services.Data;
 using mqttMultimeter.Services.Mqtt;
+using mqttMultimeter.Services.Secrets;
 using mqttMultimeter.Services.State;
 using mqttMultimeter.Services.Theme;
 using mqttMultimeter.Services.Updates;
@@ -164,6 +165,7 @@ public sealed class App : Application
             .AddSingleton<AppUpdateService>()
             .AddSingleton<JsonSerializerService>()
             .AddSingleton<IStateService, StateService>()
+            .AddSingleton<ISecretStore, OsSecretStore>()
             .AddSingleton<ThemeService>()
             .AddSingleton<ConnectionExportService>()
             .AddSingleton<InflightPageItemExportService>()
