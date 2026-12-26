@@ -15,11 +15,14 @@ using mqttMultimeter.Pages.Log;
 using mqttMultimeter.Pages.PacketInspector;
 using mqttMultimeter.Pages.Publish;
 using mqttMultimeter.Pages.Publish.State;
+using mqttMultimeter.Pages.Scripts;
+using mqttMultimeter.Pages.Scripts.State;
 using mqttMultimeter.Pages.Settings;
 using mqttMultimeter.Pages.Subscriptions;
 using mqttMultimeter.Pages.Subscriptions.State;
 using mqttMultimeter.Pages.TopicExplorer;
 using mqttMultimeter.Services.Data;
+using mqttMultimeter.Services.Scripting;
 using mqttMultimeter.Services.Theme;
 using mqttMultimeter.Services.Updates;
 using mqttMultimeter.Tests.TestInfrastructure;
@@ -37,6 +40,7 @@ public sealed class MainViewModelTests
         state.Set(ConnectionPageState.Key, new ConnectionPageState());
         state.Set(PublishPageState.Key, new PublishPageState());
         state.Set(SubscriptionsPageState.Key, new SubscriptionsPageState());
+        state.Set(ScriptsPageState.Key, new ScriptsPageState());
 
         var serializer = new JsonSerializerService();
         updateService ??= new AppUpdateService(serializer, state);
@@ -44,6 +48,11 @@ public sealed class MainViewModelTests
         var connectionPage = new ConnectionPageViewModel(mqtt, state, new ConnectionExportService(serializer));
         var publishPage = new PublishPageViewModel(mqtt, state);
         var subscriptionsPage = new SubscriptionsPageViewModel(mqtt, state);
+        var scriptSessionStore = new ScriptSessionStore();
+        var scriptEngine = new JavaScriptEngineService(scriptSessionStore, NullLogger<JavaScriptEngineService>.Instance);
+        var scriptHooks = new ScriptHookService(scriptEngine, NullLogger<ScriptHookService>.Instance);
+        var scriptAdapter = new ScriptClientAdapter(mqtt, connectionPage, publishPage, subscriptionsPage);
+        var scriptsPage = new ScriptsPageViewModel(scriptEngine, scriptHooks, scriptSessionStore, scriptAdapter, state);
         var inflightPage = new InflightPageViewModel(mqtt, new InflightPageItemExportService(), NullLogger<InflightPageViewModel>.Instance);
         var topicExplorerPage = new TopicExplorerPageViewModel(mqtt, NullLogger<TopicExplorerPageViewModel>.Instance);
         var brokerDashboardPage = new BrokerDashboardPageViewModel(mqtt, NullLogger<BrokerDashboardPageViewModel>.Instance);
@@ -56,6 +65,7 @@ public sealed class MainViewModelTests
             connectionPage,
             publishPage,
             subscriptionsPage,
+            scriptsPage,
             inflightPage,
             topicExplorerPage,
             brokerDashboardPage,
