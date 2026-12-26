@@ -35,6 +35,7 @@
         <PackageReference Include="AvaloniaEdit.TextMate" />
         <PackageReference Include="DynamicData" />
         <PackageReference Include="Google.Protobuf" />
+        <PackageReference Include="Jint" />
         <PackageReference Include="MessagePack" />
         <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
         <PackageReference Include="Microsoft.Extensions.Logging" />
