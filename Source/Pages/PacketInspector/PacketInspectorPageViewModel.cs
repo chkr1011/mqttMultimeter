@@ -1,4 +1,5 @@
 ﻿using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using System.Reactive.Disposables;
 using System.Reactive.Linq;
 using DynamicData;
@@ -30,6 +31,12 @@ public sealed class PacketInspectorPageViewModel : BasePageViewModel
             .Bind(out _packets)
             .Subscribe();
 
+        ((INotifyCollectionChanged)_packets).CollectionChanged += (_, _) =>
+        {
+            this.RaisePropertyChanged(nameof(HasPackets));
+            this.RaisePropertyChanged(nameof(PacketCount));
+        };
+
         // Subscribe to session events for reactive stream lifecycle
         _mqttClientService.PacketStreamConnected += OnPacketStreamConnected;
         _mqttClientService.PacketStreamDisconnected += OnPacketStreamDisconnected;
@@ -41,6 +48,12 @@ public sealed class PacketInspectorPageViewModel : BasePageViewModel
         private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
+    public bool HasPackets => _packets.Count > 0;
+
+    public int PacketCount => _packets.Count;
+
+    public bool HasSelectedPacket => SelectedPacket is not null;
+
     public ReadOnlyObservableCollection<PacketViewModel> Packets => _packets;
 
     public PacketViewModel? SelectedPacket
@@ -50,6 +63,7 @@ public sealed class PacketInspectorPageViewModel : BasePageViewModel
         {
             this.RaiseAndSetIfChanged(ref field, value);
             this.RaisePropertyChanged(nameof(SelectedPacketData));
+            this.RaisePropertyChanged(nameof(HasSelectedPacket));
         }
     }
 
@@ -81,6 +95,7 @@ public sealed class PacketInspectorPageViewModel : BasePageViewModel
 
     public void ClearItems()
     {
+        SelectedPacket = null;
         Interlocked.Exchange(ref _number, 0);
         _packetsSource.Clear();
     }

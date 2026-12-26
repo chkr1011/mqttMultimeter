@@ -1,4 +1,5 @@
 ﻿using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using System.Reactive.Disposables;
 using System.Reactive.Linq;
 using DynamicData;
@@ -25,6 +26,12 @@ public sealed class LogPageViewModel : BasePageViewModel
             .Bind(out _items)
             .Subscribe();
 
+        ((INotifyCollectionChanged)_items).CollectionChanged += (_, _) =>
+        {
+            this.RaisePropertyChanged(nameof(HasItems));
+            this.RaisePropertyChanged(nameof(ItemCount));
+        };
+
         // Subscribe to session events for reactive stream lifecycle
         _mqttClientService.LogStreamConnected += OnLogStreamConnected;
         _mqttClientService.LogStreamDisconnected += OnLogStreamDisconnected;
@@ -35,6 +42,10 @@ public sealed class LogPageViewModel : BasePageViewModel
         get;
         private set => this.RaiseAndSetIfChanged(ref field, value);
     }
+
+    public bool HasItems => _items.Count > 0;
+
+    public int ItemCount => _items.Count;
 
     public ReadOnlyObservableCollection<LogItemViewModel> Items => _items;
     

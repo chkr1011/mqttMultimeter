@@ -59,14 +59,35 @@ public sealed class InflightPageViewModelTests
     public async Task ClearItems_EmptiesCollectionAndResetsSelection()
     {
         var (page, _) = CreateSubject();
+        Assert.IsFalse(page.HasItems);
+        Assert.AreEqual(0, page.ItemCount);
+
         var msg = new MqttApplicationMessageBuilder().WithTopic("topic/a").Build();
         page.ImportMessages([new InflightPageImportedMessage(msg, DateTime.Now)]);
         await Eventually.WaitUntilAsync(() => page.Items.Count == 1, timeoutMs: 2500);
+        Assert.IsTrue(page.HasItems);
+        Assert.AreEqual(1, page.ItemCount);
         page.SelectedItem = page.Items[0];
 
         page.ClearItems();
 
         Assert.IsEmpty(page.Items);
+        Assert.IsFalse(page.HasItems);
+        Assert.AreEqual(0, page.ItemCount);
         Assert.IsNull(page.SelectedItem);
+    }
+
+    [TestMethod]
+    public void ClearFilter_ResetsFilterTextAndHasFilterText()
+    {
+        var (page, _) = CreateSubject();
+        Assert.IsFalse(page.HasFilterText);
+
+        page.FilterText = "sensors/";
+        Assert.IsTrue(page.HasFilterText);
+
+        page.ClearFilter();
+        Assert.IsFalse(page.HasFilterText);
+        Assert.AreEqual(string.Empty, page.FilterText);
     }
 }

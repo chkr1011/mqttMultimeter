@@ -122,26 +122,7 @@
                     Value="0" />
         </Style>
 
-        <!-- Full-row selection only: hide per-cell focus/current visual highlight -->
-        <Style Selector="DataGrid.row_select_only DataGridCell">
-            <Setter Property="FocusAdorner"
-                    Value="{x:Null}" />
-        </Style>
-
-        <Style Selector="DataGrid.row_select_only DataGridCell:current /template/ Rectangle#CurrencyVisual">
-            <Setter Property="IsVisible"
-                    Value="False" />
-        </Style>
-
-        <Style Selector="DataGrid.row_select_only DataGridCell:focus /template/ Grid#FocusVisual">
-            <Setter Property="IsVisible"
-                    Value="False" />
-        </Style>
-
-        <Style Selector="DataGrid.row_select_only DataGridCell /template/ Rectangle#InvalidVisualElement">
-            <Setter Property="IsVisible"
-                    Value="False" />
-        </Style>
+        <!-- Full-row selection styling is applied globally in Styles/DataGrid.axaml -->
 
         <Style Selector="GridSplitter.dashboard_splitter">
             <Setter Property="Height"
@@ -189,38 +170,40 @@
                 <Grid RowDefinitions="Auto,*">
 
                     <!-- Toolbar (consistent with Inflight, Topic Explorer, Packet Inspector, and Log) -->
-                    <StackPanel Grid.Row="0"
-                                Classes="tool_bar">
+                    <Border Grid.Row="0"
+                            Classes="tool_bar_container">
+                        <StackPanel Classes="tool_bar">
 
-                        <ToggleButton Classes="tool_bar_button"
-                                      Command="{CompiledBinding ToggleSysSubscriptionCommand, Mode=OneTime}"
-                                      IsChecked="{CompiledBinding IsSysSubscribed, Mode=OneWay}"
-                                      IsEnabled="{CompiledBinding IsConnected, Mode=OneWay}"
-                                      ToolTip.Tip="{CompiledBinding SubscribeButtonText, Mode=OneWay}">
-                            <PathIcon Data="{StaticResource record_regular}" />
-                        </ToggleButton>
+                            <ToggleButton Classes="tool_bar_button"
+                                          Command="{CompiledBinding ToggleSysSubscriptionCommand, Mode=OneTime}"
+                                          IsChecked="{CompiledBinding IsSysSubscribed, Mode=OneWay}"
+                                          IsEnabled="{CompiledBinding IsConnected, Mode=OneWay}"
+                                          ToolTip.Tip="{CompiledBinding SubscribeButtonText, Mode=OneWay}">
+                                <PathIcon Data="{StaticResource record_regular}" />
+                            </ToggleButton>
 
-                        <ToggleButton Classes="tool_bar_button"
-                                      IsChecked="{CompiledBinding IsolateSysTopics, Mode=TwoWay}"
-                                      ToolTip.Tip="Isolate $SYS/# messages from Inflight and Topic Explorer while subscribed">
-                            <PathIcon Data="{StaticResource filter_regular}" />
-                        </ToggleButton>
+                            <ToggleButton Classes="tool_bar_button"
+                                          IsChecked="{CompiledBinding IsolateSysTopics, Mode=TwoWay}"
+                                          ToolTip.Tip="Isolate $SYS/# messages from Inflight and Topic Explorer while subscribed">
+                                <PathIcon Data="{StaticResource filter_regular}" />
+                            </ToggleButton>
 
-                        <Separator Classes="tool_bar_separator" />
+                            <Separator Classes="tool_bar_separator" />
 
-                        <Button Classes="tool_bar_button"
-                                ToolTip.Tip="Clear collected $SYS metrics and chart history"
-                                Command="{CompiledBinding ClearCommand, Mode=OneTime}">
-                            <PathIcon Data="{StaticResource delete_regular}" />
-                        </Button>
+                            <Button Classes="tool_bar_button"
+                                    ToolTip.Tip="Clear collected $SYS metrics and chart history"
+                                    Command="{CompiledBinding ClearCommand, Mode=OneTime}">
+                                <PathIcon Data="{StaticResource delete_regular}" />
+                            </Button>
 
-                        <Separator Classes="tool_bar_separator" />
+                            <Separator Classes="tool_bar_separator" />
 
-                        <TextBox Width="240"
-                                 Classes="tool_bar_text_box"
-                                 PlaceholderText="Filter $SYS topics or values…"
-                                 Text="{CompiledBinding FilterText, Mode=TwoWay}" />
-                    </StackPanel>
+                            <TextBox Width="240"
+                                     Classes="tool_bar_text_box"
+                                     PlaceholderText="Filter $SYS topics or values…"
+                                     Text="{CompiledBinding FilterText, Mode=TwoWay}" />
+                        </StackPanel>
+                    </Border>
 
                     <!-- Main $SYS content with manual horizontal GridSplitter -->
                     <Grid Grid.Row="1"
@@ -538,31 +521,33 @@
                       x:DataType="dashboard:TrafficProfilerViewModel">
 
                     <!-- Toolbar -->
-                    <StackPanel Grid.Row="0"
-                                Classes="tool_bar">
+                    <Border Grid.Row="0"
+                            Classes="tool_bar_container">
+                        <StackPanel Classes="tool_bar">
 
-                        <ToggleButton Classes="tool_bar_button"
-                                      Command="{CompiledBinding TogglePauseCommand, Mode=OneTime}"
-                                      IsChecked="{CompiledBinding !IsPaused, Mode=OneWay}"
-                                      ToolTip.Tip="{CompiledBinding PauseTooltip, Mode=OneWay}">
-                            <PathIcon Data="{StaticResource record_regular}" />
-                        </ToggleButton>
+                            <ToggleButton Classes="tool_bar_button"
+                                          Command="{CompiledBinding TogglePauseCommand, Mode=OneTime}"
+                                          IsChecked="{CompiledBinding !IsPaused, Mode=OneWay}"
+                                          ToolTip.Tip="{CompiledBinding PauseTooltip, Mode=OneWay}">
+                                <PathIcon Data="{StaticResource record_regular}" />
+                            </ToggleButton>
 
-                        <Button Classes="tool_bar_button"
-                                Command="{CompiledBinding ResetCommand, Mode=OneTime}"
-                                ToolTip.Tip="Reset live traffic profiler statistics">
-                            <PathIcon Data="{StaticResource delete_regular}" />
-                        </Button>
+                            <Button Classes="tool_bar_button"
+                                    Command="{CompiledBinding ResetCommand, Mode=OneTime}"
+                                    ToolTip.Tip="Reset live traffic profiler statistics">
+                                <PathIcon Data="{StaticResource delete_regular}" />
+                            </Button>
 
-                        <Separator Classes="tool_bar_separator" />
+                            <Separator Classes="tool_bar_separator" />
 
-                        <CheckBox Margin="6,0"
-                                  VerticalAlignment="Center"
-                                  FontSize="12"
-                                  IsChecked="{CompiledBinding IncludeSysTopics, Mode=TwoWay}"
-                                  Content="Include $SYS/#"
-                                  ToolTip.Tip="Include $SYS/# messages in client-side traffic profiling" />
-                    </StackPanel>
+                            <CheckBox Margin="6,0"
+                                      VerticalAlignment="Center"
+                                      FontSize="12"
+                                      IsChecked="{CompiledBinding IncludeSysTopics, Mode=TwoWay}"
+                                      Content="Include $SYS/#"
+                                      ToolTip.Tip="Include $SYS/# messages in client-side traffic profiling" />
+                        </StackPanel>
+                    </Border>
 
                     <Grid Grid.Row="1"
                           RowDefinitions="Auto,Auto,Auto,*"
