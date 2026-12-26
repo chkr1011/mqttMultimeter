@@ -130,7 +130,10 @@ public sealed class BrokerDashboardPageViewModelTests
         mqtt.EmitMessage(CreateMessage("$SYS/broker/connections/socket/count", "100"));
         mqtt.EmitMessage(CreateMessage("$SYS/broker/connections/socket/count", "105"));
 
-        await Eventually.WaitUntilAsync(() => dashboard.TotalSysMessagesReceived == 5, timeoutMs: 2500);
+        await Eventually.WaitUntilAsync(
+            () => dashboard.TotalSysMessagesReceived == 5 &&
+                  dashboard.RawMetrics.Any(r => r.Topic == "$SYS/broker/connections/socket/count"),
+            timeoutMs: 2500);
 
         // Dynamic hiding: only the 1 standard card with data is visible.
         Assert.HasCount(1, dashboard.VisibleKpiCards);

@@ -39,8 +39,10 @@ public sealed class ConnectionExportImportIntegrationTests
         prod.SessionOptions.ClientId = "prod-client-01";
         prod.SessionOptions.UserName = "ops";
         prod.SessionOptions.Password = "top-secret-pw";
+        prod.SessionOptions.SavePassword = true;
         prod.SessionOptions.AuthenticationMethod = "SCRAM-SHA-256";
         prod.SessionOptions.AuthenticationData = "top-secret-auth";
+        prod.SessionOptions.SaveAuthenticationData = true;
         prod.SessionOptions.CertificatePassword = "top-secret-cert-pw";
         prod.SessionOptions.SaveCertificatePassword = true;
 
@@ -54,6 +56,7 @@ public sealed class ConnectionExportImportIntegrationTests
         Assert.DoesNotContain("top-secret-pw", exportedJson);
         Assert.DoesNotContain("top-secret-auth", exportedJson);
         Assert.DoesNotContain("top-secret-cert-pw", exportedJson);
+        Assert.DoesNotContain(prod.Id.ToString("D"), exportedJson);
 
         // Import into a second fresh instance and persist its state to disk.
         var stateB = StateService.CreateForDirectory(serializer, stateDirB.Path);
@@ -80,7 +83,11 @@ public sealed class ConnectionExportImportIntegrationTests
         Assert.AreEqual(MqttProtocolVersion.V500, restored.ServerOptions.SelectedProtocolVersion.Value);
         Assert.AreEqual("prod-client-01", restored.SessionOptions.ClientId);
         Assert.AreEqual("ops", restored.SessionOptions.UserName);
+        Assert.AreNotEqual(prod.Id, restored.Id);
         Assert.AreEqual(string.Empty, restored.SessionOptions.Password);
+        Assert.IsFalse(restored.SessionOptions.SavePassword);
+        Assert.AreEqual(string.Empty, restored.SessionOptions.AuthenticationData);
+        Assert.IsFalse(restored.SessionOptions.SaveAuthenticationData);
         Assert.AreEqual(string.Empty, restored.SessionOptions.CertificatePassword);
         Assert.IsFalse(restored.SessionOptions.SaveCertificatePassword);
     }
