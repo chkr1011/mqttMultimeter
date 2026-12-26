@@ -1,71 +1,23 @@
 ﻿using System.Globalization;
-using mqttMultimeter.Common;
 using mqttMultimeter.Controls;
 using MQTTnet;
 using ReactiveUI;
 
 namespace mqttMultimeter.Pages.Subscriptions;
 
-public sealed class SubscriptionResponseViewModel : BaseViewModel
+public sealed class SubscriptionResponseViewModel() : MqttResponseViewModelBase("SUBACK")
 {
-    public SubscriptionResponseViewModel()
-    {
-        UserProperties.IsReadOnly = true;
-    }
-
-    public bool HasResponse
-    {
-        get;
-        private set => this.RaiseAndSetIfChanged(ref field, value);
-    }
-
-    public DateTime? Timestamp
-    {
-        get;
-        private set => this.RaiseAndSetIfChanged(ref field, value);
-    }
-
-    public bool IsSuccess
-    {
-        get;
-        private set => this.RaiseAndSetIfChanged(ref field, value);
-    }
-
-    public bool IsWarning
-    {
-        get;
-        private set => this.RaiseAndSetIfChanged(ref field, value);
-    }
-
-    public bool IsError
-    {
-        get;
-        private set => this.RaiseAndSetIfChanged(ref field, value);
-    }
-
-    public string PacketTypeBadgeText
-    {
-        get;
-        private set => this.RaiseAndSetIfChanged(ref field, value);
-    } = "SUBACK";
-
     public string OperationDisplay
     {
         get;
         private set => this.RaiseAndSetIfChanged(ref field, value);
-    } = "—";
+    } = EmptyPlaceholder;
 
     public string TopicFilterDisplay
     {
         get;
         private set => this.RaiseAndSetIfChanged(ref field, value);
-    } = "—";
-
-    public string StatusBadgeText
-    {
-        get;
-        private set => this.RaiseAndSetIfChanged(ref field, value);
-    } = string.Empty;
+    } = EmptyPlaceholder;
 
     public uint? PacketIdentifier
     {
@@ -77,51 +29,7 @@ public sealed class SubscriptionResponseViewModel : BaseViewModel
     {
         get;
         private set => this.RaiseAndSetIfChanged(ref field, value);
-    } = "—";
-
-    public int? ReasonCode
-    {
-        get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
-    }
-
-    public string ReasonCodeText
-    {
-        get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
-    } = string.Empty;
-
-    public string ReasonCodeDisplay
-    {
-        get;
-        private set => this.RaiseAndSetIfChanged(ref field, value);
-    } = "—";
-
-    public string ReasonString
-    {
-        get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
-    } = string.Empty;
-
-    public string ReasonStringDisplay
-    {
-        get;
-        private set => this.RaiseAndSetIfChanged(ref field, value);
-    } = "—";
-
-    public bool HasUserProperties
-    {
-        get;
-        private set => this.RaiseAndSetIfChanged(ref field, value);
-    }
-
-    public string UserPropertiesTabHeader
-    {
-        get;
-        private set => this.RaiseAndSetIfChanged(ref field, value);
-    } = "User Properties";
-
-    public UserPropertiesViewModel UserProperties { get; } = new();
+    } = EmptyPlaceholder;
 
     public void ApplyResponse(MqttClientSubscribeResult response)
     {
@@ -131,19 +39,20 @@ public sealed class SubscriptionResponseViewModel : BaseViewModel
         var code = firstItem != null ? (int)firstItem.ResultCode : (int?)null;
         var codeText = firstItem != null ? firstItem.ResultCode.ToString() : "Unknown";
 
-        HasResponse = true;
-        Timestamp = DateTime.Now;
         PacketTypeBadgeText = "SUBACK";
         OperationDisplay = "Subscribe (SUBACK)";
-        TopicFilterDisplay = !string.IsNullOrEmpty(firstItem?.TopicFilter?.Topic)
-            ? firstItem.TopicFilter.Topic
-            : "—";
+        TopicFilterDisplay = FormatOrPlaceholder(firstItem?.TopicFilter?.Topic);
 
-        IsWarning = false;
-        IsSuccess = code is >= 0 and < 0x80;
-        IsError = !IsSuccess;
+        var isSuccess = code is >= 0 and < 0x80;
+        ApplyCommonResponseState(
+            isSuccess: isSuccess,
+            isWarning: false,
+            reasonCode: code,
+            reasonCodeText: codeText,
+            reasonString: response.ReasonString,
+            userProperties: response.UserProperties);
 
-        ApplyCommonFields(code, codeText, response.ReasonString, response.PacketIdentifier, response.UserProperties);
+        ApplyPacketIdentifier(response.PacketIdentifier);
     }
 
     public void ApplyResponse(MqttClientUnsubscribeResult response)
@@ -154,43 +63,27 @@ public sealed class SubscriptionResponseViewModel : BaseViewModel
         var code = firstItem != null ? (int)firstItem.ResultCode : (int?)null;
         var codeText = firstItem != null ? firstItem.ResultCode.ToString() : "Unknown";
 
-        HasResponse = true;
-        Timestamp = DateTime.Now;
         PacketTypeBadgeText = "UNSUBACK";
         OperationDisplay = "Unsubscribe (UNSUBACK)";
-        TopicFilterDisplay = !string.IsNullOrEmpty(firstItem?.TopicFilter)
-            ? firstItem.TopicFilter
-            : "—";
+        TopicFilterDisplay = FormatOrPlaceholder(firstItem?.TopicFilter);
 
-        IsSuccess = firstItem?.ResultCode == MqttClientUnsubscribeResultCode.Success;
-        IsWarning = firstItem?.ResultCode == MqttClientUnsubscribeResultCode.NoSubscriptionExisted;
-        IsError = !IsSuccess && !IsWarning;
+        var isSuccess = firstItem?.ResultCode == MqttClientUnsubscribeResultCode.Success;
+        var isWarning = firstItem?.ResultCode == MqttClientUnsubscribeResultCode.NoSubscriptionExisted;
 
-        ApplyCommonFields(code, codeText, response.ReasonString, response.PacketIdentifier, response.UserProperties);
+        ApplyCommonResponseState(
+            isSuccess: isSuccess,
+            isWarning: isWarning,
+            reasonCode: code,
+            reasonCodeText: codeText,
+            reasonString: response.ReasonString,
+            userProperties: response.UserProperties);
+
+        ApplyPacketIdentifier(response.PacketIdentifier);
     }
 
-    void ApplyCommonFields(
-        int? code,
-        string codeText,
-        string? reasonString,
-        ushort packetIdentifier,
-        IReadOnlyCollection<MQTTnet.Packets.MqttUserProperty>? userProperties)
+    void ApplyPacketIdentifier(ushort packetIdentifier)
     {
-        ReasonCode = code;
-        ReasonCodeText = codeText;
-        ReasonCodeDisplay = code.HasValue ? $"{code.Value} (0x{code.Value:X2}) — {codeText}" : "—";
-        StatusBadgeText = code.HasValue ? $"{codeText} · {code.Value} (0x{code.Value:X2})" : codeText;
-
-        ReasonString = reasonString ?? string.Empty;
-        ReasonStringDisplay = string.IsNullOrEmpty(ReasonString) ? "—" : ReasonString;
-
         PacketIdentifier = packetIdentifier;
         PacketIdentifierDisplay = packetIdentifier.ToString(CultureInfo.InvariantCulture);
-
-        UserProperties.Load(userProperties);
-        HasUserProperties = UserProperties.Items.Count > 0;
-        UserPropertiesTabHeader = HasUserProperties
-            ? $"User Properties ({UserProperties.Items.Count})"
-            : "User Properties";
     }
 }

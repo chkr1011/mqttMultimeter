@@ -57,151 +57,17 @@
 
             <TabControl Grid.Row="1"
                         Margin="0,8,0,0">
-
-                <!-- The payload tab -->
                 <TabItem Header="Payload">
-                    <Grid RowDefinitions="Auto,*">
-
-                        <Border Grid.Row="0"
-                                Classes="section_card"
-                                Padding="10,8"
-                                Margin="0,0,0,8">
-                            <Grid ColumnDefinitions="Auto,*,16,Auto,Auto">
-
-                                <!-- The content type -->
-                                <Label Grid.Column="0"
-                                       Content="Content type"
-                                       Classes="caption"
-                                       Margin="0,0,10,0" />
-                                <TextBox Grid.Column="1"
-                                         Classes="code_text"
-                                         PlaceholderText="e.g. application/json"
-                                         Text="{CompiledBinding ContentType, Mode=TwoWay}" />
-
-                                <!-- The payload format indicator -->
-                                <Label Grid.Column="3"
-                                       Classes="caption"
-                                       Margin="0,0,10,0"
-                                       Content="Payload format" />
-                                <StackPanel Grid.Column="4"
-                                            Orientation="Horizontal"
-                                            Spacing="12"
-                                            VerticalAlignment="Center">
-                                    <CheckBox Classes="radio-button"
-                                              Content="Unspecified"
-                                              IsChecked="{CompiledBinding PayloadFormatIndicator.IsUnspecified, Mode=TwoWay}" />
-                                    <CheckBox Classes="radio-button"
-                                              Content="Character data"
-                                              IsChecked="{CompiledBinding PayloadFormatIndicator.IsCharacterData, Mode=TwoWay}" />
-                                </StackPanel>
-                            </Grid>
-                        </Border>
-
-                        <!-- The payload -->
-                        <controls:BufferEditor Grid.Row="1"
-                                               Buffer="{CompiledBinding Payload, Mode=TwoWay}"
-                                               BufferFormat="{CompiledBinding PayloadFormat, Mode=TwoWay}" />
-                    </Grid>
+                    <publish:PublishPayloadTabView />
                 </TabItem>
-
-                <!-- The Properties tab -->
                 <TabItem Header="Properties">
-                    <ScrollViewer VerticalScrollBarVisibility="Auto"
-                                  HorizontalScrollBarVisibility="Disabled">
-                        <Border Classes="section_card">
-                            <StackPanel>
-                                <TextBlock Text="PUBLISH OPTIONS &amp; MQTT 5.0 PROPERTIES"
-                                           Classes="section_title" />
-                                <Grid ColumnDefinitions="Auto,*,Auto"
-                                      RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
-
-                                    <!-- QoS -->
-                                    <Label Classes="caption"
-                                           Grid.Column="0"
-                                           Grid.Row="0"
-                                           Content="Quality of service (QoS) level" />
-                                    <controls:QualityOfServiceLevelSelectorView Grid.Column="1"
-                                                                                Grid.Row="0"
-                                                                                DataContext="{CompiledBinding QualityOfServiceLevel, Mode=OneWay}" />
-                                    <!-- Retain -->
-                                    <Label Classes="caption"
-                                           Grid.Column="0"
-                                           Grid.Row="1"
-                                           Content="Retain" />
-                                    <CheckBox Grid.Column="1"
-                                              Grid.Row="1"
-                                              Classes="value"
-                                              IsChecked="{CompiledBinding Retain, Mode=TwoWay}" />
-
-                                    <!-- Message Expiry Interval -->
-                                    <Label Grid.Row="2"
-                                           Grid.Column="0"
-                                           Classes="caption"
-                                           Content="Message expiry interval" />
-                                    <NumericUpDown Value="{CompiledBinding MessageExpiryInterval, Mode=TwoWay}"
-                                                   Minimum="0"
-                                                   Classes="code_text value"
-                                                   Grid.Row="2"
-                                                   Grid.Column="1"
-                                                   Maximum="4294967295" />
-                                    <TextBlock Grid.Row="2"
-                                               Grid.Column="2"
-                                               Classes="note"
-                                               Text="A value of 0 means no expiration." />
-
-                                    <!-- Topic Alias -->
-                                    <Label Classes="caption"
-                                           Grid.Column="0"
-                                           Grid.Row="3"
-                                           Content="Topic alias" />
-                                    <NumericUpDown Grid.Column="1"
-                                                   Grid.Row="3"
-                                                   Value="{CompiledBinding TopicAlias, Mode=TwoWay}"
-                                                   Minimum="0"
-                                                   Classes="code_text value"
-                                                   Maximum="65535" />
-                                    <TextBlock Grid.Column="2"
-                                               Grid.Row="3"
-                                               Classes="note"
-                                               Text="A value of 0 means no topic alias." />
-
-                                    <!-- Subscription identifier -->
-                                    <Label Classes="caption"
-                                           Grid.Column="0"
-                                           Grid.Row="4"
-                                           Content="Subscription identifier" />
-                                    <NumericUpDown Grid.Column="1"
-                                                   Grid.Row="4"
-                                                   Value="{CompiledBinding SubscriptionIdentifier, Mode=TwoWay}"
-                                                   Minimum="0"
-                                                   Classes="code_text value"
-                                                   Maximum="4294967295" />
-                                    <TextBlock Grid.Column="2"
-                                               Grid.Row="4"
-                                               Classes="note"
-                                               Text="A value of 0 means no subscription identifier." />
-
-                                    <!-- Response topic -->
-                                    <Label Classes="caption"
-                                           Grid.Column="0"
-                                           Grid.Row="5"
-                                           Content="Response topic" />
-                                    <TextBox Grid.Column="1"
-                                             Classes="code_text value"
-                                             Grid.Row="5"
-                                             Text="{CompiledBinding ResponseTopic, Mode=TwoWay}" />
-                                </Grid>
-                            </StackPanel>
-                        </Border>
-                    </ScrollViewer>
+                    <publish:PublishPropertiesTabView />
                 </TabItem>
-
                 <TabItem Header="User Properties">
                     <Border Margin="-10,-8,-10,-10">
                         <controls:UserPropertiesView DataContext="{CompiledBinding UserProperties, Mode=OneWay}" />
                     </Border>
                 </TabItem>
-
             </TabControl>
         </Grid>
 

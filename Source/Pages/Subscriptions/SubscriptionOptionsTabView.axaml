@@ -1,0 +1,59 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:subscriptions="clr-namespace:mqttMultimeter.Pages.Subscriptions"
+             xmlns:controls="clr-namespace:mqttMultimeter.Controls"
+             x:Class="mqttMultimeter.Pages.Subscriptions.SubscriptionOptionsTabView"
+             x:DataType="subscriptions:SubscriptionItemViewModel">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Disabled">
+        <Border Classes="section_card">
+            <StackPanel>
+                <TextBlock Text="SUBSCRIPTION OPTIONS (MQTT 5.0)"
+                           Classes="section_title" />
+                <Grid RowDefinitions="Auto,Auto,Auto,Auto"
+                      ColumnDefinitions="Auto,*">
+                    <!-- QoS -->
+                    <Label Classes="caption"
+                           Grid.Column="0"
+                           Grid.Row="0"
+                           Content="Quality of service (QoS)" />
+                    <controls:QualityOfServiceLevelSelectorView DataContext="{CompiledBinding QualityOfServiceLevel, Mode=OneWay}"
+                                                                Classes="value"
+                                                                Grid.Column="1"
+                                                                Grid.Row="0" />
+
+                    <!-- Retain handling -->
+                    <Label Grid.Row="1"
+                           Grid.Column="0"
+                           Classes="caption"
+                           Content="Retain handling" />
+                    <controls:RetainHandlingSelectorView Grid.Row="1"
+                                                         Grid.Column="1"
+                                                         Classes="value"
+                                                         DataContext="{CompiledBinding RetainHandling, Mode=OneWay}" />
+
+                    <!-- No local -->
+                    <Label Grid.Row="2"
+                           Grid.Column="0"
+                           Classes="caption"
+                           Content="No local" />
+                    <CheckBox Grid.Row="2"
+                              Grid.Column="1"
+                              Classes="value"
+                              IsChecked="{CompiledBinding NoLocal, Mode=TwoWay}" />
+
+                    <!-- Retain as published -->
+                    <Label Grid.Row="3"
+                           Grid.Column="0"
+                           Classes="caption"
+                           Content="Retain as published" />
+                    <CheckBox Grid.Row="3"
+                              Grid.Column="1"
+                              Classes="value"
+                              IsChecked="{CompiledBinding RetainAsPublished, Mode=TwoWay}" />
+                </Grid>
+            </StackPanel>
+        </Border>
+    </ScrollViewer>
+</UserControl>

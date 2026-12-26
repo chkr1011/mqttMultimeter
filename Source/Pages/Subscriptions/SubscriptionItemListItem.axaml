@@ -1,56 +1,13 @@
 ﻿<ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:subscriptions="clr-namespace:mqttMultimeter.Pages.Subscriptions">
+                    xmlns:subscriptions="clr-namespace:mqttMultimeter.Pages.Subscriptions"
+                    xmlns:controls="clr-namespace:mqttMultimeter.Controls">
 
     <DataTemplate x:Key="SubscriptionItemViewModelListItem"
                   x:DataType="subscriptions:SubscriptionItemViewModel">
-
-        <Grid ColumnDefinitions="*,Auto"
-              MinHeight="40"
-              Margin="10,8">
-
-            <StackPanel VerticalAlignment="Center">
-                <TextBlock Text="{CompiledBinding Name, Mode=OneWay}"
-                           FontWeight="SemiBold"
-                           TextTrimming="CharacterEllipsis" />
-
-                <TextBlock Margin="0,3,0,0"
-                           FontSize="11.5"
-                           TextTrimming="CharacterEllipsis"
-                           ToolTip.Tip="{CompiledBinding Topic, Mode=OneWay}"
-                           Classes="code_text list_item_subtitle"
-                           Text="{CompiledBinding Topic, Mode=OneWay}" />
-            </StackPanel>
-
-            <!-- The Buttons -->
-            <StackPanel Grid.Column="1"
-                        Orientation="Horizontal"
-                        Margin="6,0,0,0"
-                        IsVisible="{Binding Path=IsPointerOver, RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}, Mode=OneWay}">
-
-                <Button Classes="tool_bar_button"
-                        ToolTip.Tip="Move item up"
-                        Command="{CompiledBinding OwnerPage.Items.MoveItemUp, Mode=OneTime}"
-                        CommandParameter="{CompiledBinding ., Mode=OneWay}">
-                    <PathIcon Data="{StaticResource arrow_up_regular}" />
-                </Button>
-
-                <Button Classes="tool_bar_button"
-                        ToolTip.Tip="Move item down"
-                        Command="{CompiledBinding OwnerPage.Items.MoveItemDown, Mode=OneTime}"
-                        CommandParameter="{CompiledBinding ., Mode=OneWay}">
-                    <PathIcon Data="{StaticResource arrow_down_regular}" />
-                </Button>
-
-                <Button Classes="tool_bar_button"
-                        ToolTip.Tip="Delete item"
-                        Command="{CompiledBinding OwnerPage.Items.RemoveItem, Mode=OneTime}"
-                        CommandParameter="{CompiledBinding ., Mode=OneWay}">
-                    <PathIcon Data="{StaticResource delete_regular}" />
-                </Button>
-
-            </StackPanel>
-        </Grid>
+        <controls:PageSidebarItemCard Title="{CompiledBinding Name, Mode=OneWay}"
+                                      Subtitle="{CompiledBinding Topic, Mode=OneWay}"
+                                      ItemsList="{CompiledBinding OwnerPage.Items, Mode=OneTime}"
+                                      Item="{CompiledBinding ., Mode=OneWay}" />
     </DataTemplate>
-
 </ResourceDictionary>

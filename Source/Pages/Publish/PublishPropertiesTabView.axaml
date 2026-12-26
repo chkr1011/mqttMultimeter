@@ -1,0 +1,96 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:publish="clr-namespace:mqttMultimeter.Pages.Publish"
+             xmlns:controls="clr-namespace:mqttMultimeter.Controls"
+             x:Class="mqttMultimeter.Pages.Publish.PublishPropertiesTabView"
+             x:DataType="publish:PublishItemViewModel">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Disabled">
+        <Border Classes="section_card">
+            <StackPanel>
+                <TextBlock Text="PUBLISH OPTIONS &amp; MQTT 5.0 PROPERTIES"
+                           Classes="section_title" />
+                <Grid ColumnDefinitions="Auto,*,Auto"
+                      RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
+
+                    <!-- QoS -->
+                    <Label Classes="caption"
+                           Grid.Column="0"
+                           Grid.Row="0"
+                           Content="Quality of service (QoS) level" />
+                    <controls:QualityOfServiceLevelSelectorView Grid.Column="1"
+                                                                Grid.Row="0"
+                                                                DataContext="{CompiledBinding QualityOfServiceLevel, Mode=OneWay}" />
+                    <!-- Retain -->
+                    <Label Classes="caption"
+                           Grid.Column="0"
+                           Grid.Row="1"
+                           Content="Retain" />
+                    <CheckBox Grid.Column="1"
+                              Grid.Row="1"
+                              Classes="value"
+                              IsChecked="{CompiledBinding Retain, Mode=TwoWay}" />
+
+                    <!-- Message Expiry Interval -->
+                    <Label Grid.Row="2"
+                           Grid.Column="0"
+                           Classes="caption"
+                           Content="Message expiry interval" />
+                    <NumericUpDown Value="{CompiledBinding MessageExpiryInterval, Mode=TwoWay}"
+                                   Minimum="0"
+                                   Classes="code_text value"
+                                   Grid.Row="2"
+                                   Grid.Column="1"
+                                   Maximum="4294967295" />
+                    <TextBlock Grid.Row="2"
+                               Grid.Column="2"
+                               Classes="note"
+                               Text="A value of 0 means no expiration." />
+
+                    <!-- Topic Alias -->
+                    <Label Classes="caption"
+                           Grid.Column="0"
+                           Grid.Row="3"
+                           Content="Topic alias" />
+                    <NumericUpDown Grid.Column="1"
+                                   Grid.Row="3"
+                                   Value="{CompiledBinding TopicAlias, Mode=TwoWay}"
+                                   Minimum="0"
+                                   Classes="code_text value"
+                                   Maximum="65535" />
+                    <TextBlock Grid.Column="2"
+                               Grid.Row="3"
+                               Classes="note"
+                               Text="A value of 0 means no topic alias." />
+
+                    <!-- Subscription identifier -->
+                    <Label Classes="caption"
+                           Grid.Column="0"
+                           Grid.Row="4"
+                           Content="Subscription identifier" />
+                    <NumericUpDown Grid.Column="1"
+                                   Grid.Row="4"
+                                   Value="{CompiledBinding SubscriptionIdentifier, Mode=TwoWay}"
+                                   Minimum="0"
+                                   Classes="code_text value"
+                                   Maximum="4294967295" />
+                    <TextBlock Grid.Column="2"
+                               Grid.Row="4"
+                               Classes="note"
+                               Text="A value of 0 means no subscription identifier." />
+
+                    <!-- Response topic -->
+                    <Label Classes="caption"
+                           Grid.Column="0"
+                           Grid.Row="5"
+                           Content="Response topic" />
+                    <TextBox Grid.Column="1"
+                             Classes="code_text value"
+                             Grid.Row="5"
+                             Text="{CompiledBinding ResponseTopic, Mode=TwoWay}" />
+                </Grid>
+            </StackPanel>
+        </Border>
+    </ScrollViewer>
+</UserControl>
