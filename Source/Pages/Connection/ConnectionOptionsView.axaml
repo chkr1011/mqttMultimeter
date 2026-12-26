@@ -11,17 +11,11 @@
         <connection:ConnectionItemViewModel />
     </Design.DataContext>
     <ScrollViewer>
-        <StackPanel>
-            <StackPanel.Styles>
-                <Style Selector="Expander">
-                    <Setter Property="HorizontalAlignment"
-                            Value="Stretch" />
-                </Style>
-            </StackPanel.Styles>
+        <StackPanel Spacing="8">
 
-            <Expander Header="Server"
+            <Expander Header="SERVER"
                       IsExpanded="True">
-                <controls:AutoGrid ColumnDefinitions="Auto,*,10,Auto,*"
+                <controls:AutoGrid ColumnDefinitions="Auto,*,16,Auto,*"
                                    HorizontalAlignment="Stretch">
 
                     <!-- The transport -->
@@ -29,7 +23,9 @@
                            Classes="caption"
                            Content="Transport protocol" />
                     <WrapPanel Grid.Column="1"
-                               ItemSpacing="10">
+                               VerticalAlignment="Center"
+                               ItemSpacing="8"
+                               LineSpacing="4">
                         <ComboBox Classes="value"
                                   Width="125"
                                   ItemsSource="{Binding  ServerOptions.Transports, Mode=OneWay}"
@@ -129,6 +125,7 @@
                     <!-- The client ID -->
                     <Label controls:AutoGrid.IsNextRow="True"
                            Grid.Column="0"
+                           Classes="caption"
                            Content="Client ID" />
                     <TextBox Classes="value code_text"
                              Grid.Column="1"
@@ -136,6 +133,7 @@
 
                     <!-- The clean session flag -->
                     <Label Grid.Column="3"
+                           Classes="caption"
                            Content="Clean session" />
                     <CheckBox Grid.Column="4"
                               IsChecked="{Binding SessionOptions.CleanSession, Mode=TwoWay}" />
@@ -158,10 +156,9 @@
                 </controls:AutoGrid>
             </Expander>
 
-            <Expander Header="Authentication"
-                      Margin="0,10,0,0">
+            <Expander Header="AUTHENTICATION">
                 <StackPanel Spacing="8">
-                    <controls:AutoGrid ColumnDefinitions="Auto,*,10,Auto,*">
+                    <controls:AutoGrid ColumnDefinitions="Auto,*,16,Auto,*">
 
                         <!-- Credentials -->
                         <Label Grid.Column="0"
@@ -244,28 +241,24 @@
                                   ToolTip.Tip="Stores the certificate password securely in your operating system credential store." />
                     </controls:AutoGrid>
 
-                    <TextBlock Opacity="0.7"
-                               FontSize="11"
-                               TextWrapping="Wrap"
+                    <TextBlock Classes="form_hint"
                                Text="Tip: Password, Authentication Data, and Certificate Password support environment variables (e.g. ${MQTT_PASSWORD}), resolved on connect. Saved secrets are stored in your OS credential store." />
 
                     <TextBlock IsVisible="{Binding !OwnerPage.IsSecretStoreAvailable, Mode=OneWay}"
                                Foreground="{DynamicResource AppWarningForegroundBrush}"
-                               FontSize="11"
+                               FontSize="11.5"
                                TextWrapping="Wrap"
                                Text="{Binding OwnerPage.SecretStoreUnavailableReason, Mode=OneWay}" />
                 </StackPanel>
             </Expander>
 
-            <Expander Header="User Properties"
-                      Margin="0,10,0,0"
+            <Expander Header="USER PROPERTIES"
                       Padding="0">
                 <controls:UserPropertiesView DataContext="{Binding SessionOptions.UserProperties, Mode=OneWay}" />
             </Expander>
 
-            <Expander Header="Message Processing"
-                      Margin="0,10,0,0">
-                <controls:AutoGrid ColumnDefinitions="Auto,*,10,Auto,*"
+            <Expander Header="MESSAGE PROCESSING">
+                <controls:AutoGrid ColumnDefinitions="Auto,*,16,Auto,*"
                                    IsEnabled="{Binding !OwnerPage.IsConnected, Mode=OneWay}">
                     <Label Grid.Column="0"
                            controls:AutoGrid.IsNextRow="True"

@@ -3,48 +3,49 @@
                     xmlns:publish="clr-namespace:mqttMultimeter.Pages.Publish">
 
     <DataTemplate x:Key="PublishItemViewModelListItem"
-                  DataType="{x:Type publish:PublishItemViewModel}">
+                  x:DataType="publish:PublishItemViewModel">
 
         <Grid ColumnDefinitions="*,Auto"
-              Height="38"
+              MinHeight="40"
               Margin="10,8">
 
-            <StackPanel>
-                <TextBlock Text="{Binding Name, Mode=OneWay}"
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="{CompiledBinding Name, Mode=OneWay}"
                            FontWeight="SemiBold"
                            TextTrimming="CharacterEllipsis" />
 
                 <TextBlock Margin="0,3,0,0"
                            FontSize="11.5"
                            TextTrimming="CharacterEllipsis"
-                           ToolTip.Tip="{Binding Topic, Mode=OneWay}"
+                           ToolTip.Tip="{CompiledBinding Topic, Mode=OneWay}"
                            Classes="code_text list_item_subtitle"
-                           Text="{Binding Topic, Mode=OneWay}" />
+                           Text="{CompiledBinding Topic, Mode=OneWay}" />
             </StackPanel>
 
             <!-- The Buttons -->
             <StackPanel Grid.Column="1"
                         Orientation="Horizontal"
+                        Margin="6,0,0,0"
                         IsVisible="{Binding Path=IsPointerOver, RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}, Mode=OneWay}">
 
                 <Button Classes="tool_bar_button"
                         ToolTip.Tip="Move item up"
-                        Command="{Binding OwnerPage.Items.MoveItemUp, Mode=OneWay}"
-                        CommandParameter="{Binding ., Mode=OneWay}">
+                        Command="{CompiledBinding OwnerPage.Items.MoveItemUp, Mode=OneTime}"
+                        CommandParameter="{CompiledBinding ., Mode=OneWay}">
                     <PathIcon Data="{StaticResource arrow_up_regular}" />
                 </Button>
 
                 <Button Classes="tool_bar_button"
                         ToolTip.Tip="Move item down"
-                        Command="{Binding OwnerPage.Items.MoveItemDown, Mode=OneWay}"
-                        CommandParameter="{Binding ., Mode=OneWay}">
+                        Command="{CompiledBinding OwnerPage.Items.MoveItemDown, Mode=OneTime}"
+                        CommandParameter="{CompiledBinding ., Mode=OneWay}">
                     <PathIcon Data="{StaticResource arrow_down_regular}" />
                 </Button>
 
                 <Button Classes="tool_bar_button"
                         ToolTip.Tip="Delete item"
-                        Command="{Binding OwnerPage.Items.RemoveItem, Mode=OneWay}"
-                        CommandParameter="{Binding ., Mode=OneWay}">
+                        Command="{CompiledBinding OwnerPage.Items.RemoveItem, Mode=OneTime}"
+                        CommandParameter="{CompiledBinding ., Mode=OneWay}">
                     <PathIcon Data="{StaticResource delete_regular}" />
                 </Button>
 

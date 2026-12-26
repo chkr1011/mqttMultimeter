@@ -55,8 +55,8 @@
             <StackPanel Spacing="6">
                 <Grid ColumnDefinitions="Auto,240,Auto,Auto,*">
                     <Label Grid.Column="0"
+                           Classes="caption"
                            Content="Mode"
-                           VerticalAlignment="Center"
                            Margin="0,0,8,0" />
 
                     <ComboBox Grid.Column="1"
@@ -64,7 +64,7 @@
                               ItemsSource="{CompiledBinding HookTypeOptions, Mode=OneTime}"
                               SelectedItem="{CompiledBinding SelectedHookType, Mode=TwoWay}">
                         <ComboBox.ItemTemplate>
-                            <DataTemplate DataType="{x:Type scripts:ScriptHookTypeOption}">
+                            <DataTemplate x:DataType="scripts:ScriptHookTypeOption">
                                 <TextBlock Text="{CompiledBinding DisplayName, Mode=OneWay}" />
                             </DataTemplate>
                         </ComboBox.ItemTemplate>
@@ -78,9 +78,9 @@
                               IsChecked="{CompiledBinding IsEnabled, Mode=TwoWay}" />
 
                     <Label Grid.Column="3"
+                           Classes="caption"
                            Margin="14,0,8,0"
                            Content="Topic filter"
-                           VerticalAlignment="Center"
                            IsVisible="{CompiledBinding IsHook, Mode=OneWay}" />
 
                     <TextBox Grid.Column="4"
@@ -369,11 +369,7 @@
 
         <!-- Horizontal Splitter -->
         <GridSplitter Grid.Row="3"
-                      Height="5"
-                      Margin="0,6"
-                      ResizeDirection="Rows"
-                      HorizontalAlignment="Stretch"
-                      Background="{DynamicResource AppDividerBrush}" />
+                      Classes="response_splitter" />
 
         <!-- Bottom Console & Test Sandbox -->
         <TabControl Grid.Row="4"
@@ -438,8 +434,8 @@
                                   ColumnDefinitions="Auto,*"
                                   Margin="0,0,0,6">
                                 <Label Grid.Column="0"
+                                       Classes="caption"
                                        Content="Sample topic"
-                                       VerticalAlignment="Center"
                                        Margin="0,0,8,0" />
                                 <TextBox Grid.Column="1"
                                          Classes="code_text"
@@ -452,8 +448,8 @@
                                   Margin="0,0,0,6"
                                   IsVisible="{CompiledBinding IsAutoResponder, Mode=OneWay}">
                                 <Label Grid.Column="0"
+                                       Classes="caption"
                                        Content="Response topic"
-                                       VerticalAlignment="Center"
                                        Margin="0,0,8,0" />
                                 <TextBox Grid.Column="1"
                                          Classes="code_text"
@@ -466,6 +462,7 @@
                                         Spacing="12"
                                         Margin="0,0,0,6">
                                 <TextBlock Text="Sample payload:"
+                                           Foreground="{DynamicResource AppSubtleForegroundBrush}"
                                            VerticalAlignment="Center"
                                            FontSize="12" />
                                 <CheckBox Classes="radio-button"
