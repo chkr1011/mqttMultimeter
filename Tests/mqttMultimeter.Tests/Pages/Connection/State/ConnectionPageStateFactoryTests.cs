@@ -34,8 +34,10 @@ public sealed class ConnectionPageStateFactoryTests
                 ClientId = "fixed-client-id",
                 UserName = "device-user",
                 Password = "super-secret-password",
+                SavePassword = true,
                 AuthenticationMethod = "SCRAM-SHA-256",
                 AuthenticationData = "secret-auth-data",
+                SaveAuthenticationData = true,
                 KeepAliveInterval = 30,
                 CertificatePath = "/certs/client.pfx",
                 CertificatePassword = "cert-secret-password",
@@ -56,12 +58,13 @@ public sealed class ConnectionPageStateFactoryTests
     }
 
     [TestMethod]
-    public void Create_MapsAllPersistedFieldsAndCertificatePassword_WhenIncludeSecretsIsTrue()
+    public void Create_MapsAllPersistedFieldsAndSecretFlagsWithoutPlaintextSecrets_WhenIncludeSecretsIsTrue()
     {
         var item = CreateConfiguredItem();
 
         var state = ConnectionPageStateFactory.Create(item, includeSecrets: true);
 
+        Assert.AreEqual(item.Id, state.Id);
         Assert.AreEqual("Production Broker", state.Name);
         Assert.AreEqual("mqtt.example.org", state.Host);
         Assert.AreEqual(8883, state.Port);
@@ -74,19 +77,26 @@ public sealed class ConnectionPageStateFactoryTests
         Assert.AreEqual(MqttProtocolVersion.V500, state.ProtocolVersion);
         Assert.IsTrue(state.IgnoreCertificateErrors);
         Assert.AreEqual("/certs/client.pfx", state.CertificatePath);
-        Assert.AreEqual("cert-secret-password", state.CertificatePassword);
+        Assert.IsNull(state.CertificatePassword);
+        Assert.IsTrue(state.SavePassword);
+        Assert.IsTrue(state.SaveAuthenticationData);
+        Assert.IsTrue(state.SaveCertificatePassword);
         Assert.AreEqual(2500, state.MaxUiItems);
         Assert.IsFalse(state.DropMessagesOnOverload);
     }
 
     [TestMethod]
-    public void Create_ExcludesCertificatePassword_WhenIncludeSecretsIsFalse()
+    public void Create_ExcludesIdAndSecretFlags_WhenIncludeSecretsIsFalse()
     {
         var item = CreateConfiguredItem();
 
         var state = ConnectionPageStateFactory.Create(item, includeSecrets: false);
 
+        Assert.IsNull(state.Id);
         Assert.IsNull(state.CertificatePassword);
+        Assert.IsFalse(state.SavePassword);
+        Assert.IsFalse(state.SaveAuthenticationData);
+        Assert.IsFalse(state.SaveCertificatePassword);
         Assert.AreEqual("Production Broker", state.Name);
         Assert.AreEqual("SCRAM-SHA-256", state.AuthenticationMethod);
     }

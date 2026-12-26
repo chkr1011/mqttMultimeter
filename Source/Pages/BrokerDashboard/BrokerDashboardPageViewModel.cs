@@ -118,7 +118,8 @@ public sealed class BrokerDashboardPageViewModel : BasePageViewModel
         var filter = this
             .WhenAnyValue(x => x.FilterText)
             .Throttle(TimeSpan.FromMilliseconds(200))
-            .Select(BuildFilter);
+            .Select(BuildFilter)
+            .StartWith(BuildFilter(string.Empty));
 
         ReactiveUI.Primitives.LinqExtensions.ObserveOn(
                 _rawMetricsSource.Connect()

@@ -14,6 +14,8 @@ public sealed class ConnectionItemViewModel : BaseViewModel
         Name = string.Empty;
     }
 
+    public Guid Id { get; init; } = Guid.NewGuid();
+
     public string Name
     {
         get;

@@ -107,41 +107,18 @@
                     Value="{DynamicResource AppToolbarButtonHoverBrush}" />
         </Style>
 
-        <!-- Clean themed sub-tab header bar for Broker ($SYS) / Live Traffic Profiler -->
-        <Style Selector="TabControl.dashboard_tabs /template/ ItemsPresenter#PART_ItemsPresenter">
-            <Setter Property="Margin"
+        <!-- Flush full-width page header strip for Broker ($SYS) / Live Traffic Profiler -->
+        <Style Selector="TabControl.dashboard_tabs">
+            <Setter Property="Padding"
+                    Value="0" />
+            <Setter Property="BorderThickness"
+                    Value="0" />
+            <Setter Property="CornerRadius"
                     Value="0" />
         </Style>
 
-        <Style Selector="TabControl.dashboard_tabs > TabItem">
-            <Setter Property="FontSize"
-                    Value="13" />
-            <Setter Property="FontWeight"
-                    Value="Medium" />
-            <Setter Property="Padding"
-                    Value="14,7" />
-            <Setter Property="Margin"
-                    Value="0,0,2,0" />
-            <Setter Property="MinHeight"
-                    Value="34" />
-            <Setter Property="Foreground"
-                    Value="{DynamicResource AppSubtleForegroundBrush}" />
-        </Style>
-
-        <Style Selector="TabControl.dashboard_tabs > TabItem:pointerover">
-            <Setter Property="Foreground"
-                    Value="{DynamicResource AppBadgeForegroundBrush}" />
-        </Style>
-
-        <Style Selector="TabControl.dashboard_tabs > TabItem:selected">
-            <Setter Property="FontWeight"
-                    Value="SemiBold" />
-            <Setter Property="Foreground"
-                    Value="{DynamicResource AppSidebarSelectedIconBrush}" />
-        </Style>
-
-        <Style Selector="TabControl.dashboard_tabs > TabItem > Border > Panel > ContentPresenter">
-            <Setter Property="Margin"
+        <Style Selector="TabControl.dashboard_tabs /template/ controls|ConnectedTabStripChrome#PART_TabStripChrome">
+            <Setter Property="CornerRadius"
                     Value="0" />
         </Style>
 
@@ -204,13 +181,6 @@
 
         <TabControl Classes="dashboard_tabs"
                     Background="{DynamicResource AppBackgroundBrush}">
-            <TabControl.ItemsPanel>
-                <ItemsPanelTemplate>
-                    <StackPanel Orientation="Horizontal"
-                                Background="{DynamicResource AppHeaderSurfaceBrush}"
-                                Margin="0" />
-                </ItemsPanelTemplate>
-            </TabControl.ItemsPanel>
 
             <!-- ============================================================ -->
             <!-- Tab 1: Broker ($SYS) Dashboard                               -->

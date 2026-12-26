@@ -91,6 +91,13 @@
             <SolidColorBrush x:Key="ComboBoxBorderBrush">#C9CFD9</SolidColorBrush>
             <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver">#9AA3B5</SolidColorBrush>
             <SolidColorBrush x:Key="ComboBoxBorderBrushDisabled">#D8DCE4</SolidColorBrush>
+
+            <SolidColorBrush x:Key="AppTabStripBackgroundBrush">#F1F3F6</SolidColorBrush>
+            <SolidColorBrush x:Key="AppTabStripBorderBrush">#D8DCE5</SolidColorBrush>
+            <SolidColorBrush x:Key="AppTabItemHoverBackgroundBrush">#E5E8EF</SolidColorBrush>
+            <SolidColorBrush x:Key="AppTabItemSelectedBackgroundBrush">#FFFFFF</SolidColorBrush>
+            <SolidColorBrush x:Key="AppTabItemSelectedBorderBrush">#D8DCE5</SolidColorBrush>
+            <SolidColorBrush x:Key="AppTabItemSelectedForegroundBrush">#1B1F29</SolidColorBrush>
         </ResourceDictionary>
 
         <ResourceDictionary x:Key="Dark">
@@ -183,6 +190,13 @@
             <SolidColorBrush x:Key="ComboBoxBorderBrush">#323746</SolidColorBrush>
             <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver">#464D61</SolidColorBrush>
             <SolidColorBrush x:Key="ComboBoxBorderBrushDisabled">#282C38</SolidColorBrush>
+
+            <SolidColorBrush x:Key="AppTabStripBackgroundBrush">#13151B</SolidColorBrush>
+            <SolidColorBrush x:Key="AppTabStripBorderBrush">#2D3240</SolidColorBrush>
+            <SolidColorBrush x:Key="AppTabItemHoverBackgroundBrush">#1D202A</SolidColorBrush>
+            <SolidColorBrush x:Key="AppTabItemSelectedBackgroundBrush">#191B20</SolidColorBrush>
+            <SolidColorBrush x:Key="AppTabItemSelectedBorderBrush">#2D3240</SolidColorBrush>
+            <SolidColorBrush x:Key="AppTabItemSelectedForegroundBrush">#ECEFF5</SolidColorBrush>
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 </ResourceDictionary>

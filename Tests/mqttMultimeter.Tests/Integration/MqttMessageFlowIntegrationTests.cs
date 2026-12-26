@@ -14,11 +14,14 @@ using mqttMultimeter.Pages.Log;
 using mqttMultimeter.Pages.PacketInspector;
 using mqttMultimeter.Pages.Publish;
 using mqttMultimeter.Pages.Publish.State;
+using mqttMultimeter.Pages.Scripts;
+using mqttMultimeter.Pages.Scripts.State;
 using mqttMultimeter.Pages.Settings;
 using mqttMultimeter.Pages.Subscriptions;
 using mqttMultimeter.Pages.Subscriptions.State;
 using mqttMultimeter.Pages.TopicExplorer;
 using mqttMultimeter.Services.Data;
+using mqttMultimeter.Services.Scripting;
 using mqttMultimeter.Services.Theme;
 using mqttMultimeter.Services.Updates;
 using mqttMultimeter.Tests.TestInfrastructure;
@@ -44,14 +47,25 @@ public sealed class MqttMessageFlowIntegrationTests
         state.Set(ConnectionPageState.Key, new ConnectionPageState());
         state.Set(PublishPageState.Key, new PublishPageState());
         state.Set(SubscriptionsPageState.Key, new SubscriptionsPageState());
+        state.Set(ScriptsPageState.Key, new ScriptsPageState());
 
         var serializer = new JsonSerializerService();
         var themeService = new ThemeService(state);
         var updateService = new AppUpdateService(serializer, state);
+        var connectionPage = new ConnectionPageViewModel(mqtt, state, new ConnectionExportService(serializer));
+        var publishPage = new PublishPageViewModel(mqtt, state);
+        var subscriptionsPage = new SubscriptionsPageViewModel(mqtt, state);
+        var scriptStore = new ScriptSessionStore();
+        var scriptEngine = new JavaScriptEngineService(scriptStore, NullLogger<JavaScriptEngineService>.Instance);
+        var scriptHooks = new ScriptHookService(scriptEngine, NullLogger<ScriptHookService>.Instance);
+        var scriptAdapter = new ScriptClientAdapter(mqtt, connectionPage, publishPage, subscriptionsPage);
+        var scriptsPage = new ScriptsPageViewModel(scriptEngine, scriptHooks, scriptStore, scriptAdapter, state);
+
         var main = new MainViewModel(
-            new ConnectionPageViewModel(mqtt, state, new ConnectionExportService(serializer)),
-            new PublishPageViewModel(mqtt, state),
-            new SubscriptionsPageViewModel(mqtt, state),
+            connectionPage,
+            publishPage,
+            subscriptionsPage,
+            scriptsPage,
             new InflightPageViewModel(mqtt, new InflightPageItemExportService(), NullLogger<InflightPageViewModel>.Instance),
             new TopicExplorerPageViewModel(mqtt, NullLogger<TopicExplorerPageViewModel>.Instance),
             new BrokerDashboardPageViewModel(mqtt, NullLogger<BrokerDashboardPageViewModel>.Instance),
