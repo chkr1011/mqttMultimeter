@@ -8,20 +8,72 @@ namespace mqttMultimeter.Controls;
 
 public sealed class HexBox : TemplatedControl
 {
+    public const int BytesPerRow = 16;
+    const int HexRowStride = BytesPerRow * 3; // 47 hex chars + 1 '\n'
+    const int PreviewRowStride = BytesPerRow + 1; // 16 ASCII chars + 1 '\n'
+
     public static readonly StyledProperty<byte[]?> ValueProperty = AvaloniaProperty.Register<HexBox, byte[]?>(nameof(Value));
+
+    public static readonly StyledProperty<string?> OffsetsProperty = AvaloniaProperty.Register<HexBox, string?>(nameof(Offsets));
 
     public static readonly StyledProperty<string?> PreviewProperty = AvaloniaProperty.Register<HexBox, string?>(nameof(Preview));
 
     public static readonly StyledProperty<int> CaretIndexProperty = AvaloniaProperty.Register<HexBox, int>(nameof(CaretIndex));
 
+    public static readonly StyledProperty<int> HexSelectionStartProperty = AvaloniaProperty.Register<HexBox, int>(nameof(HexSelectionStart));
+
+    public static readonly StyledProperty<int> HexSelectionEndProperty = AvaloniaProperty.Register<HexBox, int>(nameof(HexSelectionEnd));
+
+    public static readonly StyledProperty<int> PreviewCaretIndexProperty = AvaloniaProperty.Register<HexBox, int>(nameof(PreviewCaretIndex));
+
+    public static readonly StyledProperty<int> PreviewSelectionStartProperty = AvaloniaProperty.Register<HexBox, int>(nameof(PreviewSelectionStart));
+
+    public static readonly StyledProperty<int> PreviewSelectionEndProperty = AvaloniaProperty.Register<HexBox, int>(nameof(PreviewSelectionEnd));
+
     TextBox? _contentTextBox;
     INameScope? _templateNameScope;
-
+    bool _isSyncingCursor;
 
     public int CaretIndex
     {
         get => GetValue(CaretIndexProperty);
         set => SetValue(CaretIndexProperty, value);
+    }
+
+    public int HexSelectionStart
+    {
+        get => GetValue(HexSelectionStartProperty);
+        set => SetValue(HexSelectionStartProperty, value);
+    }
+
+    public int HexSelectionEnd
+    {
+        get => GetValue(HexSelectionEndProperty);
+        set => SetValue(HexSelectionEndProperty, value);
+    }
+
+    public int PreviewCaretIndex
+    {
+        get => GetValue(PreviewCaretIndexProperty);
+        set => SetValue(PreviewCaretIndexProperty, value);
+    }
+
+    public int PreviewSelectionStart
+    {
+        get => GetValue(PreviewSelectionStartProperty);
+        set => SetValue(PreviewSelectionStartProperty, value);
+    }
+
+    public int PreviewSelectionEnd
+    {
+        get => GetValue(PreviewSelectionEndProperty);
+        set => SetValue(PreviewSelectionEndProperty, value);
+    }
+
+    public string? Offsets
+    {
+        get => GetValue(OffsetsProperty);
+        set => SetValue(OffsetsProperty, value);
     }
 
     public string? Preview
@@ -36,6 +88,56 @@ public sealed class HexBox : TemplatedControl
         set => SetValue(ValueProperty, value);
     }
 
+    public static int HexCaretToByteOffset(int hexCaretIndex, int bufferLength)
+    {
+        if (bufferLength <= 0 || hexCaretIndex <= 0)
+        {
+            return 0;
+        }
+
+        var row = hexCaretIndex / HexRowStride;
+        var col = Math.Min(BytesPerRow - 1, (hexCaretIndex % HexRowStride) / 3);
+        var offset = row * BytesPerRow + col;
+        return Math.Clamp(offset, 0, bufferLength - 1);
+    }
+
+    public static int PreviewCaretToByteOffset(int previewCaretIndex, int bufferLength)
+    {
+        if (bufferLength <= 0 || previewCaretIndex <= 0)
+        {
+            return 0;
+        }
+
+        var row = previewCaretIndex / PreviewRowStride;
+        var col = Math.Min(BytesPerRow - 1, previewCaretIndex % PreviewRowStride);
+        var offset = row * BytesPerRow + col;
+        return Math.Clamp(offset, 0, bufferLength - 1);
+    }
+
+    public static int ByteOffsetToHexCaret(int byteOffset)
+    {
+        if (byteOffset <= 0)
+        {
+            return 0;
+        }
+
+        var row = byteOffset / BytesPerRow;
+        var col = byteOffset % BytesPerRow;
+        return row * HexRowStride + col * 3;
+    }
+
+    public static int ByteOffsetToPreviewCaret(int byteOffset)
+    {
+        if (byteOffset <= 0)
+        {
+            return 0;
+        }
+
+        var row = byteOffset / BytesPerRow;
+        var col = byteOffset % BytesPerRow;
+        return row * PreviewRowStride + col;
+    }
+
     protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
     {
         base.OnApplyTemplate(e);
@@ -44,7 +146,7 @@ public sealed class HexBox : TemplatedControl
         _contentTextBox = e.NameScope.Get<TextBox>("PART_ContentTextBox");
 
         Dump();
-        UpdateValues();
+        SyncFromHexCaret();
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -54,11 +156,15 @@ public sealed class HexBox : TemplatedControl
         if (change.Property == ValueProperty)
         {
             Dump();
+            SyncFromHexCaret();
         }
-
-        if (change.Property == CaretIndexProperty)
+        else if (change.Property == CaretIndexProperty && !_isSyncingCursor)
         {
-            UpdateValues();
+            SyncFromHexCaret();
+        }
+        else if (change.Property == PreviewCaretIndexProperty && !_isSyncingCursor)
+        {
+            SyncFromPreviewCaret();
         }
     }
 
@@ -71,52 +177,118 @@ public sealed class HexBox : TemplatedControl
 
         var buffer = Value ?? [];
 
-        var column = 0;
+        var rowCount = (buffer.Length + BytesPerRow - 1) / BytesPerRow;
+        var offsetBuilder = new StringBuilder(rowCount * 9);
         var contentBuilder = new StringBuilder(buffer.Length * 3);
-        var previewBuilder = new StringBuilder();
+        var previewBuilder = new StringBuilder(buffer.Length + rowCount);
 
-        var isFirst = true;
         for (var i = 0; i < buffer.Length; i++)
         {
-            var @byte = buffer[i];
+            var col = i % BytesPerRow;
+            if (col == 0)
+            {
+                if (i > 0)
+                {
+                    offsetBuilder.Append('\n');
+                    contentBuilder.Append('\n');
+                    previewBuilder.Append('\n');
+                }
 
-            if (!isFirst)
+                offsetBuilder.Append($"{i:X8}");
+            }
+            else
             {
                 contentBuilder.Append(' ');
             }
 
+            var @byte = buffer[i];
             contentBuilder.Append($"{@byte:X2}");
+            previewBuilder.Append(@byte is >= 0x20 and < 0x7F ? (char)@byte : '.');
+        }
 
-            if (@byte is > 0x0020 and < 0x007F)
+        _isSyncingCursor = true;
+        try
+        {
+            Offsets = offsetBuilder.ToString();
+            _contentTextBox.Text = contentBuilder.ToString();
+            Preview = previewBuilder.ToString();
+            CaretIndex = 0;
+            PreviewCaretIndex = 0;
+            HexSelectionStart = 0;
+            HexSelectionEnd = 0;
+            PreviewSelectionStart = 0;
+            PreviewSelectionEnd = buffer.Length > 0 ? 1 : 0;
+        }
+        finally
+        {
+            _isSyncingCursor = false;
+        }
+    }
+
+    void SyncFromHexCaret()
+    {
+        var length = Value?.Length ?? 0;
+        var offset = HexCaretToByteOffset(CaretIndex, length);
+
+        _isSyncingCursor = true;
+        try
+        {
+            if (length > 0)
             {
-                previewBuilder.Append((char)@byte);
+                var previewIndex = ByteOffsetToPreviewCaret(offset);
+                PreviewCaretIndex = previewIndex;
+                PreviewSelectionStart = previewIndex;
+                PreviewSelectionEnd = previewIndex + 1;
             }
             else
             {
-                previewBuilder.Append('.');
-            }
-
-            previewBuilder.Append(' ');
-
-            column++;
-
-            isFirst = false;
-
-            if (column == 16)
-            {
-                contentBuilder.AppendLine();
-                column = 0;
-
-                previewBuilder.AppendLine();
-
-                isFirst = true;
+                PreviewCaretIndex = 0;
+                PreviewSelectionStart = 0;
+                PreviewSelectionEnd = 0;
             }
         }
+        finally
+        {
+            _isSyncingCursor = false;
+        }
 
-        _contentTextBox.Text = contentBuilder.ToString();
-        Preview = previewBuilder.ToString();
+        UpdateValues(offset);
+    }
 
-        UpdateValues();
+    void SyncFromPreviewCaret()
+    {
+        var length = Value?.Length ?? 0;
+        var offset = PreviewCaretToByteOffset(PreviewCaretIndex, length);
+
+        _isSyncingCursor = true;
+        try
+        {
+            if (length > 0)
+            {
+                var hexIndex = ByteOffsetToHexCaret(offset);
+                CaretIndex = hexIndex;
+                HexSelectionStart = hexIndex;
+                HexSelectionEnd = hexIndex + 2;
+
+                var previewIndex = ByteOffsetToPreviewCaret(offset);
+                PreviewSelectionStart = previewIndex;
+                PreviewSelectionEnd = previewIndex + 1;
+            }
+            else
+            {
+                CaretIndex = 0;
+                HexSelectionStart = 0;
+                HexSelectionEnd = 0;
+                PreviewSelectionStart = 0;
+                PreviewSelectionEnd = 0;
+            }
+        }
+        finally
+        {
+            _isSyncingCursor = false;
+        }
+
+        UpdateValues(offset);
     }
 
     static string GetBits(byte @byte)
@@ -162,13 +334,8 @@ public sealed class HexBox : TemplatedControl
         }
     }
 
-    void UpdateValues()
+    void UpdateValues(int offset)
     {
-        var lineBreaks = (_contentTextBox?.Text is { } text
-            ? text.AsSpan(0, CaretIndex)
-            : ReadOnlySpan<char>.Empty).Count(Environment.NewLine);
-
-        var offset = (CaretIndex - lineBreaks) / 3;
         var length = Value?.Length ?? 0;
         var remaining = length - offset - 1;
         if (remaining < 0)

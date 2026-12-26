@@ -2,14 +2,99 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:topicExplorer="clr-namespace:mqttMultimeter.Pages.TopicExplorer"
              xmlns:controls="clr-namespace:mqttMultimeter.Controls"
-             xmlns:converters="clr-namespace:mqttMultimeter.Converters"
-             Design.Width="800"
-             Design.Height="450"
+             Design.Width="1050"
+             Design.Height="650"
              x:DataType="topicExplorer:TopicExplorerPageViewModel"
              x:Class="mqttMultimeter.Pages.TopicExplorer.TopicExplorerPageView">
-    <Design.DataContext>
-        <topicExplorer:TopicExplorerPageViewModel />
-    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="Border.empty_state_card">
+            <Setter Property="Background"
+                    Value="{DynamicResource AppBackgroundBrush}" />
+            <Setter Property="BorderBrush"
+                    Value="{DynamicResource AppDividerBrush}" />
+            <Setter Property="BorderThickness"
+                    Value="1" />
+            <Setter Property="CornerRadius"
+                    Value="8" />
+            <Setter Property="Padding"
+                    Value="28,24" />
+            <Setter Property="MaxWidth"
+                    Value="440" />
+        </Style>
+
+        <Style Selector="ToggleButton.filter_chip">
+            <Setter Property="Background"
+                    Value="{DynamicResource AppBackgroundBrush}" />
+            <Setter Property="BorderBrush"
+                    Value="{DynamicResource AppDividerBrush}" />
+            <Setter Property="BorderThickness"
+                    Value="1" />
+            <Setter Property="CornerRadius"
+                    Value="6" />
+            <Setter Property="Padding"
+                    Value="8,3" />
+            <Setter Property="MinHeight"
+                    Value="26" />
+            <Setter Property="FontSize"
+                    Value="11.5" />
+            <Setter Property="FontWeight"
+                    Value="Medium" />
+            <Setter Property="VerticalAlignment"
+                    Value="Center" />
+        </Style>
+
+        <Style Selector="ToggleButton.filter_chip:checked /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background"
+                    Value="{DynamicResource AppToolbarButtonCheckedBrush}" />
+            <Setter Property="Foreground"
+                    Value="{DynamicResource AppToolbarButtonCheckedForegroundBrush}" />
+            <Setter Property="BorderBrush"
+                    Value="{DynamicResource AppSidebarSelectedIconBrush}" />
+        </Style>
+
+        <Style Selector="GridSplitter.explorer_splitter">
+            <Setter Property="Width"
+                    Value="5" />
+            <Setter Property="MinWidth"
+                    Value="5" />
+            <Setter Property="VerticalAlignment"
+                    Value="Stretch" />
+            <Setter Property="Background"
+                    Value="{DynamicResource AppDividerBrush}" />
+            <Setter Property="Cursor"
+                    Value="SizeWestEast" />
+            <Setter Property="IsTabStop"
+                    Value="False" />
+        </Style>
+
+        <Style Selector="GridSplitter.explorer_splitter:pointerover">
+            <Setter Property="Background"
+                    Value="{DynamicResource AppSidebarSelectedIconBrush}" />
+        </Style>
+
+        <Style Selector="Button.subtle_link">
+            <Setter Property="Background"
+                    Value="Transparent" />
+            <Setter Property="BorderThickness"
+                    Value="0" />
+            <Setter Property="Padding"
+                    Value="6,2" />
+            <Setter Property="FontSize"
+                    Value="11.5" />
+            <Setter Property="FontWeight"
+                    Value="SemiBold" />
+            <Setter Property="CornerRadius"
+                    Value="4" />
+            <Setter Property="Cursor"
+                    Value="Hand" />
+        </Style>
+
+        <Style Selector="Button.subtle_link:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background"
+                    Value="{DynamicResource AppToolbarButtonHoverBrush}" />
+        </Style>
+    </UserControl.Styles>
 
     <UserControl.Resources>
         <DataTemplate x:Key="TopicExplorerNodeCell"
@@ -17,119 +102,463 @@
             <ContentPresenter Content="{CompiledBinding Mode=OneWay}" />
         </DataTemplate>
     </UserControl.Resources>
-    
+
     <controls:Overlay IsOverlayVisible="{CompiledBinding Path=OverlayContent, Converter={x:Static ObjectConverters.IsNotNull}, Mode=OneWay}"
                       OverlayContent="{CompiledBinding OverlayContent, Mode=OneWay}">
 
         <Grid ColumnDefinitions="3*,Auto,2*">
 
-            <!-- The tree of topics. -->
+            <!-- Left Pane: Topic Tree -->
             <Grid Grid.Column="0"
                   Background="{DynamicResource AppSurfaceBrush}"
-                  RowDefinitions="Auto,*">
+                  RowDefinitions="Auto,Auto,*">
 
-                <!-- Tool Bar -->
-                <StackPanel Classes="tool_bar"
-                            Orientation="Horizontal"
-                            Grid.Row="0"
-                            Margin="0">
+                <!-- Row 0: Modern Tool Bar -->
+                <Border Grid.Row="0"
+                        Background="{DynamicResource AppSurfaceBrush}"
+                        BorderBrush="{DynamicResource AppDividerBrush}"
+                        BorderThickness="0,0,0,1"
+                        Padding="6,0">
+                    <Grid ColumnDefinitions="Auto,*,Auto"
+                          Height="38">
 
-                    <!-- The Enable/Disable button -->
-                    <ToggleButton Classes="tool_bar_button"
-                                  IsChecked="{CompiledBinding IsRecordingEnabled, Mode=OneWay}"
-                                    Command="{CompiledBinding StartStopRecording, Mode=OneTime}"
-                                  ToolTip.Tip="Enable or disable recording">
-                        <PathIcon Data="{StaticResource record_regular}" />
-                    </ToggleButton>
+                        <StackPanel Grid.Column="0"
+                                    Orientation="Horizontal"
+                                    Spacing="2"
+                                    VerticalAlignment="Center">
 
-                    <Button ToolTip.Tip="Remove all topic nodes"
-                            Classes="tool_bar_button"
-                            Command="{CompiledBinding Clear, Mode=OneTime}">
-                        <PathIcon Data="{StaticResource delete_regular}" />
-                    </Button>
+                            <!-- Enable/Disable recording -->
+                            <ToggleButton Classes="tool_bar_button"
+                                          IsChecked="{CompiledBinding IsRecordingEnabled, Mode=OneWay}"
+                                          Command="{CompiledBinding StartStopRecording, Mode=OneTime}"
+                                          ToolTip.Tip="Enable or disable recording">
+                                <PathIcon Data="{StaticResource record_regular}" />
+                            </ToggleButton>
 
-                    <Separator Classes="tool_bar_separator" />
+                            <Button ToolTip.Tip="Remove all topic nodes"
+                                    Classes="tool_bar_button"
+                                    Command="{CompiledBinding Clear, Mode=OneTime}">
+                                <PathIcon Data="{StaticResource delete_regular}" />
+                            </Button>
 
-                    <!-- The Enable/Disable highlighting -->
-                    <ToggleButton Classes="tool_bar_button"
-                                  IsChecked="{CompiledBinding HighlightChanges, Mode=TwoWay}"
-                                  ToolTip.Tip="Enable or disable highlighting">
-                        <PathIcon Data="{StaticResource highlight_regular}" />
-                    </ToggleButton>
+                            <Separator Classes="tool_bar_separator" />
 
-                    <Button ToolTip.Tip="Expand selected node"
-                            Classes="tool_bar_button"
-                            Command="{CompiledBinding ExpandSelectedTree, Mode=OneTime}">
-                        <PathIcon Data="{StaticResource arrow_maximize_regular}" />
-                    </Button>
+                            <!-- Highlight changes -->
+                            <ToggleButton Classes="tool_bar_button"
+                                          IsChecked="{CompiledBinding HighlightChanges, Mode=TwoWay}"
+                                          ToolTip.Tip="Highlight tree rows when new messages arrive">
+                                <PathIcon Data="{StaticResource highlight_regular}" />
+                            </ToggleButton>
 
-                    <Button ToolTip.Tip="Collapse all nodes"
-                            Classes="tool_bar_button"
-                            Command="{CompiledBinding CollapseAll, Mode=OneTime}">
-                        <PathIcon Data="{StaticResource arrow_minimize_vertical_regular}" />
-                    </Button>
-                    
-                    <Separator Classes="tool_bar_separator" />
+                            <Button ToolTip.Tip="Expand selected subtree"
+                                    Classes="tool_bar_button"
+                                    IsEnabled="{CompiledBinding HasSelectedNode, Mode=OneWay}"
+                                    Command="{CompiledBinding ExpandSelectedTree, Mode=OneTime}">
+                                <PathIcon Data="{StaticResource arrow_maximize_regular}" />
+                            </Button>
 
-                    <ToggleButton Classes="tool_bar_button"
-                                  IsChecked="{CompiledBinding TrackLatestMessageOnly, Mode=TwoWay}"
-                                  ToolTip.Tip="Enable or disable tracking of latest message only">
-                        <PathIcon Data="{StaticResource arrow_next_regular}" />
-                    </ToggleButton>
-                </StackPanel>
+                            <Button ToolTip.Tip="Collapse all nodes"
+                                    Classes="tool_bar_button"
+                                    Command="{CompiledBinding CollapseAll, Mode=OneTime}">
+                                <PathIcon Data="{StaticResource arrow_minimize_vertical_regular}" />
+                            </Button>
 
-                <TreeDataGrid Background="Transparent"
-                              Grid.Row="1"
-                              x:Name="PART_Items"
-                              Source="{CompiledBinding TreeSource, Mode=OneWay}"
-                              ShowColumnHeaders="False"
-                              Grid.Column="0" />
+                            <Separator Classes="tool_bar_separator" />
 
-                <!-- No data overlay -->
-                <Grid Grid.Column="0"
-                      Grid.Row="1"
-                      Margin="0,-30,0,0"
-                      IsVisible="{CompiledBinding !HasNodes, Mode=OneWay}"
-                      VerticalAlignment="Stretch"
-                      HorizontalAlignment="Stretch">
-                    <StackPanel HorizontalAlignment="Center"
-                                VerticalAlignment="Center">
-                        <TextBlock FontSize="20"
-                                   Text="No data available" />
-                        <TextBlock Margin="0,10,0,0"
-                                   FontSize="14"
-                                   Text="In order to get any data in the Topic Explorer perform the following steps:" />
-                        <TextBlock Margin="0,10,0,0"
-                                   FontSize="14"
-                                   Text="1. Enable the Topic Explorer via the Tool Bar above" />
-                        <TextBlock FontSize="14"
-                                   Margin="0,10,0,0"
-                                   Text="2. Connect to a MQTT broker via the Connect page" />
-                        <TextBlock FontSize="14"
-                                   Margin="0,10,0,0"
-                                   Text="3. Subscribe to any topic via the Subscribe page" />
+                            <ToggleButton Classes="tool_bar_button"
+                                          IsChecked="{CompiledBinding TrackLatestMessageOnly, Mode=TwoWay}"
+                                          ToolTip.Tip="Track latest message only (keeps only 1 message per topic)">
+                                <PathIcon Data="{StaticResource arrow_next_regular}" />
+                            </ToggleButton>
+
+                            <Button ToolTip.Tip="Quick Publish to selected topic"
+                                    Classes="tool_bar_button"
+                                    IsEnabled="{CompiledBinding HasSelectedNode, Mode=OneWay}"
+                                    Command="{CompiledBinding QuickPublishSelectedNode, Mode=OneTime}">
+                                <PathIcon Data="{StaticResource send_regular}" />
+                            </Button>
+
+                            <Button ToolTip.Tip="Recursively delete retained messages in selected branch (or entire tree)"
+                                    Classes="tool_bar_button"
+                                    IsEnabled="{CompiledBinding CanDeleteRetainedForSelection, Mode=OneWay}"
+                                    Command="{CompiledBinding RequestDeleteRetainedForSelection, Mode=OneTime}">
+                                <PathIcon Data="{StaticResource warning_regular}" />
+                            </Button>
+
+                            <Separator Classes="tool_bar_separator" />
+
+                            <!-- Memory & History Limits Flyout -->
+                            <Button ToolTip.Tip="Configure memory &amp; history limits"
+                                    Classes="tool_bar_button">
+                                <PathIcon Data="{StaticResource options_regular}" />
+                                <Button.Flyout>
+                                    <Flyout Placement="BottomEdgeAlignedLeft">
+                                        <StackPanel Width="290"
+                                                    Spacing="12"
+                                                    Margin="4">
+                                            <TextBlock Text="Memory &amp; History Limits"
+                                                       FontSize="14"
+                                                       FontWeight="SemiBold" />
+
+                                            <StackPanel Spacing="4">
+                                                <TextBlock Text="Max messages per topic"
+                                                           FontSize="12"
+                                                           FontWeight="Medium" />
+                                                <NumericUpDown Minimum="1"
+                                                               Maximum="10000"
+                                                               Increment="50"
+                                                               FormatString="0"
+                                                               Value="{CompiledBinding MaxMessagesPerTopic, Mode=TwoWay}" />
+                                                <TextBlock Text="Older messages beyond this limit are evicted per topic."
+                                                           FontSize="11"
+                                                           TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+                                            </StackPanel>
+
+                                            <StackPanel Spacing="4">
+                                                <TextBlock Text="Max tracked topics (0 = unlimited)"
+                                                           FontSize="12"
+                                                           FontWeight="Medium" />
+                                                <NumericUpDown Minimum="0"
+                                                               Maximum="100000"
+                                                               Increment="1000"
+                                                               FormatString="0"
+                                                               Value="{CompiledBinding MaxTrackedTopics, Mode=TwoWay}" />
+                                                <TextBlock Text="Caps total distinct topics tracked to keep memory flat on busy brokers."
+                                                           FontSize="11"
+                                                           TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Flyout>
+                                </Button.Flyout>
+                            </Button>
+                        </StackPanel>
+
+                        <!-- Compact live stats summary on the right -->
+                        <StackPanel Grid.Column="2"
+                                    Orientation="Horizontal"
+                                    Spacing="6"
+                                    VerticalAlignment="Center"
+                                    IsVisible="{CompiledBinding HasNodes, Mode=OneWay}">
+                            <Border Classes="badge"
+                                    ToolTip.Tip="Total distinct topics tracked">
+                                <TextBlock Text="{CompiledBinding TrackedTopicCount, StringFormat={}{0:N0} topics, Mode=OneWay}" />
+                            </Border>
+
+                            <Border Classes="badge"
+                                    ToolTip.Tip="Total messages received">
+                                <TextBlock Text="{CompiledBinding TotalReceivedMessages, StringFormat={}{0:N0} msgs, Mode=OneWay}" />
+                            </Border>
+
+                            <Border Classes="badge badge_retain"
+                                    IsVisible="{CompiledBinding HasAnyRetainedTopics, Mode=OneWay}"
+                                    ToolTip.Tip="Total retained topics">
+                                <TextBlock Text="{CompiledBinding TotalRetainedTopics, StringFormat=R {0:N0}, Mode=OneWay}" />
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- Row 1: Real-Time Search, Filter, Mute & Limit Banners -->
+                <Border Grid.Row="1"
+                        Background="{DynamicResource AppHeaderSurfaceBrush}"
+                        BorderBrush="{DynamicResource AppDividerBrush}"
+                        BorderThickness="0,0,0,1"
+                        Padding="8,7">
+                    <StackPanel Spacing="6">
+
+                        <!-- Search & Filter controls -->
+                        <Grid ColumnDefinitions="*,Auto,Auto,Auto">
+                            <Grid Grid.Column="0"
+                                  Margin="0,0,6,0">
+                                <TextBox Text="{CompiledBinding SearchText, Mode=TwoWay}"
+                                         PlaceholderText="{CompiledBinding SearchPlaceholder, Mode=OneWay}"
+                                         Padding="8,4,28,4"
+                                         MinHeight="28"
+                                         VerticalContentAlignment="Center"
+                                         FontSize="12.5" />
+
+                                <Button IsVisible="{CompiledBinding HasSearchText, Mode=OneWay}"
+                                        Command="{CompiledBinding ClearSearch, Mode=OneTime}"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Center"
+                                        Margin="0,0,4,0"
+                                        Padding="4,1"
+                                        MinWidth="20"
+                                        MinHeight="20"
+                                        Background="Transparent"
+                                        BorderThickness="0"
+                                        Content="✕"
+                                        FontSize="11"
+                                        ToolTip.Tip="Clear search" />
+                            </Grid>
+
+                            <ComboBox Grid.Column="1"
+                                      SelectedIndex="{CompiledBinding FilterModeIndex, Mode=TwoWay}"
+                                      MinHeight="28"
+                                      MinWidth="104"
+                                      Margin="0,0,6,0"
+                                      FontSize="12"
+                                      ToolTip.Tip="Topic search matching mode">
+                                <ComboBoxItem Content="Substring" />
+                                <ComboBoxItem Content="Wildcard" />
+                                <ComboBoxItem Content="Regex" />
+                            </ComboBox>
+
+                            <ToggleButton Grid.Column="2"
+                                          Classes="filter_chip"
+                                          IsChecked="{CompiledBinding SearchPayload, Mode=TwoWay}"
+                                          Content="Payload"
+                                          Margin="0,0,4,0"
+                                          ToolTip.Tip="Also search inside the latest message payload" />
+
+                            <ToggleButton Grid.Column="3"
+                                          Classes="filter_chip"
+                                          IsChecked="{CompiledBinding ShowRetainedOnly, Mode=TwoWay}"
+                                          Content="Retained"
+                                          ToolTip.Tip="Show only topics with retained messages" />
+                        </Grid>
+
+                        <!-- Invalid regex feedback -->
+                        <Border IsVisible="{CompiledBinding HasFilterError, Mode=OneWay}"
+                                Padding="8,5"
+                                CornerRadius="5"
+                                Background="{DynamicResource StatusWarningBackgroundBrush}">
+                            <TextBlock Text="{CompiledBinding FilterError, Mode=OneWay}"
+                                       FontSize="11.5"
+                                       TextTrimming="CharacterEllipsis"
+                                       Foreground="{DynamicResource StatusWarningForegroundBrush}" />
+                        </Border>
+
+                        <!-- Muted subtrees indicator bar -->
+                        <Border IsVisible="{CompiledBinding HasMutedSubtrees, Mode=OneWay}"
+                                Padding="8,5"
+                                CornerRadius="5"
+                                Background="{DynamicResource AppSurfaceBrush}"
+                                BorderBrush="{DynamicResource AppDividerBrush}"
+                                BorderThickness="1">
+                            <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                                <PathIcon Grid.Column="0"
+                                          Data="{StaticResource filter_regular}"
+                                          Width="13"
+                                          Height="13"
+                                          Margin="0,0,6,0"
+                                          Foreground="{DynamicResource AppWarningForegroundBrush}"
+                                          VerticalAlignment="Center" />
+
+                                <TextBlock Grid.Column="1"
+                                           Text="{CompiledBinding MutedSummaryText, Mode=OneWay}"
+                                           FontSize="11.5"
+                                           FontWeight="Medium"
+                                           VerticalAlignment="Center" />
+
+                                <Button Grid.Column="2"
+                                        Classes="subtle_link"
+                                        Content="Manage..."
+                                        Margin="0,0,4,0"
+                                        ToolTip.Tip="View or unmute individual muted subtrees">
+                                    <Button.Flyout>
+                                        <Flyout Placement="BottomEdgeAlignedRight">
+                                            <StackPanel Width="280"
+                                                        Spacing="8"
+                                                        Margin="4">
+                                                <TextBlock Text="Muted Subtrees"
+                                                           FontSize="13"
+                                                           FontWeight="SemiBold" />
+                                                <ItemsControl ItemsSource="{CompiledBinding MutedPrefixes, Mode=OneWay}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="x:String">
+                                                            <Grid ColumnDefinitions="*,Auto"
+                                                                  Margin="0,2">
+                                                                <TextBlock Grid.Column="0"
+                                                                           Text="{CompiledBinding Mode=OneWay}"
+                                                                           Classes="code_text"
+                                                                           FontSize="12"
+                                                                           TextTrimming="CharacterEllipsis"
+                                                                           VerticalAlignment="Center" />
+                                                                <Button Grid.Column="1"
+                                                                        Content="Unmute"
+                                                                        Padding="6,2"
+                                                                        FontSize="11"
+                                                                        Margin="8,0,0,0"
+                                                                        Click="OnUnmutePrefixClick"
+                                                                        Tag="{CompiledBinding Mode=OneWay}" />
+                                                            </Grid>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </StackPanel>
+                                        </Flyout>
+                                    </Button.Flyout>
+                                </Button>
+
+                                <Button Grid.Column="3"
+                                        Classes="subtle_link"
+                                        Foreground="{DynamicResource AppSidebarSelectedIconBrush}"
+                                        Content="Unmute all"
+                                        Command="{CompiledBinding UnmuteAll, Mode=OneTime}" />
+                            </Grid>
+                        </Border>
+
+                        <!-- Bounded memory topic cap warning banner -->
+                        <Border IsVisible="{CompiledBinding IsTopicLimitReached, Mode=OneWay}"
+                                Padding="8,6"
+                                CornerRadius="5"
+                                Background="{DynamicResource StatusWarningBackgroundBrush}">
+                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                <PathIcon Grid.Column="0"
+                                          Data="{StaticResource warning_regular}"
+                                          Width="14"
+                                          Height="14"
+                                          Margin="0,0,8,0"
+                                          Foreground="{DynamicResource StatusWarningForegroundBrush}"
+                                          VerticalAlignment="Center" />
+
+                                <TextBlock Grid.Column="1"
+                                           Text="{CompiledBinding TopicLimitWarningText, Mode=OneWay}"
+                                           FontSize="11.5"
+                                           TextWrapping="Wrap"
+                                           Foreground="{DynamicResource StatusWarningForegroundBrush}"
+                                           VerticalAlignment="Center" />
+
+                                <Button Grid.Column="2"
+                                        Classes="subtle_link"
+                                        Foreground="{DynamicResource StatusWarningForegroundBrush}"
+                                        Content="+5,000"
+                                        Margin="8,0,0,0"
+                                        ToolTip.Tip="Increase maximum tracked topics limit by 5,000"
+                                        Command="{CompiledBinding IncreaseTopicLimit, Mode=OneTime}" />
+                            </Grid>
+                        </Border>
                     </StackPanel>
+                </Border>
+
+                <!-- Row 2: TreeDataGrid & Empty States -->
+                <Grid Grid.Row="2">
+                    <TreeDataGrid Background="Transparent"
+                                  x:Name="PART_Items"
+                                  Source="{CompiledBinding TreeSource, Mode=OneWay}"
+                                  ShowColumnHeaders="False" />
+
+                    <!-- No data overlay -->
+                    <Grid IsVisible="{CompiledBinding !HasNodes, Mode=OneWay}"
+                          VerticalAlignment="Stretch"
+                          HorizontalAlignment="Stretch"
+                          Margin="24">
+                        <Border Classes="empty_state_card"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center">
+                            <StackPanel Spacing="12">
+                                <StackPanel Orientation="Horizontal"
+                                            Spacing="10">
+                                    <PathIcon Data="{StaticResource branch_regular}"
+                                              Width="22"
+                                              Height="22"
+                                              Foreground="{DynamicResource AppSidebarSelectedIconBrush}"
+                                              VerticalAlignment="Center" />
+                                    <TextBlock Text="No topics recorded yet"
+                                               FontSize="17"
+                                               FontWeight="SemiBold"
+                                               VerticalAlignment="Center" />
+                                </StackPanel>
+
+                                <TextBlock Text="To populate the Topic Explorer tree:"
+                                           FontSize="13"
+                                           Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+
+                                <StackPanel Spacing="6"
+                                            Margin="4,0,0,0">
+                                    <TextBlock FontSize="12.5"
+                                               Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                                               Text="1. Ensure recording is enabled in the toolbar above" />
+                                    <TextBlock FontSize="12.5"
+                                               Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                                               Text="2. Connect to an MQTT broker on the Connect page" />
+                                    <TextBlock FontSize="12.5"
+                                               Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                                               Text="3. Subscribe to one or more topics on the Subscribe page" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <!-- No matches overlay (when filter or mute hides all nodes) -->
+                    <Grid IsVisible="{CompiledBinding ShowNoMatchesOverlay, Mode=OneWay}"
+                          VerticalAlignment="Stretch"
+                          HorizontalAlignment="Stretch"
+                          Margin="24">
+                        <Border Classes="empty_state_card"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center">
+                            <StackPanel Spacing="10"
+                                        HorizontalAlignment="Center">
+                                <PathIcon Data="{StaticResource filter_regular}"
+                                          Width="24"
+                                          Height="24"
+                                          Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                                          HorizontalAlignment="Center" />
+                                <TextBlock Text="No matching topics"
+                                           FontSize="16"
+                                           FontWeight="SemiBold"
+                                           HorizontalAlignment="Center" />
+                                <TextBlock Text="All recorded topics are currently hidden by your active filter or muted subtrees."
+                                           FontSize="12.5"
+                                           TextWrapping="Wrap"
+                                           TextAlignment="Center"
+                                           Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+                                <StackPanel Orientation="Horizontal"
+                                            HorizontalAlignment="Center"
+                                            Spacing="8"
+                                            Margin="0,4,0,0">
+                                    <Button Content="Clear Filter"
+                                            IsVisible="{CompiledBinding IsFilterActive, Mode=OneWay}"
+                                            Command="{CompiledBinding ClearSearch, Mode=OneTime}" />
+                                    <Button Content="Unmute All"
+                                            IsVisible="{CompiledBinding HasMutedSubtrees, Mode=OneWay}"
+                                            Command="{CompiledBinding UnmuteAll, Mode=OneTime}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
                 </Grid>
             </Grid>
 
-            <!-- The splitter -->
+            <!-- Modern Splitter -->
             <GridSplitter Grid.Column="1"
-                          Width="2" />
+                          Classes="explorer_splitter" />
 
-            <Grid Grid.Column="2">
+            <!-- Right Pane: Selected Topic Details -->
+            <Grid Grid.Column="2"
+                  Background="{DynamicResource AppBackgroundBrush}">
 
-                <!-- No data overlay -->
+                <!-- No selection overlay -->
                 <Grid x:Name="PART_DetailOverlay"
                       VerticalAlignment="Stretch"
-                      HorizontalAlignment="Stretch">
-                    <StackPanel HorizontalAlignment="Center"
-                                VerticalAlignment="Center">
-                        <TextBlock FontSize="20"
-                                   Text="No message selected" />
-                        <TextBlock FontSize="14"
-                                   Margin="0,10,0,0"
-                                   Text="Please select a tree node which is an actual topic and no folder" />
-                    </StackPanel>
+                      HorizontalAlignment="Stretch"
+                      Margin="24">
+                    <Border Classes="empty_state_card"
+                            Background="{DynamicResource AppSurfaceBrush}"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center">
+                        <StackPanel Spacing="8"
+                                    HorizontalAlignment="Center">
+                            <PathIcon Data="{StaticResource mail_regular}"
+                                      Width="24"
+                                      Height="24"
+                                      Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                                      HorizontalAlignment="Center" />
+                            <TextBlock Text="No topic selected"
+                                       FontSize="16"
+                                       FontWeight="SemiBold"
+                                       HorizontalAlignment="Center" />
+                            <TextBlock Text="Select a topic in the tree to inspect its message history, payload, and properties."
+                                       FontSize="12.5"
+                                       TextWrapping="Wrap"
+                                       TextAlignment="Center"
+                                       Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+                        </StackPanel>
+                    </Border>
                 </Grid>
 
                 <ContentPresenter x:Name="PART_DetailContent" />

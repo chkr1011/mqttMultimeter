@@ -4,76 +4,231 @@
              xmlns:converters="clr-namespace:mqttMultimeter.Converters"
              xmlns:inflight="clr-namespace:mqttMultimeter.Pages.Inflight"
              Design.Width="800"
-             Design.Height="450"
+             Design.Height="500"
              x:Class="mqttMultimeter.Pages.TopicExplorer.TopicExplorerItemView"
              x:DataType="topicExplorer:TopicExplorerItemViewModel">
-    <Design.DataContext>
-        <topicExplorer:TopicExplorerItemViewModel />
-    </Design.DataContext>
 
-    <Grid RowDefinitions="Auto,*,1,3*">
+    <UserControl.Styles>
+        <Style Selector="DataGrid.row_select_only DataGridCell">
+            <Setter Property="FocusAdorner"
+                    Value="{x:Null}" />
+        </Style>
 
-        <!-- ToolBar -->
-        <StackPanel Orientation="Horizontal"
-                    Grid.Row="0"
-                    Margin="0">
+        <Style Selector="DataGrid.row_select_only DataGridCell:current /template/ Rectangle#CurrencyVisual">
+            <Setter Property="IsVisible"
+                    Value="False" />
+        </Style>
 
-            <!-- The Enable/Disable button -->
-            <ToggleButton Classes="tool_bar_button"
-                          IsChecked="{CompiledBinding TrackLatestMessage, Mode=TwoWay}"
-                          ToolTip.Tip="Track latest message">
-                <PathIcon Data="{StaticResource arrow_next_regular}" />
-            </ToggleButton>
+        <Style Selector="DataGrid.row_select_only DataGridCell:focus /template/ Grid#FocusVisual">
+            <Setter Property="IsVisible"
+                    Value="False" />
+        </Style>
 
-            <Button ToolTip.Tip="Remove all messages"
-                    Classes="tool_bar_button"
-                    Command="{CompiledBinding Clear, Mode=OneTime}">
-                <PathIcon Data="{StaticResource delete_regular}" />
-            </Button>
-        </StackPanel>
+        <Style Selector="DataGrid.row_select_only DataGridCell /template/ Rectangle#InvalidVisualElement">
+            <Setter Property="IsVisible"
+                    Value="False" />
+        </Style>
 
-        <!-- Messages -->
+        <Style Selector="GridSplitter.detail_splitter">
+            <Setter Property="Height"
+                    Value="5" />
+            <Setter Property="MinHeight"
+                    Value="5" />
+            <Setter Property="HorizontalAlignment"
+                    Value="Stretch" />
+            <Setter Property="ResizeBehavior"
+                    Value="PreviousAndNext" />
+            <Setter Property="ResizeDirection"
+                    Value="Rows" />
+            <Setter Property="Width"
+                    Value="NaN" />
+            <Setter Property="MinWidth"
+                    Value="0" />
+            <Setter Property="Background"
+                    Value="{DynamicResource AppDividerBrush}" />
+            <Setter Property="Cursor"
+                    Value="SizeNorthSouth" />
+            <Setter Property="IsTabStop"
+                    Value="False" />
+        </Style>
+
+        <Style Selector="GridSplitter.detail_splitter:pointerover">
+            <Setter Property="Background"
+                    Value="{DynamicResource AppSidebarSelectedIconBrush}" />
+        </Style>
+
+        <Style Selector="Button.header_action">
+            <Setter Property="Padding"
+                    Value="10,5" />
+            <Setter Property="CornerRadius"
+                    Value="6" />
+            <Setter Property="FontSize"
+                    Value="12" />
+            <Setter Property="VerticalAlignment"
+                    Value="Center" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid RowDefinitions="Auto,*,Auto,3*"
+          Background="{DynamicResource AppBackgroundBrush}">
+
+        <!-- Modern Topic Detail Header -->
+        <Border Grid.Row="0"
+                Background="{DynamicResource AppSurfaceBrush}"
+                BorderBrush="{DynamicResource AppDividerBrush}"
+                BorderThickness="0,0,0,1"
+                Padding="14,10">
+            <Grid RowDefinitions="Auto,Auto"
+                  ColumnDefinitions="*,Auto">
+
+                <!-- Full topic path -->
+                <TextBlock Grid.Row="0"
+                           Grid.Column="0"
+                           Text="{CompiledBinding Topic, Mode=OneWay}"
+                           ToolTip.Tip="{CompiledBinding Topic, Mode=OneWay}"
+                           Classes="code_text"
+                           FontSize="14"
+                           FontWeight="SemiBold"
+                           TextTrimming="CharacterEllipsis"
+                           VerticalAlignment="Center"
+                           Margin="0,0,12,0" />
+
+                <!-- Header action buttons -->
+                <StackPanel Grid.Row="0"
+                            Grid.Column="1"
+                            Orientation="Horizontal"
+                            Spacing="4"
+                            VerticalAlignment="Center">
+
+                    <Button Classes="header_action"
+                            Command="{CompiledBinding QuickPublish, Mode=OneTime}"
+                            ToolTip.Tip="Quick Publish to this topic">
+                        <StackPanel Orientation="Horizontal"
+                                    Spacing="6">
+                            <PathIcon Data="{StaticResource send_regular}"
+                                      Width="13"
+                                      Height="13" />
+                            <TextBlock Text="Publish" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button Classes="header_action"
+                            IsVisible="{CompiledBinding IsRetained, Mode=OneWay}"
+                            Command="{CompiledBinding DeleteRetained, Mode=OneTime}"
+                            ToolTip.Tip="Delete retained message (publish empty payload with Retain = true)">
+                        <StackPanel Orientation="Horizontal"
+                                    Spacing="6">
+                            <PathIcon Data="{StaticResource delete_regular}"
+                                      Width="13"
+                                      Height="13" />
+                            <TextBlock Text="Delete Retained" />
+                        </StackPanel>
+                    </Button>
+
+                    <Separator Classes="tool_bar_separator"
+                               Height="18"
+                               Margin="4,0" />
+
+                    <ToggleButton Classes="tool_bar_button"
+                                  IsChecked="{CompiledBinding TrackLatestMessage, Mode=TwoWay}"
+                                  ToolTip.Tip="Automatically select latest incoming message">
+                        <PathIcon Data="{StaticResource arrow_next_regular}" />
+                    </ToggleButton>
+
+                    <Button ToolTip.Tip="Clear message history for this topic"
+                            Classes="tool_bar_button"
+                            Command="{CompiledBinding Clear, Mode=OneTime}">
+                        <PathIcon Data="{StaticResource delete_regular}" />
+                    </Button>
+                </StackPanel>
+
+                <!-- Metadata badges strip -->
+                <StackPanel Grid.Row="1"
+                            Grid.Column="0"
+                            Grid.ColumnSpan="2"
+                            Orientation="Horizontal"
+                            Spacing="8"
+                            Margin="0,6,0,0">
+
+                    <Border Classes="badge badge_retain"
+                            IsVisible="{CompiledBinding IsRetained, Mode=OneWay}"
+                            ToolTip.Tip="Topic currently holds a retained message">
+                        <TextBlock Text="RETAINED" />
+                    </Border>
+
+                    <Border Classes="badge"
+                            ToolTip.Tip="Total messages received on this topic">
+                        <TextBlock Text="{CompiledBinding ReceivedMessageCount, StringFormat={}{0:N0} received, Mode=OneWay}" />
+                    </Border>
+
+                    <Border Classes="badge"
+                            ToolTip.Tip="Messages currently retained in local history buffer">
+                        <TextBlock Text="{CompiledBinding Messages.Count, StringFormat={}{0:N0} buffered, Mode=OneWay}" />
+                    </Border>
+
+                    <Border Classes="badge"
+                            ToolTip.Tip="Total payload volume received on this topic">
+                        <TextBlock Text="{CompiledBinding FormattedTotalPayloadLength, Mode=OneWay}" />
+                    </Border>
+
+                    <TextBlock Text="{CompiledBinding RelativeAgeText, StringFormat=Updated {0}, Mode=OneWay}"
+                               IsVisible="{CompiledBinding HasMessages, Mode=OneWay}"
+                               FontSize="11.5"
+                               Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Message history grid -->
         <DataGrid Grid.Row="1"
                   x:Name="PART_Items"
+                  Classes="row_select_only"
+                  Background="Transparent"
+                  IsReadOnly="True"
                   ItemsSource="{CompiledBinding Messages, Mode=OneTime}"
-                  SelectedItem="{CompiledBinding SelectedMessage, Mode=TwoWay}"
-                  Margin="0,0,0,10">
+                  SelectedItem="{CompiledBinding SelectedMessage, Mode=TwoWay}">
             <DataGrid.Columns>
 
                 <!-- Timestamp -->
-                <DataGridTemplateColumn Header="Timestamp">
+                <DataGridTemplateColumn Header="Timestamp"
+                                        Width="Auto">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate DataType="{x:Type topicExplorer:TopicExplorerItemMessageViewModel}">
                             <TextBlock Margin="10,0"
-                                       Text="{CompiledBinding Timestamp, StringFormat={}{0:yyyy-MM-ddTHH:mm:ss.ffff}, Mode=OneWay}"
-                                       Classes="code_text" />
+                                       Text="{CompiledBinding Timestamp, StringFormat={}{0:HH:mm:ss.fff}, Mode=OneWay}"
+                                       ToolTip.Tip="{CompiledBinding Timestamp, StringFormat={}{0:yyyy-MM-dd HH:mm:ss.ffff}, Mode=OneWay}"
+                                       Classes="code_text"
+                                       VerticalAlignment="Center" />
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
 
                 <!-- Payload -->
                 <DataGridTemplateColumn Header="Payload"
-                                        CellStyleClasses="code_text"
                                         Width="*">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate DataType="{x:Type topicExplorer:TopicExplorerItemMessageViewModel}">
                             <TextBlock Margin="10,0"
                                        Text="{CompiledBinding PayloadPreview, Mode=OneWay}"
-                                       Classes="code_text" />
+                                       TextTrimming="CharacterEllipsis"
+                                       Classes="code_text"
+                                       VerticalAlignment="Center" />
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
 
                 <!-- Flags -->
-                <DataGridTemplateColumn Header="Flags">
+                <DataGridTemplateColumn Header="Flags"
+                                        Width="Auto">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate DataType="{x:Type topicExplorer:TopicExplorerItemMessageViewModel}">
                             <StackPanel Orientation="Horizontal"
                                         HorizontalAlignment="Right"
-                                        Margin="5,0">
+                                        Margin="6,0"
+                                        VerticalAlignment="Center">
                                 <Border IsVisible="{CompiledBinding Retain, Mode=OneWay}"
-                                        Classes="badge badge_retain"
-                                        Margin="0,3">
+                                        Classes="badge badge_retain">
                                     <TextBlock />
                                 </Border>
                             </StackPanel>
@@ -82,12 +237,15 @@
                 </DataGridTemplateColumn>
 
                 <!-- Delay -->
-                <DataGridTemplateColumn Header="Delay">
+                <DataGridTemplateColumn Header="Delay"
+                                        Width="Auto">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate DataType="{x:Type topicExplorer:TopicExplorerItemMessageViewModel}">
                             <TextBlock Margin="10,0"
                                        Text="{CompiledBinding Delay, Converter={x:Static converters:TimeSpanToLongStringConverter.Instance}, Mode=OneWay}"
-                                       Classes="code_text" />
+                                       Classes="code_text"
+                                       Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                                       VerticalAlignment="Center" />
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
@@ -95,8 +253,7 @@
         </DataGrid>
 
         <GridSplitter Grid.Row="2"
-                      HorizontalAlignment="Stretch"
-                      Classes="grid_splitter_vertical" />
+                      Classes="detail_splitter" />
 
         <!-- Message details -->
         <ContentPresenter Content="{Binding ElementName=PART_Items, Path=((topicExplorer:TopicExplorerItemMessageViewModel)SelectedItem).InflightItem, Mode=OneWay}"

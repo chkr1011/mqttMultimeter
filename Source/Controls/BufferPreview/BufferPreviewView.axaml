@@ -87,6 +87,14 @@
                                     </ComboBox.ItemTemplate>
                                 </ComboBox>
 
+                                <Border Classes="badge"
+                                        VerticalAlignment="Center"
+                                        Margin="4,0,6,0"
+                                        IsVisible="{CompiledBinding ShowDetectedFormatBadge, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"
+                                        ToolTip.Tip="Automatically detected format">
+                                    <TextBlock Text="{CompiledBinding DetectedFormatName, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}" />
+                                </Border>
+
 
                             </StackPanel>
                         </Grid>

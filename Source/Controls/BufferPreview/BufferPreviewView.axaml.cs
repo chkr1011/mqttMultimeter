@@ -44,7 +44,11 @@ public sealed class BufferInspectorView : TemplatedControl
 
     public static readonly StyledProperty<bool> UseBase64PreDecodingProperty = AvaloniaProperty.Register<BufferInspectorView, bool>(nameof(UseBase64PreDecoding));
 
-    public static readonly StyledProperty<string?> SelectedFormatNameProperty = AvaloniaProperty.Register<BufferInspectorView, string?>(nameof(SelectedFormatName), "UTF-8");
+    public static readonly StyledProperty<string?> SelectedFormatNameProperty = AvaloniaProperty.Register<BufferInspectorView, string?>(nameof(SelectedFormatName), "Auto");
+
+    public static readonly StyledProperty<string?> DetectedFormatNameProperty = AvaloniaProperty.Register<BufferInspectorView, string?>(nameof(DetectedFormatName));
+
+    public static readonly StyledProperty<bool> ShowDetectedFormatBadgeProperty = AvaloniaProperty.Register<BufferInspectorView, bool>(nameof(ShowDetectedFormatBadge));
 
     readonly RegistryOptions _textEditorRegistryOptions = new(ThemeName.Dark);
     Button? _copyToClipboardButton;
@@ -85,8 +89,21 @@ public sealed class BufferInspectorView : TemplatedControl
         set => SetValue(SelectedFormatNameProperty, value);
     }
 
+    public string? DetectedFormatName
+    {
+        get => GetValue(DetectedFormatNameProperty);
+        private set => SetValue(DetectedFormatNameProperty, value);
+    }
+
+    public bool ShowDetectedFormatBadge
+    {
+        get => GetValue(ShowDetectedFormatBadgeProperty);
+        private set => SetValue(ShowDetectedFormatBadgeProperty, value);
+    }
+
     static ObservableCollection<BufferConverter> SharedConverters { get; } =
     [
+        new BufferConverter("Auto", null, _ => string.Empty), // Special case!
         new BufferConverter("ASCII", null, b => Encoding.ASCII.GetString(b)),
         new BufferConverter("Base64", null, Convert.ToBase64String),
         new BufferConverter("Binary", null, BinaryEncoder.GetString),
@@ -216,28 +233,6 @@ public sealed class BufferInspectorView : TemplatedControl
     {
         base.OnPropertyChanged(change);
 
-        if (change.Property == SelectedFormatProperty)
-        {
-            if (string.Equals(SelectedFormat?.Name, "RAW"))
-            {
-                ShowRaw = true;
-                ShowText = false;
-                ShowPicture = false;
-            }
-            else if (string.Equals(SelectedFormat?.Name, "Picture"))
-            {
-                ShowPicture = true;
-                ShowText = false;
-                ShowRaw = false;
-            }
-            else
-            {
-                ShowText = true;
-                ShowPicture = false;
-                ShowRaw = false;
-            }
-        }
-
         if (change.Property == UseBase64PreDecodingProperty || change.Property == SelectedFormatProperty || change.Property == BufferProperty)
         {
             Sync();
@@ -299,7 +294,7 @@ public sealed class BufferInspectorView : TemplatedControl
     {
         if (string.IsNullOrEmpty(SelectedFormatName))
         {
-            SelectedFormat = Formats.FirstOrDefault(i => i.Name.Equals("UTF-8"));
+            SelectedFormat = Formats.FirstOrDefault(i => i.Name.Equals("Auto"));
         }
         else
         {
@@ -314,11 +309,6 @@ public sealed class BufferInspectorView : TemplatedControl
 
     void Sync()
     {
-        if (_textEditor == null || _hexBox == null || _pictureBox == null)
-        {
-            return;
-        }
-
         if (SelectedFormat == null)
         {
             return;
@@ -337,12 +327,52 @@ public sealed class BufferInspectorView : TemplatedControl
             }
         }
 
-        if (SelectedFormat.Name == "RAW")
+        var effectiveFormat = SelectedFormat;
+        if (string.Equals(SelectedFormat.Name, "Auto", StringComparison.Ordinal))
+        {
+            var detectedName = BufferFormatDetector.DetectBestFormat(buffer);
+            DetectedFormatName = detectedName;
+            ShowDetectedFormatBadge = buffer.Length > 0;
+            effectiveFormat = Formats.FirstOrDefault(f => string.Equals(f.Name, detectedName, StringComparison.Ordinal))
+                ?? Formats.FirstOrDefault(f => string.Equals(f.Name, "UTF-8", StringComparison.Ordinal))
+                ?? SelectedFormat;
+        }
+        else
+        {
+            DetectedFormatName = null;
+            ShowDetectedFormatBadge = false;
+        }
+
+        if (string.Equals(effectiveFormat.Name, "RAW", StringComparison.Ordinal))
+        {
+            ShowRaw = true;
+            ShowText = false;
+            ShowPicture = false;
+        }
+        else if (string.Equals(effectiveFormat.Name, "Picture", StringComparison.Ordinal))
+        {
+            ShowPicture = true;
+            ShowText = false;
+            ShowRaw = false;
+        }
+        else
+        {
+            ShowText = true;
+            ShowPicture = false;
+            ShowRaw = false;
+        }
+
+        if (_textEditor == null || _hexBox == null || _pictureBox == null)
+        {
+            return;
+        }
+
+        if (string.Equals(effectiveFormat.Name, "RAW", StringComparison.Ordinal))
         {
             // Only fill the data of the hex box when it is actually used!
             _hexBox.Value = buffer;
         }
-        else if (SelectedFormat.Name == "Picture")
+        else if (string.Equals(effectiveFormat.Name, "Picture", StringComparison.Ordinal))
         {
             if (_pictureBox.Child is Image { Source: Bitmap existingBitmap })
             {
@@ -369,14 +399,14 @@ public sealed class BufferInspectorView : TemplatedControl
             string text;
             try
             {
-                text = SelectedFormat.Convert(buffer);
+                text = effectiveFormat.Convert(buffer);
             }
             catch (Exception exception)
             {
                 text = exception.ToString();
             }
 
-            _textMateInstallation?.SetGrammar(SelectedFormat.Grammar);
+            _textMateInstallation?.SetGrammar(effectiveFormat.Grammar);
 
             // It is important to set the content after the grammar so that
             // the highlighting gets applied properly!

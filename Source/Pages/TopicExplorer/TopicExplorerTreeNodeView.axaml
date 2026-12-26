@@ -1,79 +1,216 @@
 ﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:topicExplorer="clr-namespace:mqttMultimeter.Pages.TopicExplorer"
-             Design.Width="800"
-             Design.Height="450"
+             Design.Width="600"
+             Design.Height="36"
              x:Class="mqttMultimeter.Pages.TopicExplorer.TopicExplorerTreeNodeView"
              x:DataType="topicExplorer:TopicExplorerTreeNodeViewModel">
-    <Design.DataContext>
-        <topicExplorer:TopicExplorerTreeNodeViewModel />
-    </Design.DataContext>
 
-    <Grid RowDefinitions="Auto,Auto"
-          ColumnDefinitions="Auto,Auto,Auto"
-          Margin="0,3">
+    <UserControl.Styles>
+        <Style Selector="PathIcon.node_folder">
+            <Setter Property="Data"
+                    Value="{StaticResource folder_regular}" />
+            <Setter Property="Foreground"
+                    Value="{DynamicResource AppSubtleForegroundBrush}" />
+        </Style>
 
-        <PathIcon Grid.Column="0"
-                  Grid.Row="0"
-                  Grid.RowSpan="2"
-                  Classes.IsFolder="{CompiledBinding !Item.HasPayload, Mode=OneWay}"
-                  Classes.IsMessage="{CompiledBinding Item.HasPayload, Mode=OneWay}"
-                  Width="16"
-                  Height="16">
-            <PathIcon.Styles>
-                <Style Selector="PathIcon.IsFolder">
-                    <Setter Property="Data" Value="{StaticResource folder_regular}" />
-                </Style>
-                <Style Selector="PathIcon.IsMessage">
-                    <Setter Property="Data" Value="{StaticResource mail_regular}" />
-                </Style>
-            </PathIcon.Styles>
-        </PathIcon>
+        <Style Selector="PathIcon.node_topic">
+            <Setter Property="Data"
+                    Value="{StaticResource mail_regular}" />
+            <Setter Property="Foreground"
+                    Value="{DynamicResource AppSidebarSelectedIconBrush}" />
+        </Style>
 
-        <!-- The topic name -->
-        <StackPanel Grid.Column="1"
-                    Grid.Row="0"
-                    Grid.RowSpan="2"
-                    Margin="10,0,0,0"
-                    Orientation="Horizontal">
+        <Style Selector="TextBlock.node_name">
+            <Setter Property="FontSize"
+                    Value="13" />
+            <Setter Property="VerticalAlignment"
+                    Value="Center" />
+        </Style>
 
-            <TextBlock Classes="code_text"
-                       Text="{CompiledBinding Name, Mode=OneWay}" />
+        <Style Selector="TextBlock.node_name.has_messages">
+            <Setter Property="FontWeight"
+                    Value="SemiBold" />
+        </Style>
 
-            <TextBlock Text="="
-                       IsVisible="{CompiledBinding Item.HasPayload, FallbackValue=False, Mode=OneWay}"
-                       Margin="10,0" />
-        </StackPanel>
+        <Style Selector="TextBlock.node_name.direct_match">
+            <Setter Property="Foreground"
+                    Value="{DynamicResource AppSidebarSelectedIconBrush}" />
+            <Setter Property="FontWeight"
+                    Value="SemiBold" />
+        </Style>
 
-        <!-- The latest payload -->
-        <TextBlock Grid.Column="2"
-                   Grid.Row="0"
-                   Classes="code_text"
-                   TextWrapping="NoWrap"
-                   Text="{CompiledBinding Item.CurrentPayloadPreview, FallbackValue='', Mode=OneWay}" />
+        <Style Selector="Border.node_pill">
+            <Setter Property="CornerRadius"
+                    Value="4" />
+            <Setter Property="Padding"
+                    Value="5,1" />
+            <Setter Property="VerticalAlignment"
+                    Value="Center" />
+            <Setter Property="Background"
+                    Value="{DynamicResource AppBadgeBackgroundBrush}" />
+        </Style>
 
-        <!-- The statistics -->
-        <StackPanel Grid.Column="2"
-                    Grid.Row="1"
-                    Orientation="Horizontal"
-                    Margin="0,3,0,0"
-                    IsVisible="{CompiledBinding !Item.Messages.IsEmpty, FallbackValue=False, Mode=OneWay}">
+        <Style Selector="Border.node_pill TextBlock">
+            <Setter Property="FontSize"
+                    Value="10.5" />
+            <Setter Property="FontWeight"
+                    Value="Medium" />
+            <Setter Property="FontFamily"
+                    Value="{StaticResource MonospaceFontFamily}" />
+            <Setter Property="Foreground"
+                    Value="{DynamicResource AppSubtleForegroundBrush}" />
+        </Style>
 
-            <TextBlock Classes="code_text">
-                <TextBlock.Text>
-                    <MultiBinding StringFormat="{}Messages: {0} | Last received: {1:O} | Last bytes: {2} | Total bytes: {3}">
-                        <Binding Path="Item.Messages.Count"
-                                 FallbackValue="0" />
-                        <Binding Path="Item.LastUpdateTimestamp"
-                                 FallbackValue='' />
-                        <Binding Path="Item.CurrentPayloadLength"
-                                 FallbackValue="0" />
-                        <Binding Path="Item.TotalPayloadLength"
-                                 FallbackValue="0" />
-                    </MultiBinding>
-                </TextBlock.Text>
-            </TextBlock>
+        <Style Selector="Border.node_pill_retain">
+            <Setter Property="Background"
+                    Value="{DynamicResource AppRetainBadgeBackgroundBrush}" />
+        </Style>
 
-        </StackPanel>
-    </Grid>
+        <Style Selector="Border.node_pill_retain TextBlock">
+            <Setter Property="FontWeight"
+                    Value="SemiBold" />
+            <Setter Property="Foreground"
+                    Value="{DynamicResource AppRetainBadgeForegroundBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Border Background="Transparent"
+            Padding="2,4,8,4">
+        <Border.ContextMenu>
+            <ContextMenu>
+                <MenuItem Header="Quick Publish to Topic"
+                          Command="{CompiledBinding QuickPublish, Mode=OneTime}">
+                    <MenuItem.Icon>
+                        <PathIcon Data="{StaticResource send_regular}"
+                                  Width="14"
+                                  Height="14" />
+                    </MenuItem.Icon>
+                </MenuItem>
+
+                <MenuItem Header="Copy Topic Path"
+                          Click="OnCopyTopicPathClick">
+                    <MenuItem.Icon>
+                        <PathIcon Data="{StaticResource copy_regular}"
+                                  Width="14"
+                                  Height="14" />
+                    </MenuItem.Icon>
+                </MenuItem>
+
+                <Separator />
+
+                <MenuItem Header="Expand Subtree"
+                          Command="{CompiledBinding ExpandSubtree, Mode=OneTime}">
+                    <MenuItem.Icon>
+                        <PathIcon Data="{StaticResource arrow_maximize_regular}"
+                                  Width="14"
+                                  Height="14" />
+                    </MenuItem.Icon>
+                </MenuItem>
+
+                <MenuItem Header="Mute / Hide Subtree"
+                          Command="{CompiledBinding MuteSubtree, Mode=OneTime}">
+                    <MenuItem.Icon>
+                        <PathIcon Data="{StaticResource filter_regular}"
+                                  Width="14"
+                                  Height="14" />
+                    </MenuItem.Icon>
+                </MenuItem>
+
+                <Separator />
+
+                <MenuItem Header="Delete Retained Messages..."
+                          IsEnabled="{CompiledBinding HasRetainedInSubtree, Mode=OneWay}"
+                          Command="{CompiledBinding DeleteRetainedInSubtree, Mode=OneTime}">
+                    <MenuItem.Icon>
+                        <PathIcon Data="{StaticResource delete_regular}"
+                                  Width="14"
+                                  Height="14" />
+                    </MenuItem.Icon>
+                </MenuItem>
+            </ContextMenu>
+        </Border.ContextMenu>
+
+        <Grid ColumnDefinitions="Auto,*,Auto">
+
+            <!-- Node icon -->
+            <PathIcon Grid.Column="0"
+                      Classes.node_folder="{CompiledBinding !HasReceivedOwnMessage, Mode=OneWay}"
+                      Classes.node_topic="{CompiledBinding HasReceivedOwnMessage, Mode=OneWay}"
+                      Width="15"
+                      Height="15"
+                      Margin="0,0,8,0"
+                      VerticalAlignment="Center" />
+
+            <!-- Topic segment + inline payload preview -->
+            <Grid Grid.Column="1"
+                  ColumnDefinitions="Auto,Auto,*"
+                  VerticalAlignment="Center"
+                  Margin="0,0,10,0">
+
+                <TextBlock Grid.Column="0"
+                           Classes="code_text node_name"
+                           Classes.has_messages="{CompiledBinding HasReceivedOwnMessage, Mode=OneWay}"
+                           Classes.direct_match="{CompiledBinding IsDirectMatch, Mode=OneWay}"
+                           Text="{CompiledBinding Name, Mode=OneWay}"
+                           ToolTip.Tip="{CompiledBinding FullPath, Mode=OneWay}" />
+
+                <TextBlock Grid.Column="1"
+                           Text="="
+                           FontSize="12"
+                           Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                           IsVisible="{CompiledBinding Item.HasPayload, FallbackValue=False, Mode=OneWay}"
+                           Margin="6,0"
+                           VerticalAlignment="Center" />
+
+                <TextBlock Grid.Column="2"
+                           Classes="code_text"
+                           FontSize="12"
+                           Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                           TextWrapping="NoWrap"
+                           TextTrimming="CharacterEllipsis"
+                           VerticalAlignment="Center"
+                           IsVisible="{CompiledBinding Item.HasPayload, FallbackValue=False, Mode=OneWay}"
+                           Text="{CompiledBinding Item.CurrentPayloadPreview, FallbackValue='', Mode=OneWay}" />
+            </Grid>
+
+            <!-- Compact metadata badges -->
+            <StackPanel Grid.Column="2"
+                        Orientation="Horizontal"
+                        Spacing="5"
+                        VerticalAlignment="Center">
+
+                <!-- Retained indicator / count -->
+                <Border Classes="node_pill node_pill_retain"
+                        IsVisible="{CompiledBinding HasRetainedInSubtree, Mode=OneWay}"
+                        ToolTip.Tip="{CompiledBinding RetainedBadgeTooltip, Mode=OneWay}">
+                    <TextBlock Text="{CompiledBinding RetainedBadgeText, Mode=OneWay}" />
+                </Border>
+
+                <!-- Descendant topic count (shown for branches with child topics) -->
+                <Border Classes="node_pill"
+                        IsVisible="{CompiledBinding HasDescendantTopics, Mode=OneWay}"
+                        ToolTip.Tip="{CompiledBinding DescendantTopicCountTooltip, Mode=OneWay}">
+                    <TextBlock Text="{CompiledBinding DescendantTopicCount, StringFormat={}{0} topics, Mode=OneWay}" />
+                </Border>
+
+                <!-- Subtree message count -->
+                <Border Classes="node_pill"
+                        IsVisible="{CompiledBinding HasSubtreeMessages, Mode=OneWay}"
+                        ToolTip.Tip="{CompiledBinding SubtreeMessageCountTooltip, Mode=OneWay}">
+                    <TextBlock Text="{CompiledBinding SubtreeMessageCountText, Mode=OneWay}" />
+                </Border>
+
+                <!-- Last-updated relative age -->
+                <TextBlock Text="{CompiledBinding RelativeAgeText, Mode=OneWay}"
+                           IsVisible="{CompiledBinding HasActivity, Mode=OneWay}"
+                           FontSize="11"
+                           Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                           VerticalAlignment="Center"
+                           MinWidth="46"
+                           TextAlignment="Right"
+                           Margin="2,0,0,0" />
+            </StackPanel>
+        </Grid>
+    </Border>
 </UserControl>
