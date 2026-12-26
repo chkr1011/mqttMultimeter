@@ -4,6 +4,7 @@ using mqttMultimeter.Controls;
 using mqttMultimeter.Pages.Connection.Export;
 using mqttMultimeter.Pages.Connection.State;
 using mqttMultimeter.Services.Mqtt;
+using mqttMultimeter.Services.Secrets;
 using mqttMultimeter.Services.State;
 using ReactiveUI;
 
@@ -13,14 +14,18 @@ public class ConnectionPageViewModel : BasePageViewModel
 {
     readonly ConnectionExportService _exportService;
     readonly IMqttClientService _mqttClientService;
+    readonly ISecretStore _secretStore;
+    readonly HashSet<Guid> _trackedConnectionIds = [];
 
     public ConnectionPageViewModel(
         IMqttClientService mqttClientService,
         IStateService stateService,
-        ConnectionExportService exportService)
+        ConnectionExportService exportService,
+        ISecretStore? secretStore = null)
     {
         _mqttClientService = mqttClientService ?? throw new ArgumentNullException(nameof(mqttClientService));
         _exportService = exportService ?? throw new ArgumentNullException(nameof(exportService));
+        _secretStore = secretStore ?? NullSecretStore.Instance;
 
         ArgumentNullException.ThrowIfNull(stateService);
 
@@ -74,6 +79,10 @@ public class ConnectionPageViewModel : BasePageViewModel
 
     public bool CanDisconnect => !IsConnecting && IsConnected;
 
+    public bool IsSecretStoreAvailable => _secretStore.IsAvailable;
+
+    public string? SecretStoreUnavailableReason => _secretStore.UnavailableReason;
+
     public PageItemsViewModel<ConnectionItemViewModel> Items { get; } = new();
 
     public void AddItem()
@@ -104,7 +113,7 @@ public class ConnectionPageViewModel : BasePageViewModel
     public async Task ImportAsync(Stream stream, CancellationToken cancellationToken = default)
     {
         var state = await _exportService.ImportAsync(stream, cancellationToken);
-        var addedItems = ConnectionPageStateLoader.Append(this, state);
+        var addedItems = ConnectionPageStateLoader.Append(this, state, secretStore: null, generateNewIds: true);
 
         if (addedItems.Count > 0)
         {
@@ -176,14 +185,71 @@ public class ConnectionPageViewModel : BasePageViewModel
     void LoadState(IStateService stateService)
     {
         stateService.TryGet(ConnectionPageState.Key, out ConnectionPageState? state);
-        ConnectionPageStateLoader.Apply(this, state);
+        ConnectionPageStateLoader.Apply(this, state, _secretStore);
+
+        _trackedConnectionIds.Clear();
+        foreach (var item in Items.Collection)
+        {
+            _trackedConnectionIds.Add(item.Id);
+        }
 
         Items.SelectedItem = Items.Collection.FirstOrDefault();
     }
 
     void SaveState(object? sender, SavingStateEventArgs eventArgs)
     {
+        PersistSecrets();
+
         var state = ConnectionPageStateFactory.Create(this);
         eventArgs.StateService.Set(ConnectionPageState.Key, state);
+    }
+
+    void PersistSecrets()
+    {
+        if (!_secretStore.IsAvailable)
+        {
+            return;
+        }
+
+        var currentIds = new HashSet<Guid>();
+
+        foreach (var item in Items.Collection)
+        {
+            currentIds.Add(item.Id);
+
+            PersistSecret(ConnectionSecretKeys.Password(item.Id), item.SessionOptions.SavePassword, item.SessionOptions.Password);
+            PersistSecret(ConnectionSecretKeys.AuthenticationData(item.Id), item.SessionOptions.SaveAuthenticationData, item.SessionOptions.AuthenticationData);
+            PersistSecret(ConnectionSecretKeys.CertificatePassword(item.Id), item.SessionOptions.SaveCertificatePassword, item.SessionOptions.CertificatePassword);
+        }
+
+        foreach (var removedId in _trackedConnectionIds)
+        {
+            if (currentIds.Contains(removedId))
+            {
+                continue;
+            }
+
+            _secretStore.DeleteSecret(ConnectionSecretKeys.Password(removedId));
+            _secretStore.DeleteSecret(ConnectionSecretKeys.AuthenticationData(removedId));
+            _secretStore.DeleteSecret(ConnectionSecretKeys.CertificatePassword(removedId));
+        }
+
+        _trackedConnectionIds.Clear();
+        foreach (var id in currentIds)
+        {
+            _trackedConnectionIds.Add(id);
+        }
+    }
+
+    void PersistSecret(string key, bool shouldSave, string value)
+    {
+        if (shouldSave && !string.IsNullOrEmpty(value))
+        {
+            _secretStore.SetSecret(key, value);
+        }
+        else
+        {
+            _secretStore.DeleteSecret(key);
+        }
     }
 }

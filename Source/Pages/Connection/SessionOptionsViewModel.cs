@@ -84,7 +84,19 @@ public sealed class SessionOptionsViewModel : BaseViewModel
         set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
+    public bool SaveAuthenticationData
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
     public bool SaveCertificatePassword
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    public bool SavePassword
     {
         get;
         set => this.RaiseAndSetIfChanged(ref field, value);
