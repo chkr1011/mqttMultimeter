@@ -1,10 +1,11 @@
 using Avalonia.Controls;
-using Avalonia.Input;
 
 namespace mqttMultimeter.Main;
 
 public sealed partial class MainView : UserControl
 {
+    MainViewModel? _subscribedViewModel;
+
     public MainView()
     {
         InitializeComponent();
@@ -15,40 +16,32 @@ public sealed partial class MainView : UserControl
     void OnActivatePageRequested(object? sender, EventArgs e)
     {
         var sidebar = this.FindControl<TabControl>("Sidebar");
-
-        if (sidebar == null)
+        if (sidebar is null)
         {
             return;
         }
 
         foreach (TabItem? tabItem in sidebar.Items)
         {
-            if (tabItem == null)
-            {
-                continue;
-            }
-
-            if (ReferenceEquals(sender, tabItem.Content))
+            if (tabItem is not null && ReferenceEquals(sender, tabItem.Content))
             {
                 sidebar.SelectedItem = tabItem;
+                break;
             }
         }
     }
 
     void OnDataContextChanged(object? sender, EventArgs e)
     {
-        var viewModel = (MainViewModel?)DataContext;
-
-        if (viewModel == null)
+        if (_subscribedViewModel is not null)
         {
-            return;
+            _subscribedViewModel.ActivatePageRequested -= OnActivatePageRequested;
         }
 
-        viewModel.ActivatePageRequested += OnActivatePageRequested;
-    }
-
-    void OnUpdateAvailableNotificationPressed(object? _, PointerPressedEventArgs __)
-    {
-        ((MainViewModel)DataContext!).ShowUpdateAvailableDialog();
+        _subscribedViewModel = DataContext as MainViewModel;
+        if (_subscribedViewModel is not null)
+        {
+            _subscribedViewModel.ActivatePageRequested += OnActivatePageRequested;
+        }
     }
 }
