@@ -3,20 +3,31 @@
   <id>io.github.chkr1011.mqttMultimeter</id>
 
   <name>mqttMultimeter</name>
-  <summary>A Cross-platform MQTT Desktop Client and Debugger</summary>
+  <summary>Test and debug MQTT traffic</summary>
 
   <metadata_license>MIT</metadata_license>
   <project_license>MIT AND EPL-2.0</project_license>
 
-  <developer_name>Christian Kratky</developer_name>
+  <developer id="io.github.chkr1011">
+    <name>Christian Kratky</name>
+  </developer>
 
   <url type="homepage">https://github.com/chkr1011/mqttMultimeter</url>
+  <url type="bugtracker">https://github.com/chkr1011/mqttMultimeter/issues</url>
+  <url type="vcs-browser">https://github.com/chkr1011/mqttMultimeter</url>
 
-  <releases>
-    <release version="1.9.0.290" date="2024-08-04">
-      <description>https://github.com/chkr1011/mqttMultimeter/releases/tag/v1.9.0.290</description>
-    </release>
-  </releases>
+  <launchable type="desktop-id">io.github.chkr1011.mqttMultimeter.desktop</launchable>
+
+  <content_rating type="oars-1.1" />
+
+  <branding>
+    <color type="primary" scheme_preference="light">#dbeafe</color>
+    <color type="primary" scheme_preference="dark">#1e3a5f</color>
+  </branding>
+
+  <requires>
+    <display_length compare="ge">768</display_length>
+  </requires>
 
   <recommends>
     <control>pointing</control>
@@ -25,40 +36,62 @@
 
   <description>
     <p>
-      MQTT Multimeter is a cross platform .NET application for MQTT communication testing and analysing.
+      mqttMultimeter is an interactive MQTT desktop client and debugger for testing, inspecting, and analyzing broker traffic.
     </p>
-
-    <p>
-      Features:
-      <ul>
-        <li>Powerful inspection of message data.</li>
-        <li>Inspection of raw MQTT messages.</li>
-        <li>Publishing of messages.</li>
-        <li>Subscribing of messages.</li>
-        <li>MQTTv5 features like user properties etc.</li>
-        <li>Storage of application state (connections, subscriptions etc.).</li>
-      </ul>
-    </p>
-
-    <p>
-      Supported MQTT protocol versions:
-      <ul>
-        <li>3.1.0</li>
-        <li>3.1.1</li>
-        <li>5.0.0</li>
-      </ul>
-    </p>
-
-    <p>
-      The protocol implementation is based on the MQTTnet project. The application uses Avalonia for UI rendering and runs on nearly any platform and CPU architecture.
-    </p>
-
+    <p>Features:</p>
+    <ul>
+      <li>Connect to MQTT 3.1.0, 3.1.1, and 5.0.0 brokers over TCP, TLS, and WebSockets</li>
+      <li>Inspect live messages in the Inflight view and browse topic trees in the Topic Explorer</li>
+      <li>Preview and format JSON, XML, MessagePack, Protobuf, Hex, and Base64 payloads</li>
+      <li>Publish and subscribe with full MQTT v5 support including user properties</li>
+      <li>Monitor broker metrics, live traffic charts, and raw MQTT control packets</li>
+      <li>Persist workspaces, connections, and subscriptions across sessions with light and dark themes</li>
+    </ul>
   </description>
 
-  <launchable type="desktop-id">io.github.chkr1011.mqttMultimeter.desktop</launchable>
   <screenshots>
     <screenshot type="default">
-      <image>https://raw.githubusercontent.com/chkr1011/mqttMultimeter/ed708573f33392a10f7a82f3f2342684aeb0e87a/Images/Screenshots/InflightPage.png</image>
+      <caption>Explore hierarchical topics and payload previews</caption>
+      <image>https://raw.githubusercontent.com/chkr1011/mqttMultimeter/8a4c47b9938059c12f132275ebd2097bfc2096ad/Images/Screenshots/TopicExplorerPage.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Topic Explorer in the light theme</caption>
+      <image>https://raw.githubusercontent.com/chkr1011/mqttMultimeter/8a4c47b9938059c12f132275ebd2097bfc2096ad/Images/Screenshots/TopicExplorerPageLight.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Inspect live incoming MQTT messages</caption>
+      <image>https://raw.githubusercontent.com/chkr1011/mqttMultimeter/8a4c47b9938059c12f132275ebd2097bfc2096ad/Images/Screenshots/InflightPage.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Compose and publish MQTT messages</caption>
+      <image>https://raw.githubusercontent.com/chkr1011/mqttMultimeter/8a4c47b9938059c12f132275ebd2097bfc2096ad/Images/Screenshots/PublishPage.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Manage topic subscriptions and filters</caption>
+      <image>https://raw.githubusercontent.com/chkr1011/mqttMultimeter/8a4c47b9938059c12f132275ebd2097bfc2096ad/Images/Screenshots/SubscribePage.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Analyze raw MQTT packets in detail</caption>
+      <image>https://raw.githubusercontent.com/chkr1011/mqttMultimeter/8a4c47b9938059c12f132275ebd2097bfc2096ad/Images/Screenshots/PacketInspectionPage.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Configure broker connections and MQTT options</caption>
+      <image>https://raw.githubusercontent.com/chkr1011/mqttMultimeter/8a4c47b9938059c12f132275ebd2097bfc2096ad/Images/Screenshots/ConnectPage.png</image>
     </screenshot>
   </screenshots>
+
+  <releases>
+    <release version="2026.12.0" date="2026-12-26">
+      <url type="details">https://github.com/chkr1011/mqttMultimeter/releases/tag/v2026.12.0</url>
+      <description>
+        <p>Modernized UI with light and dark themes, Topic Explorer enhancements, native broker and traffic charts, and startup update management.</p>
+      </description>
+    </release>
+    <release version="1.10.0.318" date="2026-02-07">
+      <url type="details">https://github.com/chkr1011/mqttMultimeter/releases/tag/v1.10.0.318</url>
+    </release>
+    <release version="1.9.0.290" date="2024-08-04">
+      <url type="details">https://github.com/chkr1011/mqttMultimeter/releases/tag/v1.9.0.290</url>
+    </release>
+  </releases>
 </component>
