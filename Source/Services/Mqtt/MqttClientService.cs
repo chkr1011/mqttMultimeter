@@ -11,6 +11,7 @@ using mqttMultimeter.Controls;
 using mqttMultimeter.Pages.Connection;
 using mqttMultimeter.Pages.Publish;
 using mqttMultimeter.Pages.Subscriptions;
+using mqttMultimeter.Services.Scripting;
 using mqttMultimeter.Services.Secrets;
 using MQTTnet;
 using MQTTnet.Diagnostics.Logger;
@@ -31,6 +32,7 @@ public class MqttClientService : IMqttClientService
     const int TcpBufferSize = 1024 * 1024;
 
     readonly ILogger<MqttClientService> _logger;
+    readonly IScriptHookService? _scriptHookService;
     readonly MqttNetEventLogger _mqttNetEventLogger = new();
 
     Channel<MqttApplicationMessageReceivedEventArgs>? _receivedMessagesChannel;
@@ -57,9 +59,10 @@ public class MqttClientService : IMqttClientService
     long _notifiedMessagesCount;
     long _droppedMessagesCount;
 
-    public MqttClientService(ILogger<MqttClientService> logger)
+    public MqttClientService(ILogger<MqttClientService> logger, IScriptHookService? scriptHookService = null)
     {
         _logger = logger;
+        _scriptHookService = scriptHookService;
         _mqttNetEventLogger.LogMessagePublished += OnLogMessagePublished;
     }
 
@@ -326,7 +329,13 @@ public class MqttClientService : IMqttClientService
             }
         }
 
-        return await _mqttClient!.PublishAsync(applicationMessageBuilder.Build());
+        var applicationMessage = applicationMessageBuilder.Build();
+        if (_scriptHookService is not null)
+        {
+            applicationMessage = _scriptHookService.ApplyPublishPreProcessors(applicationMessage);
+        }
+
+        return await _mqttClient!.PublishAsync(applicationMessage);
     }
 
     public async Task<MqttClientSubscribeResult> Subscribe(SubscriptionItemViewModel subscriptionItem)

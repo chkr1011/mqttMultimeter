@@ -9,6 +9,7 @@ using mqttMultimeter.Pages.Info;
 using mqttMultimeter.Pages.Log;
 using mqttMultimeter.Pages.PacketInspector;
 using mqttMultimeter.Pages.Publish;
+using mqttMultimeter.Pages.Scripts;
 using mqttMultimeter.Pages.Settings;
 using mqttMultimeter.Pages.Subscriptions;
 using mqttMultimeter.Pages.TopicExplorer;
@@ -36,6 +37,7 @@ public sealed class MainViewModel : BaseViewModel
     public MainViewModel(ConnectionPageViewModel connectionPage,
         PublishPageViewModel publishPage,
         SubscriptionsPageViewModel subscriptionsPage,
+        ScriptsPageViewModel scriptsPage,
         InflightPageViewModel inflightPage,
         TopicExplorerPageViewModel topicExplorerPage,
         BrokerDashboardPageViewModel brokerDashboardPage,
@@ -54,6 +56,7 @@ public sealed class MainViewModel : BaseViewModel
         ConnectionPage = AttachEvents(connectionPage);
         PublishPage = AttachEvents(publishPage);
         SubscriptionsPage = AttachEvents(subscriptionsPage);
+        ScriptsPage = AttachEvents(scriptsPage);
         InflightPage = AttachEvents(inflightPage);
         TopicExplorerPage = AttachEvents(topicExplorerPage);
         BrokerDashboardPage = AttachEvents(brokerDashboardPage);
@@ -145,6 +148,8 @@ public sealed class MainViewModel : BaseViewModel
     public PacketInspectorPageViewModel PacketInspectorPage { get; }
 
     public PublishPageViewModel PublishPage { get; }
+
+    public ScriptsPageViewModel ScriptsPage { get; }
 
     public SubscriptionsPageViewModel SubscriptionsPage { get; }
 

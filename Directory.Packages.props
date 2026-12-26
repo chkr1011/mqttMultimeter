@@ -13,6 +13,7 @@
         <PackageVersion Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.3" />
         <PackageVersion Include="DynamicData" Version="9.5.0" />
         <PackageVersion Include="Google.Protobuf" Version="3.37.1" />
+        <PackageVersion Include="Jint" Version="4.19.0" />
         <PackageVersion Include="MessagePack" Version="4.1.2" />
         <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
         <PackageVersion Include="Microsoft.Extensions.Logging" Version="11.0.1" />

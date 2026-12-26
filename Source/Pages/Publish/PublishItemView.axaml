@@ -186,8 +186,9 @@
 
         <!-- The response -->
         <controls:GroupBox Grid.Row="2"
+                           Margin="0,10,0,0"
                            Header="Response">
-            <TabControl Padding="0">
+            <TabControl>
                 <TabItem Header="General">
                     <Grid ColumnDefinitions="Auto,*"
                           RowDefinitions="Auto,Auto,Auto,Auto">

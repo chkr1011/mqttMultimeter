@@ -63,6 +63,7 @@
 
         <controls:GroupBox Grid.Row="2"
                            Grid.Column="0"
+                           Margin="0,10,0,0"
                            Header="Response">
             <TabControl>
                 <!-- The general tab -->

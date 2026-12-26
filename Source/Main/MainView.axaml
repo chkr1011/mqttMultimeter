@@ -90,6 +90,14 @@
                         </TabItem.Header>
                     </TabItem>
 
+                    <!-- Scripts -->
+                    <TabItem Content="{CompiledBinding ScriptsPage, Mode=OneTime}"
+                             ToolTip.Tip="Scripts">
+                        <TabItem.Header>
+                            <PathIcon Data="{StaticResource code_regular}" />
+                        </TabItem.Header>
+                    </TabItem>
+
                     <!-- Inflight -->
                     <TabItem Content="{CompiledBinding InflightPage, Mode=OneTime}"
                              ToolTip.Tip="Inflight">
