@@ -121,11 +121,22 @@
             <Setter Property="Padding"
                     Value="14,7" />
             <Setter Property="Margin"
-                    Value="0,0,2,0" />
+                    Value="6,4,2,4" />
+            <Setter Property="CornerRadius"
+                    Value="6" />
             <Setter Property="MinHeight"
-                    Value="34" />
+                    Value="32" />
+            <Setter Property="Cursor"
+                    Value="Hand" />
             <Setter Property="Foreground"
                     Value="{DynamicResource AppSubtleForegroundBrush}" />
+        </Style>
+
+        <Style Selector="TabControl.dashboard_tabs > TabItem:pointerover /template/ Border#PART_LayoutRoot">
+            <Setter Property="Background"
+                    Value="{DynamicResource AppTabItemHoverBackgroundBrush}" />
+            <Setter Property="CornerRadius"
+                    Value="6" />
         </Style>
 
         <Style Selector="TabControl.dashboard_tabs > TabItem:pointerover">
@@ -133,11 +144,18 @@
                     Value="{DynamicResource AppBadgeForegroundBrush}" />
         </Style>
 
+        <Style Selector="TabControl.dashboard_tabs > TabItem:selected /template/ Border#PART_LayoutRoot">
+            <Setter Property="Background"
+                    Value="{DynamicResource AppTabItemSelectedBackgroundBrush}" />
+            <Setter Property="CornerRadius"
+                    Value="6" />
+        </Style>
+
         <Style Selector="TabControl.dashboard_tabs > TabItem:selected">
             <Setter Property="FontWeight"
                     Value="SemiBold" />
             <Setter Property="Foreground"
-                    Value="{DynamicResource AppSidebarSelectedIconBrush}" />
+                    Value="{DynamicResource AppTabItemSelectedForegroundBrush}" />
         </Style>
 
         <Style Selector="TabControl.dashboard_tabs > TabItem > Border > Panel > ContentPresenter">

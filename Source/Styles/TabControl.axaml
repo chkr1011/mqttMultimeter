@@ -1,41 +1,143 @@
 ﻿<Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Design.PreviewWith>
-
-        <TabControl Width="400"
-                    Height="400">
-            <TabItem Header="Header 1">
-                <Button Content="A" />
-            </TabItem>
-            <TabItem Header="Header 2">
-                <Button Content="A" />
-            </TabItem>
-            <TabItem Header="Header 3">
-                <Button Content="A" />
-            </TabItem>
-        </TabControl>
-
+        <Border Padding="20"
+                Background="{DynamicResource AppBackgroundBrush}">
+            <TabControl Width="460"
+                        Height="240">
+                <TabItem Header="Payload">
+                    <TextBlock Text="Payload content" />
+                </TabItem>
+                <TabItem Header="Properties">
+                    <TextBlock Text="Properties content" />
+                </TabItem>
+                <TabItem Header="User Properties">
+                    <TextBlock Text="User properties content" />
+                </TabItem>
+            </TabControl>
+        </Border>
     </Design.PreviewWith>
 
-    <Style Selector="TabControl">
+    <Style Selector="TabControl:not(.sidebar):not(.dashboard_tabs)">
         <Setter Property="Margin"
                 Value="0" />
         <Setter Property="Padding"
                 Value="0" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        CornerRadius="{TemplateBinding CornerRadius}"
+                        Background="{TemplateBinding Background}"
+                        Padding="{TemplateBinding Padding}"
+                        HorizontalAlignment="{TemplateBinding HorizontalAlignment}"
+                        VerticalAlignment="{TemplateBinding VerticalAlignment}">
+                    <DockPanel>
+                        <Border Name="PART_TabStripBorder"
+                                DockPanel.Dock="{TemplateBinding TabStripPlacement}"
+                                Margin="0,0,0,8"
+                                Background="{DynamicResource AppTabStripBackgroundBrush}"
+                                BorderBrush="{DynamicResource AppTabStripBorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="7"
+                                Padding="3">
+                            <ItemsPresenter Name="PART_ItemsPresenter"
+                                            ItemsPanel="{TemplateBinding ItemsPanel}" />
+                        </Border>
+
+                        <ContentPresenter Name="PART_SelectedContentHost"
+                                          HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                                          Content="{TemplateBinding SelectedContent}"
+                                          ContentTemplate="{TemplateBinding SelectedContentTemplate}" />
+                    </DockPanel>
+                </Border>
+            </ControlTemplate>
+        </Setter>
     </Style>
 
-    <Style Selector="TabItem">
+    <Style Selector="TabControl:not(.sidebar):not(.dashboard_tabs) > TabItem">
         <Setter Property="FontSize"
-                Value="13" />
+                Value="12.5" />
+        <Setter Property="FontWeight"
+                Value="Medium" />
+        <Setter Property="Foreground"
+                Value="{DynamicResource AppSubtleForegroundBrush}" />
+        <Setter Property="Background"
+                Value="Transparent" />
+        <Setter Property="BorderBrush"
+                Value="Transparent" />
+        <Setter Property="BorderThickness"
+                Value="1" />
+        <Setter Property="CornerRadius"
+                Value="5" />
         <Setter Property="Padding"
-                Value="0,0,16,0" />
+                Value="13,5" />
+        <Setter Property="Margin"
+                Value="0,0,3,0" />
         <Setter Property="MinHeight"
-                Value="32" />
+                Value="30" />
+        <Setter Property="Cursor"
+                Value="Hand" />
+        <Setter Property="VerticalContentAlignment"
+                Value="Center" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Name="PART_LayoutRoot"
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        CornerRadius="{TemplateBinding CornerRadius}"
+                        Padding="{TemplateBinding Padding}">
+                    <Panel>
+                        <ContentPresenter Name="PART_ContentPresenter"
+                                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                          Content="{TemplateBinding Header}"
+                                          ContentTemplate="{TemplateBinding HeaderTemplate}"
+                                          FontFamily="{TemplateBinding FontFamily}"
+                                          FontSize="{TemplateBinding FontSize}"
+                                          FontWeight="{TemplateBinding FontWeight}" />
+                        <Border Name="PART_SelectedIndicator"
+                                Height="2"
+                                CornerRadius="1"
+                                VerticalAlignment="Bottom"
+                                HorizontalAlignment="Stretch"
+                                Margin="2,0,2,-4"
+                                IsVisible="False"
+                                Background="{DynamicResource AppSidebarSelectedIconBrush}" />
+                    </Panel>
+                </Border>
+            </ControlTemplate>
+        </Setter>
     </Style>
 
-    <Style Selector="TabItem > Border > Panel > ContentPresenter">
-        <Setter Property="Margin"
-                Value="0,0,0,10" />
+    <Style Selector="TabControl:not(.sidebar):not(.dashboard_tabs) > TabItem:pointerover">
+        <Setter Property="Background"
+                Value="{DynamicResource AppTabItemHoverBackgroundBrush}" />
+        <Setter Property="Foreground"
+                Value="{DynamicResource AppBadgeForegroundBrush}" />
+    </Style>
+
+    <Style Selector="TabControl:not(.sidebar):not(.dashboard_tabs) > TabItem:selected">
+        <Setter Property="Background"
+                Value="{DynamicResource AppTabItemSelectedBackgroundBrush}" />
+        <Setter Property="BorderBrush"
+                Value="{DynamicResource AppTabItemSelectedBorderBrush}" />
+        <Setter Property="Foreground"
+                Value="{DynamicResource AppTabItemSelectedForegroundBrush}" />
+        <Setter Property="FontWeight"
+                Value="SemiBold" />
+    </Style>
+
+    <Style Selector="TabControl:not(.sidebar):not(.dashboard_tabs) > TabItem:selected /template/ Border#PART_SelectedIndicator">
+        <Setter Property="IsVisible"
+                Value="True" />
+    </Style>
+
+    <Style Selector="TabControl:not(.sidebar):not(.dashboard_tabs) > TabItem:disabled">
+        <Setter Property="Opacity"
+                Value="0.5" />
     </Style>
 
 </Styles>
