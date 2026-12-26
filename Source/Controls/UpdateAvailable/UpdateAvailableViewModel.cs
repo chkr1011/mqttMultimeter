@@ -1,5 +1,6 @@
 using mqttMultimeter.Common;
 using mqttMultimeter.Services.Updates.Model;
+using mqttMultimeter.Text;
 using ReactiveUI;
 using ReactiveUI.Primitives;
 
@@ -36,8 +37,8 @@ public sealed class UpdateAvailableViewModel : BaseViewModel
         ArgumentNullException.ThrowIfNull(releases);
         _openDownloadPage = openDownloadPage ?? throw new ArgumentNullException(nameof(openDownloadPage));
 
-        CurrentVersion = FormatVersion(currentVersion);
-        LatestVersion = FormatVersion(latestVersion);
+        CurrentVersion = VersionDisplayFormatter.FormatWithPrefix(currentVersion);
+        LatestVersion = VersionDisplayFormatter.FormatWithPrefix(latestVersion);
         Releases = releases.Select(release => new UpdateReleaseViewModel(release)).ToList();
 
         SummaryText = Releases.Count == 1
@@ -71,18 +72,5 @@ public sealed class UpdateAvailableViewModel : BaseViewModel
     {
         _openDownloadPage();
         CloseRequested?.Invoke(this, EventArgs.Empty);
-    }
-
-    static string FormatVersion(string version)
-    {
-        var trimmed = version.Trim();
-        if (string.IsNullOrEmpty(trimmed))
-        {
-            return string.Empty;
-        }
-
-        return trimmed.StartsWith('v') || trimmed.StartsWith('V')
-            ? trimmed
-            : $"v{trimmed}";
     }
 }
