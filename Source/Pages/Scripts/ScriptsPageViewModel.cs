@@ -1,5 +1,6 @@
 using System.Collections.Specialized;
 using mqttMultimeter.Common;
+using mqttMultimeter.Pages.Scripts.Completion;
 using mqttMultimeter.Pages.Scripts.State;
 using mqttMultimeter.Services.Scripting;
 using mqttMultimeter.Services.State;
@@ -37,6 +38,9 @@ public sealed class ScriptsPageViewModel : BasePageViewModel
         stateService.Saving += SaveState;
         LoadState(stateService);
         UpdateSessionStoreBadge();
+
+        this.WhenAnyValue(x => x.Items.SelectedItem)
+            .Subscribe(selected => selected?.RefreshReferenceItems());
     }
 
     public PageItemsViewModel<ScriptItemViewModel> Items { get; } = new();
@@ -98,6 +102,17 @@ public sealed class ScriptsPageViewModel : BasePageViewModel
     public void ClearSessionStore()
     {
         _sessionStore.Clear();
+    }
+
+    public ScriptCompletionContext GetCompletionContext()
+    {
+        return new ScriptCompletionContext
+        {
+            ConnectionNames = _clientAdapter.GetConnectionNames(),
+            PublishItemNames = _clientAdapter.GetPublishItemNames(),
+            SubscriptionItemNames = _clientAdapter.GetSubscriptionItemNames(),
+            StateKeys = _sessionStore.Keys()
+        };
     }
 
     internal void RegisterLoadedItem(ScriptItemViewModel item)

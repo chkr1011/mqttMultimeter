@@ -1,8 +1,11 @@
+using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using mqttMultimeter.Common;
+using mqttMultimeter.Pages.Scripts.Completion;
+using mqttMultimeter.Pages.Scripts.Reference;
 using mqttMultimeter.Services.Scripting;
 using ReactiveUI;
 using ReactiveUI.Primitives.Concurrency;
@@ -20,9 +23,12 @@ public sealed class ScriptItemViewModel : BaseViewModel
     {
         OwnerPage = ownerPage ?? throw new ArgumentNullException(nameof(ownerPage));
         Id = id is { } existing && existing != Guid.Empty ? existing : Guid.NewGuid();
+        RebuildReferenceItems();
     }
 
     public event EventHandler? DefinitionChanged;
+
+    public event Action<string>? InsertSnippetRequested;
 
     public Guid Id { get; }
 
@@ -73,8 +79,10 @@ public sealed class ScriptItemViewModel : BaseViewModel
             this.RaisePropertyChanged(nameof(IsAutoResponder));
             this.RaisePropertyChanged(nameof(BadgeText));
             this.RaisePropertyChanged(nameof(HookHintText));
+            this.RaisePropertyChanged(nameof(ModeOverviewMarkdown));
             this.RaisePropertyChanged(nameof(PrimaryActionText));
             this.RaisePropertyChanged(nameof(SubtitleText));
+            RebuildReferenceItems();
             RaiseDefinitionChanged();
         }
     }
@@ -127,6 +135,43 @@ public sealed class ScriptItemViewModel : BaseViewModel
     public string BadgeText => SelectedHookType.BadgeText;
 
     public string HookHintText => SelectedHookType.HintText;
+
+    public string ModeOverviewMarkdown => ScriptApiCatalog.GetModeOverviewMarkdown(HookType);
+
+    public bool IsReferenceVisible
+    {
+        get;
+        set
+        {
+            if (field != value)
+            {
+                this.RaiseAndSetIfChanged(ref field, value);
+                if (value)
+                {
+                    RebuildReferenceItems();
+                }
+            }
+        }
+    } = true;
+
+    public string ReferenceFilterText
+    {
+        get;
+        set
+        {
+            if (!string.Equals(field, value, StringComparison.Ordinal))
+            {
+                this.RaiseAndSetIfChanged(ref field, value);
+                RebuildReferenceItems();
+            }
+        }
+    } = string.Empty;
+
+    public ObservableCollection<ScriptReferenceItemViewModel> ReferenceItems { get; } = [];
+
+    public ObservableCollection<ScriptReferenceItemViewModel> SavedProfileItems { get; } = [];
+
+    public bool HasSavedProfileItems => SavedProfileItems.Count > 0;
 
     public string PrimaryActionText => IsWorkflow ? "Run" : "Test Hook";
 
@@ -518,6 +563,125 @@ public sealed class ScriptItemViewModel : BaseViewModel
         IsLastExecutionSuccess = isSuccess;
         IsLastExecutionError = isError;
         this.RaisePropertyChanged(nameof(HasExecutionStatus));
+    }
+
+    public void RefreshReferenceItems()
+    {
+        RebuildReferenceItems();
+    }
+
+    public void RequestSnippetInsertion(string snippet)
+    {
+        if (!string.IsNullOrEmpty(snippet))
+        {
+            InsertSnippetRequested?.Invoke(snippet);
+        }
+    }
+
+    void RebuildReferenceItems()
+    {
+        var filter = ReferenceFilterText?.Trim() ?? string.Empty;
+
+        ReferenceItems.Clear();
+        foreach (var entry in ScriptApiCatalog.Entries)
+        {
+            if (!entry.Supports(HookType))
+            {
+                continue;
+            }
+
+            if (!string.IsNullOrEmpty(filter) &&
+                !entry.Signature.Contains(filter, StringComparison.OrdinalIgnoreCase) &&
+                !entry.MemberName.Contains(filter, StringComparison.OrdinalIgnoreCase) &&
+                !entry.Category.Contains(filter, StringComparison.OrdinalIgnoreCase) &&
+                !entry.SummaryMarkdown.Contains(filter, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            ReferenceItems.Add(new ScriptReferenceItemViewModel(
+                entry.Category,
+                entry.Badge,
+                entry.Signature,
+                entry.SummaryMarkdown,
+                entry.SnippetToInsert,
+                RequestSnippetInsertion));
+        }
+
+        SavedProfileItems.Clear();
+        if (HookType is ScriptHookType.Workflow or ScriptHookType.AutoResponder)
+        {
+            var ctx = OwnerPage.GetCompletionContext();
+            if (HookType == ScriptHookType.Workflow)
+            {
+                foreach (var conn in ctx.ConnectionNames.Where(n => !string.IsNullOrWhiteSpace(n)))
+                {
+                    if (MatchesFilter(conn, "connect", filter))
+                    {
+                        var escaped = EscapeJsString(conn);
+                        SavedProfileItems.Add(new ScriptReferenceItemViewModel(
+                            "Saved Profiles",
+                            "connection",
+                            $"client.connect(\"{conn}\")",
+                            $"Connects saved profile **{conn}**.",
+                            $"await client.connect(\"{escaped}\");",
+                            RequestSnippetInsertion));
+                    }
+                }
+            }
+
+            foreach (var pub in ctx.PublishItemNames.Where(n => !string.IsNullOrWhiteSpace(n)))
+            {
+                if (MatchesFilter(pub, "publishItem", filter))
+                {
+                    var escaped = EscapeJsString(pub);
+                    SavedProfileItems.Add(new ScriptReferenceItemViewModel(
+                        "Saved Profiles",
+                        "publish",
+                        $"client.publishItem(\"{pub}\")",
+                        $"Publishes saved template **{pub}**.",
+                        $"await client.publishItem(\"{escaped}\");",
+                        RequestSnippetInsertion));
+                }
+            }
+
+            if (HookType == ScriptHookType.Workflow)
+            {
+                foreach (var sub in ctx.SubscriptionItemNames.Where(n => !string.IsNullOrWhiteSpace(n)))
+                {
+                    if (MatchesFilter(sub, "subscribeItem", filter))
+                    {
+                        var escaped = EscapeJsString(sub);
+                        SavedProfileItems.Add(new ScriptReferenceItemViewModel(
+                            "Saved Profiles",
+                            "subscribe",
+                            $"client.subscribeItem(\"{sub}\")",
+                            $"Subscribes saved template **{sub}**.",
+                            $"await client.subscribeItem(\"{escaped}\");",
+                            RequestSnippetInsertion));
+                    }
+                }
+            }
+        }
+
+        this.RaisePropertyChanged(nameof(HasSavedProfileItems));
+    }
+
+    static bool MatchesFilter(string profileName, string commandName, string filter)
+    {
+        if (string.IsNullOrEmpty(filter))
+        {
+            return true;
+        }
+
+        return profileName.Contains(filter, StringComparison.OrdinalIgnoreCase) ||
+               commandName.Contains(filter, StringComparison.OrdinalIgnoreCase);
+    }
+
+    static string EscapeJsString(string value)
+    {
+        return value.Replace("\\", "\\\\", StringComparison.Ordinal)
+            .Replace("\"", "\\\"", StringComparison.Ordinal);
     }
 
     void RaiseDefinitionChanged()
