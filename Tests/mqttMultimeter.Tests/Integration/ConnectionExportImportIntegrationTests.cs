@@ -37,14 +37,14 @@ public sealed class ConnectionExportImportIntegrationTests
         prod.ServerOptions.SelectedTlsVersion = prod.ServerOptions.TlsVersions.First(t => t.Value == SslProtocols.Tls13);
         prod.ServerOptions.SelectedProtocolVersion = prod.ServerOptions.ProtocolVersions.First(p => p.Value == MqttProtocolVersion.V500);
         prod.SessionOptions.ClientId = "prod-client-01";
-        prod.SessionOptions.UserName = "ops";
-        prod.SessionOptions.Password = "top-secret-pw";
-        prod.SessionOptions.SavePassword = true;
-        prod.SessionOptions.AuthenticationMethod = "SCRAM-SHA-256";
-        prod.SessionOptions.AuthenticationData = "top-secret-auth";
-        prod.SessionOptions.SaveAuthenticationData = true;
-        prod.SessionOptions.CertificatePassword = "top-secret-cert-pw";
-        prod.SessionOptions.SaveCertificatePassword = true;
+        prod.AuthenticationOptions.UserName = "ops";
+        prod.AuthenticationOptions.Password = "top-secret-pw";
+        prod.AuthenticationOptions.SavePassword = true;
+        prod.AuthenticationOptions.AuthenticationMethod = "SCRAM-SHA-256";
+        prod.AuthenticationOptions.AuthenticationData = "top-secret-auth";
+        prod.AuthenticationOptions.SaveAuthenticationData = true;
+        prod.AuthenticationOptions.CertificatePassword = "top-secret-cert-pw";
+        prod.AuthenticationOptions.SaveCertificatePassword = true;
 
         var singleFilePath = exportDir.GetFilePath(ConnectionExportService.CreateSuggestedFileName(prod.Name));
         await using (var writeStream = File.Create(singleFilePath))
@@ -82,13 +82,13 @@ public sealed class ConnectionExportImportIntegrationTests
         Assert.AreEqual(SslProtocols.Tls13, restored.ServerOptions.SelectedTlsVersion.Value);
         Assert.AreEqual(MqttProtocolVersion.V500, restored.ServerOptions.SelectedProtocolVersion.Value);
         Assert.AreEqual("prod-client-01", restored.SessionOptions.ClientId);
-        Assert.AreEqual("ops", restored.SessionOptions.UserName);
+        Assert.AreEqual("ops", restored.AuthenticationOptions.UserName);
         Assert.AreNotEqual(prod.Id, restored.Id);
-        Assert.AreEqual(string.Empty, restored.SessionOptions.Password);
-        Assert.IsFalse(restored.SessionOptions.SavePassword);
-        Assert.AreEqual(string.Empty, restored.SessionOptions.AuthenticationData);
-        Assert.IsFalse(restored.SessionOptions.SaveAuthenticationData);
-        Assert.AreEqual(string.Empty, restored.SessionOptions.CertificatePassword);
-        Assert.IsFalse(restored.SessionOptions.SaveCertificatePassword);
+        Assert.AreEqual(string.Empty, restored.AuthenticationOptions.Password);
+        Assert.IsFalse(restored.AuthenticationOptions.SavePassword);
+        Assert.AreEqual(string.Empty, restored.AuthenticationOptions.AuthenticationData);
+        Assert.IsFalse(restored.AuthenticationOptions.SaveAuthenticationData);
+        Assert.AreEqual(string.Empty, restored.AuthenticationOptions.CertificatePassword);
+        Assert.IsFalse(restored.AuthenticationOptions.SaveCertificatePassword);
     }
 }

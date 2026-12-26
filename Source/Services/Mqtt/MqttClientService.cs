@@ -152,13 +152,13 @@ public class MqttClientService : IMqttClientService
         _mqttClient = new MqttClientFactory(_mqttNetEventLogger).CreateMqttClient();
         _mqttClient.DisconnectedAsync += OnDisconnected;
 
-        var resolvedPassword = EnvironmentVariableResolver.Resolve(item.SessionOptions.Password);
+        var resolvedPassword = EnvironmentVariableResolver.Resolve(item.AuthenticationOptions.Password);
 
         var clientOptionsBuilder = new MqttClientOptionsBuilder().WithTimeout(TimeSpan.FromSeconds(item.ServerOptions.CommunicationTimeout))
             .WithProtocolVersion(item.ServerOptions.SelectedProtocolVersion.Value)
             .WithClientId(item.SessionOptions.ClientId)
             .WithCleanSession(item.SessionOptions.CleanSession)
-            .WithCredentials(item.SessionOptions.UserName, resolvedPassword)
+            .WithCredentials(item.AuthenticationOptions.UserName, resolvedPassword)
             .WithRequestProblemInformation(item.SessionOptions.RequestProblemInformation)
             .WithRequestResponseInformation(item.SessionOptions.RequestResponseInformation)
             .WithKeepAlivePeriod(TimeSpan.FromSeconds(item.SessionOptions.KeepAliveInterval))
@@ -170,10 +170,10 @@ public class MqttClientService : IMqttClientService
             clientOptionsBuilder.WithSessionExpiryInterval((uint)item.SessionOptions.SessionExpiryInterval);
         }
 
-        if (!string.IsNullOrEmpty(item.SessionOptions.AuthenticationMethod))
+        if (!string.IsNullOrEmpty(item.AuthenticationOptions.AuthenticationMethod))
         {
-            var resolvedAuthenticationData = EnvironmentVariableResolver.Resolve(item.SessionOptions.AuthenticationData);
-            clientOptionsBuilder.WithEnhancedAuthentication(item.SessionOptions.AuthenticationMethod, Convert.FromBase64String(resolvedAuthenticationData));
+            var resolvedAuthenticationData = EnvironmentVariableResolver.Resolve(item.AuthenticationOptions.AuthenticationData);
+            clientOptionsBuilder.WithEnhancedAuthentication(item.AuthenticationOptions.AuthenticationMethod, Convert.FromBase64String(resolvedAuthenticationData));
         }
 
         if (item.ServerOptions.SelectedTransport.Value == Transport.Tcp)
@@ -584,18 +584,18 @@ public class MqttClientService : IMqttClientService
                     o.WithIgnoreCertificateRevocationErrors();
                 }
 
-                if (!string.IsNullOrEmpty(source.SessionOptions.CertificatePath))
+                if (!string.IsNullOrEmpty(source.AuthenticationOptions.CertificatePath))
                 {
                     X509Certificate2Collection certificates = new();
-                    var resolvedCertificatePassword = EnvironmentVariableResolver.Resolve(source.SessionOptions.CertificatePassword);
+                    var resolvedCertificatePassword = EnvironmentVariableResolver.Resolve(source.AuthenticationOptions.CertificatePassword);
 
                     if (string.IsNullOrEmpty(resolvedCertificatePassword))
                     {
-                        certificates.Add(X509CertificateLoader.LoadCertificateFromFile(source.SessionOptions.CertificatePath));
+                        certificates.Add(X509CertificateLoader.LoadCertificateFromFile(source.AuthenticationOptions.CertificatePath));
                     }
                     else
                     {
-                        certificates.Add(X509CertificateLoader.LoadPkcs12FromFile(source.SessionOptions.CertificatePath, resolvedCertificatePassword));
+                        certificates.Add(X509CertificateLoader.LoadPkcs12FromFile(source.AuthenticationOptions.CertificatePath, resolvedCertificatePassword));
                     }
 
                     o.WithClientCertificates(certificates);

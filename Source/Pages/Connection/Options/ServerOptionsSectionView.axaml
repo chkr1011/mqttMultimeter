@@ -1,0 +1,101 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:connection="clr-namespace:mqttMultimeter.Pages.Connection"
+             xmlns:common="clr-namespace:mqttMultimeter.Common"
+             xmlns:controls="clr-namespace:mqttMultimeter.Controls"
+             x:Class="mqttMultimeter.Pages.Connection.ServerOptionsSectionView"
+             x:DataType="connection:ServerOptionsViewModel">
+
+    <Expander Header="SERVER"
+              IsExpanded="True">
+        <controls:AutoGrid ColumnDefinitions="Auto,*,16,Auto,*"
+                           HorizontalAlignment="Stretch">
+
+            <!-- The transport -->
+            <Label Grid.Column="0"
+                   Classes="caption"
+                   Content="Transport protocol" />
+            <WrapPanel Grid.Column="1"
+                       VerticalAlignment="Center"
+                       ItemSpacing="8"
+                       LineSpacing="4">
+                <ComboBox Classes="value"
+                          Width="125"
+                          ItemsSource="{CompiledBinding Transports, Mode=OneWay}"
+                          SelectedItem="{CompiledBinding SelectedTransport, Mode=TwoWay}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="connection:TransportViewModel">
+                            <TextBlock Text="{CompiledBinding DisplayValue, Mode=OneWay}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <ComboBox Margin="0,5"
+                          Classes="value"
+                          ItemsSource="{CompiledBinding TlsVersions, Mode=OneWay}"
+                          SelectedItem="{CompiledBinding SelectedTlsVersion, Mode=TwoWay}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="common:EnumViewModel">
+                            <TextBlock Text="{CompiledBinding DisplayValue, Mode=OneWay}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <CheckBox IsChecked="{CompiledBinding IgnoreCertificateErrors, Mode=TwoWay}"
+                          Content="Ignore certificate errors" />
+            </WrapPanel>
+
+            <!-- The MQTT protocol version -->
+            <Label Grid.Column="3"
+                   Classes="caption"
+                   Content="MQTT protocol version" />
+            <ComboBox Grid.Column="4"
+                      Classes="value"
+                      VerticalAlignment="Center"
+                      ItemsSource="{CompiledBinding ProtocolVersions, Mode=OneWay}"
+                      SelectedItem="{CompiledBinding SelectedProtocolVersion, Mode=TwoWay}">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="common:EnumViewModel">
+                        <TextBlock Text="{CompiledBinding DisplayValue, Mode=OneWay}" />
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+
+            <!-- The host -->
+            <Label Grid.Column="0"
+                   controls:AutoGrid.IsNextRow="True"
+                   Classes="caption"
+                   Content="{CompiledBinding SelectedTransport.HostDisplayValue, Mode=OneWay}" />
+            <TextBox Grid.Column="1"
+                     Text="{CompiledBinding Host, Mode=TwoWay}"
+                     Classes="value code_text" />
+
+            <Label Grid.Column="3"
+                   Classes="caption"
+                   IsVisible="{CompiledBinding SelectedTransport.IsPortAvailable, Mode=OneWay}"
+                   Content="Port" />
+            <NumericUpDown Classes="value"
+                           Minimum="0"
+                           Maximum="65535"
+                           IsVisible="{CompiledBinding SelectedTransport.IsPortAvailable, Mode=OneWay}"
+                           Value="{CompiledBinding Port, Mode=TwoWay}"
+                           Grid.Column="4" />
+
+            <!-- Timeouts & flow control -->
+            <Label Grid.Column="0"
+                   Classes="caption"
+                   controls:AutoGrid.IsNextRow="True"
+                   Content="Communication timeout" />
+            <NumericUpDown Grid.Column="1"
+                           Minimum="0"
+                           Classes="value"
+                           Value="{CompiledBinding CommunicationTimeout, Mode=TwoWay}" />
+
+            <Label Grid.Column="3"
+                   Classes="caption"
+                   Content="Receive maximum" />
+            <NumericUpDown Grid.Column="4"
+                           Minimum="0"
+                           Classes="value"
+                           Value="{CompiledBinding ReceiveMaximum, Mode=TwoWay}" />
+        </controls:AutoGrid>
+    </Expander>
+</UserControl>

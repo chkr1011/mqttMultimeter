@@ -1,0 +1,45 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:connection="clr-namespace:mqttMultimeter.Pages.Connection"
+             xmlns:controls="clr-namespace:mqttMultimeter.Controls"
+             x:Class="mqttMultimeter.Pages.Connection.ConnectResponseAuthTabView"
+             x:DataType="connection:ConnectResponseViewModel">
+
+    <Grid RowDefinitions="Auto,*"
+          Margin="12,8,12,12">
+        <Border Grid.Row="0"
+                Classes="response_section"
+                Margin="0,0,0,8">
+            <Grid ColumnDefinitions="Auto,*"
+                  RowDefinitions="Auto,Auto">
+                <TextBlock Grid.Row="0"
+                           Grid.Column="0"
+                           Text="Authentication method"
+                           Classes="response_field_label" />
+                <SelectableTextBlock Grid.Row="0"
+                                     Grid.Column="1"
+                                     Text="{CompiledBinding AuthenticationMethodDisplay, Mode=OneWay}"
+                                     Classes="response_field_value" />
+
+                <TextBlock Grid.Row="1"
+                           Grid.Column="0"
+                           Text="Authentication data"
+                           Classes="response_field_label" />
+                <SelectableTextBlock Grid.Row="1"
+                                     Grid.Column="1"
+                                     Text="{CompiledBinding AuthenticationDataSizeDisplay, Mode=OneWay}"
+                                     Classes="response_field_value" />
+            </Grid>
+        </Border>
+
+        <controls:BufferInspectorView Grid.Row="1"
+                                      IsVisible="{CompiledBinding HasAuthenticationData, Mode=OneWay}"
+                                      Buffer="{CompiledBinding AuthenticationData, Mode=OneWay}" />
+
+        <TextBlock Grid.Row="1"
+                   IsVisible="{CompiledBinding !HasAuthenticationData, Mode=OneWay}"
+                   Text="No enhanced authentication data returned by the broker."
+                   Classes="response_empty_text"
+                   Margin="2,4" />
+    </Grid>
+</UserControl>

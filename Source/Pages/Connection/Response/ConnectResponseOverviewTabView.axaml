@@ -1,0 +1,170 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:connection="clr-namespace:mqttMultimeter.Pages.Connection"
+             xmlns:controls="clr-namespace:mqttMultimeter.Controls"
+             x:Class="mqttMultimeter.Pages.Connection.ConnectResponseOverviewTabView"
+             x:DataType="connection:ConnectResponseViewModel">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Spacing="10"
+                    Margin="12,8,12,12">
+
+            <!-- Broker capabilities strip (MQTT 5.0) -->
+            <Border Classes="response_section">
+                <StackPanel>
+                    <TextBlock Text="BROKER CAPABILITIES (MQTT 5.0)"
+                               Classes="response_section_title" />
+                    <WrapPanel ItemSpacing="8"
+                               LineSpacing="6">
+                        <Border Classes="badge badge_info"
+                                ToolTip.Tip="Maximum Quality of Service level supported by the broker">
+                            <TextBlock Text="{CompiledBinding MaximumQoSBadgeText, Mode=OneWay}" />
+                        </Border>
+
+                        <controls:CapabilityBadge Label="Retain"
+                                                  IsSupported="{CompiledBinding RetainAvailable, Mode=OneWay}"
+                                                  ToolTip.Tip="Indicates whether retained messages are supported by the broker" />
+
+                        <controls:CapabilityBadge Label="Wildcard Subscriptions"
+                                                  IsSupported="{CompiledBinding WildcardSubscriptionAvailable, Mode=OneWay}"
+                                                  ToolTip.Tip="Indicates whether wildcard subscriptions (+ and #) are supported" />
+
+                        <controls:CapabilityBadge Label="Subscription IDs"
+                                                  IsSupported="{CompiledBinding SubscriptionIdentifiersAvailable, Mode=OneWay}"
+                                                  ToolTip.Tip="Indicates whether subscription identifiers are supported" />
+
+                        <controls:CapabilityBadge Label="Shared Subscriptions"
+                                                  IsSupported="{CompiledBinding SharedSubscriptionAvailable, Mode=OneWay}"
+                                                  ToolTip.Tip="Indicates whether shared subscriptions ($share/...) are supported" />
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Two-column details grid -->
+            <Grid ColumnDefinitions="*,10,*">
+
+                <!-- Status & Routing -->
+                <Border Grid.Column="0"
+                        Classes="response_section">
+                    <StackPanel>
+                        <TextBlock Text="STATUS &amp; ROUTING"
+                                   Classes="response_section_title" />
+                        <Grid ColumnDefinitions="Auto,*"
+                              RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
+                            <TextBlock Grid.Row="0"
+                                       Grid.Column="0"
+                                       Text="Reason code"
+                                       Classes="response_field_label" />
+                            <SelectableTextBlock Grid.Row="0"
+                                                 Grid.Column="1"
+                                                 Text="{CompiledBinding ReasonCodeDisplay, Mode=OneWay}"
+                                                 Classes="response_field_value" />
+
+                            <TextBlock Grid.Row="1"
+                                       Grid.Column="0"
+                                       Text="Reason string"
+                                       Classes="response_field_label" />
+                            <SelectableTextBlock Grid.Row="1"
+                                                 Grid.Column="1"
+                                                 Text="{CompiledBinding ReasonStringDisplay, Mode=OneWay}"
+                                                 Classes="response_field_value" />
+
+                            <TextBlock Grid.Row="2"
+                                       Grid.Column="0"
+                                       Text="Session present"
+                                       Classes="response_field_label" />
+                            <SelectableTextBlock Grid.Row="2"
+                                                 Grid.Column="1"
+                                                 Text="{CompiledBinding IsSessionPresent, Mode=OneWay}"
+                                                 Classes="response_field_value" />
+
+                            <TextBlock Grid.Row="3"
+                                       Grid.Column="0"
+                                       Text="Assigned client ID"
+                                       Classes="response_field_label" />
+                            <SelectableTextBlock Grid.Row="3"
+                                                 Grid.Column="1"
+                                                 Text="{CompiledBinding AssignedClientIdentifierDisplay, Mode=OneWay}"
+                                                 Classes="response_field_value" />
+
+                            <TextBlock Grid.Row="4"
+                                       Grid.Column="0"
+                                       Text="Response information"
+                                       Classes="response_field_label" />
+                            <SelectableTextBlock Grid.Row="4"
+                                                 Grid.Column="1"
+                                                 Text="{CompiledBinding ResponseInformationDisplay, Mode=OneWay}"
+                                                 Classes="response_field_value" />
+
+                            <TextBlock Grid.Row="5"
+                                       Grid.Column="0"
+                                       Text="Server reference"
+                                       Classes="response_field_label" />
+                            <SelectableTextBlock Grid.Row="5"
+                                                 Grid.Column="1"
+                                                 Text="{CompiledBinding ServerReferenceDisplay, Mode=OneWay}"
+                                                 Classes="response_field_value" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- Session & Negotiated Limits -->
+                <Border Grid.Column="2"
+                        Classes="response_section">
+                    <StackPanel>
+                        <TextBlock Text="SESSION &amp; NEGOTIATED LIMITS"
+                                   Classes="response_section_title" />
+                        <Grid ColumnDefinitions="Auto,*"
+                              RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+                            <TextBlock Grid.Row="0"
+                                       Grid.Column="0"
+                                       Text="Server keep alive"
+                                       Classes="response_field_label" />
+                            <SelectableTextBlock Grid.Row="0"
+                                                 Grid.Column="1"
+                                                 Text="{CompiledBinding ServerKeepAliveDisplay, Mode=OneWay}"
+                                                 Classes="response_field_value" />
+
+                            <TextBlock Grid.Row="1"
+                                       Grid.Column="0"
+                                       Text="Session expiry interval"
+                                       Classes="response_field_label" />
+                            <SelectableTextBlock Grid.Row="1"
+                                                 Grid.Column="1"
+                                                 Text="{CompiledBinding SessionExpiryIntervalDisplay, Mode=OneWay}"
+                                                 Classes="response_field_value" />
+
+                            <TextBlock Grid.Row="2"
+                                       Grid.Column="0"
+                                       Text="Receive maximum"
+                                       Classes="response_field_label" />
+                            <SelectableTextBlock Grid.Row="2"
+                                                 Grid.Column="1"
+                                                 Text="{CompiledBinding ReceiveMaximumDisplay, Mode=OneWay}"
+                                                 Classes="response_field_value" />
+
+                            <TextBlock Grid.Row="3"
+                                       Grid.Column="0"
+                                       Text="Maximum packet size"
+                                       Classes="response_field_label" />
+                            <SelectableTextBlock Grid.Row="3"
+                                                 Grid.Column="1"
+                                                 Text="{CompiledBinding MaximumPacketSizeDisplay, Mode=OneWay}"
+                                                 Classes="response_field_value" />
+
+                            <TextBlock Grid.Row="4"
+                                       Grid.Column="0"
+                                       Text="Topic alias maximum"
+                                       Classes="response_field_label" />
+                            <SelectableTextBlock Grid.Row="4"
+                                                 Grid.Column="1"
+                                                 Text="{CompiledBinding TopicAliasMaximumDisplay, Mode=OneWay}"
+                                                 Classes="response_field_value" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

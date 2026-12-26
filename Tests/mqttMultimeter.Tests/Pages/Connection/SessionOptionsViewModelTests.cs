@@ -15,8 +15,6 @@ public sealed class SessionOptionsViewModelTests
         Assert.IsTrue(SessionOptionsViewModel.IsGeneratedClientId(options.ClientId));
         Assert.AreEqual(10, options.KeepAliveInterval);
         Assert.IsTrue(options.CleanSession);
-        Assert.AreEqual(string.Empty, options.UserName);
-        Assert.AreEqual(string.Empty, options.Password);
     }
 
     [TestMethod]

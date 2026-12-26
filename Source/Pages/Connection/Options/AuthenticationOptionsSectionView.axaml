@@ -1,0 +1,103 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:connection="clr-namespace:mqttMultimeter.Pages.Connection"
+             xmlns:controls="clr-namespace:mqttMultimeter.Controls"
+             x:Class="mqttMultimeter.Pages.Connection.AuthenticationOptionsSectionView"
+             x:DataType="connection:ConnectionItemViewModel">
+
+    <Expander Header="AUTHENTICATION">
+        <StackPanel Spacing="8">
+            <controls:AutoGrid ColumnDefinitions="Auto,*,16,Auto,*">
+
+                <!-- Credentials -->
+                <Label Grid.Column="0"
+                       controls:AutoGrid.IsNextRow="True"
+                       Classes="caption"
+                       Content="Username" />
+                <TextBox Text="{CompiledBinding AuthenticationOptions.UserName, Mode=TwoWay}"
+                         Grid.Column="1"
+                         Classes="value" />
+
+                <Label Grid.Column="3"
+                       Classes="caption"
+                       Content="Password" />
+                <TextBox Classes="value revealPasswordButton"
+                         PasswordChar="•"
+                         PlaceholderText="Password or ${ENV_VAR}"
+                         ToolTip.Tip="Enter the broker password or an environment variable reference such as ${MQTT_PASSWORD}."
+                         Text="{CompiledBinding AuthenticationOptions.Password, Mode=TwoWay}"
+                         Grid.Column="4" />
+
+                <CheckBox Grid.Column="4"
+                          controls:AutoGrid.IsNextRow="True"
+                          Margin="0,2,0,6"
+                          Content="Save password"
+                          IsEnabled="{CompiledBinding OwnerPage.IsSecretStoreAvailable, Mode=OneWay}"
+                          IsChecked="{CompiledBinding AuthenticationOptions.SavePassword, Mode=TwoWay}"
+                          ToolTip.Tip="Stores the password securely in your operating system credential store." />
+
+                <!-- Extended Authentication -->
+                <Label Grid.Column="0"
+                       controls:AutoGrid.IsNextRow="True"
+                       Classes="caption"
+                       Content="Authentication Method" />
+                <TextBox Text="{CompiledBinding AuthenticationOptions.AuthenticationMethod, Mode=TwoWay}"
+                         Grid.Column="1"
+                         Classes="value" />
+
+                <Label Grid.Column="3"
+                       Classes="caption"
+                       Content="Authentication Data (Base64)" />
+                <TextBox Classes="value revealPasswordButton"
+                         PasswordChar="•"
+                         PlaceholderText="Base64 data or ${ENV_VAR}"
+                         ToolTip.Tip="Enter Base64-encoded MQTT 5 authentication data or an environment variable reference such as ${MQTT_AUTH_DATA}."
+                         Text="{CompiledBinding AuthenticationOptions.AuthenticationData, Mode=TwoWay}"
+                         Grid.Column="4" />
+
+                <CheckBox Grid.Column="4"
+                          controls:AutoGrid.IsNextRow="True"
+                          Margin="0,2,0,6"
+                          Content="Save authentication data"
+                          IsEnabled="{CompiledBinding OwnerPage.IsSecretStoreAvailable, Mode=OneWay}"
+                          IsChecked="{CompiledBinding AuthenticationOptions.SaveAuthenticationData, Mode=TwoWay}"
+                          ToolTip.Tip="Stores the authentication data securely in your operating system credential store." />
+
+                <!-- Certificate -->
+                <Label Grid.Column="0"
+                       controls:AutoGrid.IsNextRow="True"
+                       Classes="caption"
+                       Content="Certificate" />
+                <controls:CertificatePicker Grid.Column="1"
+                                            Path="{CompiledBinding AuthenticationOptions.CertificatePath, Mode=TwoWay}" />
+
+                <Label Grid.Column="3"
+                       Classes="caption"
+                       Content="Certificate Password" />
+                <TextBox Classes="value revealPasswordButton"
+                         PasswordChar="•"
+                         PlaceholderText="Password or ${ENV_VAR}"
+                         ToolTip.Tip="Enter the certificate password or an environment variable reference such as ${MQTT_CERT_PASSWORD}."
+                         Grid.Column="4"
+                         Text="{CompiledBinding AuthenticationOptions.CertificatePassword, Mode=TwoWay}" />
+
+                <CheckBox Grid.Column="4"
+                          controls:AutoGrid.IsNextRow="True"
+                          Margin="0,2,0,0"
+                          Content="Save certificate password"
+                          IsEnabled="{CompiledBinding OwnerPage.IsSecretStoreAvailable, Mode=OneWay}"
+                          IsChecked="{CompiledBinding AuthenticationOptions.SaveCertificatePassword, Mode=TwoWay}"
+                          ToolTip.Tip="Stores the certificate password securely in your operating system credential store." />
+            </controls:AutoGrid>
+
+            <TextBlock Classes="form_hint"
+                       Text="Tip: Password, Authentication Data, and Certificate Password support environment variables (e.g. ${MQTT_PASSWORD}), resolved on connect. Saved secrets are stored in your OS credential store." />
+
+            <TextBlock IsVisible="{CompiledBinding !OwnerPage.IsSecretStoreAvailable, Mode=OneWay}"
+                       Foreground="{DynamicResource AppWarningForegroundBrush}"
+                       FontSize="11.5"
+                       TextWrapping="Wrap"
+                       Text="{CompiledBinding OwnerPage.SecretStoreUnavailableReason, Mode=OneWay}" />
+        </StackPanel>
+    </Expander>
+</UserControl>

@@ -32,13 +32,13 @@ public sealed class ConnectionSecretStorageIntegrationTests
         var originalId = connection.Id;
         connection.Name = "Production Broker";
         connection.ServerOptions.Host = "broker.example.org";
-        connection.SessionOptions.Password = "broker-secret-pw";
-        connection.SessionOptions.SavePassword = true;
-        connection.SessionOptions.AuthenticationMethod = "SCRAM-SHA-256";
-        connection.SessionOptions.AuthenticationData = "c2VjcmV0LWF1dGgtZGF0YQ==";
-        connection.SessionOptions.SaveAuthenticationData = true;
-        connection.SessionOptions.CertificatePassword = "cert-secret-pw";
-        connection.SessionOptions.SaveCertificatePassword = true;
+        connection.AuthenticationOptions.Password = "broker-secret-pw";
+        connection.AuthenticationOptions.SavePassword = true;
+        connection.AuthenticationOptions.AuthenticationMethod = "SCRAM-SHA-256";
+        connection.AuthenticationOptions.AuthenticationData = "c2VjcmV0LWF1dGgtZGF0YQ==";
+        connection.AuthenticationOptions.SaveAuthenticationData = true;
+        connection.AuthenticationOptions.CertificatePassword = "cert-secret-pw";
+        connection.AuthenticationOptions.SaveCertificatePassword = true;
 
         await state1.Write();
 
@@ -59,12 +59,12 @@ public sealed class ConnectionSecretStorageIntegrationTests
         Assert.HasCount(1, page2.Items.Collection);
         var restored = page2.Items.Collection[0];
         Assert.AreEqual(originalId, restored.Id);
-        Assert.AreEqual("broker-secret-pw", restored.SessionOptions.Password);
-        Assert.IsTrue(restored.SessionOptions.SavePassword);
-        Assert.AreEqual("c2VjcmV0LWF1dGgtZGF0YQ==", restored.SessionOptions.AuthenticationData);
-        Assert.IsTrue(restored.SessionOptions.SaveAuthenticationData);
-        Assert.AreEqual("cert-secret-pw", restored.SessionOptions.CertificatePassword);
-        Assert.IsTrue(restored.SessionOptions.SaveCertificatePassword);
+        Assert.AreEqual("broker-secret-pw", restored.AuthenticationOptions.Password);
+        Assert.IsTrue(restored.AuthenticationOptions.SavePassword);
+        Assert.AreEqual("c2VjcmV0LWF1dGgtZGF0YQ==", restored.AuthenticationOptions.AuthenticationData);
+        Assert.IsTrue(restored.AuthenticationOptions.SaveAuthenticationData);
+        Assert.AreEqual("cert-secret-pw", restored.AuthenticationOptions.CertificatePassword);
+        Assert.IsTrue(restored.AuthenticationOptions.SaveCertificatePassword);
     }
 
     [TestMethod]
@@ -82,18 +82,18 @@ public sealed class ConnectionSecretStorageIntegrationTests
         page.AddItem();
         var connection = page.Items.SelectedItem!;
         var id = connection.Id;
-        connection.SessionOptions.Password = "pw-1";
-        connection.SessionOptions.SavePassword = true;
-        connection.SessionOptions.AuthenticationData = "YXV0aC0x";
-        connection.SessionOptions.SaveAuthenticationData = true;
-        connection.SessionOptions.CertificatePassword = "cert-1";
-        connection.SessionOptions.SaveCertificatePassword = true;
+        connection.AuthenticationOptions.Password = "pw-1";
+        connection.AuthenticationOptions.SavePassword = true;
+        connection.AuthenticationOptions.AuthenticationData = "YXV0aC0x";
+        connection.AuthenticationOptions.SaveAuthenticationData = true;
+        connection.AuthenticationOptions.CertificatePassword = "cert-1";
+        connection.AuthenticationOptions.SaveCertificatePassword = true;
 
         await state.Write();
         Assert.HasCount(3, secretStore.Secrets);
 
         // Uncheck SavePassword -> only password should be removed on save.
-        connection.SessionOptions.SavePassword = false;
+        connection.AuthenticationOptions.SavePassword = false;
         await state.Write();
 
         Assert.IsNull(secretStore.GetSecret(ConnectionSecretKeys.Password(id)));
@@ -137,8 +137,8 @@ public sealed class ConnectionSecretStorageIntegrationTests
         Assert.HasCount(1, page.Items.Collection);
         var migrated = page.Items.Collection[0];
         Assert.AreNotEqual(Guid.Empty, migrated.Id);
-        Assert.AreEqual("legacy-plaintext-cert-pw", migrated.SessionOptions.CertificatePassword);
-        Assert.IsTrue(migrated.SessionOptions.SaveCertificatePassword);
+        Assert.AreEqual("legacy-plaintext-cert-pw", migrated.AuthenticationOptions.CertificatePassword);
+        Assert.IsTrue(migrated.AuthenticationOptions.SaveCertificatePassword);
         Assert.AreEqual("legacy-plaintext-cert-pw", secretStore.GetSecret(ConnectionSecretKeys.CertificatePassword(migrated.Id)));
 
         await state.Write();
@@ -162,16 +162,16 @@ public sealed class ConnectionSecretStorageIntegrationTests
         var page1 = new ConnectionPageViewModel(new FakeMqttClientService(), state1, exportService, secretStore);
         page1.AddItem();
         var connection = page1.Items.SelectedItem!;
-        connection.SessionOptions.Password = "${MQTT_BROKER_PASSWORD}";
-        connection.SessionOptions.SavePassword = true;
+        connection.AuthenticationOptions.Password = "${MQTT_BROKER_PASSWORD}";
+        connection.AuthenticationOptions.SavePassword = true;
 
         await state1.Write();
 
         var state2 = StateService.CreateForDirectory(serializer, tempDir.Path);
         var page2 = new ConnectionPageViewModel(new FakeMqttClientService(), state2, exportService, secretStore);
 
-        Assert.AreEqual("${MQTT_BROKER_PASSWORD}", page2.Items.Collection[0].SessionOptions.Password);
-        Assert.IsTrue(page2.Items.Collection[0].SessionOptions.SavePassword);
+        Assert.AreEqual("${MQTT_BROKER_PASSWORD}", page2.Items.Collection[0].AuthenticationOptions.Password);
+        Assert.IsTrue(page2.Items.Collection[0].AuthenticationOptions.SavePassword);
     }
 
     [TestMethod]
@@ -190,7 +190,7 @@ public sealed class ConnectionSecretStorageIntegrationTests
         Assert.AreEqual("Keyring not installed", page.SecretStoreUnavailableReason);
 
         page.AddItem();
-        page.Items.SelectedItem!.SessionOptions.Password = "pw";
+        page.Items.SelectedItem!.AuthenticationOptions.Password = "pw";
         await state.Write();
     }
 }

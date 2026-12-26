@@ -1,0 +1,34 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:connection="clr-namespace:mqttMultimeter.Pages.Connection"
+             xmlns:controls="clr-namespace:mqttMultimeter.Controls"
+             x:Class="mqttMultimeter.Pages.Connection.MessageProcessingOptionsSectionView"
+             x:DataType="connection:ConnectionItemViewModel">
+
+    <Expander Header="MESSAGE PROCESSING">
+        <controls:AutoGrid ColumnDefinitions="Auto,*,16,Auto,*"
+                           IsEnabled="{CompiledBinding !OwnerPage.IsConnected, Mode=OneWay}">
+            <Label Grid.Column="0"
+                   controls:AutoGrid.IsNextRow="True"
+                   Classes="caption"
+                   Content="Max UI items"
+                   ToolTip.Tip="Maximum number of items kept in each list (Inflight, Packet Inspector, Log). This is the primary lever for memory usage and UI responsiveness on high-traffic brokers." />
+            <NumericUpDown Grid.Column="1"
+                           Minimum="1000"
+                           Maximum="100000"
+                           Increment="1000"
+                           Classes="value"
+                           Value="{CompiledBinding MessageProcessingOptions.MaxUiItems, Mode=TwoWay}"
+                           ToolTip.Tip="Maximum items kept in each UI list before oldest entries are trimmed (1,000 to 100,000)." />
+
+            <Label Grid.Column="3"
+                   Classes="caption"
+                   Content="Drop messages on overload"
+                   ToolTip.Tip="When enabled, oldest queued messages are dropped if the internal consumer falls behind incoming traffic. When disabled, the channel waits and defers QoS 1/2 acknowledgments (for QoS 0, MQTTnet continues buffering internally). Note: UI rendering bottlenecks are controlled by 'Max UI items'." />
+            <CheckBox Grid.Column="4"
+                      Classes="value"
+                      IsChecked="{CompiledBinding MessageProcessingOptions.DropMessagesOnOverload, Mode=TwoWay}"
+                      ToolTip.Tip="Recommended for busy brokers or '#' subscriptions. Disable if lossless channel ingestion is required." />
+        </controls:AutoGrid>
+    </Expander>
+</UserControl>

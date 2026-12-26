@@ -33,14 +33,14 @@ public static class ConnectionPageStateFactory
             Host = item.ServerOptions.Host,
             Port = item.ServerOptions.Port,
             ClientId = item.SessionOptions.ClientId,
-            UserName = item.SessionOptions.UserName,
-            AuthenticationMethod = item.SessionOptions.AuthenticationMethod,
+            UserName = item.AuthenticationOptions.UserName,
+            AuthenticationMethod = item.AuthenticationOptions.AuthenticationMethod,
             ProtocolVersion = item.ServerOptions.SelectedProtocolVersion.Value,
             KeepAliveInterval = item.SessionOptions.KeepAliveInterval,
             Transport = item.ServerOptions.SelectedTransport.Value,
             TlsVersion = item.ServerOptions.SelectedTlsVersion.Value,
             IgnoreCertificateErrors = item.ServerOptions.IgnoreCertificateErrors,
-            CertificatePath = item.SessionOptions.CertificatePath,
+            CertificatePath = item.AuthenticationOptions.CertificatePath,
             MaxUiItems = item.MessageProcessingOptions.MaxUiItems,
             DropMessagesOnOverload = item.MessageProcessingOptions.DropMessagesOnOverload
         };
@@ -48,9 +48,9 @@ public static class ConnectionPageStateFactory
         if (includeSecrets)
         {
             itemState.Id = item.Id;
-            itemState.SavePassword = item.SessionOptions.SavePassword;
-            itemState.SaveAuthenticationData = item.SessionOptions.SaveAuthenticationData;
-            itemState.SaveCertificatePassword = item.SessionOptions.SaveCertificatePassword;
+            itemState.SavePassword = item.AuthenticationOptions.SavePassword;
+            itemState.SaveAuthenticationData = item.AuthenticationOptions.SaveAuthenticationData;
+            itemState.SaveCertificatePassword = item.AuthenticationOptions.SaveCertificatePassword;
         }
 
         return itemState;

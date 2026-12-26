@@ -32,13 +32,16 @@ public sealed class ConnectionPageStateFactoryTests
             SessionOptions =
             {
                 ClientId = "fixed-client-id",
+                KeepAliveInterval = 30
+            },
+            AuthenticationOptions =
+            {
                 UserName = "device-user",
                 Password = "super-secret-password",
                 SavePassword = true,
                 AuthenticationMethod = "SCRAM-SHA-256",
                 AuthenticationData = "secret-auth-data",
                 SaveAuthenticationData = true,
-                KeepAliveInterval = 30,
                 CertificatePath = "/certs/client.pfx",
                 CertificatePassword = "cert-secret-password",
                 SaveCertificatePassword = true
