@@ -238,4 +238,22 @@ public sealed class TopicExplorerPageViewModelTests
         Assert.AreEqual("devices/lamp/set", receivedTopic);
         Assert.AreEqual("{\"on\":true}", receivedPayload);
     }
+
+    [TestMethod]
+    public async Task ToggleNodeExpanded_DoesNotThrowWhenTreeSourceNotInitialized()
+    {
+        var (page, mqtt) = CreateSubject();
+        mqtt.ConnectMessageStream(bufferMs: 10, maxUiItems: 100);
+
+        mqtt.EmitMessage(new MqttApplicationMessageBuilder()
+            .WithTopic("home/livingroom/temperature")
+            .WithPayload("22")
+            .Build());
+
+        await Eventually.WaitUntilAsync(() => page.Nodes.Count == 1 && page.Nodes[0].Nodes.Count == 1);
+
+        var root = page.Nodes[0];
+        page.ToggleNodeExpanded(root);
+        Assert.HasCount(1, page.Nodes);
+    }
 }
