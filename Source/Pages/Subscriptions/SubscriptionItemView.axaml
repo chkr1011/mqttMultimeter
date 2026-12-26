@@ -10,7 +10,7 @@
         <subscriptions:SubscriptionItemViewModel />
     </Design.DataContext>
 
-    <Grid RowDefinitions="Auto,2*,Auto">
+    <Grid RowDefinitions="Auto,3*,Auto,Auto">
         <Grid Grid.Row="0"
               ColumnDefinitions="*,Auto">
             <TextBox Text="{Binding Name, Mode=TwoWay}"
@@ -105,50 +105,13 @@
             </Grid>
         </Grid>
 
+        <GridSplitter Grid.Row="2"
+                      Classes="response_splitter" />
+
         <!-- The response -->
-        <controls:GroupBox Grid.Row="2"
-                           Header="Response">
-            <TabControl>
-                <!-- The general tab -->
-                <TabItem Header="General">
-                    <Grid ColumnDefinitions="Auto,*"
-                          RowDefinitions="Auto,Auto,Auto,Auto">
-                        <Label Grid.Row="0"
-                               Grid.Column="0"
-                               Classes="caption">Reason code</Label>
-                        <TextBlock Grid.Row="0"
-                                   Grid.Column="1"
-                                   Classes="value code_text"
-                                   Text="{Binding Response.ReasonCode, Mode=OneWay}" />
-                        <Label Grid.Row="1"
-                               Grid.Column="0"
-                               Classes="caption">Reason code text</Label>
-                        <TextBlock Grid.Row="1"
-                                   Grid.Column="1"
-                                   Classes="value code_text"
-                                   Text="{Binding Response.ReasonCodeText, Mode=OneWay}" />
-                        <Label Grid.Row="2"
-                               Grid.Column="0"
-                               Classes="caption">Reason string</Label>
-                        <TextBlock Grid.Row="2"
-                                   Grid.Column="1"
-                                   Classes="value code_text"
-                                   Text="{Binding Response.ReasonString, Mode=OneWay}" />
-                        <Label Grid.Row="3"
-                               Grid.Column="0"
-                               Classes="caption">Packet identifier</Label>
-                        <TextBlock Grid.Row="3"
-                                   Grid.Column="1"
-                                   Classes="value code_text"
-                                   Text="{Binding Response.PacketIdentifier, Mode=OneWay}" />
-                    </Grid>
-                </TabItem>
-                <!-- The user properties -->
-                <TabItem Header="User Properties">
-                    <controls:UserPropertiesView DataContext="{Binding Response.UserProperties, Mode=OneWay}" />
-                </TabItem>
-            </TabControl>
-        </controls:GroupBox>
+        <subscriptions:SubscriptionResponseView Grid.Row="3"
+                                                MinHeight="100"
+                                                DataContext="{CompiledBinding Response, Mode=OneWay}" />
     </Grid>
 
 </UserControl>
