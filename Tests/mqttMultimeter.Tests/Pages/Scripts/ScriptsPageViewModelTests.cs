@@ -138,4 +138,36 @@ public sealed class ScriptsPageViewModelTests
         Assert.IsTrue(workflowItem.IsLastExecutionSuccess, workflowItem.ConsoleOutput);
         StringAssert.Contains(workflowItem.TestPreviewOutput, "\"pong\": true");
     }
+
+    [TestMethod]
+    public void ApiReference_AdaptsToHookModeFilterAndSavedProfiles_AndInsertsSnippets()
+    {
+        var (page, _, _, _, connectionPage, _) = CreateSubject(new ScriptsPageState());
+        connectionPage.AddItem();
+        connectionPage.Items.Collection[0].Name = "Home Assistant";
+
+        page.AddItem();
+        var item = page.Items.SelectedItem!;
+        item.RefreshReferenceItems();
+
+        StringAssert.Contains(item.ModeOverviewMarkdown, "Workflow Mode");
+        Assert.IsTrue(item.HasSavedProfileItems);
+        Assert.AreEqual("client.connect(\"Home Assistant\")", item.SavedProfileItems[0].Signature);
+
+        string? insertedSnippet = null;
+        item.InsertSnippetRequested += s => insertedSnippet = s;
+        item.SavedProfileItems[0].Insert();
+        Assert.AreEqual("await client.connect(\"Home Assistant\");", insertedSnippet);
+
+        // Filtering narrows commands
+        item.ReferenceFilterText = "waitForMessage";
+        Assert.HasCount(1, item.ReferenceItems);
+        StringAssert.Contains(item.ReferenceItems[0].Signature, "waitForMessage");
+
+        // Switching to PayloadDecoder hides Workflow-only `client.connect` and updates Markdown overview
+        item.ReferenceFilterText = string.Empty;
+        item.HookType = ScriptHookType.PayloadDecoder;
+        StringAssert.Contains(item.ModeOverviewMarkdown, "Payload Decoder Mode");
+        Assert.IsFalse(item.HasSavedProfileItems);
+    }
 }
