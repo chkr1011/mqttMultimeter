@@ -1,0 +1,151 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:dashboard="clr-namespace:mqttMultimeter.Pages.BrokerDashboard"
+             xmlns:charts="clr-namespace:mqttMultimeter.Controls.Charts"
+             x:Class="mqttMultimeter.Pages.BrokerDashboard.SysMetricDetailView"
+             x:DataType="dashboard:SysMetricDetailViewModel">
+
+    <Border Padding="18"
+            CornerRadius="8"
+            Background="{DynamicResource AppSurfaceBrush}"
+            BorderBrush="{DynamicResource AppDividerBrush}"
+            BorderThickness="1"
+            MinWidth="520"
+            MinHeight="340">
+        <Grid RowDefinitions="Auto,Auto,*,Auto">
+            <!-- Header -->
+            <Grid Grid.Row="0"
+                  ColumnDefinitions="*,Auto,Auto,Auto"
+                  Margin="0,0,0,10">
+                <StackPanel Spacing="2">
+                    <TextBlock Text="{CompiledBinding Title}"
+                               FontSize="16"
+                               FontWeight="SemiBold" />
+                    <TextBlock Text="{CompiledBinding Topic}"
+                               FontSize="11"
+                               Classes="code_text"
+                               Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+                </StackPanel>
+
+                <Button Grid.Column="1"
+                        Margin="6,0,0,0"
+                        Padding="10,4"
+                        IsVisible="{CompiledBinding !IsDetached}"
+                        Command="{CompiledBinding DetachCommand, Mode=OneTime}"
+                        ToolTip.Tip="Open this chart in a separate resizable window">
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="5">
+                        <PathIcon Data="{StaticResource arrow_maximize_regular}"
+                                  Width="13"
+                                  Height="13" />
+                        <TextBlock Text="Detach"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+
+                <Button Grid.Column="2"
+                        Margin="6,0,0,0"
+                        Padding="10,4"
+                        Content="{CompiledBinding PauseButtonText}"
+                        Command="{CompiledBinding TogglePauseCommand, Mode=OneTime}" />
+
+                <Button Grid.Column="3"
+                        Margin="6,0,0,0"
+                        Padding="10,4"
+                        IsVisible="{CompiledBinding !IsDetached}"
+                        Content="Close"
+                        Command="{CompiledBinding CloseCommand, Mode=OneTime}" />
+            </Grid>
+
+            <!-- Summary stats strip -->
+            <WrapPanel Grid.Row="1"
+                       Orientation="Horizontal"
+                       Margin="0,0,0,12">
+                <Border Classes="badge"
+                        Margin="0,0,8,4">
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="4">
+                        <TextBlock Text="Latest:"
+                                   Opacity="0.7" />
+                        <TextBlock Text="{CompiledBinding LatestText}" />
+                    </StackPanel>
+                </Border>
+                <Border Classes="badge"
+                        Margin="0,0,8,4">
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="4">
+                        <TextBlock Text="Min:"
+                                   Opacity="0.7" />
+                        <TextBlock Text="{CompiledBinding MinText}" />
+                    </StackPanel>
+                </Border>
+                <Border Classes="badge"
+                        Margin="0,0,8,4">
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="4">
+                        <TextBlock Text="Avg:"
+                                   Opacity="0.7" />
+                        <TextBlock Text="{CompiledBinding AvgText}" />
+                    </StackPanel>
+                </Border>
+                <Border Classes="badge"
+                        Margin="0,0,8,4">
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="4">
+                        <TextBlock Text="P95:"
+                                   Opacity="0.7" />
+                        <TextBlock Text="{CompiledBinding P95Text}" />
+                    </StackPanel>
+                </Border>
+                <Border Classes="badge"
+                        Margin="0,0,8,4">
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="4">
+                        <TextBlock Text="Max:"
+                                   Opacity="0.7" />
+                        <TextBlock Text="{CompiledBinding MaxText}" />
+                    </StackPanel>
+                </Border>
+                <Border Classes="badge"
+                        Margin="0,0,8,4">
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="4">
+                        <TextBlock Text="Samples:"
+                                   Opacity="0.7" />
+                        <TextBlock Text="{CompiledBinding SampleCount}" />
+                    </StackPanel>
+                </Border>
+            </WrapPanel>
+
+            <!-- Large Detail Chart (stretches smoothly when detached window is resized) -->
+            <Border Grid.Row="2"
+                    Background="{DynamicResource AppBackgroundBrush}"
+                    BorderBrush="{DynamicResource AppDividerBrush}"
+                    BorderThickness="1"
+                    CornerRadius="6"
+                    Padding="8"
+                    MinHeight="260">
+                <charts:DetailChartControl Points="{CompiledBinding Points}"
+                                           SecondaryPoints="{CompiledBinding SecondaryPoints}"
+                                           SecondaryLabel="{CompiledBinding SecondaryLabel}"
+                                           Mode="{CompiledBinding Mode}"
+                                           Unit="{CompiledBinding Unit}"
+                                           Stroke="{DynamicResource ChartSeries1Brush}" />
+            </Border>
+
+            <!-- Legend hint -->
+            <StackPanel Grid.Row="3"
+                        Orientation="Horizontal"
+                        Spacing="12"
+                        Margin="0,8,0,0">
+                <TextBlock FontSize="11"
+                           Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                           Text="Hover over the chart to inspect exact values and timestamps." />
+                <TextBlock FontSize="11"
+                           Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                           IsVisible="{CompiledBinding SecondaryLabel, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                           Text="Dashed line: 5 min rolling average" />
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>

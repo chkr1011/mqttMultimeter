@@ -323,6 +323,8 @@ public sealed partial class TopicExplorerPageViewModel : BasePageViewModel
         var subscription = ReactiveUI.Primitives.LinqExtensions.ObserveOn(
                 args.Stream
                     .Select(e => e.ApplicationMessage)
+                    .Where(m => !_mqttClientService.IsSysTopicIsolationEnabled
+                                || !m.Topic.StartsWith("$SYS/", StringComparison.Ordinal))
                     .Buffer(TimeSpan.FromMilliseconds(args.BufferMs))
                     .Where(batch => batch.Count > 0)
                     .Select(PrepareBatchInserts),               // Phase 1: stream thread

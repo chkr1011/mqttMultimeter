@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using mqttMultimeter.Main;
+using mqttMultimeter.Pages.BrokerDashboard;
 using mqttMultimeter.Pages.Connection;
 using mqttMultimeter.Pages.Connection.Export;
 using mqttMultimeter.Pages.Connection.State;
@@ -53,6 +54,7 @@ public sealed class MqttMessageFlowIntegrationTests
             new SubscriptionsPageViewModel(mqtt, state),
             new InflightPageViewModel(mqtt, new InflightPageItemExportService(), NullLogger<InflightPageViewModel>.Instance),
             new TopicExplorerPageViewModel(mqtt, NullLogger<TopicExplorerPageViewModel>.Instance),
+            new BrokerDashboardPageViewModel(mqtt, NullLogger<BrokerDashboardPageViewModel>.Instance),
             new PacketInspectorPageViewModel(mqtt),
             new InfoPageViewModel(updateService),
             new LogPageViewModel(mqtt),

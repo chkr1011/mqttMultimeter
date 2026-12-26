@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using mqttMultimeter.Controls;
 using mqttMultimeter.Main;
+using mqttMultimeter.Pages.BrokerDashboard;
 using mqttMultimeter.Pages.Connection;
 using mqttMultimeter.Pages.Inflight;
 using mqttMultimeter.Pages.Info;
@@ -35,6 +36,8 @@ sealed class ViewLocator : IDataTemplate
             InflightPageViewModel => new InflightPageView(),
             PacketInspectorPageViewModel => new PacketInspectorPageView(),
             TopicExplorerPageViewModel => new TopicExplorerPageView(),
+            BrokerDashboardPageViewModel => new BrokerDashboardPageView(),
+            SysMetricDetailViewModel => new SysMetricDetailView(),
             TopicExplorerItemViewModel => new TopicExplorerItemView(),
             TopicExplorerItemMessageViewModel => new TopicExplorerItemMessageView(),
             TopicExplorerTreeNodeViewModel => new TopicExplorerTreeNodeView(),

@@ -106,6 +106,14 @@
                         </TabItem.Header>
                     </TabItem>
 
+                    <!-- Broker Dashboard ($SYS) -->
+                    <TabItem Content="{CompiledBinding BrokerDashboardPage, Mode=OneTime}"
+                             ToolTip.Tip="Broker Dashboard ($SYS)">
+                        <TabItem.Header>
+                            <PathIcon Data="{StaticResource data_histogram_regular}" />
+                        </TabItem.Header>
+                    </TabItem>
+
                     <!-- Packet Inspection -->
                     <TabItem Content="{CompiledBinding PacketInspectorPage, Mode=OneTime}"
                              ToolTip.Tip="Packet Inspection">

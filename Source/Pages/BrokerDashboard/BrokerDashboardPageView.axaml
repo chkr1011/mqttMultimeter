@@ -1,0 +1,928 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:dashboard="clr-namespace:mqttMultimeter.Pages.BrokerDashboard"
+             xmlns:charts="clr-namespace:mqttMultimeter.Controls.Charts"
+             xmlns:controls="clr-namespace:mqttMultimeter.Controls"
+             Design.Width="1050"
+             Design.Height="720"
+             x:Class="mqttMultimeter.Pages.BrokerDashboard.BrokerDashboardPageView"
+             x:DataType="dashboard:BrokerDashboardPageViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="Border.kpi_card">
+            <Setter Property="Background"
+                    Value="{DynamicResource AppSurfaceBrush}" />
+            <Setter Property="BorderBrush"
+                    Value="{DynamicResource AppDividerBrush}" />
+            <Setter Property="BorderThickness"
+                    Value="1" />
+            <Setter Property="CornerRadius"
+                    Value="6" />
+            <Setter Property="Padding"
+                    Value="12,10" />
+            <Setter Property="Margin"
+                    Value="0,0,10,10" />
+            <Setter Property="Cursor"
+                    Value="Hand" />
+        </Style>
+
+        <Style Selector="Border.kpi_card:pointerover">
+            <Setter Property="BorderBrush"
+                    Value="{DynamicResource AppSidebarSelectedIconBrush}" />
+        </Style>
+
+        <Style Selector="Border.distribution_card">
+            <Setter Property="Background"
+                    Value="{DynamicResource AppSurfaceBrush}" />
+            <Setter Property="BorderBrush"
+                    Value="{DynamicResource AppDividerBrush}" />
+            <Setter Property="BorderThickness"
+                    Value="1" />
+            <Setter Property="CornerRadius"
+                    Value="6" />
+            <Setter Property="Padding"
+                    Value="12,10" />
+        </Style>
+
+        <Style Selector="TextBlock.kpi_title">
+            <Setter Property="FontSize"
+                    Value="12" />
+            <Setter Property="FontWeight"
+                    Value="Medium" />
+            <Setter Property="TextTrimming"
+                    Value="CharacterEllipsis" />
+            <Setter Property="Foreground"
+                    Value="{DynamicResource AppSubtleForegroundBrush}" />
+        </Style>
+
+        <Style Selector="TextBlock.kpi_value">
+            <Setter Property="FontSize"
+                    Value="20" />
+            <Setter Property="FontWeight"
+                    Value="SemiBold" />
+        </Style>
+
+        <Style Selector="TextBlock.kpi_sub">
+            <Setter Property="FontSize"
+                    Value="11" />
+            <Setter Property="TextTrimming"
+                    Value="CharacterEllipsis" />
+            <Setter Property="Foreground"
+                    Value="{DynamicResource AppSubtleForegroundBrush}" />
+        </Style>
+
+        <Style Selector="TextBlock.delta_positive">
+            <Setter Property="Foreground"
+                    Value="{DynamicResource AppSuccessForegroundBrush}" />
+        </Style>
+
+        <Style Selector="TextBlock.delta_negative">
+            <Setter Property="Foreground"
+                    Value="{DynamicResource AppWarningForegroundBrush}" />
+        </Style>
+
+        <Style Selector="Button.pin_button">
+            <Setter Property="Background"
+                    Value="Transparent" />
+            <Setter Property="BorderThickness"
+                    Value="0" />
+            <Setter Property="Padding"
+                    Value="4,2" />
+            <Setter Property="MinWidth"
+                    Value="24" />
+            <Setter Property="MinHeight"
+                    Value="22" />
+            <Setter Property="FontSize"
+                    Value="11" />
+            <Setter Property="CornerRadius"
+                    Value="4" />
+            <Setter Property="VerticalAlignment"
+                    Value="Center" />
+            <Setter Property="HorizontalAlignment"
+                    Value="Center" />
+        </Style>
+
+        <Style Selector="Button.pin_button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background"
+                    Value="{DynamicResource AppToolbarButtonHoverBrush}" />
+        </Style>
+
+        <!-- Clean themed sub-tab header bar for Broker ($SYS) / Live Traffic Profiler -->
+        <Style Selector="TabControl.dashboard_tabs /template/ ItemsPresenter#PART_ItemsPresenter">
+            <Setter Property="Margin"
+                    Value="0" />
+        </Style>
+
+        <Style Selector="TabControl.dashboard_tabs > TabItem">
+            <Setter Property="FontSize"
+                    Value="13" />
+            <Setter Property="FontWeight"
+                    Value="Medium" />
+            <Setter Property="Padding"
+                    Value="14,7" />
+            <Setter Property="Margin"
+                    Value="0,0,2,0" />
+            <Setter Property="MinHeight"
+                    Value="34" />
+            <Setter Property="Foreground"
+                    Value="{DynamicResource AppSubtleForegroundBrush}" />
+        </Style>
+
+        <Style Selector="TabControl.dashboard_tabs > TabItem:pointerover">
+            <Setter Property="Foreground"
+                    Value="{DynamicResource AppBadgeForegroundBrush}" />
+        </Style>
+
+        <Style Selector="TabControl.dashboard_tabs > TabItem:selected">
+            <Setter Property="FontWeight"
+                    Value="SemiBold" />
+            <Setter Property="Foreground"
+                    Value="{DynamicResource AppSidebarSelectedIconBrush}" />
+        </Style>
+
+        <Style Selector="TabControl.dashboard_tabs > TabItem > Border > Panel > ContentPresenter">
+            <Setter Property="Margin"
+                    Value="0" />
+        </Style>
+
+        <!-- Full-row selection only: hide per-cell focus/current visual highlight -->
+        <Style Selector="DataGrid.row_select_only DataGridCell">
+            <Setter Property="FocusAdorner"
+                    Value="{x:Null}" />
+        </Style>
+
+        <Style Selector="DataGrid.row_select_only DataGridCell:current /template/ Rectangle#CurrencyVisual">
+            <Setter Property="IsVisible"
+                    Value="False" />
+        </Style>
+
+        <Style Selector="DataGrid.row_select_only DataGridCell:focus /template/ Grid#FocusVisual">
+            <Setter Property="IsVisible"
+                    Value="False" />
+        </Style>
+
+        <Style Selector="DataGrid.row_select_only DataGridCell /template/ Rectangle#InvalidVisualElement">
+            <Setter Property="IsVisible"
+                    Value="False" />
+        </Style>
+
+        <Style Selector="GridSplitter.dashboard_splitter">
+            <Setter Property="Height"
+                    Value="5" />
+            <Setter Property="MinHeight"
+                    Value="5" />
+            <Setter Property="Margin"
+                    Value="0,4" />
+            <Setter Property="HorizontalAlignment"
+                    Value="Stretch" />
+            <Setter Property="ResizeBehavior"
+                    Value="PreviousAndNext" />
+            <Setter Property="ResizeDirection"
+                    Value="Rows" />
+            <Setter Property="Width"
+                    Value="NaN" />
+            <Setter Property="MinWidth"
+                    Value="0" />
+            <Setter Property="CornerRadius"
+                    Value="2" />
+            <Setter Property="Background"
+                    Value="{DynamicResource AppDividerBrush}" />
+            <Setter Property="Cursor"
+                    Value="SizeNorthSouth" />
+            <Setter Property="IsTabStop"
+                    Value="False" />
+        </Style>
+
+        <Style Selector="GridSplitter.dashboard_splitter:pointerover">
+            <Setter Property="Background"
+                    Value="{DynamicResource AppSidebarSelectedIconBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <controls:Overlay IsOverlayVisible="{CompiledBinding ActiveDetail, Converter={x:Static ObjectConverters.IsNotNull}}"
+                      OverlayContent="{CompiledBinding ActiveDetail}">
+
+        <TabControl Classes="dashboard_tabs"
+                    Background="{DynamicResource AppBackgroundBrush}">
+            <TabControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal"
+                                Background="{DynamicResource AppHeaderSurfaceBrush}"
+                                Margin="0" />
+                </ItemsPanelTemplate>
+            </TabControl.ItemsPanel>
+
+            <!-- ============================================================ -->
+            <!-- Tab 1: Broker ($SYS) Dashboard                               -->
+            <!-- ============================================================ -->
+            <TabItem Header="Broker ($SYS)">
+                <Grid RowDefinitions="Auto,*">
+
+                    <!-- Toolbar (consistent with Inflight, Topic Explorer, Packet Inspector, and Log) -->
+                    <StackPanel Grid.Row="0"
+                                Classes="tool_bar">
+
+                        <ToggleButton Classes="tool_bar_button"
+                                      Command="{CompiledBinding ToggleSysSubscriptionCommand, Mode=OneTime}"
+                                      IsChecked="{CompiledBinding IsSysSubscribed, Mode=OneWay}"
+                                      IsEnabled="{CompiledBinding IsConnected}"
+                                      ToolTip.Tip="{CompiledBinding SubscribeButtonText}">
+                            <PathIcon Data="{StaticResource record_regular}" />
+                        </ToggleButton>
+
+                        <ToggleButton Classes="tool_bar_button"
+                                      IsChecked="{CompiledBinding IsolateSysTopics}"
+                                      ToolTip.Tip="Isolate $SYS/# messages from Inflight and Topic Explorer while subscribed">
+                            <PathIcon Data="{StaticResource filter_regular}" />
+                        </ToggleButton>
+
+                        <Separator Classes="tool_bar_separator" />
+
+                        <Button Classes="tool_bar_button"
+                                ToolTip.Tip="Clear collected $SYS metrics and chart history"
+                                Command="{CompiledBinding ClearCommand, Mode=OneTime}">
+                            <PathIcon Data="{StaticResource delete_regular}" />
+                        </Button>
+
+                        <Separator Classes="tool_bar_separator" />
+
+                        <TextBox Width="240"
+                                 Classes="tool_bar_text_box"
+                                 PlaceholderText="Filter $SYS topics or values…"
+                                 Text="{CompiledBinding FilterText}" />
+                    </StackPanel>
+
+                    <!-- Main $SYS content with manual horizontal GridSplitter -->
+                    <Grid Grid.Row="1"
+                          RowDefinitions="Auto,Auto,Auto,Auto,*"
+                          Margin="12,10,12,12">
+
+                        <!-- Broker metadata strip (wraps cleanly on narrow windows) -->
+                        <WrapPanel Grid.Row="0"
+                                   Orientation="Horizontal"
+                                   Margin="0,0,0,8">
+                            <Border Classes="badge"
+                                    Margin="0,0,8,4"
+                                    ToolTip.Tip="Broker version ($SYS/broker/version)">
+                                <StackPanel Orientation="Horizontal"
+                                            Spacing="4">
+                                    <TextBlock Text="Broker:"
+                                               Opacity="0.7" />
+                                    <TextBlock Text="{CompiledBinding BrokerVersion}" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Classes="badge"
+                                    Margin="0,0,8,4"
+                                    ToolTip.Tip="Broker uptime ($SYS/broker/uptime)">
+                                <StackPanel Orientation="Horizontal"
+                                            Spacing="4">
+                                    <TextBlock Text="Uptime:"
+                                               Opacity="0.7" />
+                                    <TextBlock Text="{CompiledBinding BrokerUptime}" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Classes="badge"
+                                    Margin="0,0,8,4"
+                                    ToolTip.Tip="Total $SYS messages received in this session">
+                                <StackPanel Orientation="Horizontal"
+                                            Spacing="4">
+                                    <TextBlock Text="$SYS msgs:"
+                                               Opacity="0.7" />
+                                    <TextBlock Text="{CompiledBinding TotalSysMessagesReceived}" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Classes="badge"
+                                    Margin="0,0,8,4"
+                                    IsVisible="{CompiledBinding IsSysSubscribed}"
+                                    ToolTip.Tip="$SYS/# subscription is active">
+                                <TextBlock Text="$SYS/# Subscribed"
+                                           Foreground="{DynamicResource AppSuccessForegroundBrush}" />
+                            </Border>
+
+                            <Border Classes="badge"
+                                    Margin="0,0,8,4"
+                                    IsVisible="{CompiledBinding IsolateSysTopics}"
+                                    ToolTip.Tip="$SYS/# messages are hidden from Inflight and Topic Explorer while subscribed">
+                                <TextBlock Text="Isolated"
+                                           Opacity="0.85" />
+                            </Border>
+                        </WrapPanel>
+
+                        <!-- Status / error banner -->
+                        <Border Grid.Row="1"
+                                Margin="0,0,0,8"
+                                Padding="10,6"
+                                CornerRadius="4"
+                                Background="{DynamicResource StatusWarningBackgroundBrush}"
+                                IsVisible="{CompiledBinding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                            <TextBlock Text="{CompiledBinding StatusMessage}"
+                                       Foreground="{DynamicResource StatusWarningForegroundBrush}"
+                                       TextWrapping="Wrap" />
+                        </Border>
+
+                        <!-- Top pane: KPI cards (aligned 4-column UniformGrid) + Balance bars -->
+                        <ScrollViewer Grid.Row="2"
+                                      MinHeight="110"
+                                      VerticalScrollBarVisibility="Auto">
+                            <StackPanel Spacing="2">
+
+                                <ItemsControl ItemsSource="{CompiledBinding VisibleKpiCards}"
+                                              Margin="0,0,-10,0">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <UniformGrid Columns="4" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="dashboard:SysMetricCardViewModel">
+                                            <Border Classes="kpi_card"
+                                                    PointerPressed="OnKpiCardPointerPressed"
+                                                    ToolTip.Tip="{CompiledBinding Subtitle}">
+                                                <StackPanel Spacing="4">
+                                                    <Grid ColumnDefinitions="*,Auto,Auto">
+                                                        <TextBlock Grid.Column="0"
+                                                                   Classes="kpi_title"
+                                                                   Text="{CompiledBinding Title}" />
+                                                        <TextBlock Grid.Column="1"
+                                                                   Margin="6,0,0,0"
+                                                                   Classes="kpi_sub"
+                                                                   Classes.delta_positive="{CompiledBinding IsDeltaPositive}"
+                                                                   Classes.delta_negative="{CompiledBinding IsDeltaNegative}"
+                                                                   Text="{CompiledBinding DeltaText}" />
+                                                        <Button Grid.Column="2"
+                                                                Margin="4,-2,-4,-2"
+                                                                Classes="pin_button"
+                                                                IsVisible="{CompiledBinding IsPinnedCustom}"
+                                                                Content="×"
+                                                                ToolTip.Tip="Unpin custom KPI card"
+                                                                Click="OnUnpinCardClick" />
+                                                    </Grid>
+
+                                                    <TextBlock Classes="kpi_value"
+                                                               Text="{CompiledBinding FormattedValue}" />
+
+                                                    <charts:SparklineControl Height="46"
+                                                                             Points="{CompiledBinding Points}"
+                                                                             SecondaryPoints="{CompiledBinding SecondaryPoints}"
+                                                                             Mode="{CompiledBinding Mode}"
+                                                                             AccentIndex="{CompiledBinding AccentIndex}"
+                                                                             ShowAverageLine="{CompiledBinding ShowAverageLine}"
+                                                                             Unit="{CompiledBinding Unit}" />
+
+                                                    <Grid ColumnDefinitions="*,Auto">
+                                                        <TextBlock Grid.Column="0"
+                                                                   Classes="kpi_sub"
+                                                                   Text="{CompiledBinding MinMaxSummary}" />
+                                                        <TextBlock Grid.Column="1"
+                                                                   Margin="6,0,0,0"
+                                                                   Classes="kpi_sub"
+                                                                   IsVisible="{CompiledBinding ComparisonSummary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                                                   Text="{CompiledBinding ComparisonSummary}" />
+                                                    </Grid>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <!-- Compact distribution bars -->
+                                <Grid ColumnDefinitions="*,10,*,10,*"
+                                      Margin="0,0,0,6">
+                                    <Border Grid.Column="0"
+                                            Classes="distribution_card">
+                                        <StackPanel Spacing="6">
+                                            <TextBlock Classes="kpi_title"
+                                                       Text="Messages Balance (Total)" />
+                                            <charts:SegmentedBarControl Segments="{CompiledBinding MessageBalanceSegments}" />
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border Grid.Column="2"
+                                            Classes="distribution_card">
+                                        <StackPanel Spacing="6">
+                                            <TextBlock Classes="kpi_title"
+                                                       Text="Bytes Balance (Total)" />
+                                            <charts:SegmentedBarControl Segments="{CompiledBinding ByteBalanceSegments}" />
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border Grid.Column="4"
+                                            Classes="distribution_card">
+                                        <StackPanel Spacing="6">
+                                            <TextBlock Classes="kpi_title"
+                                                       Text="Clients Balance" />
+                                            <charts:SegmentedBarControl Segments="{CompiledBinding ClientBalanceSegments}" />
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <!-- Manual horizontal GridSplitter between charts and table -->
+                        <GridSplitter Grid.Row="3"
+                                      Classes="dashboard_splitter" />
+
+                        <!-- Bottom resizable pane: All $SYS topics table with Pin + inline sparklines -->
+                        <Grid Grid.Row="4"
+                              RowDefinitions="Auto,*"
+                              MinHeight="120"
+                              Margin="0,2,0,0">
+
+                            <Grid Grid.Row="0"
+                                  ColumnDefinitions="*,Auto"
+                                  Margin="0,0,0,6">
+                                <StackPanel Orientation="Horizontal"
+                                            Spacing="8"
+                                            VerticalAlignment="Center">
+                                    <TextBlock Text="All $SYS Topics"
+                                               FontWeight="SemiBold"
+                                               VerticalAlignment="Center" />
+                                    <Border Classes="badge">
+                                        <TextBlock Text="{CompiledBinding TrackedTopicsCount}" />
+                                    </Border>
+                                </StackPanel>
+
+                                <TextBlock Grid.Column="1"
+                                           Classes="kpi_sub"
+                                           VerticalAlignment="Center"
+                                           Text="Click any card or double-click a numeric row to inspect · Pin to add custom KPI cards" />
+                            </Grid>
+
+                            <DataGrid Grid.Row="1"
+                                      Classes="row_select_only"
+                                      Background="{DynamicResource AppSurfaceBrush}"
+                                      ItemsSource="{CompiledBinding RawMetrics}"
+                                      SelectionMode="Single"
+                                      IsReadOnly="True"
+                                      CanUserReorderColumns="True"
+                                      CanUserResizeColumns="True"
+                                      DoubleTapped="OnRawMetricDoubleTapped">
+                                <DataGrid.Columns>
+                                    <DataGridTemplateColumn Header="Pin"
+                                                            Width="44">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate x:DataType="dashboard:SysRawMetricViewModel">
+                                                <Button Classes="pin_button"
+                                                        IsVisible="{CompiledBinding HasNumericHistory}"
+                                                        Click="OnPinRawMetricClick"
+                                                        ToolTip.Tip="Pin or unpin this topic as a KPI card above">
+                                                    <Panel>
+                                                        <TextBlock Text="★"
+                                                                   Foreground="{DynamicResource AppSidebarSelectedIconBrush}"
+                                                                   IsVisible="{CompiledBinding IsPinned}" />
+                                                        <TextBlock Text="☆"
+                                                                   Opacity="0.65"
+                                                                   IsVisible="{CompiledBinding !IsPinned}" />
+                                                    </Panel>
+                                                </Button>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+
+                                    <DataGridTemplateColumn Header="Topic"
+                                                            Width="2*">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate x:DataType="dashboard:SysRawMetricViewModel">
+                                                <TextBlock Margin="6,0"
+                                                           VerticalAlignment="Center"
+                                                           Classes="code_text"
+                                                           Text="{CompiledBinding Topic}" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+
+                                    <DataGridTemplateColumn Header="Value"
+                                                            Width="*">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate x:DataType="dashboard:SysRawMetricViewModel">
+                                                <TextBlock Margin="6,0"
+                                                           VerticalAlignment="Center"
+                                                           Classes="code_text"
+                                                           Text="{CompiledBinding CurrentValue}" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+
+                                    <DataGridTemplateColumn Header="Trend"
+                                                            Width="120">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate x:DataType="dashboard:SysRawMetricViewModel">
+                                                <charts:SparklineControl Margin="6,2"
+                                                                         Width="104"
+                                                                         Height="22"
+                                                                         Cursor="Hand"
+                                                                         IsVisible="{CompiledBinding HasNumericHistory}"
+                                                                         Points="{CompiledBinding Points}"
+                                                                         Mode="Line"
+                                                                         AccentIndex="1"
+                                                                         StrokeThickness="1.5"
+                                                                         ShowLastPointMarker="True"
+                                                                         PointerPressed="OnRawSparklinePointerPressed" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+
+                                    <DataGridTemplateColumn Header="Updates"
+                                                            Width="Auto"
+                                                            MinWidth="82">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate x:DataType="dashboard:SysRawMetricViewModel">
+                                                <TextBlock Margin="8,0"
+                                                           HorizontalAlignment="Right"
+                                                           VerticalAlignment="Center"
+                                                           Classes="code_text"
+                                                           Text="{CompiledBinding UpdateCount}" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+
+                                    <DataGridTemplateColumn Header="Last Updated"
+                                                            Width="Auto"
+                                                            MinWidth="110">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate x:DataType="dashboard:SysRawMetricViewModel">
+                                                <TextBlock Margin="8,0"
+                                                           HorizontalAlignment="Right"
+                                                           VerticalAlignment="Center"
+                                                           Classes="code_text"
+                                                           Text="{CompiledBinding LastUpdatedDisplay}" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Grid>
+                    </Grid>
+                </Grid>
+            </TabItem>
+
+            <!-- ============================================================ -->
+            <!-- Tab 2: Live Traffic Profiler (client-side, works on any broker) -->
+            <!-- ============================================================ -->
+            <TabItem Header="Live Traffic Profiler">
+                <Grid RowDefinitions="Auto,*"
+                      DataContext="{CompiledBinding TrafficProfiler}"
+                      x:DataType="dashboard:TrafficProfilerViewModel">
+
+                    <!-- Toolbar -->
+                    <StackPanel Grid.Row="0"
+                                Classes="tool_bar">
+
+                        <ToggleButton Classes="tool_bar_button"
+                                      Command="{CompiledBinding TogglePauseCommand, Mode=OneTime}"
+                                      IsChecked="{CompiledBinding !IsPaused, Mode=OneWay}"
+                                      ToolTip.Tip="{CompiledBinding PauseTooltip}">
+                            <PathIcon Data="{StaticResource record_regular}" />
+                        </ToggleButton>
+
+                        <Button Classes="tool_bar_button"
+                                Command="{CompiledBinding ResetCommand, Mode=OneTime}"
+                                ToolTip.Tip="Reset live traffic profiler statistics">
+                            <PathIcon Data="{StaticResource delete_regular}" />
+                        </Button>
+
+                        <Separator Classes="tool_bar_separator" />
+
+                        <CheckBox Margin="6,0"
+                                  VerticalAlignment="Center"
+                                  FontSize="12"
+                                  IsChecked="{CompiledBinding IncludeSysTopics}"
+                                  Content="Include $SYS/#"
+                                  ToolTip.Tip="Include $SYS/# messages in client-side traffic profiling" />
+                    </StackPanel>
+
+                    <Grid Grid.Row="1"
+                          RowDefinitions="Auto,Auto,Auto,*"
+                          Margin="12,10,12,12">
+
+                        <!-- Summary & anomaly badges -->
+                        <WrapPanel Grid.Row="0"
+                                   Orientation="Horizontal"
+                                   Margin="0,0,0,8">
+                            <Border Classes="badge"
+                                    Margin="0,0,8,4">
+                                <StackPanel Orientation="Horizontal"
+                                            Spacing="4">
+                                    <TextBlock Text="Messages:"
+                                               Opacity="0.7" />
+                                    <TextBlock Text="{CompiledBinding TotalMessages}" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Classes="badge"
+                                    Margin="0,0,8,4">
+                                <StackPanel Orientation="Horizontal"
+                                            Spacing="4">
+                                    <TextBlock Text="Payload Total:"
+                                               Opacity="0.7" />
+                                    <TextBlock Text="{CompiledBinding TotalBytesFormatted}" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Classes="badge"
+                                    Margin="0,0,8,4">
+                                <StackPanel Orientation="Horizontal"
+                                            Spacing="4">
+                                    <TextBlock Text="Sizes:"
+                                               Opacity="0.7" />
+                                    <TextBlock Text="{CompiledBinding PayloadDistributionSummary}" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Classes="badge"
+                                    Margin="0,0,8,4"
+                                    IsVisible="{CompiledBinding DupFlagCount, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                    ToolTip.Tip="Messages received with MQTT DUP (retransmission) flag set">
+                                <StackPanel Orientation="Horizontal"
+                                            Spacing="4">
+                                    <TextBlock Text="DUP:"
+                                               Opacity="0.7" />
+                                    <TextBlock Text="{CompiledBinding DupFlagCount}"
+                                               Foreground="{DynamicResource AppWarningForegroundBrush}" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Classes="badge"
+                                    Margin="0,0,8,4"
+                                    ToolTip.Tip="Payloads exceeding 64 KB">
+                                <StackPanel Orientation="Horizontal"
+                                            Spacing="4">
+                                    <TextBlock Text="Large (&gt;64KB):"
+                                               Opacity="0.7" />
+                                    <TextBlock Text="{CompiledBinding LargePayloadCount}" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Classes="badge"
+                                    Margin="0,0,8,4"
+                                    ToolTip.Tip="Topics with leading/trailing spaces or empty segments (//)">
+                                <StackPanel Orientation="Horizontal"
+                                            Spacing="4">
+                                    <TextBlock Text="Topic smells:"
+                                               Opacity="0.7" />
+                                    <TextBlock Text="{CompiledBinding TopicSmellCount}" />
+                                </StackPanel>
+                            </Border>
+                        </WrapPanel>
+
+                        <!-- Top resizable pane: 4 KPI cards + QoS/Retain distribution bars -->
+                        <ScrollViewer Grid.Row="1"
+                                      MinHeight="110"
+                                      VerticalScrollBarVisibility="Auto">
+                            <StackPanel Spacing="2">
+                                <UniformGrid Columns="4"
+                                             Margin="0,0,-10,0">
+
+                            <!-- Traffic Rate -->
+                            <Border Classes="kpi_card"
+                                    DataContext="{CompiledBinding MessagesRateCard}"
+                                    x:DataType="dashboard:SysMetricCardViewModel"
+                                    PointerPressed="OnKpiCardPointerPressed">
+                                <StackPanel Spacing="4">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <TextBlock Classes="kpi_title"
+                                                   Text="{CompiledBinding Title}" />
+                                        <TextBlock Grid.Column="1"
+                                                   Classes="kpi_sub"
+                                                   Classes.delta_positive="{CompiledBinding IsDeltaPositive}"
+                                                   Classes.delta_negative="{CompiledBinding IsDeltaNegative}"
+                                                   Text="{CompiledBinding DeltaText}" />
+                                    </Grid>
+                                    <TextBlock Classes="kpi_value"
+                                               Text="{CompiledBinding FormattedValue}" />
+                                    <charts:SparklineControl Height="46"
+                                                             Points="{CompiledBinding Points}"
+                                                             Mode="{CompiledBinding Mode}"
+                                                             AccentIndex="1"
+                                                             ShowAverageLine="True"
+                                                             Unit="msg/s" />
+                                    <TextBlock Classes="kpi_sub"
+                                               Text="{CompiledBinding MinMaxSummary}" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Bandwidth -->
+                            <Border Classes="kpi_card"
+                                    DataContext="{CompiledBinding BandwidthRateCard}"
+                                    x:DataType="dashboard:SysMetricCardViewModel"
+                                    PointerPressed="OnKpiCardPointerPressed">
+                                <StackPanel Spacing="4">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <TextBlock Classes="kpi_title"
+                                                   Text="{CompiledBinding Title}" />
+                                        <TextBlock Grid.Column="1"
+                                                   Classes="kpi_sub"
+                                                   Classes.delta_positive="{CompiledBinding IsDeltaPositive}"
+                                                   Classes.delta_negative="{CompiledBinding IsDeltaNegative}"
+                                                   Text="{CompiledBinding DeltaText}" />
+                                    </Grid>
+                                    <TextBlock Classes="kpi_value"
+                                               Text="{CompiledBinding FormattedValue}" />
+                                    <charts:SparklineControl Height="46"
+                                                             Points="{CompiledBinding Points}"
+                                                             Mode="{CompiledBinding Mode}"
+                                                             AccentIndex="5"
+                                                             ShowAverageLine="True"
+                                                             Unit="B/s" />
+                                    <TextBlock Classes="kpi_sub"
+                                               Text="{CompiledBinding MinMaxSummary}" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Unique Topics -->
+                            <Border Classes="kpi_card"
+                                    DataContext="{CompiledBinding UniqueTopicsCard}"
+                                    x:DataType="dashboard:SysMetricCardViewModel"
+                                    PointerPressed="OnKpiCardPointerPressed">
+                                <StackPanel Spacing="4">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <TextBlock Classes="kpi_title"
+                                                   Text="{CompiledBinding Title}" />
+                                        <TextBlock Grid.Column="1"
+                                                   Classes="kpi_sub"
+                                                   Text="{CompiledBinding DeltaText}" />
+                                    </Grid>
+                                    <TextBlock Classes="kpi_value"
+                                               Text="{CompiledBinding FormattedValue}" />
+                                    <charts:SparklineControl Height="46"
+                                                             Points="{CompiledBinding Points}"
+                                                             Mode="{CompiledBinding Mode}"
+                                                             AccentIndex="2" />
+                                    <TextBlock Classes="kpi_sub"
+                                               Text="{CompiledBinding MinMaxSummary}" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Avg Payload Size -->
+                            <Border Classes="kpi_card"
+                                    DataContext="{CompiledBinding PayloadSizeCard}"
+                                    x:DataType="dashboard:SysMetricCardViewModel"
+                                    PointerPressed="OnKpiCardPointerPressed">
+                                <StackPanel Spacing="4">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <TextBlock Classes="kpi_title"
+                                                   Text="{CompiledBinding Title}" />
+                                        <TextBlock Grid.Column="1"
+                                                   Classes="kpi_sub"
+                                                   Text="{CompiledBinding DeltaText}" />
+                                    </Grid>
+                                    <TextBlock Classes="kpi_value"
+                                               Text="{CompiledBinding FormattedValue}" />
+                                    <charts:SparklineControl Height="46"
+                                                             Points="{CompiledBinding Points}"
+                                                             Mode="{CompiledBinding Mode}"
+                                                             AccentIndex="4"
+                                                             Unit="B" />
+                                    <TextBlock Classes="kpi_sub"
+                                               Text="{CompiledBinding MinMaxSummary}" />
+                                </StackPanel>
+                            </Border>
+                                </UniformGrid>
+
+                                <!-- QoS & Retain distribution bars -->
+                                <Grid ColumnDefinitions="*,10,*"
+                                      Margin="0,0,0,6">
+                                    <Border Grid.Column="0"
+                                            Classes="distribution_card">
+                                        <StackPanel Spacing="6">
+                                            <TextBlock Classes="kpi_title"
+                                                       Text="QoS Breakdown" />
+                                            <charts:SegmentedBarControl Segments="{CompiledBinding QosDistributionSegments}" />
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border Grid.Column="2"
+                                            Classes="distribution_card">
+                                        <StackPanel Spacing="6">
+                                            <TextBlock Classes="kpi_title"
+                                                       Text="Retained vs. Live" />
+                                            <charts:SegmentedBarControl Segments="{CompiledBinding RetainDistributionSegments}" />
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <!-- Manual horizontal GridSplitter between charts and leaderboard -->
+                        <GridSplitter Grid.Row="2"
+                                      Classes="dashboard_splitter" />
+
+                        <!-- Top Topics Leaderboard -->
+                        <Grid Grid.Row="3"
+                              RowDefinitions="Auto,*"
+                              MinHeight="120"
+                              Margin="0,2,0,0">
+                            <TextBlock Grid.Row="0"
+                                       Margin="0,0,0,6"
+                                       FontWeight="SemiBold"
+                                       Text="Top Topics Leaderboard" />
+
+                            <DataGrid Grid.Row="1"
+                                      Classes="row_select_only"
+                                      Background="{DynamicResource AppSurfaceBrush}"
+                                      ItemsSource="{CompiledBinding TopTopics}"
+                                      SelectedItem="{CompiledBinding SelectedTopic, Mode=TwoWay}"
+                                      SelectionMode="Single"
+                                      IsReadOnly="True"
+                                      CanUserReorderColumns="True"
+                                      CanUserResizeColumns="True"
+                                      DoubleTapped="OnTrafficTopicDoubleTapped">
+                                <DataGrid.Columns>
+                                    <DataGridTemplateColumn Header="Topic"
+                                                            Width="2*">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate x:DataType="dashboard:TrafficProfilerTopicViewModel">
+                                                <TextBlock Margin="6,0"
+                                                           VerticalAlignment="Center"
+                                                           Classes="code_text"
+                                                           Text="{CompiledBinding Topic}" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+
+                                    <DataGridTemplateColumn Header="Rate"
+                                                            Width="Auto"
+                                                            MinWidth="82">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate x:DataType="dashboard:TrafficProfilerTopicViewModel">
+                                                <TextBlock Margin="8,0"
+                                                           HorizontalAlignment="Right"
+                                                           VerticalAlignment="Center"
+                                                           Classes="code_text"
+                                                           Text="{CompiledBinding MessagesPerSecondFormatted}" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+
+                                    <DataGridTemplateColumn Header="Activity"
+                                                            Width="120">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate x:DataType="dashboard:TrafficProfilerTopicViewModel">
+                                                <charts:SparklineControl Margin="6,2"
+                                                                         Width="104"
+                                                                         Height="22"
+                                                                         Cursor="Hand"
+                                                                         Points="{CompiledBinding Points}"
+                                                                         Mode="Area"
+                                                                         AccentIndex="2"
+                                                                         StrokeThickness="1.5"
+                                                                         ShowLastPointMarker="True"
+                                                                         Unit="msg/s"
+                                                                         PointerPressed="OnTrafficSparklinePointerPressed" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+
+                                    <DataGridTemplateColumn Header="Messages"
+                                                            Width="Auto"
+                                                            MinWidth="88">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate x:DataType="dashboard:TrafficProfilerTopicViewModel">
+                                                <TextBlock Margin="8,0"
+                                                           HorizontalAlignment="Right"
+                                                           VerticalAlignment="Center"
+                                                           Classes="code_text"
+                                                           Text="{CompiledBinding MessageCount}" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+
+                                    <DataGridTemplateColumn Header="Total Bytes"
+                                                            Width="Auto"
+                                                            MinWidth="96">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate x:DataType="dashboard:TrafficProfilerTopicViewModel">
+                                                <TextBlock Margin="8,0"
+                                                           HorizontalAlignment="Right"
+                                                           VerticalAlignment="Center"
+                                                           Classes="code_text"
+                                                           Text="{CompiledBinding TotalBytesFormatted}" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+
+                                    <DataGridTemplateColumn Header="Avg Size"
+                                                            Width="Auto"
+                                                            MinWidth="86">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate x:DataType="dashboard:TrafficProfilerTopicViewModel">
+                                                <TextBlock Margin="8,0"
+                                                           HorizontalAlignment="Right"
+                                                           VerticalAlignment="Center"
+                                                           Classes="code_text"
+                                                           Text="{CompiledBinding AveragePayloadFormatted}" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Grid>
+                    </Grid>
+                </Grid>
+            </TabItem>
+        </TabControl>
+    </controls:Overlay>
+</UserControl>

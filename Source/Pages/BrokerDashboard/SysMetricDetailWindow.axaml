@@ -1,0 +1,15 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:dashboard="clr-namespace:mqttMultimeter.Pages.BrokerDashboard"
+        x:Class="mqttMultimeter.Pages.BrokerDashboard.SysMetricDetailWindow"
+        x:DataType="dashboard:SysMetricDetailViewModel"
+        Title="{CompiledBinding WindowTitle}"
+        Icon="/Assets/Icons/App.ico"
+        Width="780"
+        Height="480"
+        MinWidth="540"
+        MinHeight="380"
+        Background="{DynamicResource AppBackgroundBrush}"
+        WindowStartupLocation="CenterScreen">
+    <dashboard:SysMetricDetailView Margin="8" />
+</Window>
