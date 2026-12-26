@@ -20,7 +20,7 @@
 
             <!-- The Enable/Disable button -->
             <ToggleButton Classes="tool_bar_button"
-                          IsChecked="{CompiledBinding TrackLatestMessage}"
+                          IsChecked="{CompiledBinding TrackLatestMessage, Mode=TwoWay}"
                           ToolTip.Tip="Track latest message">
                 <PathIcon Data="{StaticResource arrow_next_regular}" />
             </ToggleButton>
@@ -45,7 +45,7 @@
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate DataType="{x:Type topicExplorer:TopicExplorerItemMessageViewModel}">
                             <TextBlock Margin="10,0"
-                                       Text="{CompiledBinding Timestamp, StringFormat={}{0:yyyy-MM-ddTHH:mm:ss.ffff}}"
+                                       Text="{CompiledBinding Timestamp, StringFormat={}{0:yyyy-MM-ddTHH:mm:ss.ffff}, Mode=OneWay}"
                                        Classes="code_text" />
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
@@ -58,7 +58,7 @@
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate DataType="{x:Type topicExplorer:TopicExplorerItemMessageViewModel}">
                             <TextBlock Margin="10,0"
-                                       Text="{CompiledBinding PayloadPreview}"
+                                       Text="{CompiledBinding PayloadPreview, Mode=OneWay}"
                                        Classes="code_text" />
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
@@ -71,7 +71,7 @@
                             <StackPanel Orientation="Horizontal"
                                         HorizontalAlignment="Right"
                                         Margin="5,0">
-                                <Border IsVisible="{CompiledBinding Retain}"
+                                <Border IsVisible="{CompiledBinding Retain, Mode=OneWay}"
                                         Classes="badge badge_retain"
                                         Margin="0,3">
                                     <TextBlock />
@@ -86,7 +86,7 @@
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate DataType="{x:Type topicExplorer:TopicExplorerItemMessageViewModel}">
                             <TextBlock Margin="10,0"
-                                       Text="{CompiledBinding Delay, Converter={x:Static converters:TimeSpanToLongStringConverter.Instance}}"
+                                       Text="{CompiledBinding Delay, Converter={x:Static converters:TimeSpanToLongStringConverter.Instance}, Mode=OneWay}"
                                        Classes="code_text" />
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
@@ -99,7 +99,7 @@
                       Classes="grid_splitter_vertical" />
 
         <!-- Message details -->
-        <ContentPresenter Content="{Binding ElementName=PART_Items, Path=((topicExplorer:TopicExplorerItemMessageViewModel)SelectedItem).InflightItem}"
+        <ContentPresenter Content="{Binding ElementName=PART_Items, Path=((topicExplorer:TopicExplorerItemMessageViewModel)SelectedItem).InflightItem, Mode=OneWay}"
                           Grid.Row="3">
             <ContentPresenter.ContentTemplate>
                 <DataTemplate DataType="{x:Type inflight:InflightPageItemViewModel}">

@@ -199,8 +199,8 @@
         </Style>
     </UserControl.Styles>
 
-    <controls:Overlay IsOverlayVisible="{CompiledBinding ActiveDetail, Converter={x:Static ObjectConverters.IsNotNull}}"
-                      OverlayContent="{CompiledBinding ActiveDetail}">
+    <controls:Overlay IsOverlayVisible="{CompiledBinding ActiveDetail, Converter={x:Static ObjectConverters.IsNotNull}, Mode=OneWay}"
+                      OverlayContent="{CompiledBinding ActiveDetail, Mode=OneWay}">
 
         <TabControl Classes="dashboard_tabs"
                     Background="{DynamicResource AppBackgroundBrush}">
@@ -225,13 +225,13 @@
                         <ToggleButton Classes="tool_bar_button"
                                       Command="{CompiledBinding ToggleSysSubscriptionCommand, Mode=OneTime}"
                                       IsChecked="{CompiledBinding IsSysSubscribed, Mode=OneWay}"
-                                      IsEnabled="{CompiledBinding IsConnected}"
-                                      ToolTip.Tip="{CompiledBinding SubscribeButtonText}">
+                                      IsEnabled="{CompiledBinding IsConnected, Mode=OneWay}"
+                                      ToolTip.Tip="{CompiledBinding SubscribeButtonText, Mode=OneWay}">
                             <PathIcon Data="{StaticResource record_regular}" />
                         </ToggleButton>
 
                         <ToggleButton Classes="tool_bar_button"
-                                      IsChecked="{CompiledBinding IsolateSysTopics}"
+                                      IsChecked="{CompiledBinding IsolateSysTopics, Mode=TwoWay}"
                                       ToolTip.Tip="Isolate $SYS/# messages from Inflight and Topic Explorer while subscribed">
                             <PathIcon Data="{StaticResource filter_regular}" />
                         </ToggleButton>
@@ -249,7 +249,7 @@
                         <TextBox Width="240"
                                  Classes="tool_bar_text_box"
                                  PlaceholderText="Filter $SYS topics or values…"
-                                 Text="{CompiledBinding FilterText}" />
+                                 Text="{CompiledBinding FilterText, Mode=TwoWay}" />
                     </StackPanel>
 
                     <!-- Main $SYS content with manual horizontal GridSplitter -->
@@ -268,7 +268,7 @@
                                             Spacing="4">
                                     <TextBlock Text="Broker:"
                                                Opacity="0.7" />
-                                    <TextBlock Text="{CompiledBinding BrokerVersion}" />
+                                    <TextBlock Text="{CompiledBinding BrokerVersion, Mode=OneWay}" />
                                 </StackPanel>
                             </Border>
 
@@ -279,7 +279,7 @@
                                             Spacing="4">
                                     <TextBlock Text="Uptime:"
                                                Opacity="0.7" />
-                                    <TextBlock Text="{CompiledBinding BrokerUptime}" />
+                                    <TextBlock Text="{CompiledBinding BrokerUptime, Mode=OneWay}" />
                                 </StackPanel>
                             </Border>
 
@@ -290,13 +290,13 @@
                                             Spacing="4">
                                     <TextBlock Text="$SYS msgs:"
                                                Opacity="0.7" />
-                                    <TextBlock Text="{CompiledBinding TotalSysMessagesReceived}" />
+                                    <TextBlock Text="{CompiledBinding TotalSysMessagesReceived, Mode=OneWay}" />
                                 </StackPanel>
                             </Border>
 
                             <Border Classes="badge"
                                     Margin="0,0,8,4"
-                                    IsVisible="{CompiledBinding IsSysSubscribed}"
+                                    IsVisible="{CompiledBinding IsSysSubscribed, Mode=OneWay}"
                                     ToolTip.Tip="$SYS/# subscription is active">
                                 <TextBlock Text="$SYS/# Subscribed"
                                            Foreground="{DynamicResource AppSuccessForegroundBrush}" />
@@ -304,7 +304,7 @@
 
                             <Border Classes="badge"
                                     Margin="0,0,8,4"
-                                    IsVisible="{CompiledBinding IsolateSysTopics}"
+                                    IsVisible="{CompiledBinding IsolateSysTopics, Mode=OneWay}"
                                     ToolTip.Tip="$SYS/# messages are hidden from Inflight and Topic Explorer while subscribed">
                                 <TextBlock Text="Isolated"
                                            Opacity="0.85" />
@@ -317,8 +317,8 @@
                                 Padding="10,6"
                                 CornerRadius="4"
                                 Background="{DynamicResource StatusWarningBackgroundBrush}"
-                                IsVisible="{CompiledBinding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                            <TextBlock Text="{CompiledBinding StatusMessage}"
+                                IsVisible="{CompiledBinding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}, Mode=OneWay}">
+                            <TextBlock Text="{CompiledBinding StatusMessage, Mode=OneWay}"
                                        Foreground="{DynamicResource StatusWarningForegroundBrush}"
                                        TextWrapping="Wrap" />
                         </Border>
@@ -329,7 +329,7 @@
                                       VerticalScrollBarVisibility="Auto">
                             <StackPanel Spacing="2">
 
-                                <ItemsControl ItemsSource="{CompiledBinding VisibleKpiCards}"
+                                <ItemsControl ItemsSource="{CompiledBinding VisibleKpiCards, Mode=OneWay}"
                                               Margin="0,0,-10,0">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate>
@@ -340,47 +340,47 @@
                                         <DataTemplate x:DataType="dashboard:SysMetricCardViewModel">
                                             <Border Classes="kpi_card"
                                                     PointerPressed="OnKpiCardPointerPressed"
-                                                    ToolTip.Tip="{CompiledBinding Subtitle}">
+                                                    ToolTip.Tip="{CompiledBinding Subtitle, Mode=OneWay}">
                                                 <StackPanel Spacing="4">
                                                     <Grid ColumnDefinitions="*,Auto,Auto">
                                                         <TextBlock Grid.Column="0"
                                                                    Classes="kpi_title"
-                                                                   Text="{CompiledBinding Title}" />
+                                                                   Text="{CompiledBinding Title, Mode=OneWay}" />
                                                         <TextBlock Grid.Column="1"
                                                                    Margin="6,0,0,0"
                                                                    Classes="kpi_sub"
-                                                                   Classes.delta_positive="{CompiledBinding IsDeltaPositive}"
-                                                                   Classes.delta_negative="{CompiledBinding IsDeltaNegative}"
-                                                                   Text="{CompiledBinding DeltaText}" />
+                                                                   Classes.delta_positive="{CompiledBinding IsDeltaPositive, Mode=OneWay}"
+                                                                   Classes.delta_negative="{CompiledBinding IsDeltaNegative, Mode=OneWay}"
+                                                                   Text="{CompiledBinding DeltaText, Mode=OneWay}" />
                                                         <Button Grid.Column="2"
                                                                 Margin="4,-2,-4,-2"
                                                                 Classes="pin_button"
-                                                                IsVisible="{CompiledBinding IsPinnedCustom}"
+                                                                IsVisible="{CompiledBinding IsPinnedCustom, Mode=OneWay}"
                                                                 Content="×"
                                                                 ToolTip.Tip="Unpin custom KPI card"
                                                                 Click="OnUnpinCardClick" />
                                                     </Grid>
 
                                                     <TextBlock Classes="kpi_value"
-                                                               Text="{CompiledBinding FormattedValue}" />
+                                                               Text="{CompiledBinding FormattedValue, Mode=OneWay}" />
 
                                                     <charts:SparklineControl Height="46"
-                                                                             Points="{CompiledBinding Points}"
-                                                                             SecondaryPoints="{CompiledBinding SecondaryPoints}"
-                                                                             Mode="{CompiledBinding Mode}"
-                                                                             AccentIndex="{CompiledBinding AccentIndex}"
-                                                                             ShowAverageLine="{CompiledBinding ShowAverageLine}"
-                                                                             Unit="{CompiledBinding Unit}" />
+                                                                             Points="{CompiledBinding Points, Mode=OneWay}"
+                                                                             SecondaryPoints="{CompiledBinding SecondaryPoints, Mode=OneWay}"
+                                                                             Mode="{CompiledBinding Mode, Mode=OneWay}"
+                                                                             AccentIndex="{CompiledBinding AccentIndex, Mode=OneWay}"
+                                                                             ShowAverageLine="{CompiledBinding ShowAverageLine, Mode=OneWay}"
+                                                                             Unit="{CompiledBinding Unit, Mode=OneWay}" />
 
                                                     <Grid ColumnDefinitions="*,Auto">
                                                         <TextBlock Grid.Column="0"
                                                                    Classes="kpi_sub"
-                                                                   Text="{CompiledBinding MinMaxSummary}" />
+                                                                   Text="{CompiledBinding MinMaxSummary, Mode=OneWay}" />
                                                         <TextBlock Grid.Column="1"
                                                                    Margin="6,0,0,0"
                                                                    Classes="kpi_sub"
-                                                                   IsVisible="{CompiledBinding ComparisonSummary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                                                                   Text="{CompiledBinding ComparisonSummary}" />
+                                                                   IsVisible="{CompiledBinding ComparisonSummary, Converter={x:Static StringConverters.IsNotNullOrEmpty}, Mode=OneWay}"
+                                                                   Text="{CompiledBinding ComparisonSummary, Mode=OneWay}" />
                                                     </Grid>
                                                 </StackPanel>
                                             </Border>
@@ -396,7 +396,7 @@
                                         <StackPanel Spacing="6">
                                             <TextBlock Classes="kpi_title"
                                                        Text="Messages Balance (Total)" />
-                                            <charts:SegmentedBarControl Segments="{CompiledBinding MessageBalanceSegments}" />
+                                            <charts:SegmentedBarControl Segments="{CompiledBinding MessageBalanceSegments, Mode=OneWay}" />
                                         </StackPanel>
                                     </Border>
 
@@ -405,7 +405,7 @@
                                         <StackPanel Spacing="6">
                                             <TextBlock Classes="kpi_title"
                                                        Text="Bytes Balance (Total)" />
-                                            <charts:SegmentedBarControl Segments="{CompiledBinding ByteBalanceSegments}" />
+                                            <charts:SegmentedBarControl Segments="{CompiledBinding ByteBalanceSegments, Mode=OneWay}" />
                                         </StackPanel>
                                     </Border>
 
@@ -414,7 +414,7 @@
                                         <StackPanel Spacing="6">
                                             <TextBlock Classes="kpi_title"
                                                        Text="Clients Balance" />
-                                            <charts:SegmentedBarControl Segments="{CompiledBinding ClientBalanceSegments}" />
+                                            <charts:SegmentedBarControl Segments="{CompiledBinding ClientBalanceSegments, Mode=OneWay}" />
                                         </StackPanel>
                                     </Border>
                                 </Grid>
@@ -441,7 +441,7 @@
                                                FontWeight="SemiBold"
                                                VerticalAlignment="Center" />
                                     <Border Classes="badge">
-                                        <TextBlock Text="{CompiledBinding TrackedTopicsCount}" />
+                                        <TextBlock Text="{CompiledBinding TrackedTopicsCount, Mode=OneWay}" />
                                     </Border>
                                 </StackPanel>
 
@@ -454,7 +454,7 @@
                             <DataGrid Grid.Row="1"
                                       Classes="row_select_only"
                                       Background="{DynamicResource AppSurfaceBrush}"
-                                      ItemsSource="{CompiledBinding RawMetrics}"
+                                      ItemsSource="{CompiledBinding RawMetrics, Mode=OneWay}"
                                       SelectionMode="Single"
                                       IsReadOnly="True"
                                       CanUserReorderColumns="True"
@@ -466,16 +466,16 @@
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate x:DataType="dashboard:SysRawMetricViewModel">
                                                 <Button Classes="pin_button"
-                                                        IsVisible="{CompiledBinding HasNumericHistory}"
+                                                        IsVisible="{CompiledBinding HasNumericHistory, Mode=OneWay}"
                                                         Click="OnPinRawMetricClick"
                                                         ToolTip.Tip="Pin or unpin this topic as a KPI card above">
                                                     <Panel>
                                                         <TextBlock Text="★"
                                                                    Foreground="{DynamicResource AppSidebarSelectedIconBrush}"
-                                                                   IsVisible="{CompiledBinding IsPinned}" />
+                                                                   IsVisible="{CompiledBinding IsPinned, Mode=OneWay}" />
                                                         <TextBlock Text="☆"
                                                                    Opacity="0.65"
-                                                                   IsVisible="{CompiledBinding !IsPinned}" />
+                                                                   IsVisible="{CompiledBinding !IsPinned, Mode=OneWay}" />
                                                     </Panel>
                                                 </Button>
                                             </DataTemplate>
@@ -489,7 +489,7 @@
                                                 <TextBlock Margin="6,0"
                                                            VerticalAlignment="Center"
                                                            Classes="code_text"
-                                                           Text="{CompiledBinding Topic}" />
+                                                           Text="{CompiledBinding Topic, Mode=OneWay}" />
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
@@ -501,7 +501,7 @@
                                                 <TextBlock Margin="6,0"
                                                            VerticalAlignment="Center"
                                                            Classes="code_text"
-                                                           Text="{CompiledBinding CurrentValue}" />
+                                                           Text="{CompiledBinding CurrentValue, Mode=OneWay}" />
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
@@ -514,8 +514,8 @@
                                                                          Width="104"
                                                                          Height="22"
                                                                          Cursor="Hand"
-                                                                         IsVisible="{CompiledBinding HasNumericHistory}"
-                                                                         Points="{CompiledBinding Points}"
+                                                                         IsVisible="{CompiledBinding HasNumericHistory, Mode=OneWay}"
+                                                                         Points="{CompiledBinding Points, Mode=OneWay}"
                                                                          Mode="Line"
                                                                          AccentIndex="1"
                                                                          StrokeThickness="1.5"
@@ -534,7 +534,7 @@
                                                            HorizontalAlignment="Right"
                                                            VerticalAlignment="Center"
                                                            Classes="code_text"
-                                                           Text="{CompiledBinding UpdateCount}" />
+                                                           Text="{CompiledBinding UpdateCount, Mode=OneWay}" />
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
@@ -548,7 +548,7 @@
                                                            HorizontalAlignment="Right"
                                                            VerticalAlignment="Center"
                                                            Classes="code_text"
-                                                           Text="{CompiledBinding LastUpdatedDisplay}" />
+                                                           Text="{CompiledBinding LastUpdatedDisplay, Mode=OneWay}" />
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
@@ -564,7 +564,7 @@
             <!-- ============================================================ -->
             <TabItem Header="Live Traffic Profiler">
                 <Grid RowDefinitions="Auto,*"
-                      DataContext="{CompiledBinding TrafficProfiler}"
+                      DataContext="{CompiledBinding TrafficProfiler, Mode=OneWay}"
                       x:DataType="dashboard:TrafficProfilerViewModel">
 
                     <!-- Toolbar -->
@@ -574,7 +574,7 @@
                         <ToggleButton Classes="tool_bar_button"
                                       Command="{CompiledBinding TogglePauseCommand, Mode=OneTime}"
                                       IsChecked="{CompiledBinding !IsPaused, Mode=OneWay}"
-                                      ToolTip.Tip="{CompiledBinding PauseTooltip}">
+                                      ToolTip.Tip="{CompiledBinding PauseTooltip, Mode=OneWay}">
                             <PathIcon Data="{StaticResource record_regular}" />
                         </ToggleButton>
 
@@ -589,7 +589,7 @@
                         <CheckBox Margin="6,0"
                                   VerticalAlignment="Center"
                                   FontSize="12"
-                                  IsChecked="{CompiledBinding IncludeSysTopics}"
+                                  IsChecked="{CompiledBinding IncludeSysTopics, Mode=TwoWay}"
                                   Content="Include $SYS/#"
                                   ToolTip.Tip="Include $SYS/# messages in client-side traffic profiling" />
                     </StackPanel>
@@ -608,7 +608,7 @@
                                             Spacing="4">
                                     <TextBlock Text="Messages:"
                                                Opacity="0.7" />
-                                    <TextBlock Text="{CompiledBinding TotalMessages}" />
+                                    <TextBlock Text="{CompiledBinding TotalMessages, Mode=OneWay}" />
                                 </StackPanel>
                             </Border>
 
@@ -618,7 +618,7 @@
                                             Spacing="4">
                                     <TextBlock Text="Payload Total:"
                                                Opacity="0.7" />
-                                    <TextBlock Text="{CompiledBinding TotalBytesFormatted}" />
+                                    <TextBlock Text="{CompiledBinding TotalBytesFormatted, Mode=OneWay}" />
                                 </StackPanel>
                             </Border>
 
@@ -628,19 +628,19 @@
                                             Spacing="4">
                                     <TextBlock Text="Sizes:"
                                                Opacity="0.7" />
-                                    <TextBlock Text="{CompiledBinding PayloadDistributionSummary}" />
+                                    <TextBlock Text="{CompiledBinding PayloadDistributionSummary, Mode=OneWay}" />
                                 </StackPanel>
                             </Border>
 
                             <Border Classes="badge"
                                     Margin="0,0,8,4"
-                                    IsVisible="{CompiledBinding DupFlagCount, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                    IsVisible="{CompiledBinding DupFlagCount, Converter={x:Static ObjectConverters.IsNotNull}, Mode=OneWay}"
                                     ToolTip.Tip="Messages received with MQTT DUP (retransmission) flag set">
                                 <StackPanel Orientation="Horizontal"
                                             Spacing="4">
                                     <TextBlock Text="DUP:"
                                                Opacity="0.7" />
-                                    <TextBlock Text="{CompiledBinding DupFlagCount}"
+                                    <TextBlock Text="{CompiledBinding DupFlagCount, Mode=OneWay}"
                                                Foreground="{DynamicResource AppWarningForegroundBrush}" />
                                 </StackPanel>
                             </Border>
@@ -652,7 +652,7 @@
                                             Spacing="4">
                                     <TextBlock Text="Large (&gt;64KB):"
                                                Opacity="0.7" />
-                                    <TextBlock Text="{CompiledBinding LargePayloadCount}" />
+                                    <TextBlock Text="{CompiledBinding LargePayloadCount, Mode=OneWay}" />
                                 </StackPanel>
                             </Border>
 
@@ -663,7 +663,7 @@
                                             Spacing="4">
                                     <TextBlock Text="Topic smells:"
                                                Opacity="0.7" />
-                                    <TextBlock Text="{CompiledBinding TopicSmellCount}" />
+                                    <TextBlock Text="{CompiledBinding TopicSmellCount, Mode=OneWay}" />
                                 </StackPanel>
                             </Border>
                         </WrapPanel>
@@ -678,106 +678,106 @@
 
                             <!-- Traffic Rate -->
                             <Border Classes="kpi_card"
-                                    DataContext="{CompiledBinding MessagesRateCard}"
+                                    DataContext="{CompiledBinding MessagesRateCard, Mode=OneWay}"
                                     x:DataType="dashboard:SysMetricCardViewModel"
                                     PointerPressed="OnKpiCardPointerPressed">
                                 <StackPanel Spacing="4">
                                     <Grid ColumnDefinitions="*,Auto">
                                         <TextBlock Classes="kpi_title"
-                                                   Text="{CompiledBinding Title}" />
+                                                   Text="{CompiledBinding Title, Mode=OneWay}" />
                                         <TextBlock Grid.Column="1"
                                                    Classes="kpi_sub"
-                                                   Classes.delta_positive="{CompiledBinding IsDeltaPositive}"
-                                                   Classes.delta_negative="{CompiledBinding IsDeltaNegative}"
-                                                   Text="{CompiledBinding DeltaText}" />
+                                                   Classes.delta_positive="{CompiledBinding IsDeltaPositive, Mode=OneWay}"
+                                                   Classes.delta_negative="{CompiledBinding IsDeltaNegative, Mode=OneWay}"
+                                                   Text="{CompiledBinding DeltaText, Mode=OneWay}" />
                                     </Grid>
                                     <TextBlock Classes="kpi_value"
-                                               Text="{CompiledBinding FormattedValue}" />
+                                               Text="{CompiledBinding FormattedValue, Mode=OneWay}" />
                                     <charts:SparklineControl Height="46"
-                                                             Points="{CompiledBinding Points}"
-                                                             Mode="{CompiledBinding Mode}"
+                                                             Points="{CompiledBinding Points, Mode=OneWay}"
+                                                             Mode="{CompiledBinding Mode, Mode=OneWay}"
                                                              AccentIndex="1"
                                                              ShowAverageLine="True"
                                                              Unit="msg/s" />
                                     <TextBlock Classes="kpi_sub"
-                                               Text="{CompiledBinding MinMaxSummary}" />
+                                               Text="{CompiledBinding MinMaxSummary, Mode=OneWay}" />
                                 </StackPanel>
                             </Border>
 
                             <!-- Bandwidth -->
                             <Border Classes="kpi_card"
-                                    DataContext="{CompiledBinding BandwidthRateCard}"
+                                    DataContext="{CompiledBinding BandwidthRateCard, Mode=OneWay}"
                                     x:DataType="dashboard:SysMetricCardViewModel"
                                     PointerPressed="OnKpiCardPointerPressed">
                                 <StackPanel Spacing="4">
                                     <Grid ColumnDefinitions="*,Auto">
                                         <TextBlock Classes="kpi_title"
-                                                   Text="{CompiledBinding Title}" />
+                                                   Text="{CompiledBinding Title, Mode=OneWay}" />
                                         <TextBlock Grid.Column="1"
                                                    Classes="kpi_sub"
-                                                   Classes.delta_positive="{CompiledBinding IsDeltaPositive}"
-                                                   Classes.delta_negative="{CompiledBinding IsDeltaNegative}"
-                                                   Text="{CompiledBinding DeltaText}" />
+                                                   Classes.delta_positive="{CompiledBinding IsDeltaPositive, Mode=OneWay}"
+                                                   Classes.delta_negative="{CompiledBinding IsDeltaNegative, Mode=OneWay}"
+                                                   Text="{CompiledBinding DeltaText, Mode=OneWay}" />
                                     </Grid>
                                     <TextBlock Classes="kpi_value"
-                                               Text="{CompiledBinding FormattedValue}" />
+                                               Text="{CompiledBinding FormattedValue, Mode=OneWay}" />
                                     <charts:SparklineControl Height="46"
-                                                             Points="{CompiledBinding Points}"
-                                                             Mode="{CompiledBinding Mode}"
+                                                             Points="{CompiledBinding Points, Mode=OneWay}"
+                                                             Mode="{CompiledBinding Mode, Mode=OneWay}"
                                                              AccentIndex="5"
                                                              ShowAverageLine="True"
                                                              Unit="B/s" />
                                     <TextBlock Classes="kpi_sub"
-                                               Text="{CompiledBinding MinMaxSummary}" />
+                                               Text="{CompiledBinding MinMaxSummary, Mode=OneWay}" />
                                 </StackPanel>
                             </Border>
 
                             <!-- Unique Topics -->
                             <Border Classes="kpi_card"
-                                    DataContext="{CompiledBinding UniqueTopicsCard}"
+                                    DataContext="{CompiledBinding UniqueTopicsCard, Mode=OneWay}"
                                     x:DataType="dashboard:SysMetricCardViewModel"
                                     PointerPressed="OnKpiCardPointerPressed">
                                 <StackPanel Spacing="4">
                                     <Grid ColumnDefinitions="*,Auto">
                                         <TextBlock Classes="kpi_title"
-                                                   Text="{CompiledBinding Title}" />
+                                                   Text="{CompiledBinding Title, Mode=OneWay}" />
                                         <TextBlock Grid.Column="1"
                                                    Classes="kpi_sub"
-                                                   Text="{CompiledBinding DeltaText}" />
+                                                   Text="{CompiledBinding DeltaText, Mode=OneWay}" />
                                     </Grid>
                                     <TextBlock Classes="kpi_value"
-                                               Text="{CompiledBinding FormattedValue}" />
+                                               Text="{CompiledBinding FormattedValue, Mode=OneWay}" />
                                     <charts:SparklineControl Height="46"
-                                                             Points="{CompiledBinding Points}"
-                                                             Mode="{CompiledBinding Mode}"
+                                                             Points="{CompiledBinding Points, Mode=OneWay}"
+                                                             Mode="{CompiledBinding Mode, Mode=OneWay}"
                                                              AccentIndex="2" />
                                     <TextBlock Classes="kpi_sub"
-                                               Text="{CompiledBinding MinMaxSummary}" />
+                                               Text="{CompiledBinding MinMaxSummary, Mode=OneWay}" />
                                 </StackPanel>
                             </Border>
 
                             <!-- Avg Payload Size -->
                             <Border Classes="kpi_card"
-                                    DataContext="{CompiledBinding PayloadSizeCard}"
+                                    DataContext="{CompiledBinding PayloadSizeCard, Mode=OneWay}"
                                     x:DataType="dashboard:SysMetricCardViewModel"
                                     PointerPressed="OnKpiCardPointerPressed">
                                 <StackPanel Spacing="4">
                                     <Grid ColumnDefinitions="*,Auto">
                                         <TextBlock Classes="kpi_title"
-                                                   Text="{CompiledBinding Title}" />
+                                                   Text="{CompiledBinding Title, Mode=OneWay}" />
                                         <TextBlock Grid.Column="1"
                                                    Classes="kpi_sub"
-                                                   Text="{CompiledBinding DeltaText}" />
+                                                   Text="{CompiledBinding DeltaText, Mode=OneWay}" />
                                     </Grid>
                                     <TextBlock Classes="kpi_value"
-                                               Text="{CompiledBinding FormattedValue}" />
+                                               Text="{CompiledBinding FormattedValue, Mode=OneWay}" />
                                     <charts:SparklineControl Height="46"
-                                                             Points="{CompiledBinding Points}"
-                                                             Mode="{CompiledBinding Mode}"
+                                                             Points="{CompiledBinding Points, Mode=OneWay}"
+                                                             Mode="{CompiledBinding Mode, Mode=OneWay}"
                                                              AccentIndex="4"
                                                              Unit="B" />
                                     <TextBlock Classes="kpi_sub"
-                                               Text="{CompiledBinding MinMaxSummary}" />
+                                               Text="{CompiledBinding MinMaxSummary, Mode=OneWay}" />
                                 </StackPanel>
                             </Border>
                                 </UniformGrid>
@@ -790,7 +790,7 @@
                                         <StackPanel Spacing="6">
                                             <TextBlock Classes="kpi_title"
                                                        Text="QoS Breakdown" />
-                                            <charts:SegmentedBarControl Segments="{CompiledBinding QosDistributionSegments}" />
+                                            <charts:SegmentedBarControl Segments="{CompiledBinding QosDistributionSegments, Mode=OneWay}" />
                                         </StackPanel>
                                     </Border>
 
@@ -799,7 +799,7 @@
                                         <StackPanel Spacing="6">
                                             <TextBlock Classes="kpi_title"
                                                        Text="Retained vs. Live" />
-                                            <charts:SegmentedBarControl Segments="{CompiledBinding RetainDistributionSegments}" />
+                                            <charts:SegmentedBarControl Segments="{CompiledBinding RetainDistributionSegments, Mode=OneWay}" />
                                         </StackPanel>
                                     </Border>
                                 </Grid>
@@ -823,7 +823,7 @@
                             <DataGrid Grid.Row="1"
                                       Classes="row_select_only"
                                       Background="{DynamicResource AppSurfaceBrush}"
-                                      ItemsSource="{CompiledBinding TopTopics}"
+                                      ItemsSource="{CompiledBinding TopTopics, Mode=OneWay}"
                                       SelectedItem="{CompiledBinding SelectedTopic, Mode=TwoWay}"
                                       SelectionMode="Single"
                                       IsReadOnly="True"
@@ -838,7 +838,7 @@
                                                 <TextBlock Margin="6,0"
                                                            VerticalAlignment="Center"
                                                            Classes="code_text"
-                                                           Text="{CompiledBinding Topic}" />
+                                                           Text="{CompiledBinding Topic, Mode=OneWay}" />
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
@@ -852,7 +852,7 @@
                                                            HorizontalAlignment="Right"
                                                            VerticalAlignment="Center"
                                                            Classes="code_text"
-                                                           Text="{CompiledBinding MessagesPerSecondFormatted}" />
+                                                           Text="{CompiledBinding MessagesPerSecondFormatted, Mode=OneWay}" />
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
@@ -865,7 +865,7 @@
                                                                          Width="104"
                                                                          Height="22"
                                                                          Cursor="Hand"
-                                                                         Points="{CompiledBinding Points}"
+                                                                         Points="{CompiledBinding Points, Mode=OneWay}"
                                                                          Mode="Area"
                                                                          AccentIndex="2"
                                                                          StrokeThickness="1.5"
@@ -885,7 +885,7 @@
                                                            HorizontalAlignment="Right"
                                                            VerticalAlignment="Center"
                                                            Classes="code_text"
-                                                           Text="{CompiledBinding MessageCount}" />
+                                                           Text="{CompiledBinding MessageCount, Mode=OneWay}" />
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
@@ -899,7 +899,7 @@
                                                            HorizontalAlignment="Right"
                                                            VerticalAlignment="Center"
                                                            Classes="code_text"
-                                                           Text="{CompiledBinding TotalBytesFormatted}" />
+                                                           Text="{CompiledBinding TotalBytesFormatted, Mode=OneWay}" />
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
@@ -913,7 +913,7 @@
                                                            HorizontalAlignment="Right"
                                                            VerticalAlignment="Center"
                                                            Classes="code_text"
-                                                           Text="{CompiledBinding AveragePayloadFormatted}" />
+                                                           Text="{CompiledBinding AveragePayloadFormatted, Mode=OneWay}" />
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>

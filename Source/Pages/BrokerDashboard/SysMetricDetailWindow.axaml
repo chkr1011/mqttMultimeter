@@ -3,7 +3,7 @@
         xmlns:dashboard="clr-namespace:mqttMultimeter.Pages.BrokerDashboard"
         x:Class="mqttMultimeter.Pages.BrokerDashboard.SysMetricDetailWindow"
         x:DataType="dashboard:SysMetricDetailViewModel"
-        Title="{CompiledBinding WindowTitle}"
+        Title="{CompiledBinding WindowTitle, Mode=OneWay}"
         Icon="/Assets/Icons/App.ico"
         Width="780"
         Height="480"

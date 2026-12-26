@@ -17,8 +17,8 @@
         </ResourceDictionary>
     </UserControl.Resources>
 
-    <controls:Overlay IsOverlayVisible="{Binding Path=OverlayContent, Converter={x:Static ObjectConverters.IsNotNull}}"
-                      OverlayContent="{Binding OverlayContent}">
+    <controls:Overlay IsOverlayVisible="{Binding Path=OverlayContent, Converter={x:Static ObjectConverters.IsNotNull}, Mode=OneWay}"
+                      OverlayContent="{Binding OverlayContent, Mode=OneWay}">
 
         <Grid ColumnDefinitions="*,Auto,3*">
 
@@ -31,12 +31,12 @@
                             Margin="0">
                     <Button ToolTip.Tip="Add connection item"
                             Classes="tool_bar_button"
-                            Command="{Binding AddItem}">
+                            Command="{Binding AddItem, Mode=OneWay}">
                         <PathIcon Data="{StaticResource add_square_regular}" />
                     </Button>
                     <Button ToolTip.Tip="Remove all connection items"
                             Classes="tool_bar_button"
-                            Command="{Binding Items.Clear}">
+                            Command="{Binding Items.Clear, Mode=OneWay}">
                         <PathIcon Data="{StaticResource delete_regular}" />
                     </Button>
                     <Separator Classes="tool_bar_separator" />
@@ -55,8 +55,8 @@
                 <ListBox Background="Transparent"
                          ItemTemplate="{StaticResource ConnectItemViewModelListItem}"
                          Grid.Row="1"
-                         SelectedItem="{Binding Items.SelectedItem}"
-                         ItemsSource="{Binding Items.Collection}"
+                         SelectedItem="{Binding Items.SelectedItem, Mode=TwoWay}"
+                         ItemsSource="{Binding Items.Collection, Mode=OneWay}"
                          x:Name="PART_Items"
                          Grid.Column="0" />
             </Grid>
@@ -68,7 +68,7 @@
             <!-- The selected item. -->
             <ContentPresenter Margin="10"
                               Grid.Column="2"
-                              Content="{Binding ElementName=PART_Items, Path=SelectedItem}" />
+                              Content="{Binding ElementName=PART_Items, Path=SelectedItem, Mode=OneWay}" />
         </Grid>
 
     </controls:Overlay>

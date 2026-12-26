@@ -14,12 +14,12 @@
     <UserControl.Resources>
         <DataTemplate x:Key="TopicExplorerNodeCell"
                       x:DataType="topicExplorer:TopicExplorerTreeNodeViewModel">
-            <ContentPresenter Content="{CompiledBinding}" />
+            <ContentPresenter Content="{CompiledBinding Mode=OneWay}" />
         </DataTemplate>
     </UserControl.Resources>
     
-    <controls:Overlay IsOverlayVisible="{CompiledBinding Path=OverlayContent, Converter={x:Static ObjectConverters.IsNotNull}}"
-                      OverlayContent="{CompiledBinding OverlayContent}">
+    <controls:Overlay IsOverlayVisible="{CompiledBinding Path=OverlayContent, Converter={x:Static ObjectConverters.IsNotNull}, Mode=OneWay}"
+                      OverlayContent="{CompiledBinding OverlayContent, Mode=OneWay}">
 
         <Grid ColumnDefinitions="3*,Auto,2*">
 
@@ -52,7 +52,7 @@
 
                     <!-- The Enable/Disable highlighting -->
                     <ToggleButton Classes="tool_bar_button"
-                                  IsChecked="{CompiledBinding HighlightChanges}"
+                                  IsChecked="{CompiledBinding HighlightChanges, Mode=TwoWay}"
                                   ToolTip.Tip="Enable or disable highlighting">
                         <PathIcon Data="{StaticResource highlight_regular}" />
                     </ToggleButton>
@@ -72,7 +72,7 @@
                     <Separator Classes="tool_bar_separator" />
 
                     <ToggleButton Classes="tool_bar_button"
-                                  IsChecked="{CompiledBinding TrackLatestMessageOnly}"
+                                  IsChecked="{CompiledBinding TrackLatestMessageOnly, Mode=TwoWay}"
                                   ToolTip.Tip="Enable or disable tracking of latest message only">
                         <PathIcon Data="{StaticResource arrow_next_regular}" />
                     </ToggleButton>
@@ -81,7 +81,7 @@
                 <TreeDataGrid Background="Transparent"
                               Grid.Row="1"
                               x:Name="PART_Items"
-                              Source="{CompiledBinding TreeSource}"
+                              Source="{CompiledBinding TreeSource, Mode=OneWay}"
                               ShowColumnHeaders="False"
                               Grid.Column="0" />
 
@@ -89,7 +89,7 @@
                 <Grid Grid.Column="0"
                       Grid.Row="1"
                       Margin="0,-30,0,0"
-                      IsVisible="{CompiledBinding !HasNodes}"
+                      IsVisible="{CompiledBinding !HasNodes, Mode=OneWay}"
                       VerticalAlignment="Stretch"
                       HorizontalAlignment="Stretch">
                     <StackPanel HorizontalAlignment="Center"
