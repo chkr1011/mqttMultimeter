@@ -110,11 +110,13 @@
 
     <Style Selector="GridSplitter.response_splitter">
         <Setter Property="Height"
-                Value="6" />
+                Value="5" />
         <Setter Property="MinHeight"
-                Value="6" />
+                Value="5" />
         <Setter Property="Margin"
-                Value="0,4" />
+                Value="0,5" />
+        <Setter Property="CornerRadius"
+                Value="2" />
         <Setter Property="HorizontalAlignment"
                 Value="Stretch" />
         <Setter Property="ResizeBehavior"
@@ -126,7 +128,7 @@
         <Setter Property="MinWidth"
                 Value="0" />
         <Setter Property="Background"
-                Value="Transparent" />
+                Value="{DynamicResource AppDividerBrush}" />
         <Setter Property="Cursor"
                 Value="SizeNorthSouth" />
         <Setter Property="IsTabStop"
@@ -135,7 +137,7 @@
 
     <Style Selector="GridSplitter.response_splitter:pointerover">
         <Setter Property="Background"
-                Value="{DynamicResource AppDividerBrush}" />
+                Value="{DynamicResource AppSidebarSelectedIconBrush}" />
     </Style>
 
 </Styles>
