@@ -1,0 +1,259 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:topicExplorer="clr-namespace:mqttMultimeter.Pages.TopicExplorer"
+             Design.Width="680"
+             Design.Height="540"
+             Width="680"
+             MaxHeight="600"
+             x:Class="mqttMultimeter.Pages.TopicExplorer.RecursiveDeleteRetainedView"
+             x:DataType="topicExplorer:RecursiveDeleteRetainedViewModel">
+
+    <Border Background="{DynamicResource AppSurfaceBrush}"
+            CornerRadius="10"
+            BoxShadow="0 12 32 0 #40000000"
+            BorderThickness="1"
+            BorderBrush="{DynamicResource AppDividerBrush}"
+            ClipToBounds="True">
+
+        <Grid RowDefinitions="Auto,Auto,*,Auto,Auto">
+
+            <!-- Header -->
+            <Border Grid.Row="0"
+                    Background="{DynamicResource AppHeaderSurfaceBrush}"
+                    BorderBrush="{DynamicResource AppDividerBrush}"
+                    BorderThickness="0,0,0,1"
+                    Padding="20,16">
+                <Grid ColumnDefinitions="Auto,*">
+                    <Border Grid.Column="0"
+                            Width="38"
+                            Height="38"
+                            CornerRadius="8"
+                            Background="{DynamicResource StatusWarningBackgroundBrush}"
+                            Margin="0,0,14,0"
+                            VerticalAlignment="Center">
+                        <PathIcon Data="{StaticResource warning_regular}"
+                                  Width="20"
+                                  Height="20"
+                                  Foreground="{DynamicResource StatusWarningForegroundBrush}" />
+                    </Border>
+
+                    <StackPanel Grid.Column="1"
+                                VerticalAlignment="Center"
+                                Spacing="3">
+                        <TextBlock Text="Delete Retained Messages"
+                                   FontSize="17"
+                                   FontWeight="SemiBold" />
+                        <StackPanel Orientation="Horizontal"
+                                    Spacing="6">
+                            <TextBlock Text="Target branch:"
+                                       FontSize="12.5"
+                                       Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                                       VerticalAlignment="Center" />
+                            <Border Classes="badge"
+                                    VerticalAlignment="Center">
+                                <TextBlock Text="{CompiledBinding BranchDisplay}" />
+                            </Border>
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Filter & summary bar -->
+            <Border Grid.Row="1"
+                    Margin="20,14,20,0"
+                    Padding="12,10"
+                    CornerRadius="6"
+                    Background="{DynamicResource AppBackgroundBrush}"
+                    BorderBrush="{DynamicResource AppDividerBrush}"
+                    BorderThickness="1">
+                <Grid ColumnDefinitions="*,Auto"
+                      RowDefinitions="Auto,Auto">
+                    <TextBlock Grid.Row="0"
+                               Grid.Column="0"
+                               Text="{CompiledBinding SummaryText}"
+                               FontSize="12.5"
+                               TextWrapping="Wrap"
+                               VerticalAlignment="Center"
+                               Margin="0,0,12,0" />
+
+                    <StackPanel Grid.Row="0"
+                                Grid.Column="1"
+                                Orientation="Horizontal"
+                                Spacing="8"
+                                VerticalAlignment="Center">
+                        <TextBlock Text="Age filter:"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                                   VerticalAlignment="Center" />
+                        <ComboBox SelectedIndex="{CompiledBinding SelectedAgeFilterIndex, Mode=TwoWay}"
+                                  IsEnabled="{CompiledBinding !IsDeleting}"
+                                  MinWidth="150">
+                            <ComboBoxItem Content="All retained" />
+                            <ComboBoxItem Content="Older than 5 min" />
+                            <ComboBoxItem Content="Older than 1 hour" />
+                            <ComboBoxItem Content="Older than 24 hours" />
+                            <ComboBoxItem Content="Older than 7 days" />
+                        </ComboBox>
+                    </StackPanel>
+
+                    <!-- Backup confirmation banner -->
+                    <Border Grid.Row="1"
+                            Grid.Column="0"
+                            Grid.ColumnSpan="2"
+                            IsVisible="{CompiledBinding HasBackupStatus}"
+                            Margin="0,10,0,0"
+                            Padding="10,6"
+                            CornerRadius="5"
+                            Background="{DynamicResource StatusBarConnectedBackgroundBrush}">
+                        <StackPanel Orientation="Horizontal"
+                                    Spacing="8">
+                            <PathIcon Data="{StaticResource checkmark_circle_regular}"
+                                      Width="14"
+                                      Height="14"
+                                      Foreground="{DynamicResource AppSuccessForegroundBrush}" />
+                            <TextBlock Text="{CompiledBinding BackupStatusText}"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource AppSuccessForegroundBrush}"
+                                       TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Border>
+
+            <!-- Affected topics preview list -->
+            <Grid Grid.Row="2"
+                  RowDefinitions="Auto,*"
+                  Margin="20,12,20,0">
+                <Grid Grid.Row="0"
+                      ColumnDefinitions="*,Auto"
+                      Margin="0,0,0,6">
+                    <TextBlock Grid.Column="0"
+                               Text="Affected Retained Topics"
+                               FontSize="12.5"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+                    <TextBlock Grid.Column="1"
+                               Text="{CompiledBinding AffectedCount, StringFormat={}{0:N0} topic(s)}"
+                               FontSize="12"
+                               Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+                </Grid>
+
+                <Border Grid.Row="1"
+                        CornerRadius="6"
+                        Background="{DynamicResource AppBackgroundBrush}"
+                        BorderBrush="{DynamicResource AppDividerBrush}"
+                        BorderThickness="1"
+                        ClipToBounds="True">
+                    <ScrollViewer MaxHeight="260"
+                                  VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled">
+                        <ItemsControl ItemsSource="{CompiledBinding FilteredCandidates}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="topicExplorer:RetainedTopicCandidate">
+                                    <Border Padding="10,7"
+                                            BorderBrush="{DynamicResource AppDividerBrush}"
+                                            BorderThickness="0,0,0,1">
+                                        <Grid ColumnDefinitions="*,Auto"
+                                              RowDefinitions="Auto,Auto">
+                                            <TextBlock Grid.Row="0"
+                                                       Grid.Column="0"
+                                                       Text="{CompiledBinding Topic}"
+                                                       Classes="code_text"
+                                                       FontWeight="SemiBold"
+                                                       FontSize="12.5"
+                                                       TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Grid.Row="0"
+                                                       Grid.Column="1"
+                                                       Text="{CompiledBinding RelativeAge}"
+                                                       FontSize="11.5"
+                                                       Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                                                       Margin="10,0,0,0" />
+                                            <TextBlock Grid.Row="1"
+                                                       Grid.Column="0"
+                                                       Grid.ColumnSpan="2"
+                                                       Text="{CompiledBinding PayloadPreview}"
+                                                       Classes="code_text"
+                                                       FontSize="11.5"
+                                                       Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       Margin="0,2,0,0" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Border>
+            </Grid>
+
+            <!-- Progress & Error section -->
+            <StackPanel Grid.Row="3"
+                        Margin="20,10,20,0"
+                        Spacing="6">
+                <StackPanel IsVisible="{CompiledBinding IsDeleting}"
+                            Spacing="4">
+                    <TextBlock Text="{CompiledBinding ProgressText}"
+                               FontSize="12"
+                               Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+                    <ProgressBar Minimum="0"
+                                 Maximum="100"
+                                 Value="{CompiledBinding ProgressPercentage}"
+                                 Height="6" />
+                </StackPanel>
+
+                <Border IsVisible="{CompiledBinding HasError}"
+                        Padding="10,6"
+                        CornerRadius="5"
+                        Background="{DynamicResource StatusWarningBackgroundBrush}">
+                    <TextBlock Text="{CompiledBinding ErrorText}"
+                               FontSize="12"
+                               TextWrapping="Wrap"
+                               Foreground="{DynamicResource StatusWarningForegroundBrush}" />
+                </Border>
+            </StackPanel>
+
+            <!-- Footer -->
+            <Border Grid.Row="4"
+                    Margin="0,12,0,0"
+                    Padding="20,14"
+                    BorderBrush="{DynamicResource AppDividerBrush}"
+                    BorderThickness="0,1,0,0">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                    <Button Grid.Column="0"
+                            IsEnabled="{CompiledBinding CanExportBackup}"
+                            Click="OnExportBackupClick"
+                            ToolTip.Tip="Save affected retained topics and payloads to a backup file before deleting">
+                        <StackPanel Orientation="Horizontal"
+                                    Spacing="7"
+                                    VerticalAlignment="Center">
+                            <PathIcon Data="{StaticResource save_regular}"
+                                      Width="14"
+                                      Height="14" />
+                            <TextBlock Text="Export Backup Before Deleting" />
+                        </StackPanel>
+                    </Button>
+
+                    <StackPanel Grid.Column="2"
+                                Orientation="Horizontal"
+                                Spacing="10">
+                        <Button IsCancel="True"
+                                Command="{CompiledBinding Cancel, Mode=OneTime}"
+                                Content="{CompiledBinding CancelButtonText}" />
+                        <Button Classes="accent"
+                                IsEnabled="{CompiledBinding CanDelete}"
+                                Click="OnConfirmDeleteClick">
+                            <StackPanel Orientation="Horizontal"
+                                        Spacing="7"
+                                        VerticalAlignment="Center">
+                                <PathIcon Data="{StaticResource delete_regular}"
+                                          Width="14"
+                                          Height="14" />
+                                <TextBlock Text="{CompiledBinding DeleteButtonText}" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+    </Border>
+</UserControl>

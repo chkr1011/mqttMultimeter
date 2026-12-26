@@ -1,5 +1,7 @@
 ﻿using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Input.Platform;
+using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 
@@ -14,6 +16,20 @@ public sealed partial class TopicExplorerTreeNodeView : UserControl
         InitializeComponent();
 
         DataContextChanged += OnDataContextChanged;
+    }
+
+    async void OnCopyTopicPathClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not TopicExplorerTreeNodeViewModel viewModel)
+        {
+            return;
+        }
+
+        var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
+        if (clipboard is not null)
+        {
+            await clipboard.SetTextAsync(viewModel.FullPath);
+        }
     }
 
     void OnDataContextChanged(object? sender, EventArgs e)
