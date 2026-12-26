@@ -70,7 +70,7 @@ public sealed class LinuxSecretServiceStore : ISecretStore, IDisposable
             passwordPtr = SecretPasswordLookupVSync(_schemaPtr, attributes, nint.Zero, out errorPtr);
             if (errorPtr != nint.Zero)
             {
-                LogAndFreeGError("read", key, errorPtr);
+                LogAndFreeGError("read", errorPtr);
                 return null;
             }
 
@@ -111,7 +111,7 @@ public sealed class LinuxSecretServiceStore : ISecretStore, IDisposable
             var success = SecretPasswordStoreVSync(_schemaPtr, attributes, "default", label, value, nint.Zero, out errorPtr);
             if (!success || errorPtr != nint.Zero)
             {
-                LogAndFreeGError("write", key, errorPtr);
+                LogAndFreeGError("write", errorPtr);
             }
         }
         finally
@@ -142,7 +142,7 @@ public sealed class LinuxSecretServiceStore : ISecretStore, IDisposable
             SecretPasswordClearVSync(_schemaPtr, attributes, nint.Zero, out errorPtr);
             if (errorPtr != nint.Zero)
             {
-                LogAndFreeGError("delete", key, errorPtr);
+                LogAndFreeGError("delete", errorPtr);
             }
         }
         finally
@@ -245,7 +245,7 @@ public sealed class LinuxSecretServiceStore : ISecretStore, IDisposable
         }
     }
 
-    void LogAndFreeGError(string operation, string key, nint errorPtr)
+    void LogAndFreeGError(string operation, nint errorPtr)
     {
         if (errorPtr == nint.Zero)
         {
@@ -256,7 +256,7 @@ public sealed class LinuxSecretServiceStore : ISecretStore, IDisposable
         {
             var error = Marshal.PtrToStructure<GError>(errorPtr);
             var message = error.Message != nint.Zero ? Marshal.PtrToStringUTF8(error.Message) : "Unknown error";
-            _logger.LogWarning("Failed to {Operation} credential '{Key}' in Linux Secret Service: {Message} (code {Code}).", operation, key, message, error.Code);
+            _logger.LogWarning("Failed to {Operation} credential in Linux Secret Service: {Message} (code {Code}).", operation, message, error.Code);
         }
         finally
         {

@@ -27,7 +27,7 @@ public sealed class MacOsKeychainSecretStore(ILogger<MacOsKeychainSecretStore> l
         ArgumentException.ThrowIfNullOrWhiteSpace(key);
 
         var accountBytes = Encoding.UTF8.GetBytes(key);
-        var status = SecKeychainFindGenericPassword(
+        var status = FindGenericKeychainItem(
             nint.Zero,
             (uint)ServiceNameBytes.Length,
             ServiceNameBytes,
@@ -46,7 +46,7 @@ public sealed class MacOsKeychainSecretStore(ILogger<MacOsKeychainSecretStore> l
 
             if (status != ErrSecSuccess)
             {
-                _logger.LogWarning("Failed to read credential '{Key}' from macOS Keychain (OSStatus {Status}).", key, status);
+                _logger.LogWarning("Failed to read credential from macOS Keychain (OSStatus {Status}).", status);
                 return null;
             }
 
@@ -91,7 +91,7 @@ public sealed class MacOsKeychainSecretStore(ILogger<MacOsKeychainSecretStore> l
 
         try
         {
-            var findStatus = SecKeychainFindGenericPassword(
+            var findStatus = FindGenericKeychainItem(
                 nint.Zero,
                 (uint)ServiceNameBytes.Length,
                 ServiceNameBytes,
@@ -117,7 +117,7 @@ public sealed class MacOsKeychainSecretStore(ILogger<MacOsKeychainSecretStore> l
             }
             else
             {
-                status = SecKeychainAddGenericPassword(
+                status = AddGenericKeychainItem(
                     nint.Zero,
                     (uint)ServiceNameBytes.Length,
                     ServiceNameBytes,
@@ -135,7 +135,7 @@ public sealed class MacOsKeychainSecretStore(ILogger<MacOsKeychainSecretStore> l
 
             if (status != ErrSecSuccess)
             {
-                _logger.LogWarning("Failed to write credential '{Key}' to macOS Keychain (OSStatus {Status}).", key, status);
+                _logger.LogWarning("Failed to write credential to macOS Keychain (OSStatus {Status}).", status);
             }
         }
         finally
@@ -154,7 +154,7 @@ public sealed class MacOsKeychainSecretStore(ILogger<MacOsKeychainSecretStore> l
         ArgumentException.ThrowIfNullOrWhiteSpace(key);
 
         var accountBytes = Encoding.UTF8.GetBytes(key);
-        var status = SecKeychainFindGenericPassword(
+        var status = FindGenericKeychainItem(
             nint.Zero,
             (uint)ServiceNameBytes.Length,
             ServiceNameBytes,
@@ -173,14 +173,14 @@ public sealed class MacOsKeychainSecretStore(ILogger<MacOsKeychainSecretStore> l
 
             if (status != ErrSecSuccess || itemRef == nint.Zero)
             {
-                _logger.LogWarning("Failed to locate credential '{Key}' in macOS Keychain for deletion (OSStatus {Status}).", key, status);
+                _logger.LogWarning("Failed to locate credential in macOS Keychain for deletion (OSStatus {Status}).", status);
                 return;
             }
 
             var deleteStatus = SecKeychainItemDelete(itemRef);
             if (deleteStatus != ErrSecSuccess && deleteStatus != ErrSecItemNotFound)
             {
-                _logger.LogWarning("Failed to delete credential '{Key}' from macOS Keychain (OSStatus {Status}).", key, deleteStatus);
+                _logger.LogWarning("Failed to delete credential from macOS Keychain (OSStatus {Status}).", deleteStatus);
             }
         }
         finally
@@ -197,8 +197,8 @@ public sealed class MacOsKeychainSecretStore(ILogger<MacOsKeychainSecretStore> l
         }
     }
 
-    [DllImport(SecurityFramework)]
-    static extern int SecKeychainFindGenericPassword(
+    [DllImport(SecurityFramework, EntryPoint = "SecKeychainFindGenericPassword")]
+    static extern int FindGenericKeychainItem(
         nint keychainOrArray,
         uint serviceNameLength,
         byte[] serviceName,
@@ -208,8 +208,8 @@ public sealed class MacOsKeychainSecretStore(ILogger<MacOsKeychainSecretStore> l
         out nint passwordData,
         out nint itemRef);
 
-    [DllImport(SecurityFramework)]
-    static extern int SecKeychainAddGenericPassword(
+    [DllImport(SecurityFramework, EntryPoint = "SecKeychainAddGenericPassword")]
+    static extern int AddGenericKeychainItem(
         nint keychain,
         uint serviceNameLength,
         byte[] serviceName,

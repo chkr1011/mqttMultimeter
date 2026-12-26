@@ -30,7 +30,7 @@ public sealed class WindowsCredentialStore(ILogger<WindowsCredentialStore> logge
             var error = Marshal.GetLastWin32Error();
             if (error != ErrorNotFound)
             {
-                _logger.LogWarning("Failed to read credential '{Key}' from Windows Credential Manager (Win32 error {Error}).", key, error);
+                _logger.LogWarning("Failed to read credential from Windows Credential Manager (Win32 error {Error}).", error);
             }
 
             return null;
@@ -86,7 +86,7 @@ public sealed class WindowsCredentialStore(ILogger<WindowsCredentialStore> logge
             if (!CredWriteW(ref credential, 0))
             {
                 var error = Marshal.GetLastWin32Error();
-                _logger.LogWarning("Failed to write credential '{Key}' to Windows Credential Manager (Win32 error {Error}).", key, error);
+                _logger.LogWarning("Failed to write credential to Windows Credential Manager (Win32 error {Error}).", error);
             }
         }
         finally
@@ -105,7 +105,7 @@ public sealed class WindowsCredentialStore(ILogger<WindowsCredentialStore> logge
             var error = Marshal.GetLastWin32Error();
             if (error != ErrorNotFound)
             {
-                _logger.LogWarning("Failed to delete credential '{Key}' from Windows Credential Manager (Win32 error {Error}).", key, error);
+                _logger.LogWarning("Failed to delete credential from Windows Credential Manager (Win32 error {Error}).", error);
             }
         }
     }
