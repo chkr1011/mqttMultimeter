@@ -10,7 +10,7 @@
         <publish:PublishItemViewModel />
     </Design.DataContext>
 
-    <Grid RowDefinitions="Auto,2*,Auto">
+    <Grid RowDefinitions="Auto,3*,Auto,Auto">
 
         <Grid Grid.Row="0"
               ColumnDefinitions="*,Auto">
@@ -184,48 +184,12 @@
             </TabControl>
         </Grid>
 
+        <GridSplitter Grid.Row="2"
+                      Classes="response_splitter" />
+
         <!-- The response -->
-        <controls:GroupBox Grid.Row="2"
-                           Margin="0,10,0,0"
-                           Header="Response">
-            <TabControl>
-                <TabItem Header="General">
-                    <Grid ColumnDefinitions="Auto,*"
-                          RowDefinitions="Auto,Auto,Auto,Auto">
-                        <Label Grid.Row="0"
-                               Grid.Column="0"
-                               Classes="caption">Reason code</Label>
-                        <TextBlock Grid.Row="0"
-                                   Grid.Column="1"
-                                   Classes="value code_text"
-                                   Text="{CompiledBinding Response.ReasonCode, Mode=OneWay}" />
-                        <Label Grid.Row="1"
-                               Grid.Column="0"
-                               Classes="caption">Reason code text</Label>
-                        <TextBlock Grid.Row="1"
-                                   Grid.Column="1"
-                                   Classes="value code_text"
-                                   Text="{CompiledBinding Response.ReasonCodeText, Mode=OneWay}" />
-                        <Label Grid.Row="2"
-                               Grid.Column="0"
-                               Classes="caption">Reason string</Label>
-                        <TextBlock Grid.Row="2"
-                                   Grid.Column="1"
-                                   Classes="value code_text"
-                                   Text="{CompiledBinding Response.ReasonString, Mode=OneWay}" />
-                        <Label Grid.Row="3"
-                               Grid.Column="0"
-                               Classes="caption">Packet identifier</Label>
-                        <TextBlock Grid.Row="3"
-                                   Grid.Column="1"
-                                   Classes="value code_text"
-                                   Text="{CompiledBinding Response.PacketIdentifier, Mode=OneWay}" />
-                    </Grid>
-                </TabItem>
-                <TabItem Header="User Properties">
-                    <controls:UserPropertiesView DataContext="{CompiledBinding Response.UserProperties, Mode=OneWay}" />
-                </TabItem>
-            </TabControl>
-        </controls:GroupBox>
+        <publish:PublishResponseView Grid.Row="3"
+                                     MinHeight="100"
+                                     DataContext="{CompiledBinding Response, Mode=OneWay}" />
     </Grid>
 </UserControl>

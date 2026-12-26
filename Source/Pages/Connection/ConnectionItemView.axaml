@@ -11,7 +11,7 @@
     </Design.DataContext>
 
     <Grid ColumnDefinitions="*, Auto"
-          RowDefinitions="Auto,*,Auto,Auto">
+          RowDefinitions="Auto,3*,Auto,2*">
 
         <!-- The name and buttons -->
         <Grid Grid.Row="0"
@@ -59,55 +59,17 @@
         <!-- The connection options -->
         <connection:ConnectionOptionsView Grid.Row="1"
                                           Grid.Column="0"
+                                          MinHeight="140"
                                           Margin="0,10,0,0" />
 
-        <controls:GroupBox Grid.Row="2"
-                           Grid.Column="0"
-                           Margin="0,10,0,0"
-                           Header="Response">
-            <TabControl>
-                <!-- The general tab -->
-                <TabItem Header="General">
-                    <Grid ColumnDefinitions="Auto,Auto,Auto,Auto"
-                          RowDefinitions="Auto,Auto,Auto,Auto">
-                        <Label Grid.Row="0"
-                               Grid.Column="0"
-                               Classes="caption">Reason code</Label>
-                        <TextBlock Grid.Row="0"
-                                   Grid.Column="1"
-                                   Classes="value code_text"
-                                   Text="{Binding Response.ReasonCode, Mode=OneWay}" />
-                        <Label Grid.Row="1"
-                               Grid.Column="0"
-                               Classes="caption">Reason code text</Label>
-                        <TextBlock Grid.Row="1"
-                                   Grid.Column="1"
-                                   Classes="value code_text"
-                                   Text="{Binding Response.ReasonCodeText, Mode=OneWay}" />
-                        <Label Grid.Row="2"
-                               Grid.Column="0"
-                               Classes="caption">Reason string</Label>
-                        <TextBlock Grid.Row="2"
-                                   Grid.Column="1"
-                                   Classes="value code_text"
-                                   Text="{Binding Response.ReasonString, Mode=OneWay}" />
-                        <Label Grid.Row="3"
-                               Grid.Column="0"
-                               Classes="caption">Is session present</Label>
-                        <TextBlock Grid.Row="3"
-                                   Grid.Column="1"
-                                   IsEnabled="False"
-                                   Classes="value code_text"
-                                   Text="{Binding Response.IsSessionPresent, Mode=OneWay}" />
-                    </Grid>
-                </TabItem>
+        <GridSplitter Grid.Row="2"
+                      Grid.Column="0"
+                      Classes="response_splitter" />
 
-                <!-- The user properties tab -->
-                <TabItem Header="User Properties">
-                    <controls:UserPropertiesView DataContext="{Binding Response.UserProperties, Mode=OneWay}" />
-                </TabItem>
-            </TabControl>
-        </controls:GroupBox>
+        <connection:ConnectResponseView Grid.Row="3"
+                                        Grid.Column="0"
+                                        MinHeight="110"
+                                        DataContext="{CompiledBinding Response, Mode=OneWay}" />
     </Grid>
 
 </UserControl>

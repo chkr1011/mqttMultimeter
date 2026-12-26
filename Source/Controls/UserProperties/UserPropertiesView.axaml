@@ -60,7 +60,8 @@
 
                                 <!-- The context actions -->
                                 <StackPanel Grid.Column="3"
-                                            Margin="10,0,0,0">
+                                            Margin="10,0,0,0"
+                                            IsVisible="{Binding !Owner.IsReadOnly, Mode=OneWay}">
                                     <Button Classes="tool_bar_button"
                                             Command="{Binding Owner.RemoveItem, Mode=OneWay}"
                                             CommandParameter="{Binding ., Mode=OneWay}">
