@@ -9,18 +9,20 @@
         <controls:QualityOfServiceLevelSelectorViewModel />
     </Design.DataContext>
 
-    <StackPanel Orientation="Horizontal">
+    <WrapPanel Orientation="Horizontal"
+               ItemSpacing="14"
+               LineSpacing="4"
+               VerticalAlignment="Center">
         <CheckBox Content="At most once - 0"
                   Classes="radio-button"
-                  IsChecked="{Binding Path=IsLevel0, Mode=TwoWay}" />
+                  IsChecked="{CompiledBinding IsLevel0, Mode=TwoWay}" />
 
-        <CheckBox Margin="10,0"
-                  Content="At least once - 1"
+        <CheckBox Content="At least once - 1"
                   Classes="radio-button"
-                  IsChecked="{Binding Path=IsLevel1, Mode=TwoWay}" />
+                  IsChecked="{CompiledBinding IsLevel1, Mode=TwoWay}" />
 
         <CheckBox Content="Exactly once - 2"
                   Classes="radio-button"
-                  IsChecked="{Binding Path=IsLevel2, Mode=TwoWay}" />
-    </StackPanel>
+                  IsChecked="{CompiledBinding IsLevel2, Mode=TwoWay}" />
+    </WrapPanel>
 </UserControl>

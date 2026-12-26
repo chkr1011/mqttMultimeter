@@ -164,135 +164,152 @@
                         <Border Background="{DynamicResource AppSurfaceBrush}"
                                 BorderThickness="0,1,0,0"
                                 BorderBrush="{DynamicResource AppDividerBrush}"
+                                Padding="12,8,12,10"
                                 Grid.Row="1">
-                            <controls:AutoGrid Margin="10,10,0,10"
-                                               ColumnDefinitions="Auto,*,Auto,*"
-                                               RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
-                                <Grid.Styles>
-                                    <Style Selector="Label">
-                                        <Setter Property="Margin"
-                                                Value="0,0,10,0" />
-                                    </Style>
-                                    <Style Selector="TextBox">
-                                        <Setter Property="Margin"
-                                                Value="0,0,10,0" />
-                                        <Setter Property="IsReadOnly"
-                                                Value="True" />
-                                        <Setter Property="BorderThickness"
-                                                Value="0" />
-                                        <Setter Property="CornerRadius"
-                                                Value="0" />
-                                        <Setter Property="Background"
-                                                Value="Transparent" />
-                                    </Style>
-                                </Grid.Styles>
+                            <StackPanel>
+                                <TextBlock Text="DATA INSPECTOR"
+                                           Classes="section_title"
+                                           Margin="0,0,0,6" />
+                                <controls:AutoGrid ColumnDefinitions="Auto,*,16,Auto,*"
+                                                   RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+                                    <Grid.Styles>
+                                        <Style Selector="Label">
+                                            <Setter Property="FontSize"
+                                                    Value="11.5" />
+                                            <Setter Property="Foreground"
+                                                    Value="{DynamicResource AppSubtleForegroundBrush}" />
+                                            <Setter Property="Padding"
+                                                    Value="0" />
+                                            <Setter Property="VerticalAlignment"
+                                                    Value="Center" />
+                                            <Setter Property="Margin"
+                                                    Value="0,1,8,1" />
+                                        </Style>
+                                        <Style Selector="TextBox">
+                                            <Setter Property="FontSize"
+                                                    Value="12" />
+                                            <Setter Property="FontFamily"
+                                                    Value="{StaticResource MonospaceFontFamily}" />
+                                            <Setter Property="MinHeight"
+                                                    Value="20" />
+                                            <Setter Property="Padding"
+                                                    Value="4,1" />
+                                            <Setter Property="Margin"
+                                                    Value="0,1,8,1" />
+                                            <Setter Property="IsReadOnly"
+                                                    Value="True" />
+                                            <Setter Property="BorderThickness"
+                                                    Value="0" />
+                                            <Setter Property="CornerRadius"
+                                                    Value="0" />
+                                            <Setter Property="Background"
+                                                    Value="Transparent" />
+                                        </Style>
+                                    </Grid.Styles>
 
-                                <!-- Meta information -->
-                                <Label Grid.Column="0"
-                                       Classes="label"
-                                       Content="Length:" />
-                                <TextBox Grid.Column="1"
-                                         x:Name="Length" />
-                                
-                                <!-- Position information -->
-                                <Label Grid.Column="0"
-                                       Classes="label"
-                                       controls:AutoGrid.IsNextRow="True"
-                                       Content="Offset:" />
-                                <TextBox Grid.Column="1"
-                                         x:Name="ValueOffset" />
+                                    <!-- Meta information -->
+                                    <Label Grid.Column="0"
+                                           Content="Length:" />
+                                    <TextBox Grid.Column="1"
+                                             x:Name="Length" />
 
-                                <Label Grid.Column="2"
-                                       Classes="label"
-                                       Content="Remaining:" />
-                                <TextBox Grid.Column="3"
-                                         x:Name="ValueRemaining" />
+                                    <!-- Position information -->
+                                    <Label Grid.Column="0"
+                                           controls:AutoGrid.IsNextRow="True"
+                                           Content="Offset:" />
+                                    <TextBox Grid.Column="1"
+                                             x:Name="ValueOffset" />
 
-                                <!-- Converted values -->
-                                <Label controls:AutoGrid.IsNextRow="True"
-                                       Classes="label"
-                                       Grid.Column="0"
-                                       Content="Hexadecimal:" />
-                                <TextBox Grid.Column="1"
-                                         x:Name="ValueHex" />
+                                    <Label Grid.Column="3"
+                                           Content="Remaining:" />
+                                    <TextBox Grid.Column="4"
+                                             x:Name="ValueRemaining" />
 
-                                <Label Grid.Column="0"
-                                       controls:AutoGrid.IsNextRow="True"
-                                       Content="Binary:" />
-                                <TextBox Grid.Column="1"
-                                         x:Name="Value8Bit" />
+                                    <!-- Converted values -->
+                                    <Label controls:AutoGrid.IsNextRow="True"
+                                           Grid.Column="0"
+                                           Content="Hexadecimal:" />
+                                    <TextBox Grid.Column="1"
+                                             x:Name="ValueHex" />
 
-                                <Label Grid.Column="2"
-                                       Content="Boolean:" />
-                                <TextBox Grid.Column="3"
-                                         x:Name="ValueBoolean" />
+                                    <Label Grid.Column="0"
+                                           controls:AutoGrid.IsNextRow="True"
+                                           Content="Binary:" />
+                                    <TextBox Grid.Column="1"
+                                             x:Name="Value8Bit" />
 
-                                <Label Grid.Column="0"
-                                       controls:AutoGrid.IsNextRow="True"
-                                       Content="Int8:" />
-                                <TextBox Grid.Column="1"
-                                         x:Name="ValueInt8" />
+                                    <Label Grid.Column="3"
+                                           Content="Boolean:" />
+                                    <TextBox Grid.Column="4"
+                                             x:Name="ValueBoolean" />
 
-                                <Label Grid.Column="2"
-                                       Content="Int16:" />
-                                <TextBox Grid.Column="3"
-                                         x:Name="ValueInt16" />
+                                    <Label Grid.Column="0"
+                                           controls:AutoGrid.IsNextRow="True"
+                                           Content="Int8:" />
+                                    <TextBox Grid.Column="1"
+                                             x:Name="ValueInt8" />
 
-                                <Label Grid.Column="0"
-                                       controls:AutoGrid.IsNextRow="True"
-                                       Content="UInt16:" />
-                                <TextBox Grid.Column="1"
-                                         x:Name="ValueUInt16" />
+                                    <Label Grid.Column="3"
+                                           Content="Int16:" />
+                                    <TextBox Grid.Column="4"
+                                             x:Name="ValueInt16" />
 
-                                <Label Grid.Column="2"
-                                       Content="Int32:" />
-                                <TextBox Grid.Column="3"
-                                         x:Name="ValueInt32" />
+                                    <Label Grid.Column="0"
+                                           controls:AutoGrid.IsNextRow="True"
+                                           Content="UInt16:" />
+                                    <TextBox Grid.Column="1"
+                                             x:Name="ValueUInt16" />
 
-                                <Label Grid.Column="0"
-                                       controls:AutoGrid.IsNextRow="True"
-                                       Content="UInt32:" />
-                                <TextBox Grid.Column="1"
-                                         x:Name="ValueUInt32" />
+                                    <Label Grid.Column="3"
+                                           Content="Int32:" />
+                                    <TextBox Grid.Column="4"
+                                             x:Name="ValueInt32" />
 
-                                <Label Grid.Column="2"
-                                       Content="Int64:" />
-                                <TextBox Grid.Column="3"
-                                         x:Name="ValueInt64" />
+                                    <Label Grid.Column="0"
+                                           controls:AutoGrid.IsNextRow="True"
+                                           Content="UInt32:" />
+                                    <TextBox Grid.Column="1"
+                                             x:Name="ValueUInt32" />
 
-                                <Label Grid.Column="0"
-                                       controls:AutoGrid.IsNextRow="True"
-                                       Content="UInt64:" />
-                                <TextBox Grid.Column="1"
-                                         x:Name="ValueUInt64" />
+                                    <Label Grid.Column="3"
+                                           Content="Int64:" />
+                                    <TextBox Grid.Column="4"
+                                             x:Name="ValueInt64" />
 
-                                <Label Grid.Column="2"
-                                       Content="ASCII:" />
-                                <TextBox Grid.Column="3"
-                                         x:Name="ValueAscii" />
+                                    <Label Grid.Column="0"
+                                           controls:AutoGrid.IsNextRow="True"
+                                           Content="UInt64:" />
+                                    <TextBox Grid.Column="1"
+                                             x:Name="ValueUInt64" />
 
-                                <Label Grid.Column="0"
-                                       controls:AutoGrid.IsNextRow="True"
-                                       Content="UTF-8:" />
-                                <TextBox Grid.Column="1"
-                                         x:Name="ValueUTF8" />
+                                    <Label Grid.Column="3"
+                                           Content="ASCII:" />
+                                    <TextBox Grid.Column="4"
+                                             x:Name="ValueAscii" />
 
-                                <Label Grid.Column="2"
-                                       Content="UTF-32:" />
-                                <TextBox Grid.Column="3"
-                                         x:Name="ValueUTF32" />
+                                    <Label Grid.Column="0"
+                                           controls:AutoGrid.IsNextRow="True"
+                                           Content="UTF-8:" />
+                                    <TextBox Grid.Column="1"
+                                             x:Name="ValueUTF8" />
 
-                                <Label Grid.Column="0"
-                                       controls:AutoGrid.IsNextRow="True"
-                                       Content="Float:" />
-                                <TextBox Grid.Column="1"
-                                         x:Name="ValueFloat" />
+                                    <Label Grid.Column="3"
+                                           Content="UTF-32:" />
+                                    <TextBox Grid.Column="4"
+                                             x:Name="ValueUTF32" />
 
-                                <Label Grid.Column="2"
-                                       Content="Double:" />
-                                <TextBox Grid.Column="3"
-                                         x:Name="ValueDouble" />
-                            </controls:AutoGrid>
+                                    <Label Grid.Column="0"
+                                           controls:AutoGrid.IsNextRow="True"
+                                           Content="Float:" />
+                                    <TextBox Grid.Column="1"
+                                             x:Name="ValueFloat" />
+
+                                    <Label Grid.Column="3"
+                                           Content="Double:" />
+                                    <TextBox Grid.Column="4"
+                                             x:Name="ValueDouble" />
+                                </controls:AutoGrid>
+                            </StackPanel>
                         </Border>
 
                     </Grid>

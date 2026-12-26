@@ -8,27 +8,52 @@
     <Style Selector="controls|CertificatePicker">
         <Setter Property="Template">
             <ControlTemplate>
-                <Border>
-                    <Grid ColumnDefinitions="*,Auto">
+                <Grid ColumnDefinitions="*,Auto">
 
-                        <!-- The status text -->
-                        <TextBlock Text="No certificate selected"
-                                   Grid.Column="0"
-                                   IsVisible="{Binding !IsCertificateSelected, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"
-                                   Foreground="{DynamicResource AppWarningForegroundBrush}" />
+                    <!-- The status box -->
+                    <Border Grid.Column="0"
+                            CornerRadius="6"
+                            Padding="8,5"
+                            MinHeight="28"
+                            Background="{DynamicResource TextControlBackground}"
+                            BorderBrush="{DynamicResource TextControlBorderBrush}"
+                            BorderThickness="1">
+                        <Panel>
+                            <TextBlock Text="No certificate selected"
+                                       FontSize="12"
+                                       VerticalAlignment="Center"
+                                       IsVisible="{Binding !IsCertificateSelected, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"
+                                       Foreground="{DynamicResource AppSubtleForegroundBrush}" />
 
-                        <TextBlock Grid.Column="0"
-                                   ToolTip.Tip="{TemplateBinding Path}"
-                                   Text="{TemplateBinding Path}"
-                                   Foreground="{DynamicResource AppSuccessForegroundBrush}" />
+                            <TextBlock ToolTip.Tip="{TemplateBinding Path}"
+                                       Text="{TemplateBinding Path}"
+                                       Classes="code_text"
+                                       FontSize="12"
+                                       TextTrimming="CharacterEllipsis"
+                                       VerticalAlignment="Center"
+                                       IsVisible="{Binding IsCertificateSelected, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"
+                                       Foreground="{DynamicResource AppSuccessForegroundBrush}" />
+                        </Panel>
+                    </Border>
 
-                        <!-- The select button -->
-                        <Button Margin="10,0,0,0"
-                                x:Name="PART_PickButton"
-                                Grid.Column="1"
-                                Content="Select certificate file" />
-                    </Grid>
-                </Border>
+                    <!-- The select button -->
+                    <Button Margin="8,0,0,0"
+                            Padding="10,5"
+                            MinWidth="0"
+                            x:Name="PART_PickButton"
+                            Grid.Column="1">
+                        <StackPanel Orientation="Horizontal"
+                                    Spacing="6"
+                                    VerticalAlignment="Center">
+                            <PathIcon Data="{StaticResource folder_open_regular}"
+                                      Width="14"
+                                      Height="14" />
+                            <TextBlock Text="Browse…"
+                                       FontSize="12"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
             </ControlTemplate>
         </Setter>
     </Style>
