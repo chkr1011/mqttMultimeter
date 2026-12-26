@@ -27,12 +27,12 @@
                         Margin="0">
                 <Button ToolTip.Tip="Add subscription item"
                         Classes="tool_bar_button"
-                        Command="{Binding AddItem}">
+                        Command="{Binding AddItem, Mode=OneWay}">
                     <PathIcon Data="{StaticResource add_square_regular}" />
                 </Button>
                 <Button ToolTip.Tip="Remove all subscription items"
                         Classes="tool_bar_button"
-                        Command="{Binding Items.Clear}">
+                        Command="{Binding Items.Clear, Mode=OneWay}">
                     <PathIcon Data="{StaticResource delete_regular}" />
                 </Button>
             </StackPanel>
@@ -40,8 +40,8 @@
             <ListBox Background="Transparent"
                      ItemTemplate="{StaticResource SubscriptionItemViewModelListItem}"
                      Grid.Row="1"
-                     SelectedItem="{Binding Items.SelectedItem}"
-                     ItemsSource="{Binding Items.Collection}"
+                     SelectedItem="{Binding Items.SelectedItem, Mode=TwoWay}"
+                     ItemsSource="{Binding Items.Collection, Mode=OneWay}"
                      Grid.Column="0"
                      x:Name="PART_Items" />
         </Grid>
@@ -53,7 +53,7 @@
         <!-- The selected item. -->
         <subscriptions:SubscriptionItemView Margin="10"
                                             Grid.Column="2"
-                                            DataContext="{Binding ElementName=PART_Items, Path=SelectedItem}" />
+                                            DataContext="{Binding ElementName=PART_Items, Path=SelectedItem, Mode=OneWay}" />
     </Grid>
 
 </UserControl>

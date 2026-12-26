@@ -10,8 +10,8 @@
         <inflight:InflightPageViewModel />
     </Design.DataContext>
 
-    <controls:Overlay IsOverlayVisible="{CompiledBinding Path=OverlayContent, Converter={x:Static ObjectConverters.IsNotNull}}"
-                      OverlayContent="{CompiledBinding OverlayContent}">
+    <controls:Overlay IsOverlayVisible="{CompiledBinding Path=OverlayContent, Converter={x:Static ObjectConverters.IsNotNull}, Mode=OneWay}"
+                      OverlayContent="{CompiledBinding OverlayContent, Mode=OneWay}">
 
         <Grid RowDefinitions="Auto,*">
 
@@ -55,7 +55,7 @@
                 <TextBox Width="200"
                          Classes="tool_bar_text_box"
                          PlaceholderText="Topic filter"
-                         Text="{CompiledBinding Path=FilterText}" />
+                         Text="{CompiledBinding Path=FilterText, Mode=TwoWay}" />
             </StackPanel>
 
             <Grid Grid.Row="1"
@@ -76,7 +76,7 @@
                                     <TextBlock Margin="5,0"
                                                HorizontalAlignment="Right"
                                                Classes="code_text"
-                                               Text="{CompiledBinding Number}" />
+                                               Text="{CompiledBinding Number, Mode=OneWay}" />
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
@@ -88,7 +88,7 @@
                                 <DataTemplate>
                                     <TextBlock Margin="5,0"
                                                Classes="code_text"
-                                               Text="{CompiledBinding Topic}" />
+                                               Text="{CompiledBinding Topic, Mode=OneWay}" />
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
@@ -101,7 +101,7 @@
                                     <StackPanel Orientation="Horizontal"
                                                 HorizontalAlignment="Right"
                                                 Margin="5,0">
-                                        <Border IsVisible="{CompiledBinding Retain}"
+                                        <Border IsVisible="{CompiledBinding Retain, Mode=OneWay}"
                                                 Classes="badge badge_retain"
                                                 Margin="0,3">
                                             <TextBlock />
@@ -119,7 +119,7 @@
                                     <TextBlock Margin="5,0,10,0"
                                                HorizontalAlignment="Right"
                                                Classes="code_text"
-                                               Text="{CompiledBinding Length, StringFormat={}{0} bytes}" />
+                                               Text="{CompiledBinding Length, StringFormat={}{0} bytes, Mode=OneWay}" />
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
@@ -142,8 +142,8 @@
                     </Border>
 
                     <Border Grid.Row="1"
-                            IsVisible="{CompiledBinding SelectedItem, Converter={x:Static ObjectConverters.IsNotNull}}">
-                        <inflight:InflightPageItemView DataContext="{CompiledBinding SelectedItem}" />
+                            IsVisible="{CompiledBinding SelectedItem, Converter={x:Static ObjectConverters.IsNotNull}, Mode=OneWay}">
+                        <inflight:InflightPageItemView DataContext="{CompiledBinding SelectedItem, Mode=OneWay}" />
                     </Border>
 
                 </Grid>

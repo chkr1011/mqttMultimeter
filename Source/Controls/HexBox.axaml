@@ -73,7 +73,7 @@
                                            LineHeight="18"
                                            Margin="0,0,14,0"
                                            VerticalAlignment="Top"
-                                           Text="{CompiledBinding Offsets, RelativeSource={RelativeSource TemplatedParent}}"
+                                           Text="{CompiledBinding Offsets, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"
                                            Foreground="{DynamicResource AppSubtleForegroundBrush}" />
 
                                 <!-- Row 1: Hex content TextBox (no inner ScrollViewer, exact FontSize=12 & LineHeight=18) -->
@@ -135,7 +135,7 @@
                                          Foreground="{DynamicResource AppSubtleForegroundBrush}"
                                          SelectionBrush="#663574F0"
                                          CaretBrush="{DynamicResource AppSidebarSelectedIconBrush}"
-                                         Text="{CompiledBinding Preview, RelativeSource={RelativeSource TemplatedParent}}"
+                                         Text="{CompiledBinding Preview, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"
                                          CaretIndex="{CompiledBinding PreviewCaretIndex, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
                                          SelectionStart="{CompiledBinding PreviewSelectionStart, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
                                          SelectionEnd="{CompiledBinding PreviewSelectionEnd, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">

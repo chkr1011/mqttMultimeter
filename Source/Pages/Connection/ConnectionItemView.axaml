@@ -18,7 +18,7 @@
               ColumnDefinitions="*,Auto">
             <TextBox Grid.Column="0"
                      Classes="page_item_name"
-                     Text="{Binding Name}" />
+                     Text="{Binding Name, Mode=TwoWay}" />
 
             <!-- The buttons -->
             <StackPanel Grid.Column="1"
@@ -28,7 +28,7 @@
                         Classes="accent image_button"
                         MinWidth="100"
                         Margin="0,0,10,0"
-                        IsEnabled="{Binding OwnerPage.CanConnect}"
+                        IsEnabled="{Binding OwnerPage.CanConnect, Mode=OneWay}"
                         Command="{Binding Connect, Mode=OneTime}">
                     <StackPanel>
                         <PathIcon Data="{StaticResource checkmark_circle_regular}" />
@@ -37,7 +37,7 @@
                 </Button>
                 <Button Classes="accent image_button"
                         MinWidth="100"
-                        IsEnabled="{Binding OwnerPage.CanDisconnect}"
+                        IsEnabled="{Binding OwnerPage.CanDisconnect, Mode=OneWay}"
                         Command="{Binding Disconnect, Mode=OneTime}">
                     <StackPanel>
                         <PathIcon Data="{StaticResource plug_disconnected_regular}" />
@@ -75,21 +75,21 @@
                         <TextBlock Grid.Row="0"
                                    Grid.Column="1"
                                    Classes="value code_text"
-                                   Text="{Binding Response.ReasonCode}" />
+                                   Text="{Binding Response.ReasonCode, Mode=OneWay}" />
                         <Label Grid.Row="1"
                                Grid.Column="0"
                                Classes="caption">Reason code text</Label>
                         <TextBlock Grid.Row="1"
                                    Grid.Column="1"
                                    Classes="value code_text"
-                                   Text="{Binding Response.ReasonCodeText}" />
+                                   Text="{Binding Response.ReasonCodeText, Mode=OneWay}" />
                         <Label Grid.Row="2"
                                Grid.Column="0"
                                Classes="caption">Reason string</Label>
                         <TextBlock Grid.Row="2"
                                    Grid.Column="1"
                                    Classes="value code_text"
-                                   Text="{Binding Response.ReasonString}" />
+                                   Text="{Binding Response.ReasonString, Mode=OneWay}" />
                         <Label Grid.Row="3"
                                Grid.Column="0"
                                Classes="caption">Is session present</Label>
@@ -97,13 +97,13 @@
                                    Grid.Column="1"
                                    IsEnabled="False"
                                    Classes="value code_text"
-                                   Text="{Binding Response.IsSessionPresent}" />
+                                   Text="{Binding Response.IsSessionPresent, Mode=OneWay}" />
                     </Grid>
                 </TabItem>
 
                 <!-- The user properties tab -->
                 <TabItem Header="User Properties">
-                    <controls:UserPropertiesView DataContext="{Binding Response.UserProperties}" />
+                    <controls:UserPropertiesView DataContext="{Binding Response.UserProperties, Mode=OneWay}" />
                 </TabItem>
             </TabControl>
         </controls:GroupBox>

@@ -55,8 +55,8 @@
     </UserControl.Styles>
 
     <!-- The overlay with content like the error box etc. -->
-    <controls:Overlay IsOverlayVisible="{Binding OverlayContent, Converter={x:Static ObjectConverters.IsNotNull}}"
-                      OverlayContent="{Binding OverlayContent}">
+    <controls:Overlay IsOverlayVisible="{Binding OverlayContent, Converter={x:Static ObjectConverters.IsNotNull}, Mode=OneWay}"
+                      OverlayContent="{Binding OverlayContent, Mode=OneWay}">
 
         <Grid RowDefinitions="*,Auto">
 
@@ -150,8 +150,8 @@
 
             <!-- The status bar -->
             <Border Classes="status_bar"
-                    Classes.status_bar_connected="{Binding ConnectionPage.IsConnected}"
-                    Classes.status_bar_not_connected="{Binding !ConnectionPage.IsConnected}"
+                    Classes.status_bar_connected="{Binding ConnectionPage.IsConnected, Mode=OneWay}"
+                    Classes.status_bar_not_connected="{Binding !ConnectionPage.IsConnected, Mode=OneWay}"
                     Grid.Row="1">
 
                 <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto">
@@ -165,8 +165,8 @@
                                     CornerRadius="4"
                                     Margin="0,0,8,0"
                                     VerticalAlignment="Center"
-                                    Classes.status_dot_connected="{Binding ConnectionPage.IsConnected}"
-                                    Classes.status_dot_disconnected="{Binding !ConnectionPage.IsConnected}" />
+                                    Classes.status_dot_connected="{Binding ConnectionPage.IsConnected, Mode=OneWay}"
+                                    Classes.status_dot_disconnected="{Binding !ConnectionPage.IsConnected, Mode=OneWay}" />
                             <TextBlock Text="Connection:"
                                        Margin="0,0,5,0"
                                        VerticalAlignment="Center" />
@@ -174,17 +174,17 @@
                                       VerticalAlignment="Stretch"
                                       Background="Transparent"
                                       BorderThickness="0"
-                                      ItemsSource="{Binding ConnectionPage.Items.Collection}"
-                                      SelectedItem="{Binding ConnectionPage.Items.SelectedItem}"
-                                      IsVisible="{Binding !ConnectionPage.IsConnected}">
+                                      ItemsSource="{Binding ConnectionPage.Items.Collection, Mode=OneWay}"
+                                      SelectedItem="{Binding ConnectionPage.Items.SelectedItem, Mode=TwoWay}"
+                                      IsVisible="{Binding !ConnectionPage.IsConnected, Mode=OneWay}">
                                 <ComboBox.ItemTemplate>
                                     <DataTemplate>
-                                        <TextBlock Text="{Binding Name}" />
+                                        <TextBlock Text="{Binding Name, Mode=OneWay}" />
                                     </DataTemplate>
                                 </ComboBox.ItemTemplate>
                             </ComboBox>
-                            <TextBlock IsVisible="{Binding ConnectionPage.IsConnected}"
-                                       Text="{Binding ConnectionPage.Items.SelectedItem.Name}"
+                            <TextBlock IsVisible="{Binding ConnectionPage.IsConnected, Mode=OneWay}"
+                                       Text="{Binding ConnectionPage.Items.SelectedItem.Name, Mode=OneWay}"
                                        Classes="value"
                                        Width="220" />
                             <ToggleButton x:Name="ConnectionToggle"
@@ -196,13 +196,13 @@
                                           FontSize="12"
                                           VerticalAlignment="Center"
                                           HorizontalContentAlignment="Center"
-                                          IsEnabled="{Binding !ConnectionPage.IsConnecting}"
+                                          IsEnabled="{Binding !ConnectionPage.IsConnecting, Mode=OneWay}"
                                           IsChecked="{Binding ConnectionPage.IsConnected, Mode=OneWay}"
-                                          Command="{Binding ToggleConnectionCommand}">
+                                          Command="{Binding ToggleConnectionCommand, Mode=OneWay}">
                                 <Grid ColumnDefinitions="Auto,Auto"
                                       HorizontalAlignment="Center">
                                     <StackPanel Orientation="Horizontal"
-                                                IsVisible="{Binding ConnectionPage.IsConnected}">
+                                                IsVisible="{Binding ConnectionPage.IsConnected, Mode=OneWay}">
                                         <PathIcon Data="{StaticResource plug_disconnected_regular}"
                                                   Width="14"
                                                   Height="14" />
@@ -210,7 +210,7 @@
                                                    Text="Disconnect" />
                                     </StackPanel>
                                     <StackPanel Orientation="Horizontal"
-                                                IsVisible="{Binding !ConnectionPage.IsConnected}">
+                                                IsVisible="{Binding !ConnectionPage.IsConnected, Mode=OneWay}">
                                         <PathIcon Data="{StaticResource checkmark_circle_regular}"
                                                   Width="14"
                                                   Height="14" />
@@ -222,12 +222,12 @@
                             <!-- Disconnection reason -->
                             <TextBlock Margin="10,0,0,0"
                                        VerticalAlignment="Center"
-                                       Text="{CompiledBinding ConnectionPage.DisconnectedReason.Reason}"
-                                       IsVisible="{CompiledBinding !ConnectionPage.IsConnected}" />
+                                       Text="{CompiledBinding ConnectionPage.DisconnectedReason.Reason, Mode=OneWay}"
+                                       IsVisible="{CompiledBinding !ConnectionPage.IsConnected, Mode=OneWay}" />
                             <TextBlock Margin="5,0,0,0"
                                        VerticalAlignment="Center"
-                                       Text="{CompiledBinding ConnectionPage.DisconnectedReason.AdditionalInformation}"
-                                       IsVisible="{CompiledBinding !ConnectionPage.IsConnected}" />
+                                       Text="{CompiledBinding ConnectionPage.DisconnectedReason.AdditionalInformation, Mode=OneWay}"
+                                       IsVisible="{CompiledBinding !ConnectionPage.IsConnected, Mode=OneWay}" />
                         </StackPanel>
                     </Border>
 
@@ -236,15 +236,15 @@
                     <!-- The count of inflight items -->
                     <Border Grid.Column="2">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="{CompiledBinding ReceivedCounter, StringFormat={}{0} messages received}" />
+                            <TextBlock Text="{CompiledBinding ReceivedCounter, StringFormat={}{0} messages received, Mode=OneWay}" />
                             <TextBlock Margin="10,0,0,0"
-                                       Text="{CompiledBinding NotifiedCounter, StringFormat={}Notified {0}}" />
+                                       Text="{CompiledBinding NotifiedCounter, StringFormat={}Notified {0}, Mode=OneWay}" />
                             <TextBlock Margin="10,0,0,0"
-                                       Text="{CompiledBinding BufferedCounter, StringFormat={}Buffered {0}}" />
+                                       Text="{CompiledBinding BufferedCounter, StringFormat={}Buffered {0}, Mode=OneWay}" />
                             <TextBlock Margin="10,0,0,0"
-                                       IsVisible="{CompiledBinding ShowDroppedCounter}"
-                                       Classes.status_warning="{CompiledBinding HasDroppedMessages}"
-                                       Text="{CompiledBinding DroppedCounter, StringFormat={}Dropped {0}}" />
+                                       IsVisible="{CompiledBinding ShowDroppedCounter, Mode=OneWay}"
+                                       Classes.status_warning="{CompiledBinding HasDroppedMessages, Mode=OneWay}"
+                                       Text="{CompiledBinding DroppedCounter, StringFormat={}Dropped {0}, Mode=OneWay}" />
                         </StackPanel>
                     </Border>
 
@@ -253,19 +253,19 @@
 
                     <Button Grid.Column="4"
                             Classes="status_bar_button"
-                            Command="{CompiledBinding ToggleThemeCommand}"
-                            ToolTip.Tip="{CompiledBinding ThemeToggleTooltip}">
+                            Command="{CompiledBinding ToggleThemeCommand, Mode=OneWay}"
+                            ToolTip.Tip="{CompiledBinding ThemeToggleTooltip, Mode=OneWay}">
                         <Panel>
                             <PathIcon Data="{StaticResource weather_sunny_regular}"
-                                      IsVisible="{CompiledBinding IsDarkTheme}" />
+                                      IsVisible="{CompiledBinding IsDarkTheme, Mode=OneWay}" />
                             <PathIcon Data="{StaticResource weather_moon_regular}"
-                                      IsVisible="{CompiledBinding !IsDarkTheme}" />
+                                      IsVisible="{CompiledBinding !IsDarkTheme, Mode=OneWay}" />
                         </Panel>
                     </Button>
 
                     <!-- The version string -->
                     <Border Grid.Column="5"
-                            Classes.update_available="{CompiledBinding InfoPage.IsUpdateAvailable}"
+                            Classes.update_available="{CompiledBinding InfoPage.IsUpdateAvailable, Mode=OneWay}"
                             Margin="10,0,-10,0"
                             Padding="10,0">
                         <StackPanel Orientation="Horizontal">
@@ -273,7 +273,7 @@
                             <TextBlock Margin="10,0,0,0"
                                        Cursor="Hand"
                                        PointerPressed="OnUpdateAvailableNotificationPressed"
-                                       IsVisible="{CompiledBinding InfoPage.IsUpdateAvailable}"
+                                       IsVisible="{CompiledBinding InfoPage.IsUpdateAvailable, Mode=OneWay}"
                                        Text="Update available" />
                         </StackPanel>
                     </Border>

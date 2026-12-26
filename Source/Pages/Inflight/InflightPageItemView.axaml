@@ -20,7 +20,7 @@
                  Grid.Column="0"
                  ToolTip.Tip="Topic"
                  Classes="value code_text"
-                 Text="{Binding Topic}" />
+                 Text="{Binding Topic, Mode=OneWay}" />
 
         <TabControl Grid.Row="1"
                     Margin="0,10,0,0">
@@ -44,7 +44,7 @@
                         <TextBlock Grid.Column="1"
                                    Grid.Row="0"
                                    Classes="code_text value"
-                                   Text="{Binding Path=PayloadFormatIndicator}" />
+                                   Text="{Binding Path=PayloadFormatIndicator, Mode=OneWay}" />
 
                         <!-- Content Type -->
                         <Label Grid.Column="0"
@@ -54,7 +54,7 @@
                         <TextBlock Grid.Column="1"
                                    Grid.Row="1"
                                    Classes="code_text value"
-                                   Text="{Binding Path=ContentType}" />
+                                   Text="{Binding Path=ContentType, Mode=OneWay}" />
 
                         <!-- The Payload -->
                         <controls:BufferInspectorView Grid.Column="0"
@@ -97,7 +97,7 @@
                         <TextBlock Grid.Column="1"
                                    Grid.Row="2"
                                    Classes="code_text value"
-                                   Text="{Binding Path=MessageExpiryInterval}" />
+                                   Text="{Binding Path=MessageExpiryInterval, Mode=OneWay}" />
 
                         <!-- The Quality of Service level -->
                         <Label Grid.Column="0"
@@ -107,7 +107,7 @@
                         <TextBlock Grid.Column="1"
                                    Grid.Row="3"
                                    Classes="code_text value"
-                                   Text="{Binding Path=QualityOfServiceLevel, Converter={x:Static converters:EnumConverters.ExpandQualityOfServiceValue }}" />
+                                   Text="{Binding Path=QualityOfServiceLevel, Converter={x:Static converters:EnumConverters.ExpandQualityOfServiceValue }, Mode=OneWay}" />
 
                         <!-- The response topic -->
                         <Label Grid.Column="0"
@@ -117,7 +117,7 @@
                         <TextBlock Grid.Column="1"
                                    Grid.Row="4"
                                    Classes="code_text value"
-                                   Text="{Binding Path=ResponseTopic}" />
+                                   Text="{Binding Path=ResponseTopic, Mode=OneWay}" />
 
                         <!-- Message Expiry Interval -->
                         <Label Grid.Column="0"
@@ -127,7 +127,7 @@
                         <TextBlock Grid.Column="1"
                                    Grid.Row="5"
                                    Classes="code_text value"
-                                   Text="{Binding Path=MessageExpiryInterval}" />
+                                   Text="{Binding Path=MessageExpiryInterval, Mode=OneWay}" />
 
                         <!-- Dup -->
                         <Label Grid.Column="0"
@@ -147,18 +147,18 @@
                         <TextBlock Grid.Column="1"
                                    Grid.Row="9"
                                    Classes="code_text value"
-                                   Text="{Binding Path=SubscriptionIdentifiers, Converter={x:Static converters:EnumConverters.ExpandSubscriptionIdentifiers}}" />
+                                   Text="{Binding Path=SubscriptionIdentifiers, Converter={x:Static converters:EnumConverters.ExpandSubscriptionIdentifiers}, Mode=OneWay}" />
                     </Grid>
                 </TabItem>
 
                 <!-- The Correlation Data -->
                 <TabItem Header="Correlation Data">
-                    <controls:BufferInspectorView Buffer="{Binding CorrelationData}" />
+                    <controls:BufferInspectorView Buffer="{Binding CorrelationData, Mode=OneWay}" />
                 </TabItem>
 
                 <!-- The User Properties -->
                 <TabItem Header="User Properties">
-                    <controls:UserPropertiesView DataContext="{Binding UserProperties}" />
+                    <controls:UserPropertiesView DataContext="{Binding UserProperties, Mode=OneWay}" />
                 </TabItem>
             </TabControl.Items>
         </TabControl>
@@ -169,7 +169,7 @@
                     Margin="0,10,0,0">
 
             <Button Classes="accent image_button image_button_horizontal"
-                    Command="{Binding RepeatMessage}">
+                    Command="{Binding RepeatMessage, Mode=OneWay}">
                 <StackPanel>
                     <PathIcon Data="{StaticResource mail_copy_regular}" />
                     <TextBlock Text="Repeat message" />
@@ -177,7 +177,7 @@
             </Button>
 
             <Button Classes="accent image_button image_button_horizontal"
-                    Command="{Binding DeleteRetainedMessage}"
+                    Command="{Binding DeleteRetainedMessage, Mode=OneWay}"
                     Margin="10,0,0,0">
                 <StackPanel>
                     <PathIcon Data="{StaticResource delete_regular}" />

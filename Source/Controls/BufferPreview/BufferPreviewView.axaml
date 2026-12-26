@@ -37,7 +37,7 @@
                                 <!-- The Text Wrapping button -->
                                 <ToggleButton Classes="tool_bar_button"
                                               IsChecked="True"
-                                              IsVisible="{CompiledBinding ShowText, RelativeSource={RelativeSource TemplatedParent}}"
+                                              IsVisible="{CompiledBinding ShowText, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"
                                               x:Name="TextWrappingCheckBox">
                                     <PathIcon Data="{StaticResource text_wrap_regular}"
                                               ToolTip.Tip="Toggle word wrap" />
@@ -47,7 +47,7 @@
 
                                 <!-- The Copy button -->
                                 <Button Classes="tool_bar_button"
-                                        IsVisible="{CompiledBinding ShowText, RelativeSource={RelativeSource TemplatedParent}}"
+                                        IsVisible="{CompiledBinding ShowText, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"
                                         x:Name="CopyToClipboardButton">
                                     <PathIcon Data="{StaticResource copy_regular}"
                                               ToolTip.Tip="Copy to clipboard" />
@@ -65,7 +65,7 @@
                             <StackPanel Grid.Column="2"
                                         Orientation="Horizontal">
 
-                                <CheckBox IsChecked="{CompiledBinding UseBase64PreDecoding, RelativeSource={RelativeSource TemplatedParent}}"
+                                <CheckBox IsChecked="{CompiledBinding UseBase64PreDecoding, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
                                           Content="Unwrap Base64"
                                           Margin="0,0,5,0"
                                           ToolTip.Tip="When active the payload will be unwrapped from a Base64 compatible string" />
@@ -82,7 +82,7 @@
                                           SelectedItem="{CompiledBinding Path=SelectedFormat, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
                                     <ComboBox.ItemTemplate>
                                         <DataTemplate DataType="{x:Type controls:BufferConverter}">
-                                            <TextBlock Text="{Binding Name}" />
+                                            <TextBlock Text="{Binding Name, Mode=OneWay}" />
                                         </DataTemplate>
                                     </ComboBox.ItemTemplate>
                                 </ComboBox>
@@ -90,9 +90,9 @@
                                 <Border Classes="badge"
                                         VerticalAlignment="Center"
                                         Margin="4,0,6,0"
-                                        IsVisible="{CompiledBinding ShowDetectedFormatBadge, RelativeSource={RelativeSource TemplatedParent}}"
+                                        IsVisible="{CompiledBinding ShowDetectedFormatBadge, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"
                                         ToolTip.Tip="Automatically detected format">
-                                    <TextBlock Text="{CompiledBinding DetectedFormatName, RelativeSource={RelativeSource TemplatedParent}}" />
+                                    <TextBlock Text="{CompiledBinding DetectedFormatName, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}" />
                                 </Border>
 
 
@@ -100,7 +100,7 @@
                         </Grid>
                         </Border>
 
-                        <avaloniaEdit:TextEditor WordWrap="{CompiledBinding ElementName=TextWrappingCheckBox, Path=IsChecked}"
+                        <avaloniaEdit:TextEditor WordWrap="{CompiledBinding ElementName=TextWrappingCheckBox, Path=IsChecked, Mode=OneWay}"
                                                  IsReadOnly="True"
                                                  x:Name="TextEditor"
                                                  Margin="5"
@@ -110,17 +110,17 @@
                                                  Grid.Row="1"
                                                  ShowLineNumbers="True"
                                                  FontFamily="{StaticResource MonospaceFontFamily}"
-                                                 IsVisible="{CompiledBinding ShowText, RelativeSource={RelativeSource TemplatedParent}}" />
+                                                 IsVisible="{CompiledBinding ShowText, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}" />
 
                         <controls:HexBox Grid.Row="1"
                                          x:Name="HexBox"
                                          BorderThickness="0"
-                                         IsVisible="{CompiledBinding ShowRaw, RelativeSource={RelativeSource TemplatedParent}}" />
+                                         IsVisible="{CompiledBinding ShowRaw, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}" />
 
                         <Viewbox Grid.Row="1"
                                  Stretch="Uniform"
                                  x:Name="PictureBox"
-                                 IsVisible="{CompiledBinding ShowPicture, RelativeSource={RelativeSource TemplatedParent}}" />
+                                 IsVisible="{CompiledBinding ShowPicture, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}" />
                         </Grid>
                     </Border>
                     <Border x:Name="PART_RootBorder"

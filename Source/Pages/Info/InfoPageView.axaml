@@ -172,7 +172,7 @@
                   HorizontalAlignment="Left">
 
                 <!-- About category -->
-                <StackPanel IsVisible="{CompiledBinding IsAboutSelected}"
+                <StackPanel IsVisible="{CompiledBinding IsAboutSelected, Mode=OneWay}"
                             Spacing="18"
                             Width="680">
                     <StackPanel Spacing="4">
@@ -258,7 +258,7 @@
                                            Classes="info_card_description" />
                                 <TextBlock Grid.Row="0"
                                            Grid.Column="1"
-                                           Text="{CompiledBinding CurrentAppVersion}"
+                                           Text="{CompiledBinding CurrentAppVersion, Mode=OneWay}"
                                            Classes="code_text"
                                            FontWeight="SemiBold" />
                                 <StackPanel Grid.Row="0"
@@ -266,13 +266,13 @@
                                             Orientation="Horizontal"
                                             Spacing="6"
                                             Margin="14,0,0,0"
-                                            IsVisible="{CompiledBinding HasLatestAppVersion}">
+                                            IsVisible="{CompiledBinding HasLatestAppVersion, Mode=OneWay}">
                                     <TextBlock Text="Latest:"
                                                Classes="info_card_description" />
-                                    <TextBlock Text="{CompiledBinding LatestAppVersion}"
+                                    <TextBlock Text="{CompiledBinding LatestAppVersion, Mode=OneWay}"
                                                Classes="code_text"
-                                               Classes.no_update_available="{CompiledBinding !IsUpdateAvailable}"
-                                               Classes.update_available="{CompiledBinding IsUpdateAvailable}"
+                                               Classes.no_update_available="{CompiledBinding !IsUpdateAvailable, Mode=OneWay}"
+                                               Classes.update_available="{CompiledBinding IsUpdateAvailable, Mode=OneWay}"
                                                FontWeight="SemiBold"
                                                Cursor="Hand"
                                                PointerPressed="OnLatestVersionClicked" />
@@ -292,7 +292,7 @@
                                            Grid.Column="1"
                                            Grid.ColumnSpan="2"
                                            HorizontalAlignment="Right"
-                                           Text="{CompiledBinding MqttNetVersion}"
+                                           Text="{CompiledBinding MqttNetVersion, Mode=OneWay}"
                                            Classes="code_text" />
 
                                 <Border Grid.Row="3"
@@ -309,7 +309,7 @@
                                            Grid.Column="1"
                                            Grid.ColumnSpan="2"
                                            HorizontalAlignment="Right"
-                                           Text="{CompiledBinding AvaloniaVersion}"
+                                           Text="{CompiledBinding AvaloniaVersion, Mode=OneWay}"
                                            Classes="code_text" />
 
                                 <Border Grid.Row="5"
@@ -326,7 +326,7 @@
                                            Grid.Column="1"
                                            Grid.ColumnSpan="2"
                                            HorizontalAlignment="Right"
-                                           Text="{CompiledBinding DotNetVersion}"
+                                           Text="{CompiledBinding DotNetVersion, Mode=OneWay}"
                                            Classes="code_text" />
                             </Grid>
                         </StackPanel>
@@ -383,7 +383,7 @@
                 </StackPanel>
 
                 <!-- Resources category -->
-                <StackPanel IsVisible="{CompiledBinding IsResourcesSelected}"
+                <StackPanel IsVisible="{CompiledBinding IsResourcesSelected, Mode=OneWay}"
                             Spacing="18"
                             Width="680">
                     <StackPanel Spacing="4">
@@ -462,7 +462,7 @@
                 </StackPanel>
 
                 <!-- Licenses category -->
-                <StackPanel IsVisible="{CompiledBinding IsLicensesSelected}"
+                <StackPanel IsVisible="{CompiledBinding IsLicensesSelected, Mode=OneWay}"
                             Spacing="18"
                             Width="680">
                     <StackPanel Spacing="4">

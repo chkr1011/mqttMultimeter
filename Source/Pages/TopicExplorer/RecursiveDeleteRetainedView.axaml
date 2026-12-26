@@ -51,7 +51,7 @@
                                        VerticalAlignment="Center" />
                             <Border Classes="badge"
                                     VerticalAlignment="Center">
-                                <TextBlock Text="{CompiledBinding BranchDisplay}" />
+                                <TextBlock Text="{CompiledBinding BranchDisplay, Mode=OneWay}" />
                             </Border>
                         </StackPanel>
                     </StackPanel>
@@ -70,7 +70,7 @@
                       RowDefinitions="Auto,Auto">
                     <TextBlock Grid.Row="0"
                                Grid.Column="0"
-                               Text="{CompiledBinding SummaryText}"
+                               Text="{CompiledBinding SummaryText, Mode=OneWay}"
                                FontSize="12.5"
                                TextWrapping="Wrap"
                                VerticalAlignment="Center"
@@ -86,7 +86,7 @@
                                    Foreground="{DynamicResource AppSubtleForegroundBrush}"
                                    VerticalAlignment="Center" />
                         <ComboBox SelectedIndex="{CompiledBinding SelectedAgeFilterIndex, Mode=TwoWay}"
-                                  IsEnabled="{CompiledBinding !IsDeleting}"
+                                  IsEnabled="{CompiledBinding !IsDeleting, Mode=OneWay}"
                                   MinWidth="150">
                             <ComboBoxItem Content="All retained" />
                             <ComboBoxItem Content="Older than 5 min" />
@@ -100,7 +100,7 @@
                     <Border Grid.Row="1"
                             Grid.Column="0"
                             Grid.ColumnSpan="2"
-                            IsVisible="{CompiledBinding HasBackupStatus}"
+                            IsVisible="{CompiledBinding HasBackupStatus, Mode=OneWay}"
                             Margin="0,10,0,0"
                             Padding="10,6"
                             CornerRadius="5"
@@ -111,7 +111,7 @@
                                       Width="14"
                                       Height="14"
                                       Foreground="{DynamicResource AppSuccessForegroundBrush}" />
-                            <TextBlock Text="{CompiledBinding BackupStatusText}"
+                            <TextBlock Text="{CompiledBinding BackupStatusText, Mode=OneWay}"
                                        FontSize="12"
                                        Foreground="{DynamicResource AppSuccessForegroundBrush}"
                                        TextTrimming="CharacterEllipsis" />
@@ -133,7 +133,7 @@
                                FontWeight="SemiBold"
                                Foreground="{DynamicResource AppSubtleForegroundBrush}" />
                     <TextBlock Grid.Column="1"
-                               Text="{CompiledBinding AffectedCount, StringFormat={}{0:N0} topic(s)}"
+                               Text="{CompiledBinding AffectedCount, StringFormat={}{0:N0} topic(s), Mode=OneWay}"
                                FontSize="12"
                                Foreground="{DynamicResource AppSubtleForegroundBrush}" />
                 </Grid>
@@ -147,7 +147,7 @@
                     <ScrollViewer MaxHeight="260"
                                   VerticalScrollBarVisibility="Auto"
                                   HorizontalScrollBarVisibility="Disabled">
-                        <ItemsControl ItemsSource="{CompiledBinding FilteredCandidates}">
+                        <ItemsControl ItemsSource="{CompiledBinding FilteredCandidates, Mode=OneWay}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="topicExplorer:RetainedTopicCandidate">
                                     <Border Padding="10,7"
@@ -157,21 +157,21 @@
                                               RowDefinitions="Auto,Auto">
                                             <TextBlock Grid.Row="0"
                                                        Grid.Column="0"
-                                                       Text="{CompiledBinding Topic}"
+                                                       Text="{CompiledBinding Topic, Mode=OneWay}"
                                                        Classes="code_text"
                                                        FontWeight="SemiBold"
                                                        FontSize="12.5"
                                                        TextTrimming="CharacterEllipsis" />
                                             <TextBlock Grid.Row="0"
                                                        Grid.Column="1"
-                                                       Text="{CompiledBinding RelativeAge}"
+                                                       Text="{CompiledBinding RelativeAge, Mode=OneWay}"
                                                        FontSize="11.5"
                                                        Foreground="{DynamicResource AppSubtleForegroundBrush}"
                                                        Margin="10,0,0,0" />
                                             <TextBlock Grid.Row="1"
                                                        Grid.Column="0"
                                                        Grid.ColumnSpan="2"
-                                                       Text="{CompiledBinding PayloadPreview}"
+                                                       Text="{CompiledBinding PayloadPreview, Mode=OneWay}"
                                                        Classes="code_text"
                                                        FontSize="11.5"
                                                        Foreground="{DynamicResource AppSubtleForegroundBrush}"
@@ -190,22 +190,22 @@
             <StackPanel Grid.Row="3"
                         Margin="20,10,20,0"
                         Spacing="6">
-                <StackPanel IsVisible="{CompiledBinding IsDeleting}"
+                <StackPanel IsVisible="{CompiledBinding IsDeleting, Mode=OneWay}"
                             Spacing="4">
-                    <TextBlock Text="{CompiledBinding ProgressText}"
+                    <TextBlock Text="{CompiledBinding ProgressText, Mode=OneWay}"
                                FontSize="12"
                                Foreground="{DynamicResource AppSubtleForegroundBrush}" />
                     <ProgressBar Minimum="0"
                                  Maximum="100"
-                                 Value="{CompiledBinding ProgressPercentage}"
+                                 Value="{CompiledBinding ProgressPercentage, Mode=OneWay}"
                                  Height="6" />
                 </StackPanel>
 
-                <Border IsVisible="{CompiledBinding HasError}"
+                <Border IsVisible="{CompiledBinding HasError, Mode=OneWay}"
                         Padding="10,6"
                         CornerRadius="5"
                         Background="{DynamicResource StatusWarningBackgroundBrush}">
-                    <TextBlock Text="{CompiledBinding ErrorText}"
+                    <TextBlock Text="{CompiledBinding ErrorText, Mode=OneWay}"
                                FontSize="12"
                                TextWrapping="Wrap"
                                Foreground="{DynamicResource StatusWarningForegroundBrush}" />
@@ -220,7 +220,7 @@
                     BorderThickness="0,1,0,0">
                 <Grid ColumnDefinitions="Auto,*,Auto">
                     <Button Grid.Column="0"
-                            IsEnabled="{CompiledBinding CanExportBackup}"
+                            IsEnabled="{CompiledBinding CanExportBackup, Mode=OneWay}"
                             Click="OnExportBackupClick"
                             ToolTip.Tip="Save affected retained topics and payloads to a backup file before deleting">
                         <StackPanel Orientation="Horizontal"
@@ -238,9 +238,9 @@
                                 Spacing="10">
                         <Button IsCancel="True"
                                 Command="{CompiledBinding Cancel, Mode=OneTime}"
-                                Content="{CompiledBinding CancelButtonText}" />
+                                Content="{CompiledBinding CancelButtonText, Mode=OneWay}" />
                         <Button Classes="accent"
-                                IsEnabled="{CompiledBinding CanDelete}"
+                                IsEnabled="{CompiledBinding CanDelete, Mode=OneWay}"
                                 Click="OnConfirmDeleteClick">
                             <StackPanel Orientation="Horizontal"
                                         Spacing="7"
@@ -248,7 +248,7 @@
                                 <PathIcon Data="{StaticResource delete_regular}"
                                           Width="14"
                                           Height="14" />
-                                <TextBlock Text="{CompiledBinding DeleteButtonText}" />
+                                <TextBlock Text="{CompiledBinding DeleteButtonText, Mode=OneWay}" />
                             </StackPanel>
                         </Button>
                     </StackPanel>

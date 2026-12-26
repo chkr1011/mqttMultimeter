@@ -15,7 +15,7 @@
 
                     <!-- The regular content -->
                     <ContentPresenter Content="{TemplateBinding Content}"
-                                      IsEnabled="{Binding !IsOverlayVisible, RelativeSource={RelativeSource TemplatedParent}}"
+                                      IsEnabled="{Binding !IsOverlayVisible, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"
                                       HorizontalAlignment="Stretch"
                                       VerticalAlignment="Stretch" />
 

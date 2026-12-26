@@ -14,7 +14,7 @@
                         <!-- The status text -->
                         <TextBlock Text="No certificate selected"
                                    Grid.Column="0"
-                                   IsVisible="{Binding !IsCertificateSelected, RelativeSource={RelativeSource TemplatedParent}}"
+                                   IsVisible="{Binding !IsCertificateSelected, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"
                                    Foreground="{DynamicResource AppWarningForegroundBrush}" />
 
                         <TextBlock Grid.Column="0"
