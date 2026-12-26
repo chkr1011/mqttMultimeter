@@ -20,7 +20,6 @@
                 <StackPanel Grid.Column="0"
                             Classes="tool_bar">
 
-                    <!-- The Enable/Disable button -->
                     <ToggleButton Classes="tool_bar_button"
                                   Command="{CompiledBinding StartStopRecording, Mode=OneTime}"
                                   IsChecked="{CompiledBinding IsRecordingEnabled, Mode=OneWay}"
@@ -28,7 +27,6 @@
                         <PathIcon Data="{StaticResource record_regular}" />
                     </ToggleButton>
 
-                    <!-- The clear items button -->
                     <Button Classes="tool_bar_button"
                             ToolTip.Tip="Remove all packet items"
                             Command="{CompiledBinding ClearItems, Mode=OneTime}">
@@ -56,7 +54,6 @@
                           SelectedItem="{CompiledBinding SelectedPacket, Mode=TwoWay}"
                           ItemsSource="{CompiledBinding Packets, Mode=OneWay}">
                     <DataGrid.Columns>
-                        <!-- The number column -->
                         <DataGridTemplateColumn Header="#"
                                                 Width="Auto">
                             <DataGridTemplateColumn.CellTemplate>
@@ -70,41 +67,17 @@
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
 
-                        <!-- The direction column -->
                         <DataGridTemplateColumn Header="Direction"
                                                 Width="Auto">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate x:DataType="packetInspector:PacketViewModel">
-                                    <Panel Margin="8,2"
-                                           HorizontalAlignment="Left">
-                                        <Border Classes="badge badge_info"
-                                                IsVisible="{CompiledBinding IsInbound, Mode=OneWay}">
-                                            <StackPanel Orientation="Horizontal"
-                                                        Spacing="4"
-                                                        VerticalAlignment="Center">
-                                                <PathIcon Width="11"
-                                                          Height="11"
-                                                          Data="{StaticResource arrow_download_regular}" />
-                                                <TextBlock Text="Inbound" />
-                                            </StackPanel>
-                                        </Border>
-                                        <Border Classes="badge badge_muted"
-                                                IsVisible="{CompiledBinding !IsInbound, Mode=OneWay}">
-                                            <StackPanel Orientation="Horizontal"
-                                                        Spacing="4"
-                                                        VerticalAlignment="Center">
-                                                <PathIcon Width="11"
-                                                          Height="11"
-                                                          Data="{StaticResource arrow_upload_regular}" />
-                                                <TextBlock Text="Outbound" />
-                                            </StackPanel>
-                                        </Border>
-                                    </Panel>
+                                    <controls:PacketDirectionBadge Margin="8,2"
+                                                                   HorizontalAlignment="Left"
+                                                                   IsInbound="{CompiledBinding IsInbound, Mode=OneWay}" />
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
 
-                        <!-- The type column -->
                         <DataGridTemplateColumn Header="Type"
                                                 Width="*">
                             <DataGridTemplateColumn.CellTemplate>
@@ -118,7 +91,6 @@
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
 
-                        <!-- The size column -->
                         <DataGridTemplateColumn Header="Size"
                                                 Width="Auto">
                             <DataGridTemplateColumn.CellTemplate>
@@ -133,30 +105,10 @@
                     </DataGrid.Columns>
                 </DataGrid>
 
-                <!-- Empty state -->
-                <Border Classes="empty_state_card"
-                        Background="{DynamicResource AppBackgroundBrush}"
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Center"
-                        Margin="24"
-                        IsVisible="{CompiledBinding !HasPackets, Mode=OneWay}">
-                    <StackPanel Spacing="8"
-                                HorizontalAlignment="Center">
-                        <PathIcon Data="{StaticResource arrow_swap_regular}"
-                                  Width="24"
-                                  Height="24"
-                                  Foreground="{DynamicResource AppSubtleForegroundBrush}"
-                                  HorizontalAlignment="Center" />
-                        <TextBlock Text="No packets captured"
-                                   FontSize="16"
-                                   FontWeight="SemiBold"
-                                   HorizontalAlignment="Center" />
-                        <TextBlock Text="Enable packet recording in the toolbar above and connect or publish to inspect raw MQTT packets."
-                                   Classes="form_hint"
-                                   FontSize="12.5"
-                                   TextAlignment="Center" />
-                    </StackPanel>
-                </Border>
+                <controls:EmptyStateCard IconData="{StaticResource arrow_swap_regular}"
+                                         Title="No packets captured"
+                                         Description="Enable packet recording in the toolbar above and connect or publish to inspect raw MQTT packets."
+                                         IsVisible="{CompiledBinding !HasPackets, Mode=OneWay}" />
             </Grid>
 
             <!-- The splitter -->
@@ -165,87 +117,14 @@
             <!-- The details of the selected packet -->
             <Grid Grid.Column="2"
                   Background="{DynamicResource AppBackgroundBrush}">
+                <controls:EmptyStateCard IconData="{StaticResource glasses_regular}"
+                                         Title="No packet selected"
+                                         Description="Select a captured packet on the left to inspect its raw hex bytes and decoded data types."
+                                         IsVisible="{CompiledBinding !HasSelectedPacket, Mode=OneWay}" />
 
-                <Border Classes="empty_state_card"
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Center"
-                        Margin="24"
-                        IsVisible="{CompiledBinding !HasSelectedPacket, Mode=OneWay}">
-                    <StackPanel Spacing="8"
-                                HorizontalAlignment="Center">
-                        <PathIcon Data="{StaticResource glasses_regular}"
-                                  Width="24"
-                                  Height="24"
-                                  Foreground="{DynamicResource AppSubtleForegroundBrush}"
-                                  HorizontalAlignment="Center" />
-                        <TextBlock Text="No packet selected"
-                                   FontSize="16"
-                                   FontWeight="SemiBold"
-                                   HorizontalAlignment="Center" />
-                        <TextBlock Text="Select a captured packet on the left to inspect its raw hex bytes and decoded data types."
-                                   Classes="form_hint"
-                                   FontSize="12.5"
-                                   TextAlignment="Center" />
-                    </StackPanel>
-                </Border>
-
-                <Grid RowDefinitions="Auto,*"
-                      IsVisible="{CompiledBinding HasSelectedPacket, Mode=OneWay}">
-                    <Border Grid.Row="0"
-                            Classes="detail_header">
-                        <WrapPanel Orientation="Horizontal"
-                                   ItemSpacing="8"
-                                   LineSpacing="4"
-                                   VerticalAlignment="Center">
-                            <TextBlock Text="Packet"
-                                       Classes="response_title" />
-
-                            <Border Classes="badge badge_muted">
-                                <TextBlock Text="{CompiledBinding SelectedPacket.Number, StringFormat=#{0}, Mode=OneWay}" />
-                            </Border>
-
-                            <Border Classes="badge badge_info"
-                                    IsVisible="{CompiledBinding SelectedPacket.IsInbound, FallbackValue=False, Mode=OneWay}">
-                                <StackPanel Orientation="Horizontal"
-                                            Spacing="4"
-                                            VerticalAlignment="Center">
-                                    <PathIcon Width="11"
-                                              Height="11"
-                                              Data="{StaticResource arrow_download_regular}" />
-                                    <TextBlock Text="Inbound" />
-                                </StackPanel>
-                            </Border>
-
-                            <Border Classes="badge badge_muted"
-                                    IsVisible="{CompiledBinding !SelectedPacket.IsInbound, FallbackValue=False, Mode=OneWay}">
-                                <StackPanel Orientation="Horizontal"
-                                            Spacing="4"
-                                            VerticalAlignment="Center">
-                                    <PathIcon Width="11"
-                                              Height="11"
-                                              Data="{StaticResource arrow_upload_regular}" />
-                                    <TextBlock Text="Outbound" />
-                                </StackPanel>
-                            </Border>
-
-                            <Border Classes="badge">
-                                <TextBlock Text="{CompiledBinding SelectedPacket.Type, Mode=OneWay}" />
-                            </Border>
-
-                            <Border Classes="badge badge_muted">
-                                <TextBlock Text="{CompiledBinding SelectedPacket.Length, StringFormat={}{0} bytes, Mode=OneWay}" />
-                            </Border>
-                        </WrapPanel>
-                    </Border>
-
-                    <controls:BufferInspectorView Grid.Row="1"
-                                                  Margin="10"
-                                                  SelectedFormatName="RAW"
-                                                  Buffer="{CompiledBinding SelectedPacketData, Mode=OneWay}" />
-                </Grid>
+                <packetInspector:PacketDetailView IsVisible="{CompiledBinding HasSelectedPacket, Mode=OneWay}" />
             </Grid>
 
         </Grid>
     </Grid>
-
 </UserControl>

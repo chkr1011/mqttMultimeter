@@ -2,7 +2,6 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:inflight="clr-namespace:mqttMultimeter.Pages.Inflight"
              xmlns:controls="clr-namespace:mqttMultimeter.Controls"
-             xmlns:converters="clr-namespace:mqttMultimeter.Converters"
              Design.Width="800"
              Design.Height="450"
              x:Class="mqttMultimeter.Pages.Inflight.InflightPageItemView"
@@ -12,93 +11,11 @@
     </Design.DataContext>
 
     <Grid RowDefinitions="Auto,*">
-
-        <!-- Modern message detail header -->
-        <Border Grid.Row="0"
-                Classes="detail_header">
-            <Grid ColumnDefinitions="*,Auto"
-                  RowDefinitions="Auto,Auto">
-
-                <SelectableTextBlock Grid.Row="0"
-                                     Grid.Column="0"
-                                     Text="{CompiledBinding Topic, Mode=OneWay}"
-                                     ToolTip.Tip="{CompiledBinding Topic, Mode=OneWay}"
-                                     Classes="code_text"
-                                     FontSize="13.5"
-                                     FontWeight="SemiBold"
-                                     TextWrapping="NoWrap"
-                                     VerticalAlignment="Center"
-                                     Margin="0,0,12,0" />
-
-                <StackPanel Grid.Row="0"
-                            Grid.Column="1"
-                            Orientation="Horizontal"
-                            Spacing="6"
-                            VerticalAlignment="Center">
-                    <Button Classes="image_button"
-                            Padding="10,4"
-                            MinHeight="26"
-                            MinWidth="0"
-                            ToolTip.Tip="Copy this message to a new Publish item"
-                            Command="{CompiledBinding RepeatMessage, Mode=OneTime}">
-                        <StackPanel>
-                            <PathIcon Data="{StaticResource mail_copy_regular}" />
-                            <TextBlock Text="Repeat" />
-                        </StackPanel>
-                    </Button>
-
-                    <Button Classes="image_button"
-                            Padding="10,4"
-                            MinHeight="26"
-                            MinWidth="0"
-                            ToolTip.Tip="Publish an empty retained message to clear this topic on the broker"
-                            Command="{CompiledBinding DeleteRetainedMessage, Mode=OneTime}">
-                        <StackPanel>
-                            <PathIcon Data="{StaticResource delete_regular}" />
-                            <TextBlock Text="Delete Retained" />
-                        </StackPanel>
-                    </Button>
-                </StackPanel>
-
-                <!-- Metadata badges strip -->
-                <StackPanel Grid.Row="1"
-                            Grid.Column="0"
-                            Grid.ColumnSpan="2"
-                            Orientation="Horizontal"
-                            Spacing="6"
-                            Margin="0,6,0,0">
-                    <Border Classes="badge badge_info">
-                        <TextBlock Text="{CompiledBinding QoSBadgeText, Mode=OneWay}" />
-                    </Border>
-
-                    <Border Classes="badge badge_retain"
-                            IsVisible="{CompiledBinding Retain, Mode=OneWay}">
-                        <TextBlock Text="RETAIN" />
-                    </Border>
-
-                    <Border Classes="badge badge_warning"
-                            IsVisible="{CompiledBinding Dup, Mode=OneWay}">
-                        <TextBlock Text="DUP" />
-                    </Border>
-
-                    <Border Classes="badge">
-                        <TextBlock Text="{CompiledBinding SizeBadgeText, Mode=OneWay}" />
-                    </Border>
-
-                    <TextBlock Classes="code_text"
-                               FontSize="11.5"
-                               Foreground="{DynamicResource AppSubtleForegroundBrush}"
-                               VerticalAlignment="Center"
-                               Margin="4,0,0,0"
-                               Text="{CompiledBinding Timestamp, StringFormat={}{0:yyyy-MM-dd HH:mm:ss.fff}, Mode=OneWay}" />
-                </StackPanel>
-            </Grid>
-        </Border>
+        <inflight:InflightMessageHeaderView Grid.Row="0" />
 
         <TabControl Grid.Row="1"
                     Margin="10">
             <TabControl.Items>
-
                 <!-- The Payload -->
                 <TabItem Header="Payload">
                     <Grid RowDefinitions="Auto,*">
@@ -139,118 +56,7 @@
 
                 <!-- The Properties -->
                 <TabItem Header="Properties">
-                    <ScrollViewer VerticalScrollBarVisibility="Auto"
-                                  HorizontalScrollBarVisibility="Disabled">
-                        <StackPanel Spacing="10">
-                            <Border Classes="response_section">
-                                <StackPanel>
-                                    <TextBlock Text="DELIVERY &amp; ROUTING"
-                                               Classes="response_section_title" />
-                                    <Grid ColumnDefinitions="Auto,*"
-                                          RowDefinitions="Auto,Auto,Auto,Auto,Auto">
-                                        <TextBlock Grid.Row="0"
-                                                   Grid.Column="0"
-                                                   Text="Timestamp"
-                                                   Classes="response_field_label" />
-                                        <SelectableTextBlock Grid.Row="0"
-                                                             Grid.Column="1"
-                                                             Classes="response_field_value"
-                                                             Text="{CompiledBinding Timestamp, StringFormat={}{0:yyyy-MM-dd HH:mm:ss.fff}, Mode=OneWay}" />
-
-                                        <TextBlock Grid.Row="1"
-                                                   Grid.Column="0"
-                                                   Text="Quality of service"
-                                                   Classes="response_field_label" />
-                                        <SelectableTextBlock Grid.Row="1"
-                                                             Grid.Column="1"
-                                                             Classes="response_field_value"
-                                                             Text="{CompiledBinding QualityOfServiceLevel, Converter={x:Static converters:EnumConverters.ExpandQualityOfServiceValue}, Mode=OneWay}" />
-
-                                        <TextBlock Grid.Row="2"
-                                                   Grid.Column="0"
-                                                   Text="Retain"
-                                                   Classes="response_field_label" />
-                                        <SelectableTextBlock Grid.Row="2"
-                                                             Grid.Column="1"
-                                                             Classes="response_field_value"
-                                                             Text="{CompiledBinding Retain, Mode=OneWay}" />
-
-                                        <TextBlock Grid.Row="3"
-                                                   Grid.Column="0"
-                                                   Text="Duplicate (DUP)"
-                                                   Classes="response_field_label" />
-                                        <SelectableTextBlock Grid.Row="3"
-                                                             Grid.Column="1"
-                                                             Classes="response_field_value"
-                                                             Text="{CompiledBinding Dup, Mode=OneWay}" />
-
-                                        <TextBlock Grid.Row="4"
-                                                   Grid.Column="0"
-                                                   Text="Topic alias"
-                                                   Classes="response_field_label" />
-                                        <SelectableTextBlock Grid.Row="4"
-                                                             Grid.Column="1"
-                                                             Classes="response_field_value"
-                                                             Text="{CompiledBinding TopicAliasDisplay, Mode=OneWay}" />
-                                    </Grid>
-                                </StackPanel>
-                            </Border>
-
-                            <Border Classes="response_section">
-                                <StackPanel>
-                                    <TextBlock Text="MQTT 5.0 METADATA"
-                                               Classes="response_section_title" />
-                                    <Grid ColumnDefinitions="Auto,*"
-                                          RowDefinitions="Auto,Auto,Auto,Auto,Auto">
-                                        <TextBlock Grid.Row="0"
-                                                   Grid.Column="0"
-                                                   Text="Payload format indicator"
-                                                   Classes="response_field_label" />
-                                        <SelectableTextBlock Grid.Row="0"
-                                                             Grid.Column="1"
-                                                             Classes="response_field_value"
-                                                             Text="{CompiledBinding PayloadFormatIndicator, Mode=OneWay}" />
-
-                                        <TextBlock Grid.Row="1"
-                                                   Grid.Column="0"
-                                                   Text="Content type"
-                                                   Classes="response_field_label" />
-                                        <SelectableTextBlock Grid.Row="1"
-                                                             Grid.Column="1"
-                                                             Classes="response_field_value"
-                                                             Text="{CompiledBinding ContentTypeDisplay, Mode=OneWay}" />
-
-                                        <TextBlock Grid.Row="2"
-                                                   Grid.Column="0"
-                                                   Text="Response topic"
-                                                   Classes="response_field_label" />
-                                        <SelectableTextBlock Grid.Row="2"
-                                                             Grid.Column="1"
-                                                             Classes="response_field_value"
-                                                             Text="{CompiledBinding ResponseTopicDisplay, Mode=OneWay}" />
-
-                                        <TextBlock Grid.Row="3"
-                                                   Grid.Column="0"
-                                                   Text="Message expiry interval"
-                                                   Classes="response_field_label" />
-                                        <SelectableTextBlock Grid.Row="3"
-                                                             Grid.Column="1"
-                                                             Classes="response_field_value"
-                                                             Text="{CompiledBinding MessageExpiryIntervalDisplay, Mode=OneWay}" />
-
-                                        <TextBlock Grid.Row="4"
-                                                   Grid.Column="0"
-                                                   Text="Subscription identifiers"
-                                                   Classes="response_field_label" />
-                                        <SelectableTextBlock Grid.Row="4"
-                                                             Grid.Column="1"
-                                                             Classes="response_field_value"
-                                                             Text="{CompiledBinding SubscriptionIdentifiers, Converter={x:Static converters:EnumConverters.ExpandSubscriptionIdentifiers}, Mode=OneWay}" />
-                                    </Grid>
-                                </StackPanel>
-                            </Border>
-                        </StackPanel>
-                    </ScrollViewer>
+                    <inflight:InflightMessagePropertiesTabView />
                 </TabItem>
 
                 <!-- The Correlation Data -->
@@ -275,5 +81,4 @@
             </TabControl.Items>
         </TabControl>
     </Grid>
-
 </UserControl>

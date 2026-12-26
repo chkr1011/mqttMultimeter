@@ -11,9 +11,9 @@
                         <StackPanel Orientation="Horizontal"
                                     Spacing="4"
                                     VerticalAlignment="Center">
-                            <PathIcon Data="{StaticResource arrow_down_regular}"
-                                      Width="10"
-                                      Height="10" />
+                            <PathIcon Data="{StaticResource arrow_download_regular}"
+                                      Width="11"
+                                      Height="11" />
                             <TextBlock Text="Inbound" />
                         </StackPanel>
                     </Border>
@@ -22,9 +22,9 @@
                         <StackPanel Orientation="Horizontal"
                                     Spacing="4"
                                     VerticalAlignment="Center">
-                            <PathIcon Data="{StaticResource arrow_up_regular}"
-                                      Width="10"
-                                      Height="10" />
+                            <PathIcon Data="{StaticResource arrow_upload_regular}"
+                                      Width="11"
+                                      Height="11" />
                             <TextBlock Text="Outbound" />
                         </StackPanel>
                     </Border>

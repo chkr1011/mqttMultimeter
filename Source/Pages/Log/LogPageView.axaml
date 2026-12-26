@@ -1,6 +1,7 @@
 ﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:log="clr-namespace:mqttMultimeter.Pages.Log"
+             xmlns:controls="clr-namespace:mqttMultimeter.Controls"
              Design.Width="800"
              Design.Height="450"
              x:Class="mqttMultimeter.Pages.Log.LogPageView"
@@ -19,7 +20,6 @@
                 <StackPanel Grid.Column="0"
                             Classes="tool_bar">
 
-                    <!-- The Enable/Disable button -->
                     <ToggleButton Classes="tool_bar_button"
                                   IsChecked="{CompiledBinding IsRecordingEnabled, Mode=OneWay}"
                                   Command="{CompiledBinding StartStopRecording, Mode=OneTime}"
@@ -27,7 +27,6 @@
                         <PathIcon Data="{StaticResource record_regular}" />
                     </ToggleButton>
 
-                    <!-- The clear items button -->
                     <Button Classes="tool_bar_button"
                             ToolTip.Tip="Remove all log items"
                             Command="{CompiledBinding ClearItems, Mode=OneTime}">
@@ -71,7 +70,6 @@
                     </Style>
                 </DataGrid.Styles>
                 <DataGrid.Columns>
-                    <!-- Timestamp column -->
                     <DataGridTemplateColumn Header="Timestamp"
                                             Width="Auto">
                         <DataGridTemplateColumn.CellTemplate>
@@ -84,7 +82,6 @@
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
 
-                    <!-- Level column -->
                     <DataGridTemplateColumn Header="Level"
                                             Width="Auto">
                         <DataGridTemplateColumn.CellTemplate>
@@ -102,7 +99,6 @@
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
 
-                    <!-- Source column -->
                     <DataGridTemplateColumn Header="Source"
                                             Width="Auto">
                         <DataGridTemplateColumn.CellTemplate>
@@ -115,7 +111,6 @@
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
 
-                    <!-- Message column -->
                     <DataGridTemplateColumn Header="Message"
                                             Width="*">
                         <DataGridTemplateColumn.CellTemplate>
@@ -135,30 +130,10 @@
                 </DataGrid.Columns>
             </DataGrid>
 
-            <!-- Empty state -->
-            <Border Classes="empty_state_card"
-                    Background="{DynamicResource AppBackgroundBrush}"
-                    HorizontalAlignment="Center"
-                    VerticalAlignment="Center"
-                    Margin="24"
-                    IsVisible="{CompiledBinding !HasItems, Mode=OneWay}">
-                <StackPanel Spacing="8"
-                            HorizontalAlignment="Center">
-                    <PathIcon Data="{StaticResource stethoscope_regular}"
-                              Width="24"
-                              Height="24"
-                              Foreground="{DynamicResource AppSubtleForegroundBrush}"
-                              HorizontalAlignment="Center" />
-                    <TextBlock Text="No log entries recorded"
-                               FontSize="16"
-                               FontWeight="SemiBold"
-                               HorizontalAlignment="Center" />
-                    <TextBlock Text="Enable log recording in the toolbar above to capture internal MQTTnet client diagnostics."
-                               Classes="form_hint"
-                               FontSize="12.5"
-                               TextAlignment="Center" />
-                </StackPanel>
-            </Border>
+            <controls:EmptyStateCard IconData="{StaticResource stethoscope_regular}"
+                                     Title="No log entries recorded"
+                                     Description="Enable log recording in the toolbar above to capture internal MQTTnet client diagnostics."
+                                     IsVisible="{CompiledBinding !HasItems, Mode=OneWay}" />
         </Grid>
 
     </Grid>
