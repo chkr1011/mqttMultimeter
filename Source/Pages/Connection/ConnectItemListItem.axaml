@@ -10,41 +10,41 @@
               Margin="10,8">
 
             <StackPanel>
-                <TextBlock Text="{Binding Name}"
+                <TextBlock Text="{Binding Name, Mode=OneWay}"
                            FontWeight="SemiBold"
                            TextTrimming="CharacterEllipsis" />
 
                 <TextBlock Margin="0,3,0,0"
                            FontSize="11.5"
                            TextTrimming="CharacterEllipsis"
-                           ToolTip.Tip="{Binding ServerOptions.Host}"
+                           ToolTip.Tip="{Binding ServerOptions.Host, Mode=OneWay}"
                            Classes="code_text list_item_subtitle"
-                           Text="{Binding ServerOptions.Host}" />
+                           Text="{Binding ServerOptions.Host, Mode=OneWay}" />
             </StackPanel>
 
             <!-- The Buttons -->
             <StackPanel Grid.Column="1"
                         Orientation="Horizontal"
-                        IsVisible="{Binding Path=IsPointerOver, RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}}">
+                        IsVisible="{Binding Path=IsPointerOver, RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}, Mode=OneWay}">
 
                 <Button Classes="tool_bar_button"
                         ToolTip.Tip="Move item up"
                         Command="{Binding OwnerPage.Items.MoveItemUp, Mode=OneTime}"
-                        CommandParameter="{Binding .}">
+                        CommandParameter="{Binding ., Mode=OneWay}">
                     <PathIcon Data="{StaticResource arrow_up_regular}" />
                 </Button>
 
                 <Button Classes="tool_bar_button"
                         ToolTip.Tip="Move item down"
                         Command="{Binding OwnerPage.Items.MoveItemDown, Mode=OneTime}"
-                        CommandParameter="{Binding .}">
+                        CommandParameter="{Binding ., Mode=OneWay}">
                     <PathIcon Data="{StaticResource arrow_down_regular}" />
                 </Button>
 
                 <Button Classes="tool_bar_button"
                         ToolTip.Tip="Delete item"
                         Command="{Binding OwnerPage.Items.RemoveItem, Mode=OneTime}"
-                        CommandParameter="{Binding .}">
+                        CommandParameter="{Binding ., Mode=OneWay}">
                     <PathIcon Data="{StaticResource delete_regular}" />
                 </Button>
 

@@ -42,7 +42,7 @@
                        FontSize="16"
                        TextAlignment="Center"
                        FontWeight="Light"
-                       Text="{Binding Message}" />
+                       Text="{Binding Message, Mode=OneWay}" />
         </StackPanel>
     </Border>
 </UserControl>

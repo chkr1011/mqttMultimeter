@@ -14,7 +14,7 @@
 
         <Grid Grid.Row="0"
               ColumnDefinitions="*,Auto">
-            <TextBox Text="{CompiledBinding Name}"
+            <TextBox Text="{CompiledBinding Name, Mode=TwoWay}"
                      Classes="page_item_name" />
 
             <!-- The send button -->
@@ -43,7 +43,7 @@
                          PlaceholderText="Topic"
                          VerticalAlignment="Center"
                          Classes="code_text"
-                         Text="{CompiledBinding Topic}" />
+                         Text="{CompiledBinding Topic, Mode=TwoWay}" />
             </Grid>
 
             <TabControl Grid.Row="1"
@@ -75,11 +75,11 @@
 
                             <CheckBox Classes="radio-button"
                                       Content="Unspecified"
-                                      IsChecked="{CompiledBinding PayloadFormatIndicator.IsUnspecified}" />
+                                      IsChecked="{CompiledBinding PayloadFormatIndicator.IsUnspecified, Mode=TwoWay}" />
                             <CheckBox Classes="radio-button"
                                       Margin="10,0,0,0"
                                       Content="Character data"
-                                      IsChecked="{CompiledBinding PayloadFormatIndicator.IsCharacterData}" />
+                                      IsChecked="{CompiledBinding PayloadFormatIndicator.IsCharacterData, Mode=TwoWay}" />
                         </StackPanel>
 
                         <!-- The payload -->
@@ -108,7 +108,7 @@
                                    Content="Quality of service (QoS) level" />
                             <controls:QualityOfServiceLevelSelectorView Grid.Column="1"
                                                                         Grid.Row="0"
-                                                                        DataContext="{CompiledBinding QualityOfServiceLevel}" />
+                                                                        DataContext="{CompiledBinding QualityOfServiceLevel, Mode=OneWay}" />
                             <!-- Retain -->
                             <Label Classes="caption"
                                    Grid.Column="0"
@@ -117,14 +117,14 @@
                             <CheckBox Grid.Column="1"
                                       Grid.Row="1"
                                       Classes="value"
-                                      IsChecked="{CompiledBinding Retain}" />
+                                      IsChecked="{CompiledBinding Retain, Mode=TwoWay}" />
 
                             <!-- Message Expiry Interval -->
                             <Label Grid.Row="2"
                                    Grid.Column="0"
                                    Classes="caption"
                                    Content="Message expiry interval" />
-                            <NumericUpDown Value="{CompiledBinding MessageExpiryInterval}"
+                            <NumericUpDown Value="{CompiledBinding MessageExpiryInterval, Mode=TwoWay}"
                                            Minimum="0"
                                            Classes="code_text value"
                                            Grid.Row="2"
@@ -141,7 +141,7 @@
                                    Content="Topic alias" />
                             <NumericUpDown Grid.Column="1"
                                            Grid.Row="3"
-                                           Value="{CompiledBinding TopicAlias}"
+                                           Value="{CompiledBinding TopicAlias, Mode=TwoWay}"
                                            Minimum="0"
                                            Classes="code_text value"
                                            Maximum="65535" />
@@ -156,7 +156,7 @@
                                    Content="Subscription identifier" />
                             <NumericUpDown Grid.Column="1"
                                            Grid.Row="4"
-                                           Value="{CompiledBinding SubscriptionIdentifier}"
+                                           Value="{CompiledBinding SubscriptionIdentifier, Mode=TwoWay}"
                                            Minimum="0"
                                            Classes="code_text value"
                                            Maximum="4294967295" />
@@ -172,13 +172,13 @@
                             <TextBox Grid.Column="1"
                                      Classes="code_text value"
                                      Grid.Row="5"
-                                     Text="{CompiledBinding ResponseTopic}" />
+                                     Text="{CompiledBinding ResponseTopic, Mode=TwoWay}" />
                         </Grid>
                     </StackPanel>
                 </TabItem>
 
                 <TabItem Header="User Properties">
-                    <controls:UserPropertiesView DataContext="{CompiledBinding UserProperties}" />
+                    <controls:UserPropertiesView DataContext="{CompiledBinding UserProperties, Mode=OneWay}" />
                 </TabItem>
 
             </TabControl>
@@ -197,32 +197,32 @@
                         <TextBlock Grid.Row="0"
                                    Grid.Column="1"
                                    Classes="value code_text"
-                                   Text="{CompiledBinding Response.ReasonCode}" />
+                                   Text="{CompiledBinding Response.ReasonCode, Mode=OneWay}" />
                         <Label Grid.Row="1"
                                Grid.Column="0"
                                Classes="caption">Reason code text</Label>
                         <TextBlock Grid.Row="1"
                                    Grid.Column="1"
                                    Classes="value code_text"
-                                   Text="{CompiledBinding Response.ReasonCodeText}" />
+                                   Text="{CompiledBinding Response.ReasonCodeText, Mode=OneWay}" />
                         <Label Grid.Row="2"
                                Grid.Column="0"
                                Classes="caption">Reason string</Label>
                         <TextBlock Grid.Row="2"
                                    Grid.Column="1"
                                    Classes="value code_text"
-                                   Text="{CompiledBinding Response.ReasonString}" />
+                                   Text="{CompiledBinding Response.ReasonString, Mode=OneWay}" />
                         <Label Grid.Row="3"
                                Grid.Column="0"
                                Classes="caption">Packet identifier</Label>
                         <TextBlock Grid.Row="3"
                                    Grid.Column="1"
                                    Classes="value code_text"
-                                   Text="{CompiledBinding Response.PacketIdentifier}" />
+                                   Text="{CompiledBinding Response.PacketIdentifier, Mode=OneWay}" />
                     </Grid>
                 </TabItem>
                 <TabItem Header="User Properties">
-                    <controls:UserPropertiesView DataContext="{CompiledBinding Response.UserProperties}" />
+                    <controls:UserPropertiesView DataContext="{CompiledBinding Response.UserProperties, Mode=OneWay}" />
                 </TabItem>
             </TabControl>
         </controls:GroupBox>

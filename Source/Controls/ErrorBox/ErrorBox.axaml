@@ -25,7 +25,7 @@
                                FontWeight="Light"
                                TextWrapping="Wrap"
                                HorizontalAlignment="Center"
-                               Text="{Binding Message}" />
+                               Text="{Binding Message, Mode=OneWay}" />
                 </TabItem>
                 <TabItem Header="Stack Trace">
                     <TextBox IsReadOnly="True"

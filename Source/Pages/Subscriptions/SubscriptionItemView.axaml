@@ -13,7 +13,7 @@
     <Grid RowDefinitions="Auto,2*,Auto">
         <Grid Grid.Row="0"
               ColumnDefinitions="*,Auto">
-            <TextBox Text="{Binding Name}"
+            <TextBox Text="{Binding Name, Mode=TwoWay}"
                      Classes="page_item_name" />
 
             <!-- The buttons -->
@@ -22,7 +22,7 @@
                         Orientation="Horizontal">
                 <Button MinWidth="100"
                         Classes="accent image_button"
-                        Command="{Binding Subscribe}"
+                        Command="{Binding Subscribe, Mode=OneWay}"
                         IsDefault="True">
                     <StackPanel>
                         <PathIcon Data="{StaticResource checkmark_circle_regular}" />
@@ -32,7 +32,7 @@
                 <Button MinWidth="100"
                         Margin="10,0,0,0"
                         Classes="accent image_button"
-                        Command="{Binding Unsubscribe}">
+                        Command="{Binding Unsubscribe, Mode=OneWay}">
                     <StackPanel>
                         <PathIcon Data="{StaticResource delete_regular}" />
                         <TextBlock Text="Unsubscribe" />
@@ -54,7 +54,7 @@
                          PlaceholderText="Topic"
                          VerticalAlignment="Center"
                          Classes="code_text"
-                         Text="{Binding Topic}" />
+                         Text="{Binding Topic, Mode=TwoWay}" />
             </Grid>
 
             <Grid Grid.Row="1"
@@ -66,7 +66,7 @@
                        Grid.Column="0"
                        Grid.Row="0"
                        Content="Quality of Service level (QoS)" />
-                <controls:QualityOfServiceLevelSelectorView DataContext="{Binding QualityOfServiceLevel}"
+                <controls:QualityOfServiceLevelSelectorView DataContext="{Binding QualityOfServiceLevel, Mode=OneWay}"
                                                             Grid.Column="1"
                                                             Grid.Row="0" />
 
@@ -76,7 +76,7 @@
                        Classes="caption">No local</Label>
                 <CheckBox Grid.Row="1"
                           Grid.Column="1"
-                          IsChecked="{Binding NoLocal}" />
+                          IsChecked="{Binding NoLocal, Mode=TwoWay}" />
 
                 <!-- Retain as published -->
                 <Label Grid.Row="2"
@@ -84,7 +84,7 @@
                        Classes="caption">Retain as published</Label>
                 <CheckBox Grid.Row="2"
                           Grid.Column="1"
-                          IsChecked="{Binding RetainAsPublished}" />
+                          IsChecked="{Binding RetainAsPublished, Mode=TwoWay}" />
 
                 <!-- Retain handling -->
                 <Label Grid.Row="3"
@@ -92,7 +92,7 @@
                        Classes="caption">Retain handling</Label>
                 <controls:RetainHandlingSelectorView Grid.Row="3"
                                                      Grid.Column="1"
-                                                     DataContext="{Binding RetainHandling}" />
+                                                     DataContext="{Binding RetainHandling, Mode=OneWay}" />
 
                 <!-- User properties -->
                 <Label Grid.Row="4"
@@ -101,7 +101,7 @@
                 <controls:UserPropertiesView Grid.Row="5"
                                              Grid.Column="0"
                                              Grid.ColumnSpan="2"
-                                             DataContext="{Binding UserProperties}" />
+                                             DataContext="{Binding UserProperties, Mode=OneWay}" />
             </Grid>
         </Grid>
 
@@ -119,33 +119,33 @@
                         <TextBlock Grid.Row="0"
                                    Grid.Column="1"
                                    Classes="value code_text"
-                                   Text="{Binding Response.ReasonCode}" />
+                                   Text="{Binding Response.ReasonCode, Mode=OneWay}" />
                         <Label Grid.Row="1"
                                Grid.Column="0"
                                Classes="caption">Reason code text</Label>
                         <TextBlock Grid.Row="1"
                                    Grid.Column="1"
                                    Classes="value code_text"
-                                   Text="{Binding Response.ReasonCodeText}" />
+                                   Text="{Binding Response.ReasonCodeText, Mode=OneWay}" />
                         <Label Grid.Row="2"
                                Grid.Column="0"
                                Classes="caption">Reason string</Label>
                         <TextBlock Grid.Row="2"
                                    Grid.Column="1"
                                    Classes="value code_text"
-                                   Text="{Binding Response.ReasonString}" />
+                                   Text="{Binding Response.ReasonString, Mode=OneWay}" />
                         <Label Grid.Row="3"
                                Grid.Column="0"
                                Classes="caption">Packet identifier</Label>
                         <TextBlock Grid.Row="3"
                                    Grid.Column="1"
                                    Classes="value code_text"
-                                   Text="{Binding Response.PacketIdentifier}" />
+                                   Text="{Binding Response.PacketIdentifier, Mode=OneWay}" />
                     </Grid>
                 </TabItem>
                 <!-- The user properties -->
                 <TabItem Header="User Properties">
-                    <controls:UserPropertiesView DataContext="{Binding Response.UserProperties}" />
+                    <controls:UserPropertiesView DataContext="{Binding Response.UserProperties, Mode=OneWay}" />
                 </TabItem>
             </TabControl>
         </controls:GroupBox>

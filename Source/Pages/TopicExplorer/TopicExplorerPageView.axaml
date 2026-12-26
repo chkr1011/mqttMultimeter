@@ -99,12 +99,12 @@
     <UserControl.Resources>
         <DataTemplate x:Key="TopicExplorerNodeCell"
                       x:DataType="topicExplorer:TopicExplorerTreeNodeViewModel">
-            <ContentPresenter Content="{CompiledBinding}" />
+            <ContentPresenter Content="{CompiledBinding Mode=OneWay}" />
         </DataTemplate>
     </UserControl.Resources>
 
-    <controls:Overlay IsOverlayVisible="{CompiledBinding Path=OverlayContent, Converter={x:Static ObjectConverters.IsNotNull}}"
-                      OverlayContent="{CompiledBinding OverlayContent}">
+    <controls:Overlay IsOverlayVisible="{CompiledBinding Path=OverlayContent, Converter={x:Static ObjectConverters.IsNotNull}, Mode=OneWay}"
+                      OverlayContent="{CompiledBinding OverlayContent, Mode=OneWay}">
 
         <Grid ColumnDefinitions="3*,Auto,2*">
 
@@ -145,14 +145,14 @@
 
                             <!-- Highlight changes -->
                             <ToggleButton Classes="tool_bar_button"
-                                          IsChecked="{CompiledBinding HighlightChanges}"
+                                          IsChecked="{CompiledBinding HighlightChanges, Mode=TwoWay}"
                                           ToolTip.Tip="Highlight tree rows when new messages arrive">
                                 <PathIcon Data="{StaticResource highlight_regular}" />
                             </ToggleButton>
 
                             <Button ToolTip.Tip="Expand selected subtree"
                                     Classes="tool_bar_button"
-                                    IsEnabled="{CompiledBinding HasSelectedNode}"
+                                    IsEnabled="{CompiledBinding HasSelectedNode, Mode=OneWay}"
                                     Command="{CompiledBinding ExpandSelectedTree, Mode=OneTime}">
                                 <PathIcon Data="{StaticResource arrow_maximize_regular}" />
                             </Button>
@@ -166,21 +166,21 @@
                             <Separator Classes="tool_bar_separator" />
 
                             <ToggleButton Classes="tool_bar_button"
-                                          IsChecked="{CompiledBinding TrackLatestMessageOnly}"
+                                          IsChecked="{CompiledBinding TrackLatestMessageOnly, Mode=TwoWay}"
                                           ToolTip.Tip="Track latest message only (keeps only 1 message per topic)">
                                 <PathIcon Data="{StaticResource arrow_next_regular}" />
                             </ToggleButton>
 
                             <Button ToolTip.Tip="Quick Publish to selected topic"
                                     Classes="tool_bar_button"
-                                    IsEnabled="{CompiledBinding HasSelectedNode}"
+                                    IsEnabled="{CompiledBinding HasSelectedNode, Mode=OneWay}"
                                     Command="{CompiledBinding QuickPublishSelectedNode, Mode=OneTime}">
                                 <PathIcon Data="{StaticResource send_regular}" />
                             </Button>
 
                             <Button ToolTip.Tip="Recursively delete retained messages in selected branch (or entire tree)"
                                     Classes="tool_bar_button"
-                                    IsEnabled="{CompiledBinding CanDeleteRetainedForSelection}"
+                                    IsEnabled="{CompiledBinding CanDeleteRetainedForSelection, Mode=OneWay}"
                                     Command="{CompiledBinding RequestDeleteRetainedForSelection, Mode=OneTime}">
                                 <PathIcon Data="{StaticResource warning_regular}" />
                             </Button>
@@ -240,21 +240,21 @@
                                     Orientation="Horizontal"
                                     Spacing="6"
                                     VerticalAlignment="Center"
-                                    IsVisible="{CompiledBinding HasNodes}">
+                                    IsVisible="{CompiledBinding HasNodes, Mode=OneWay}">
                             <Border Classes="badge"
                                     ToolTip.Tip="Total distinct topics tracked">
-                                <TextBlock Text="{CompiledBinding TrackedTopicCount, StringFormat={}{0:N0} topics}" />
+                                <TextBlock Text="{CompiledBinding TrackedTopicCount, StringFormat={}{0:N0} topics, Mode=OneWay}" />
                             </Border>
 
                             <Border Classes="badge"
                                     ToolTip.Tip="Total messages received">
-                                <TextBlock Text="{CompiledBinding TotalReceivedMessages, StringFormat={}{0:N0} msgs}" />
+                                <TextBlock Text="{CompiledBinding TotalReceivedMessages, StringFormat={}{0:N0} msgs, Mode=OneWay}" />
                             </Border>
 
                             <Border Classes="badge badge_retain"
-                                    IsVisible="{CompiledBinding HasAnyRetainedTopics}"
+                                    IsVisible="{CompiledBinding HasAnyRetainedTopics, Mode=OneWay}"
                                     ToolTip.Tip="Total retained topics">
-                                <TextBlock Text="{CompiledBinding TotalRetainedTopics, StringFormat=R {0:N0}}" />
+                                <TextBlock Text="{CompiledBinding TotalRetainedTopics, StringFormat=R {0:N0}, Mode=OneWay}" />
                             </Border>
                         </StackPanel>
                     </Grid>
@@ -273,13 +273,13 @@
                             <Grid Grid.Column="0"
                                   Margin="0,0,6,0">
                                 <TextBox Text="{CompiledBinding SearchText, Mode=TwoWay}"
-                                         PlaceholderText="{CompiledBinding SearchPlaceholder}"
+                                         PlaceholderText="{CompiledBinding SearchPlaceholder, Mode=OneWay}"
                                          Padding="8,4,28,4"
                                          MinHeight="28"
                                          VerticalContentAlignment="Center"
                                          FontSize="12.5" />
 
-                                <Button IsVisible="{CompiledBinding HasSearchText}"
+                                <Button IsVisible="{CompiledBinding HasSearchText, Mode=OneWay}"
                                         Command="{CompiledBinding ClearSearch, Mode=OneTime}"
                                         HorizontalAlignment="Right"
                                         VerticalAlignment="Center"
@@ -321,18 +321,18 @@
                         </Grid>
 
                         <!-- Invalid regex feedback -->
-                        <Border IsVisible="{CompiledBinding HasFilterError}"
+                        <Border IsVisible="{CompiledBinding HasFilterError, Mode=OneWay}"
                                 Padding="8,5"
                                 CornerRadius="5"
                                 Background="{DynamicResource StatusWarningBackgroundBrush}">
-                            <TextBlock Text="{CompiledBinding FilterError}"
+                            <TextBlock Text="{CompiledBinding FilterError, Mode=OneWay}"
                                        FontSize="11.5"
                                        TextTrimming="CharacterEllipsis"
                                        Foreground="{DynamicResource StatusWarningForegroundBrush}" />
                         </Border>
 
                         <!-- Muted subtrees indicator bar -->
-                        <Border IsVisible="{CompiledBinding HasMutedSubtrees}"
+                        <Border IsVisible="{CompiledBinding HasMutedSubtrees, Mode=OneWay}"
                                 Padding="8,5"
                                 CornerRadius="5"
                                 Background="{DynamicResource AppSurfaceBrush}"
@@ -348,7 +348,7 @@
                                           VerticalAlignment="Center" />
 
                                 <TextBlock Grid.Column="1"
-                                           Text="{CompiledBinding MutedSummaryText}"
+                                           Text="{CompiledBinding MutedSummaryText, Mode=OneWay}"
                                            FontSize="11.5"
                                            FontWeight="Medium"
                                            VerticalAlignment="Center" />
@@ -366,13 +366,13 @@
                                                 <TextBlock Text="Muted Subtrees"
                                                            FontSize="13"
                                                            FontWeight="SemiBold" />
-                                                <ItemsControl ItemsSource="{CompiledBinding MutedPrefixes}">
+                                                <ItemsControl ItemsSource="{CompiledBinding MutedPrefixes, Mode=OneWay}">
                                                     <ItemsControl.ItemTemplate>
                                                         <DataTemplate x:DataType="x:String">
                                                             <Grid ColumnDefinitions="*,Auto"
                                                                   Margin="0,2">
                                                                 <TextBlock Grid.Column="0"
-                                                                           Text="{CompiledBinding}"
+                                                                           Text="{CompiledBinding Mode=OneWay}"
                                                                            Classes="code_text"
                                                                            FontSize="12"
                                                                            TextTrimming="CharacterEllipsis"
@@ -383,7 +383,7 @@
                                                                         FontSize="11"
                                                                         Margin="8,0,0,0"
                                                                         Click="OnUnmutePrefixClick"
-                                                                        Tag="{CompiledBinding}" />
+                                                                        Tag="{CompiledBinding Mode=OneWay}" />
                                                             </Grid>
                                                         </DataTemplate>
                                                     </ItemsControl.ItemTemplate>
@@ -402,7 +402,7 @@
                         </Border>
 
                         <!-- Bounded memory topic cap warning banner -->
-                        <Border IsVisible="{CompiledBinding IsTopicLimitReached}"
+                        <Border IsVisible="{CompiledBinding IsTopicLimitReached, Mode=OneWay}"
                                 Padding="8,6"
                                 CornerRadius="5"
                                 Background="{DynamicResource StatusWarningBackgroundBrush}">
@@ -416,7 +416,7 @@
                                           VerticalAlignment="Center" />
 
                                 <TextBlock Grid.Column="1"
-                                           Text="{CompiledBinding TopicLimitWarningText}"
+                                           Text="{CompiledBinding TopicLimitWarningText, Mode=OneWay}"
                                            FontSize="11.5"
                                            TextWrapping="Wrap"
                                            Foreground="{DynamicResource StatusWarningForegroundBrush}"
@@ -438,11 +438,11 @@
                 <Grid Grid.Row="2">
                     <TreeDataGrid Background="Transparent"
                                   x:Name="PART_Items"
-                                  Source="{CompiledBinding TreeSource}"
+                                  Source="{CompiledBinding TreeSource, Mode=OneWay}"
                                   ShowColumnHeaders="False" />
 
                     <!-- No data overlay -->
-                    <Grid IsVisible="{CompiledBinding !HasNodes}"
+                    <Grid IsVisible="{CompiledBinding !HasNodes, Mode=OneWay}"
                           VerticalAlignment="Stretch"
                           HorizontalAlignment="Stretch"
                           Margin="24">
@@ -484,7 +484,7 @@
                     </Grid>
 
                     <!-- No matches overlay (when filter or mute hides all nodes) -->
-                    <Grid IsVisible="{CompiledBinding ShowNoMatchesOverlay}"
+                    <Grid IsVisible="{CompiledBinding ShowNoMatchesOverlay, Mode=OneWay}"
                           VerticalAlignment="Stretch"
                           HorizontalAlignment="Stretch"
                           Margin="24">
@@ -512,10 +512,10 @@
                                             Spacing="8"
                                             Margin="0,4,0,0">
                                     <Button Content="Clear Filter"
-                                            IsVisible="{CompiledBinding IsFilterActive}"
+                                            IsVisible="{CompiledBinding IsFilterActive, Mode=OneWay}"
                                             Command="{CompiledBinding ClearSearch, Mode=OneTime}" />
                                     <Button Content="Unmute All"
-                                            IsVisible="{CompiledBinding HasMutedSubtrees}"
+                                            IsVisible="{CompiledBinding HasMutedSubtrees, Mode=OneWay}"
                                             Command="{CompiledBinding UnmuteAll, Mode=OneTime}" />
                                 </StackPanel>
                             </StackPanel>

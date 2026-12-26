@@ -3,8 +3,6 @@
              xmlns:connection="clr-namespace:mqttMultimeter.Pages.Connection"
              xmlns:common="clr-namespace:mqttMultimeter.Common"
              xmlns:controls="clr-namespace:mqttMultimeter.Controls"
-             xmlns:auth="clr-namespace:System.Security.Authentication;assembly=System.Net.Primitives"
-             xmlns:mqttFormatter="clr-namespace:MQTTnet.Formatter;assembly=MQTTnet"
              Design.Width="800"
              Design.Height="450"
              x:Class="mqttMultimeter.Pages.Connection.ConnectionOptionsView"
@@ -34,25 +32,25 @@
                                ItemSpacing="10">
                         <ComboBox Classes="value"
                                   Width="125"
-                                  ItemsSource="{Binding  ServerOptions.Transports}"
-                                  SelectedItem="{Binding  ServerOptions.SelectedTransport}">
+                                  ItemsSource="{Binding  ServerOptions.Transports, Mode=OneWay}"
+                                  SelectedItem="{Binding  ServerOptions.SelectedTransport, Mode=TwoWay}">
                             <ComboBox.ItemTemplate>
                                 <DataTemplate DataType="{x:Type connection:TransportViewModel}">
-                                    <TextBlock Text="{Binding DisplayValue}" />
+                                    <TextBlock Text="{Binding DisplayValue, Mode=OneWay}" />
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
                         <ComboBox Margin="0,5"
                                   Classes="value"
-                                  ItemsSource="{Binding ServerOptions.TlsVersions}"
-                                  SelectedItem="{Binding ServerOptions.SelectedTlsVersion}">
+                                  ItemsSource="{Binding ServerOptions.TlsVersions, Mode=OneWay}"
+                                  SelectedItem="{Binding ServerOptions.SelectedTlsVersion, Mode=TwoWay}">
                             <ComboBox.ItemTemplate>
-                                <DataTemplate x:DataType="{x:Type common:EnumViewModel, x:TypeArguments=auth:SslProtocols}">
-                                    <TextBlock Text="{Binding DisplayValue}" />
+                                <DataTemplate x:DataType="common:EnumViewModel">
+                                    <TextBlock Text="{Binding DisplayValue, Mode=OneWay}" />
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
-                        <CheckBox IsChecked="{Binding ServerOptions.IgnoreCertificateErrors}"
+                        <CheckBox IsChecked="{Binding ServerOptions.IgnoreCertificateErrors, Mode=TwoWay}"
                                   Content="Ignore certificate errors" />
                     </WrapPanel>
 
@@ -63,11 +61,11 @@
                     <ComboBox Grid.Column="4"
                               Classes="value"
                               VerticalAlignment="Center"
-                              ItemsSource="{Binding  ServerOptions.ProtocolVersions}"
-                              SelectedItem="{Binding ServerOptions.SelectedProtocolVersion}">
+                              ItemsSource="{Binding  ServerOptions.ProtocolVersions, Mode=OneWay}"
+                              SelectedItem="{Binding ServerOptions.SelectedProtocolVersion, Mode=TwoWay}">
                         <ComboBox.ItemTemplate>
-                            <DataTemplate x:DataType="{x:Type common:EnumViewModel, x:TypeArguments=mqttFormatter:MqttProtocolVersion}">
-                                <TextBlock Text="{Binding DisplayValue}" />
+                            <DataTemplate x:DataType="common:EnumViewModel">
+                                <TextBlock Text="{Binding DisplayValue, Mode=OneWay}" />
                             </DataTemplate>
                         </ComboBox.ItemTemplate>
                     </ComboBox>
@@ -76,20 +74,20 @@
                     <Label Grid.Column="0"
                            controls:AutoGrid.IsNextRow="True"
                            Classes="caption"
-                           Content="{Binding ServerOptions.SelectedTransport.HostDisplayValue}" />
+                           Content="{Binding ServerOptions.SelectedTransport.HostDisplayValue, Mode=OneWay}" />
                     <TextBox Grid.Column="1"
-                             Text="{Binding ServerOptions.Host}"
+                             Text="{Binding ServerOptions.Host, Mode=TwoWay}"
                              Classes="value code_text" />
 
                     <Label Grid.Column="3"
                            Classes="caption"
-                           IsVisible="{Binding ServerOptions.SelectedTransport.IsPortAvailable}"
+                           IsVisible="{Binding ServerOptions.SelectedTransport.IsPortAvailable, Mode=OneWay}"
                            Content="Port" />
                     <NumericUpDown Classes="value"
                                    Minimum="0"
                                    Maximum="65535"
-                                   IsVisible="{Binding ServerOptions.SelectedTransport.IsPortAvailable}"
-                                   Value="{Binding ServerOptions.Port}"
+                                   IsVisible="{Binding ServerOptions.SelectedTransport.IsPortAvailable, Mode=OneWay}"
+                                   Value="{Binding ServerOptions.Port, Mode=TwoWay}"
                                    Grid.Column="4" />
 
                     <!-- The timeouts -->
@@ -100,7 +98,7 @@
                     <NumericUpDown Grid.Column="1"
                                    Minimum="0"
                                    Classes="value"
-                                   Value="{Binding ServerOptions.CommunicationTimeout}" />
+                                   Value="{Binding ServerOptions.CommunicationTimeout, Mode=TwoWay}" />
 
                     <Label Grid.Column="3"
                            Classes="caption"
@@ -109,7 +107,7 @@
                                    Classes="value"
                                    Minimum="0"
                                    Maximum="65535"
-                                   Value="{Binding SessionOptions.KeepAliveInterval}" />
+                                   Value="{Binding SessionOptions.KeepAliveInterval, Mode=TwoWay}" />
 
                     <Label Grid.Column="0"
                            Classes="caption"
@@ -118,7 +116,7 @@
                     <NumericUpDown Grid.Column="1"
                                    Minimum="0"
                                    Classes="value"
-                                   Value="{Binding ServerOptions.ReceiveMaximum}" />
+                                   Value="{Binding ServerOptions.ReceiveMaximum, Mode=TwoWay}" />
 
                     <Label Grid.Column="3"
                            Classes="caption"
@@ -126,7 +124,7 @@
                     <NumericUpDown Grid.Column="4"
                                    Classes="value"
                                    Minimum="0"
-                                   Value="{Binding SessionOptions.SessionExpiryInterval}" />
+                                   Value="{Binding SessionOptions.SessionExpiryInterval, Mode=TwoWay}" />
 
                     <!-- The client ID -->
                     <Label controls:AutoGrid.IsNextRow="True"
@@ -134,13 +132,13 @@
                            Content="Client ID" />
                     <TextBox Classes="value code_text"
                              Grid.Column="1"
-                             Text="{Binding SessionOptions.ClientId}" />
+                             Text="{Binding SessionOptions.ClientId, Mode=TwoWay}" />
 
                     <!-- The clean session flag -->
                     <Label Grid.Column="3"
                            Content="Clean session" />
                     <CheckBox Grid.Column="4"
-                              IsChecked="{Binding SessionOptions.CleanSession}" />
+                              IsChecked="{Binding SessionOptions.CleanSession, Mode=TwoWay}" />
 
                     <Label Classes="caption"
                            controls:AutoGrid.IsNextRow="True"
@@ -148,14 +146,14 @@
                            Content="Request problem information" />
                     <CheckBox Classes="value"
                               Grid.Column="1"
-                              IsChecked="{Binding SessionOptions.RequestProblemInformation}" />
+                              IsChecked="{Binding SessionOptions.RequestProblemInformation, Mode=TwoWay}" />
 
                     <Label Classes="caption"
                            Grid.Column="3"
                            Content="Request response information" />
                     <CheckBox Classes="value"
                               Grid.Column="4"
-                              IsChecked="{Binding SessionOptions.RequestResponseInformation}" />
+                              IsChecked="{Binding SessionOptions.RequestResponseInformation, Mode=TwoWay}" />
 
                 </controls:AutoGrid>
             </Expander>
@@ -262,13 +260,13 @@
             <Expander Header="User Properties"
                       Margin="0,10,0,0"
                       Padding="0">
-                <controls:UserPropertiesView DataContext="{Binding SessionOptions.UserProperties}" />
+                <controls:UserPropertiesView DataContext="{Binding SessionOptions.UserProperties, Mode=OneWay}" />
             </Expander>
 
             <Expander Header="Message Processing"
                       Margin="0,10,0,0">
                 <controls:AutoGrid ColumnDefinitions="Auto,*,10,Auto,*"
-                                   IsEnabled="{Binding !OwnerPage.IsConnected}">
+                                   IsEnabled="{Binding !OwnerPage.IsConnected, Mode=OneWay}">
                     <Label Grid.Column="0"
                            controls:AutoGrid.IsNextRow="True"
                            Classes="caption"
@@ -279,7 +277,7 @@
                                    Maximum="100000"
                                    Increment="1000"
                                    Classes="value"
-                                   Value="{Binding MessageProcessingOptions.MaxUiItems}"
+                                   Value="{Binding MessageProcessingOptions.MaxUiItems, Mode=TwoWay}"
                                    ToolTip.Tip="Maximum items kept in each UI list before oldest entries are trimmed (1,000 to 100,000)." />
 
                     <Label Grid.Column="3"
@@ -288,7 +286,7 @@
                            ToolTip.Tip="When enabled, oldest queued messages are dropped if the internal consumer falls behind incoming traffic. When disabled, the channel waits and defers QoS 1/2 acknowledgments (for QoS 0, MQTTnet continues buffering internally). Note: UI rendering bottlenecks are controlled by 'Max UI items'." />
                     <CheckBox Grid.Column="4"
                               Classes="value"
-                              IsChecked="{Binding MessageProcessingOptions.DropMessagesOnOverload}"
+                              IsChecked="{Binding MessageProcessingOptions.DropMessagesOnOverload, Mode=TwoWay}"
                               ToolTip.Tip="Recommended for busy brokers or '#' subscriptions. Disable if lossless channel ingestion is required." />
                 </controls:AutoGrid>
             </Expander>

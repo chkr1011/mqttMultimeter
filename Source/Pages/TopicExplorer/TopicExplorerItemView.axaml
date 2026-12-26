@@ -84,8 +84,8 @@
                 <!-- Full topic path -->
                 <TextBlock Grid.Row="0"
                            Grid.Column="0"
-                           Text="{CompiledBinding Topic}"
-                           ToolTip.Tip="{CompiledBinding Topic}"
+                           Text="{CompiledBinding Topic, Mode=OneWay}"
+                           ToolTip.Tip="{CompiledBinding Topic, Mode=OneWay}"
                            Classes="code_text"
                            FontSize="14"
                            FontWeight="SemiBold"
@@ -113,7 +113,7 @@
                     </Button>
 
                     <Button Classes="header_action"
-                            IsVisible="{CompiledBinding IsRetained}"
+                            IsVisible="{CompiledBinding IsRetained, Mode=OneWay}"
                             Command="{CompiledBinding DeleteRetained, Mode=OneTime}"
                             ToolTip.Tip="Delete retained message (publish empty payload with Retain = true)">
                         <StackPanel Orientation="Horizontal"
@@ -130,7 +130,7 @@
                                Margin="4,0" />
 
                     <ToggleButton Classes="tool_bar_button"
-                                  IsChecked="{CompiledBinding TrackLatestMessage}"
+                                  IsChecked="{CompiledBinding TrackLatestMessage, Mode=TwoWay}"
                                   ToolTip.Tip="Automatically select latest incoming message">
                         <PathIcon Data="{StaticResource arrow_next_regular}" />
                     </ToggleButton>
@@ -151,28 +151,28 @@
                             Margin="0,6,0,0">
 
                     <Border Classes="badge badge_retain"
-                            IsVisible="{CompiledBinding IsRetained}"
+                            IsVisible="{CompiledBinding IsRetained, Mode=OneWay}"
                             ToolTip.Tip="Topic currently holds a retained message">
                         <TextBlock Text="RETAINED" />
                     </Border>
 
                     <Border Classes="badge"
                             ToolTip.Tip="Total messages received on this topic">
-                        <TextBlock Text="{CompiledBinding ReceivedMessageCount, StringFormat={}{0:N0} received}" />
+                        <TextBlock Text="{CompiledBinding ReceivedMessageCount, StringFormat={}{0:N0} received, Mode=OneWay}" />
                     </Border>
 
                     <Border Classes="badge"
                             ToolTip.Tip="Messages currently retained in local history buffer">
-                        <TextBlock Text="{CompiledBinding Messages.Count, StringFormat={}{0:N0} buffered}" />
+                        <TextBlock Text="{CompiledBinding Messages.Count, StringFormat={}{0:N0} buffered, Mode=OneWay}" />
                     </Border>
 
                     <Border Classes="badge"
                             ToolTip.Tip="Total payload volume received on this topic">
-                        <TextBlock Text="{CompiledBinding FormattedTotalPayloadLength}" />
+                        <TextBlock Text="{CompiledBinding FormattedTotalPayloadLength, Mode=OneWay}" />
                     </Border>
 
-                    <TextBlock Text="{CompiledBinding RelativeAgeText, StringFormat=Updated {0}}"
-                               IsVisible="{CompiledBinding HasMessages}"
+                    <TextBlock Text="{CompiledBinding RelativeAgeText, StringFormat=Updated {0}, Mode=OneWay}"
+                               IsVisible="{CompiledBinding HasMessages, Mode=OneWay}"
                                FontSize="11.5"
                                Foreground="{DynamicResource AppSubtleForegroundBrush}"
                                VerticalAlignment="Center" />
@@ -196,8 +196,8 @@
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate DataType="{x:Type topicExplorer:TopicExplorerItemMessageViewModel}">
                             <TextBlock Margin="10,0"
-                                       Text="{CompiledBinding Timestamp, StringFormat={}{0:HH:mm:ss.fff}}"
-                                       ToolTip.Tip="{CompiledBinding Timestamp, StringFormat={}{0:yyyy-MM-dd HH:mm:ss.ffff}}"
+                                       Text="{CompiledBinding Timestamp, StringFormat={}{0:HH:mm:ss.fff}, Mode=OneWay}"
+                                       ToolTip.Tip="{CompiledBinding Timestamp, StringFormat={}{0:yyyy-MM-dd HH:mm:ss.ffff}, Mode=OneWay}"
                                        Classes="code_text"
                                        VerticalAlignment="Center" />
                         </DataTemplate>
@@ -210,7 +210,7 @@
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate DataType="{x:Type topicExplorer:TopicExplorerItemMessageViewModel}">
                             <TextBlock Margin="10,0"
-                                       Text="{CompiledBinding PayloadPreview}"
+                                       Text="{CompiledBinding PayloadPreview, Mode=OneWay}"
                                        TextTrimming="CharacterEllipsis"
                                        Classes="code_text"
                                        VerticalAlignment="Center" />
@@ -227,7 +227,7 @@
                                         HorizontalAlignment="Right"
                                         Margin="6,0"
                                         VerticalAlignment="Center">
-                                <Border IsVisible="{CompiledBinding Retain}"
+                                <Border IsVisible="{CompiledBinding Retain, Mode=OneWay}"
                                         Classes="badge badge_retain">
                                     <TextBlock />
                                 </Border>
@@ -242,7 +242,7 @@
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate DataType="{x:Type topicExplorer:TopicExplorerItemMessageViewModel}">
                             <TextBlock Margin="10,0"
-                                       Text="{CompiledBinding Delay, Converter={x:Static converters:TimeSpanToLongStringConverter.Instance}}"
+                                       Text="{CompiledBinding Delay, Converter={x:Static converters:TimeSpanToLongStringConverter.Instance}, Mode=OneWay}"
                                        Classes="code_text"
                                        Foreground="{DynamicResource AppSubtleForegroundBrush}"
                                        VerticalAlignment="Center" />
@@ -256,7 +256,7 @@
                       Classes="detail_splitter" />
 
         <!-- Message details -->
-        <ContentPresenter Content="{Binding ElementName=PART_Items, Path=((topicExplorer:TopicExplorerItemMessageViewModel)SelectedItem).InflightItem}"
+        <ContentPresenter Content="{Binding ElementName=PART_Items, Path=((topicExplorer:TopicExplorerItemMessageViewModel)SelectedItem).InflightItem, Mode=OneWay}"
                           Grid.Row="3">
             <ContentPresenter.ContentTemplate>
                 <DataTemplate DataType="{x:Type inflight:InflightPageItemViewModel}">

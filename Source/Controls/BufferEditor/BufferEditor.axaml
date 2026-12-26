@@ -110,23 +110,23 @@
                                        Margin="0,0,10,0" />
 
                                 <RadioButton GroupName="PayloadType"
-                                             IsChecked="{CompiledBinding Path=IsText, RelativeSource={RelativeSource TemplatedParent}}"
+                                             IsChecked="{CompiledBinding Path=IsText, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
                                              Content="Text" />
 
                                 <RadioButton GroupName="PayloadType"
-                                             IsChecked="{CompiledBinding Path=IsJson, RelativeSource={RelativeSource TemplatedParent}}"
+                                             IsChecked="{CompiledBinding Path=IsJson, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
                                              Content="JSON" />
 
                                 <RadioButton GroupName="PayloadType"
-                                             IsChecked="{CompiledBinding Path=IsXml, RelativeSource={RelativeSource TemplatedParent}}"
+                                             IsChecked="{CompiledBinding Path=IsXml, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
                                              Content="XML" />
 
                                 <RadioButton GroupName="PayloadType"
-                                             IsChecked="{CompiledBinding Path=IsBase64, RelativeSource={RelativeSource TemplatedParent}}"
+                                             IsChecked="{CompiledBinding Path=IsBase64, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
                                              Content="Base64" />
 
                                 <RadioButton GroupName="PayloadType"
-                                             IsChecked="{CompiledBinding Path=IsPath, RelativeSource={RelativeSource TemplatedParent}}"
+                                             IsChecked="{CompiledBinding Path=IsPath, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
                                              Content="Path" />
                             </StackPanel>
                         </Grid>
@@ -134,7 +134,7 @@
 
                         <avaloniaEdit:TextEditor Grid.Row="1"
                                                  x:Name="TextEditor"
-                                                 WordWrap="{CompiledBinding ElementName=TextWrappingCheckBox, Path=IsChecked}"
+                                                 WordWrap="{CompiledBinding ElementName=TextWrappingCheckBox, Path=IsChecked, Mode=OneWay}"
                                                  Background="Transparent"
                                                  Margin="5"
                                                  Classes="code_text"

@@ -120,7 +120,7 @@
                 <Separator />
 
                 <MenuItem Header="Delete Retained Messages..."
-                          IsEnabled="{CompiledBinding HasRetainedInSubtree}"
+                          IsEnabled="{CompiledBinding HasRetainedInSubtree, Mode=OneWay}"
                           Command="{CompiledBinding DeleteRetainedInSubtree, Mode=OneTime}">
                     <MenuItem.Icon>
                         <PathIcon Data="{StaticResource delete_regular}"
@@ -135,8 +135,8 @@
 
             <!-- Node icon -->
             <PathIcon Grid.Column="0"
-                      Classes.node_folder="{CompiledBinding !HasReceivedOwnMessage}"
-                      Classes.node_topic="{CompiledBinding HasReceivedOwnMessage}"
+                      Classes.node_folder="{CompiledBinding !HasReceivedOwnMessage, Mode=OneWay}"
+                      Classes.node_topic="{CompiledBinding HasReceivedOwnMessage, Mode=OneWay}"
                       Width="15"
                       Height="15"
                       Margin="0,0,8,0"
@@ -150,16 +150,16 @@
 
                 <TextBlock Grid.Column="0"
                            Classes="code_text node_name"
-                           Classes.has_messages="{CompiledBinding HasReceivedOwnMessage}"
-                           Classes.direct_match="{CompiledBinding IsDirectMatch}"
-                           Text="{CompiledBinding Name}"
-                           ToolTip.Tip="{CompiledBinding FullPath}" />
+                           Classes.has_messages="{CompiledBinding HasReceivedOwnMessage, Mode=OneWay}"
+                           Classes.direct_match="{CompiledBinding IsDirectMatch, Mode=OneWay}"
+                           Text="{CompiledBinding Name, Mode=OneWay}"
+                           ToolTip.Tip="{CompiledBinding FullPath, Mode=OneWay}" />
 
                 <TextBlock Grid.Column="1"
                            Text="="
                            FontSize="12"
                            Foreground="{DynamicResource AppSubtleForegroundBrush}"
-                           IsVisible="{CompiledBinding Item.HasPayload, FallbackValue=False}"
+                           IsVisible="{CompiledBinding Item.HasPayload, FallbackValue=False, Mode=OneWay}"
                            Margin="6,0"
                            VerticalAlignment="Center" />
 
@@ -170,8 +170,8 @@
                            TextWrapping="NoWrap"
                            TextTrimming="CharacterEllipsis"
                            VerticalAlignment="Center"
-                           IsVisible="{CompiledBinding Item.HasPayload, FallbackValue=False}"
-                           Text="{CompiledBinding Item.CurrentPayloadPreview, FallbackValue=''}" />
+                           IsVisible="{CompiledBinding Item.HasPayload, FallbackValue=False, Mode=OneWay}"
+                           Text="{CompiledBinding Item.CurrentPayloadPreview, FallbackValue='', Mode=OneWay}" />
             </Grid>
 
             <!-- Compact metadata badges -->
@@ -182,28 +182,28 @@
 
                 <!-- Retained indicator / count -->
                 <Border Classes="node_pill node_pill_retain"
-                        IsVisible="{CompiledBinding HasRetainedInSubtree}"
-                        ToolTip.Tip="{CompiledBinding RetainedBadgeTooltip}">
-                    <TextBlock Text="{CompiledBinding RetainedBadgeText}" />
+                        IsVisible="{CompiledBinding HasRetainedInSubtree, Mode=OneWay}"
+                        ToolTip.Tip="{CompiledBinding RetainedBadgeTooltip, Mode=OneWay}">
+                    <TextBlock Text="{CompiledBinding RetainedBadgeText, Mode=OneWay}" />
                 </Border>
 
                 <!-- Descendant topic count (shown for branches with child topics) -->
                 <Border Classes="node_pill"
-                        IsVisible="{CompiledBinding HasDescendantTopics}"
-                        ToolTip.Tip="{CompiledBinding DescendantTopicCountTooltip}">
-                    <TextBlock Text="{CompiledBinding DescendantTopicCount, StringFormat={}{0} topics}" />
+                        IsVisible="{CompiledBinding HasDescendantTopics, Mode=OneWay}"
+                        ToolTip.Tip="{CompiledBinding DescendantTopicCountTooltip, Mode=OneWay}">
+                    <TextBlock Text="{CompiledBinding DescendantTopicCount, StringFormat={}{0} topics, Mode=OneWay}" />
                 </Border>
 
                 <!-- Subtree message count -->
                 <Border Classes="node_pill"
-                        IsVisible="{CompiledBinding HasSubtreeMessages}"
-                        ToolTip.Tip="{CompiledBinding SubtreeMessageCountTooltip}">
-                    <TextBlock Text="{CompiledBinding SubtreeMessageCountText}" />
+                        IsVisible="{CompiledBinding HasSubtreeMessages, Mode=OneWay}"
+                        ToolTip.Tip="{CompiledBinding SubtreeMessageCountTooltip, Mode=OneWay}">
+                    <TextBlock Text="{CompiledBinding SubtreeMessageCountText, Mode=OneWay}" />
                 </Border>
 
                 <!-- Last-updated relative age -->
-                <TextBlock Text="{CompiledBinding RelativeAgeText}"
-                           IsVisible="{CompiledBinding HasActivity}"
+                <TextBlock Text="{CompiledBinding RelativeAgeText, Mode=OneWay}"
+                           IsVisible="{CompiledBinding HasActivity, Mode=OneWay}"
                            FontSize="11"
                            Foreground="{DynamicResource AppSubtleForegroundBrush}"
                            VerticalAlignment="Center"

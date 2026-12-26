@@ -18,10 +18,10 @@
                   ColumnDefinitions="*,Auto,Auto,Auto"
                   Margin="0,0,0,10">
                 <StackPanel Spacing="2">
-                    <TextBlock Text="{CompiledBinding Title}"
+                    <TextBlock Text="{CompiledBinding Title, Mode=OneWay}"
                                FontSize="16"
                                FontWeight="SemiBold" />
-                    <TextBlock Text="{CompiledBinding Topic}"
+                    <TextBlock Text="{CompiledBinding Topic, Mode=OneWay}"
                                FontSize="11"
                                Classes="code_text"
                                Foreground="{DynamicResource AppSubtleForegroundBrush}" />
@@ -30,7 +30,7 @@
                 <Button Grid.Column="1"
                         Margin="6,0,0,0"
                         Padding="10,4"
-                        IsVisible="{CompiledBinding !IsDetached}"
+                        IsVisible="{CompiledBinding !IsDetached, Mode=OneWay}"
                         Command="{CompiledBinding DetachCommand, Mode=OneTime}"
                         ToolTip.Tip="Open this chart in a separate resizable window">
                     <StackPanel Orientation="Horizontal"
@@ -46,13 +46,13 @@
                 <Button Grid.Column="2"
                         Margin="6,0,0,0"
                         Padding="10,4"
-                        Content="{CompiledBinding PauseButtonText}"
+                        Content="{CompiledBinding PauseButtonText, Mode=OneWay}"
                         Command="{CompiledBinding TogglePauseCommand, Mode=OneTime}" />
 
                 <Button Grid.Column="3"
                         Margin="6,0,0,0"
                         Padding="10,4"
-                        IsVisible="{CompiledBinding !IsDetached}"
+                        IsVisible="{CompiledBinding !IsDetached, Mode=OneWay}"
                         Content="Close"
                         Command="{CompiledBinding CloseCommand, Mode=OneTime}" />
             </Grid>
@@ -67,7 +67,7 @@
                                 Spacing="4">
                         <TextBlock Text="Latest:"
                                    Opacity="0.7" />
-                        <TextBlock Text="{CompiledBinding LatestText}" />
+                        <TextBlock Text="{CompiledBinding LatestText, Mode=OneWay}" />
                     </StackPanel>
                 </Border>
                 <Border Classes="badge"
@@ -76,7 +76,7 @@
                                 Spacing="4">
                         <TextBlock Text="Min:"
                                    Opacity="0.7" />
-                        <TextBlock Text="{CompiledBinding MinText}" />
+                        <TextBlock Text="{CompiledBinding MinText, Mode=OneWay}" />
                     </StackPanel>
                 </Border>
                 <Border Classes="badge"
@@ -85,7 +85,7 @@
                                 Spacing="4">
                         <TextBlock Text="Avg:"
                                    Opacity="0.7" />
-                        <TextBlock Text="{CompiledBinding AvgText}" />
+                        <TextBlock Text="{CompiledBinding AvgText, Mode=OneWay}" />
                     </StackPanel>
                 </Border>
                 <Border Classes="badge"
@@ -94,7 +94,7 @@
                                 Spacing="4">
                         <TextBlock Text="P95:"
                                    Opacity="0.7" />
-                        <TextBlock Text="{CompiledBinding P95Text}" />
+                        <TextBlock Text="{CompiledBinding P95Text, Mode=OneWay}" />
                     </StackPanel>
                 </Border>
                 <Border Classes="badge"
@@ -103,7 +103,7 @@
                                 Spacing="4">
                         <TextBlock Text="Max:"
                                    Opacity="0.7" />
-                        <TextBlock Text="{CompiledBinding MaxText}" />
+                        <TextBlock Text="{CompiledBinding MaxText, Mode=OneWay}" />
                     </StackPanel>
                 </Border>
                 <Border Classes="badge"
@@ -112,7 +112,7 @@
                                 Spacing="4">
                         <TextBlock Text="Samples:"
                                    Opacity="0.7" />
-                        <TextBlock Text="{CompiledBinding SampleCount}" />
+                        <TextBlock Text="{CompiledBinding SampleCount, Mode=OneWay}" />
                     </StackPanel>
                 </Border>
             </WrapPanel>
@@ -125,11 +125,11 @@
                     CornerRadius="6"
                     Padding="8"
                     MinHeight="260">
-                <charts:DetailChartControl Points="{CompiledBinding Points}"
-                                           SecondaryPoints="{CompiledBinding SecondaryPoints}"
-                                           SecondaryLabel="{CompiledBinding SecondaryLabel}"
-                                           Mode="{CompiledBinding Mode}"
-                                           Unit="{CompiledBinding Unit}"
+                <charts:DetailChartControl Points="{CompiledBinding Points, Mode=OneWay}"
+                                           SecondaryPoints="{CompiledBinding SecondaryPoints, Mode=OneWay}"
+                                           SecondaryLabel="{CompiledBinding SecondaryLabel, Mode=OneWay}"
+                                           Mode="{CompiledBinding Mode, Mode=OneWay}"
+                                           Unit="{CompiledBinding Unit, Mode=OneWay}"
                                            Stroke="{DynamicResource ChartSeries1Brush}" />
             </Border>
 
@@ -143,7 +143,7 @@
                            Text="Hover over the chart to inspect exact values and timestamps." />
                 <TextBlock FontSize="11"
                            Foreground="{DynamicResource AppSubtleForegroundBrush}"
-                           IsVisible="{CompiledBinding SecondaryLabel, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                           IsVisible="{CompiledBinding SecondaryLabel, Converter={x:Static StringConverters.IsNotNullOrEmpty}, Mode=OneWay}"
                            Text="Dashed line: 5 min rolling average" />
             </StackPanel>
         </Grid>

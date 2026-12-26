@@ -18,7 +18,7 @@
             <!-- The Enable/Disable button -->
             <ToggleButton Classes="tool_bar_button"
                           IsChecked="{Binding IsRecordingEnabled, Mode=OneWay}"
-                            Command="{Binding StartStopRecording}"
+                            Command="{Binding StartStopRecording, Mode=OneWay}"
                           ToolTip.Tip="Enable/Disable logs recording">
                 <PathIcon Data="{StaticResource record_regular}" />
             </ToggleButton>
@@ -26,7 +26,7 @@
             <!-- The clear items button -->
             <Button Classes="tool_bar_button"
                     ToolTip.Tip="Remove all log items"
-                    Command="{Binding ClearItems}">
+                    Command="{Binding ClearItems, Mode=OneWay}">
                 <PathIcon Data="{StaticResource delete_regular}" />
             </Button>
 
@@ -34,7 +34,7 @@
 
         <!-- The log items -->
         <DataGrid Grid.Row="1"
-                  ItemsSource="{Binding Items}">
+                  ItemsSource="{Binding Items, Mode=OneWay}">
             <DataGrid.Styles>
                 <Style Selector="TextBlock.log_information">
                     <Setter Property="Foreground"
@@ -65,7 +65,7 @@
                         <DataTemplate DataType="{x:Type log:LogItemViewModel}">
                             <TextBlock Margin="10,0"
                                        Classes="code_text"
-                                       Text="{Binding Timestamp}" />
+                                       Text="{Binding Timestamp, Mode=OneWay}" />
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
@@ -77,7 +77,7 @@
                         <DataTemplate DataType="{x:Type log:LogItemViewModel}">
                             <TextBlock Margin="10,0"
                                        Classes="code_text"
-                                       Text="{Binding Level}" />
+                                       Text="{Binding Level, Mode=OneWay}" />
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
@@ -89,7 +89,7 @@
                         <DataTemplate DataType="{x:Type log:LogItemViewModel}">
                             <TextBlock Margin="10,0,0,0"
                                        Classes="code_text"
-                                       Text="{Binding Source}" />
+                                       Text="{Binding Source, Mode=OneWay}" />
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
@@ -101,12 +101,12 @@
                         <DataTemplate DataType="{x:Type log:LogItemViewModel}">
                             <TextBlock Margin="12,0"
                                        Classes="code_text"
-                                       ToolTip.Tip="{Binding Exception}"
-                                       Classes.log_information="{Binding IsInformation}"
-                                       Classes.log_warning="{Binding IsWarning}"
-                                       Classes.log_error="{Binding IsError}"
-                                       Classes.log_verbose="{Binding IsVerbose}"
-                                       Text="{Binding Message}" />
+                                       ToolTip.Tip="{Binding Exception, Mode=OneWay}"
+                                       Classes.log_information="{Binding IsInformation, Mode=OneWay}"
+                                       Classes.log_warning="{Binding IsWarning, Mode=OneWay}"
+                                       Classes.log_error="{Binding IsError, Mode=OneWay}"
+                                       Classes.log_verbose="{Binding IsVerbose, Mode=OneWay}"
+                                       Text="{Binding Message, Mode=OneWay}" />
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>

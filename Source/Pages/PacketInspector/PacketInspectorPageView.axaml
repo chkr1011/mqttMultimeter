@@ -38,8 +38,8 @@
             <!-- The data grid with items -->
             <DataGrid Grid.Column="0"
                       Background="{DynamicResource AppSurfaceBrush}"
-                      SelectedItem="{Binding SelectedPacket}"
-                      ItemsSource="{Binding Packets}">
+                      SelectedItem="{Binding SelectedPacket, Mode=TwoWay}"
+                      ItemsSource="{Binding Packets, Mode=OneWay}">
                 <DataGrid.Columns>
                     <!-- The number column -->
                     <DataGridTemplateColumn Header="#"
@@ -50,7 +50,7 @@
                                            HorizontalAlignment="Right"
                                            Classes="code_text"
                                            x:DataType="packetInspector:PacketViewModel"
-                                           Text="{CompiledBinding Number}" />
+                                           Text="{CompiledBinding Number, Mode=OneWay}" />
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
@@ -63,7 +63,7 @@
                                 <Grid Margin="10,0,0,0"
                                       x:DataType="packetInspector:PacketViewModel">
                                     <StackPanel Orientation="Horizontal"
-                                                IsVisible="{CompiledBinding IsInbound}">
+                                                IsVisible="{CompiledBinding IsInbound, Mode=OneWay}">
                                         <PathIcon Width="16"
                                                   Height="16"
                                                   Data="{StaticResource arrow_download_regular}" />
@@ -72,7 +72,7 @@
                                                    Text="Inbound" />
                                     </StackPanel>
                                     <StackPanel Orientation="Horizontal"
-                                                IsVisible="{CompiledBinding !IsInbound}">
+                                                IsVisible="{CompiledBinding !IsInbound, Mode=OneWay}">
                                         <PathIcon Width="16"
                                                   Height="16"
                                                   Data="{StaticResource arrow_upload_regular}" />
@@ -93,7 +93,7 @@
                                 <TextBlock Margin="5,0"
                                            Classes="code_text"
                                            x:DataType="packetInspector:PacketViewModel"
-                                           Text="{CompiledBinding Type}" />
+                                           Text="{CompiledBinding Type, Mode=OneWay}" />
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
@@ -107,7 +107,7 @@
                                            HorizontalAlignment="Right"
                                            Classes="code_text"
                                            x:DataType="packetInspector:PacketViewModel"
-                                           Text="{CompiledBinding Length, StringFormat={}{0} bytes}" />
+                                           Text="{CompiledBinding Length, StringFormat={}{0} bytes, Mode=OneWay}" />
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
@@ -132,7 +132,7 @@
                 <controls:BufferInspectorView Grid.Row="1"
                                               Margin="10"
                                               SelectedFormatName="RAW"
-                                              Buffer="{CompiledBinding SelectedPacketData}" />
+                                              Buffer="{CompiledBinding SelectedPacketData, Mode=OneWay}" />
 
             </Grid>
 

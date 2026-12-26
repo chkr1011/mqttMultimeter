@@ -16,23 +16,23 @@
             <!-- The buttons -->
             <StackPanel Classes="tool_bar"
                         Grid.Row="0"
-                        IsVisible="{Binding !IsReadOnly, FallbackValue=False}"
+                        IsVisible="{Binding !IsReadOnly, FallbackValue=False, Mode=OneWay}"
                         Orientation="Horizontal">
                 <Button Classes="tool_bar_button"
                         ToolTip.Tip="Add user property"
-                        Command="{Binding AddEmptyItem}">
+                        Command="{Binding AddEmptyItem, Mode=OneWay}">
                     <PathIcon Data="{StaticResource add_square_regular}" />
                 </Button>
                 <Button Classes="tool_bar_button"
                         ToolTip.Tip="Remove all user properties"
-                        Command="{Binding ClearItems}">
+                        Command="{Binding ClearItems, Mode=OneWay}">
                     <PathIcon Data="{StaticResource delete_regular}" />
                 </Button>
             </StackPanel>
 
             <!-- The rows -->
             <ScrollViewer Grid.Row="2">
-                <ItemsControl ItemsSource="{Binding Items}" Margin="5">
+                <ItemsControl ItemsSource="{Binding Items, Mode=OneWay}" Margin="5">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate DataType="{x:Type controls:UserPropertyViewModel}">
                             <Grid Margin="0,5"
@@ -42,7 +42,7 @@
                                 <TextBox Grid.Column="0"
                                          PlaceholderText="Name"
                                          Classes="code_text"
-                                         IsReadOnly="{Binding Owner.IsReadOnly}"
+                                         IsReadOnly="{Binding Owner.IsReadOnly, Mode=OneWay}"
                                          Text="{Binding Name, Mode=TwoWay}" />
 
                                 <!-- The divider -->
@@ -55,15 +55,15 @@
                                 <TextBox Grid.Column="2"
                                          PlaceholderText="Value"
                                          Classes="code_text"
-                                         IsReadOnly="{Binding Owner.IsReadOnly}"
+                                         IsReadOnly="{Binding Owner.IsReadOnly, Mode=OneWay}"
                                          Text="{Binding Value, Mode=TwoWay}" />
 
                                 <!-- The context actions -->
                                 <StackPanel Grid.Column="3"
                                             Margin="10,0,0,0">
                                     <Button Classes="tool_bar_button"
-                                            Command="{Binding Owner.RemoveItem}"
-                                            CommandParameter="{Binding .}">
+                                            Command="{Binding Owner.RemoveItem, Mode=OneWay}"
+                                            CommandParameter="{Binding ., Mode=OneWay}">
                                         <PathIcon Data="{StaticResource delete_regular}"
                                                   ToolTip.Tip="Remove user property" />
                                     </Button>
