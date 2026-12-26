@@ -1,8 +1,11 @@
 [Desktop Entry]
 Name=mqttMultimeter
-Icon=io.github.chkr1011.mqttMultimeter
+Comment=Test and debug MQTT traffic
 Exec=mqttMultimeter
+Icon=io.github.chkr1011.mqttMultimeter
 Terminal=false
 Type=Application
-Comment=MQTT Desktop Client
-Categories=Utility;Development;IDE;
+Categories=Development;Debugger;
+Keywords=MQTT;Broker;IoT;Client;Debugger;
+StartupNotify=true
+StartupWMClass=io.github.chkr1011.mqttMultimeter
