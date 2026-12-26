@@ -546,6 +546,27 @@ public sealed partial class TopicExplorerPageViewModel : BasePageViewModel
         ExpandSubtree(node);
     }
 
+    public void ToggleNodeExpanded(TopicExplorerTreeNodeViewModel node)
+    {
+        ArgumentNullException.ThrowIfNull(node);
+
+        if (_treeSource is null || node.Nodes.Count == 0)
+        {
+            return;
+        }
+
+        for (var i = 0; i < _treeSource.Rows.Count; i++)
+        {
+            if (_treeSource.Rows[i] is HierarchicalRow<TopicExplorerTreeNodeViewModel> row
+                && row.Model == node)
+            {
+                row.IsExpanded = !row.IsExpanded;
+                node.IsExpanded = row.IsExpanded;
+                return;
+            }
+        }
+    }
+
     public void RepeatMessage(InflightPageItemViewModel item)
     {
         ArgumentNullException.ThrowIfNull(item);
