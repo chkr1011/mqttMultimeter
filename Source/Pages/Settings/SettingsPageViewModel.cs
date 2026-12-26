@@ -12,14 +12,16 @@ public sealed class SettingsPageViewModel : BasePageViewModel
 {
     public const int AppearanceCategoryIndex = 0;
     public const int UpdatesCategoryIndex = 1;
+    public const int LogCategoryIndex = 2;
 
     readonly ThemeService _themeService;
     readonly AppUpdateService _appUpdateService;
 
-    public SettingsPageViewModel(ThemeService themeService, AppUpdateService appUpdateService)
+    public SettingsPageViewModel(ThemeService themeService, AppUpdateService appUpdateService, LogSettingsViewModel logSettings)
     {
         _themeService = themeService ?? throw new ArgumentNullException(nameof(themeService));
         _appUpdateService = appUpdateService ?? throw new ArgumentNullException(nameof(appUpdateService));
+        LogSettings = logSettings ?? throw new ArgumentNullException(nameof(logSettings));
 
         CurrentAppVersion = FormatVersion(_appUpdateService.CurrentVersionDisplay);
 
@@ -48,12 +50,17 @@ public sealed class SettingsPageViewModel : BasePageViewModel
             this.RaiseAndSetIfChanged(ref field, value);
             this.RaisePropertyChanged(nameof(IsAppearanceSelected));
             this.RaisePropertyChanged(nameof(IsUpdatesSelected));
+            this.RaisePropertyChanged(nameof(IsLogSelected));
         }
     } = AppearanceCategoryIndex;
 
     public bool IsAppearanceSelected => SelectedCategoryIndex == AppearanceCategoryIndex;
 
     public bool IsUpdatesSelected => SelectedCategoryIndex == UpdatesCategoryIndex;
+
+    public bool IsLogSelected => SelectedCategoryIndex == LogCategoryIndex;
+
+    public LogSettingsViewModel LogSettings { get; }
 
     public bool IsDarkTheme
     {

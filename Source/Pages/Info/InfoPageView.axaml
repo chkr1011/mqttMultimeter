@@ -354,6 +354,9 @@
                                     <TextBlock Text="ReactiveUI" />
                                 </Border>
                                 <Border Classes="library_pill">
+                                    <TextBlock Text="Serilog" />
+                                </Border>
+                                <Border Classes="library_pill">
                                     <TextBlock Text="TreeDataGrid" />
                                 </Border>
                                 <Border Classes="library_pill">

@@ -6,6 +6,7 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using mqttMultimeter.Common;
 using mqttMultimeter.Controls;
 using mqttMultimeter.Logging;
 using mqttMultimeter.Main;
@@ -31,31 +32,52 @@ using ViewLocator = mqttMultimeter.Common.ViewLocator;
 
 namespace mqttMultimeter;
 
-public sealed class App : Application
+public sealed class App : Application, IAsyncDisposable
 {
     static readonly TimeSpan MinimumSplashDuration = TimeSpan.FromSeconds(1);
 
+    static ILogger<App>? _logger;
     static MainViewModel? _mainViewModel;
 
-    ServiceProvider? _serviceProvider;
-    IStateService? _stateService;
-    ThemeService? _themeService;
-    
-    internal static readonly ILoggerFactory SharedLoggerFactory = LoggerFactory.Create(builder =>
-    {
-#if DEBUG
-        builder.SetMinimumLevel(LogLevel.Debug);
-        builder.AddDebug();
-#endif
-    });
-
+    readonly ApplicationLog _applicationLog;
+    readonly JsonSerializerService _jsonSerializerService = new();
     readonly ILoggerFactory _loggerFactory;
-    readonly ILogger<App> _logger;
+    readonly StateService _stateService;
+
+    ServiceProvider? _serviceProvider;
+    ThemeService? _themeService;
+
+    /// <summary>
+    /// Null until the app is created.
+    /// </summary>
+    internal static ILogger? Logger => _logger;
 
     public App()
     {
-        _loggerFactory = SharedLoggerFactory;
+        // Created by hand because the log settings are read before the container exists.
+        _stateService = new StateService(_jsonSerializerService);
+
+        LoggingSettings? loggingSettings = null;
+        Exception? loggingSettingsFailure = null;
+        try
+        {
+            loggingSettings = _stateService.Get<LoggingSettings>(LoggingSettings.StateKey);
+        }
+        catch (Exception exception)
+        {
+            loggingSettingsFailure = exception;
+        }
+
+        _applicationLog = new ApplicationLog(loggingSettings ?? new LoggingSettings(), StateService.GetFolder("Logs"));
+        _loggerFactory = _applicationLog.LoggerFactory;
+
         _logger = _loggerFactory.CreateLogger<App>();
+        if (loggingSettingsFailure != null)
+        {
+            _logger.LogWarning(loggingSettingsFailure, "Reading the saved state failed, the default log settings are used");
+        }
+
+        AppDomain.CurrentDomain.UnhandledException += OnCrash;
         TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
         Dispatcher.UIThread.UnhandledException += OnUnhandledException;
         #if DEBUG
@@ -65,8 +87,31 @@ public sealed class App : Application
         });
         #endif
 
+        var versions = AppVersions.Current;
+        _logger.LogInformation("Starting mqttMultimeter {AppVersion} on {OperatingSystem} with .NET {DotNetVersion}, Avalonia {AvaloniaVersion} and MQTTnet {MqttNetVersion}",
+            versions.App,
+            versions.OperatingSystem,
+            versions.DotNet,
+            versions.Avalonia,
+            versions.MqttNet);
+
         var viewLocator = new ViewLocator();
         DataTemplates.Add(viewLocator);
+    }
+
+    /// <summary>
+    /// Disposes every service that the container has created. Called once the UI loop has ended,
+    /// however the app was closed.
+    /// </summary>
+    public async ValueTask DisposeAsync()
+    {
+        if (_serviceProvider is not null)
+        {
+            await _serviceProvider.DisposeAsync().ConfigureAwait(false);
+        }
+
+        // Last, so that the services can log until their end.
+        _applicationLog.Dispose();
     }
 
     public override void Initialize()
@@ -127,6 +172,8 @@ public sealed class App : Application
 
     public static void ShowException(Exception exception)
     {
+        _logger!.LogError(exception, "An error is shown to the user: {ErrorMessage}", exception.Message);
+
         if (_mainViewModel is null)
         {
             return;
@@ -160,10 +207,12 @@ public sealed class App : Application
 
         _serviceProvider = new ServiceCollection()
             // Services
+            .AddSingleton(provider => new DropReporter(provider.GetRequiredService<ILogger<DropReporter>>(),
+                TimeSpan.FromMilliseconds(_applicationLog.Settings.DropSummaryMs)))
             .AddSingleton<IMqttClientService, MqttClientService>()
             .AddSingleton<AppUpdateService>()
-            .AddSingleton<JsonSerializerService>()
-            .AddSingleton<IStateService, StateService>()
+            .AddSingleton(_jsonSerializerService)
+            .AddSingleton<IStateService>(_stateService)
             .AddSingleton<ThemeService>()
             .AddSingleton<ConnectionExportService>()
             .AddSingleton<InflightPageItemExportService>()
@@ -176,14 +225,15 @@ public sealed class App : Application
             .AddSingleton<BrokerDashboardPageViewModel>()
             .AddSingleton<InflightPageViewModel>()
             .AddSingleton<LogPageViewModel>()
+            .AddSingleton<LogSettingsViewModel>()
             .AddSingleton<SettingsPageViewModel>()
             .AddSingleton<InfoPageViewModel>()
             .AddSingleton<MainViewModel>()
             .AddTransient(typeof(ILogger<>), typeof(Logger<>))
             .AddSingleton(_loggerFactory)
+            .AddSingleton(_applicationLog)
             .BuildServiceProvider();
 
-        _stateService = _serviceProvider.GetRequiredService<IStateService>();
         _themeService = _serviceProvider.GetRequiredService<ThemeService>();
         _mainViewModel = _serviceProvider.GetRequiredService<MainViewModel>();
         _serviceProvider.GetRequiredService<AppUpdateService>().StartUpdateCheck();
@@ -209,7 +259,6 @@ public sealed class App : Application
 
             if (cancellationToken.IsCancellationRequested)
             {
-                _serviceProvider?.Dispose();
                 return;
             }
 
@@ -220,11 +269,10 @@ public sealed class App : Application
 
             mainWindow.Closing += (_, __) =>
             {
-                _stateService?.Write().GetAwaiter().GetResult();
+                _stateService.Write().GetAwaiter().GetResult();
             };
 
             desktop.MainWindow = mainWindow;
-            desktop.Exit += (_, _) => _serviceProvider?.Dispose();
 
             mainWindow.Show();
             markClosingByApp();
@@ -234,12 +282,11 @@ public sealed class App : Application
         }
         catch (OperationCanceledException)
         {
-            _serviceProvider?.Dispose();
+            // The splash window was closed, so the app is closing.
         }
         catch (Exception exception)
         {
-            _logger.LogError(exception, "Failed to initialize application");
-            _serviceProvider?.Dispose();
+            _logger!.LogError(exception, "Failed to initialize application");
             markClosingByApp();
             splashWindow.Close();
         }
@@ -247,7 +294,7 @@ public sealed class App : Application
 
     void ShowDamagedFilesWarningIfNeeded()
     {
-        if (_stateService is null || _stateService.DamagedFiles.Count == 0)
+        if (_stateService.DamagedFiles.Count == 0)
         {
             return;
         }
@@ -262,9 +309,16 @@ public sealed class App : Application
     }
     
     
+    void OnCrash(object sender, UnhandledExceptionEventArgs e)
+    {
+        _logger!.LogCritical(e.ExceptionObject as Exception, "The app crashed");
+
+        // The process ends now and nothing else will close the log.
+        _applicationLog.Dispose();
+    }
+
     void OnUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
-        _logger.LogError(e.Exception, "Unhandled exception");
         ShowException(e.Exception);
         e.Handled = true;
     }
@@ -276,7 +330,7 @@ public sealed class App : Application
         // on. Third party libraries raise these routinely - Avalonia's X11 backend for
         // example fails to reach com.canonical.AppMenu.Registrar on desktops without a
         // global menu - and an error overlay for each one would just interrupt the user.
-        _logger.LogError(e.Exception, "Unobserved task exception");
+        _logger!.LogError(e.Exception, "Unobserved task exception");
         e.SetObserved();
     }
 

@@ -44,9 +44,66 @@ public sealed class StateService : IStateService
     /// </summary>
     public bool HasDataNotToSave => _keysNotToWrite.Count > 0;
 
+    /// <summary>
+    /// The path of a folder next to the state files. The folder may not exist yet.
+    /// </summary>
+    public static string GetFolder(string name)
+    {
+        var path = OperatingSystem.IsWindows()
+            ? GeneratePathForWindows()
+            : GeneratePathForLinux();
+
+        Migrate(path);
+
+        return Path.Combine(path, name);
+    }
+
+    /// <summary>
+    /// Sets and writes one key, for data which must not wait until the app closes.
+    /// The file is written on a worker thread.
+    /// </summary>
+    public Task Save<TData>(string key, TData? data)
+    {
+        Set(key, data);
+
+        var value = _state[key];
+        return Task.Run(() => WriteFile(key, value));
+    }
+
     public void Set<TData>(string key, TData? data)
     {
         _state[key] = _jsonSerializerService.SerializeToNode(data);
+    }
+
+    /// <summary>
+    /// The data of the key, or null if there is none. Throws if the stored data cannot be read as <typeparamref name="TData"/>,
+    /// the file is kept as a damaged one then.
+    /// </summary>
+    public TData? Get<TData>(string key)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+
+        if (!_isLoaded)
+        {
+            Load();
+        }
+
+        if (!_state.TryGetValue(key, out var value))
+        {
+            return default;
+        }
+
+        try
+        {
+            return _jsonSerializerService.Deserialize<TData>(value?.ToString() ?? string.Empty);
+        }
+        catch
+        {
+            KeepDamagedFile(key);
+            // Otherwise the next write puts the unusable data back.
+            _state.Remove(key);
+            throw;
+        }
     }
 
     public bool TryGet<TData>(string key, out TData? data)
@@ -60,20 +117,19 @@ public sealed class StateService : IStateService
 
         data = default;
 
-        if (!_state.TryGetValue(key, out var value))
+        if (!_state.ContainsKey(key))
         {
             return false;
         }
 
         try
         {
-            data = _jsonSerializerService.Deserialize<TData>(value?.ToString() ?? string.Empty);
+            data = Get<TData>(key);
             return true;
         }
         catch (Exception exception)
         {
             Debug.WriteLine(exception);
-            KeepDamagedFile(key);
         }
 
         return false;
@@ -87,34 +143,13 @@ public sealed class StateService : IStateService
         // easier. So the files can be opened with VSCode etc. for analysis.
         foreach (var state in _state)
         {
-            if (_keysNotToWrite.Contains(state.Key))
-            {
-                continue;
-            }
-
-            var path = Path.Combine(GeneratePath(), state.Key + ".json");
-            Debug.WriteLine("Writing state to \'{Path}\'", path);
-
-            var json = _jsonSerializerService.SerializeToString(state.Value);
-            await File.WriteAllTextAsync(path, json).ConfigureAwait(false);
+            await WriteFile(state.Key, state.Value).ConfigureAwait(false);
         }
     }
 
     string GeneratePath()
     {
-        if (!string.IsNullOrEmpty(_customStateDirectory))
-        {
-            Directory.CreateDirectory(_customStateDirectory);
-            return _customStateDirectory;
-        }
-
-        var path = OperatingSystem.IsWindows()
-            ? GeneratePathForWindows()
-            : GeneratePathForLinux();
-
-        Migrate(path);
-
-        path = Path.Combine(path, "State");
+        var path = string.IsNullOrEmpty(_customStateDirectory) ? GetFolder("State") : _customStateDirectory;
         Directory.CreateDirectory(path);
 
         return path;
@@ -173,6 +208,20 @@ public sealed class StateService : IStateService
         }
 
         _isLoaded = true;
+    }
+
+    Task WriteFile(string key, JsonNode? value)
+    {
+        if (_keysNotToWrite.Contains(key))
+        {
+            return Task.CompletedTask;
+        }
+
+        var path = Path.Combine(GeneratePath(), key + ".json");
+        Debug.WriteLine($"Writing state to '{path}'");
+
+        var json = _jsonSerializerService.SerializeToString(value);
+        return File.WriteAllTextAsync(path, json);
     }
 
     void KeepDamagedFile(string key)

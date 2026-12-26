@@ -245,6 +245,10 @@ public sealed partial class TopicExplorerPageViewModel : BasePageViewModel
                 return sep < 0 ? m.Topic : m.Topic[..sep];
             });
 
+        // A failing batch is logged once, not once per message.
+        var failedCount = 0;
+        Exception? firstFailure = null;
+
         foreach (var group in grouped)
         {
             foreach (var message in group)
@@ -257,9 +261,15 @@ public sealed partial class TopicExplorerPageViewModel : BasePageViewModel
                 }
                 catch (Exception exception)
                 {
-                    _logger.LogInsertMessageException(exception);
+                    failedCount++;
+                    firstFailure ??= exception;
                 }
             }
+        }
+
+        if (firstFailure != null)
+        {
+            _logger.LogInsertMessagesException(failedCount, firstFailure);
         }
 
         return new(pendingAdds, messageUpdates);
@@ -331,7 +341,7 @@ public sealed partial class TopicExplorerPageViewModel : BasePageViewModel
                 RxSchedulers.MainThreadScheduler)
             .Subscribe(
                 FlushBatchInserts,                      // Phase 2: UI thread
-                ex => _logger.LogInsertMessageException(ex));
+                ex => _logger.LogMessageStreamException(ex));
 
         _streamCleanup.Add(subscription);
     }
@@ -386,6 +396,9 @@ public sealed partial class TopicExplorerPageViewModel : BasePageViewModel
 
 internal static partial class TopicExplorerPageViewModelLogExpressions
 {
-    [LoggerMessage(EventId = 0, Level = LogLevel.Error, Message = "Error while inserting MQTT message into topic explorer tree.")]
-    public static partial void LogInsertMessageException(this ILogger<TopicExplorerPageViewModel> logger, Exception exception);
+    [LoggerMessage(EventId = 0, Level = LogLevel.Error, Message = "Failed to insert {Count} MQTT messages into the topic explorer tree. The first error is attached.")]
+    public static partial void LogInsertMessagesException(this ILogger<TopicExplorerPageViewModel> logger, int count, Exception exception);
+
+    [LoggerMessage(EventId = 1, Level = LogLevel.Error, Message = "The topic explorer stopped receiving messages because of an error.")]
+    public static partial void LogMessageStreamException(this ILogger<TopicExplorerPageViewModel> logger, Exception exception);
 }

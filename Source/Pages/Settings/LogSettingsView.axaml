@@ -1,0 +1,50 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:settings="clr-namespace:mqttMultimeter.Pages.Settings"
+             x:DataType="settings:LogSettingsViewModel"
+             x:Class="mqttMultimeter.Pages.Settings.LogSettingsView">
+    <!-- The classes come from the settings page. -->
+    <StackPanel Spacing="18">
+        <Border Classes="settings_card">
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Grid.Column="0"
+                            Spacing="4"
+                            Margin="0,0,20,0">
+                    <TextBlock Text="Level"
+                               Classes="settings_card_title" />
+                    <TextBlock Text="Entries below this level are left out of the Log page and the file."
+                               Classes="settings_card_description" />
+                </StackPanel>
+
+                <ComboBox Grid.Column="1"
+                          Width="150"
+                          VerticalAlignment="Center"
+                          ItemsSource="{CompiledBinding Levels}"
+                          SelectedItem="{CompiledBinding SelectedLevel}" />
+            </Grid>
+        </Border>
+
+        <Border Classes="settings_card">
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Grid.Column="0"
+                            Spacing="4"
+                            Margin="0,0,20,0">
+                    <TextBlock Text="Write the log to a file"
+                               Classes="settings_card_title" />
+                    <TextBlock Text="{CompiledBinding FileStatus}"
+                               Classes="settings_card_description" />
+                </StackPanel>
+
+                <ToggleSwitch Grid.Column="1"
+                              VerticalAlignment="Center"
+                              OnContent="On"
+                              OffContent="Off"
+                              IsChecked="{CompiledBinding IsFileEnabled}" />
+            </Grid>
+        </Border>
+
+        <Button Command="{CompiledBinding ApplyCommand}"
+                Classes="accent"
+                Content="Apply" />
+    </StackPanel>
+</UserControl>

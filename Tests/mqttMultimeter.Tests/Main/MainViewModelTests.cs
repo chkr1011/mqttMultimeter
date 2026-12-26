@@ -27,9 +27,16 @@ using mqttMultimeter.Tests.TestInfrastructure;
 namespace mqttMultimeter.Tests.Main;
 
 [TestClass]
-public sealed class MainViewModelTests
+public sealed class MainViewModelTests : IDisposable
 {
-    static (MainViewModel Main, FakeMqttClientService Mqtt, AppUpdateService UpdateService) CreateSubject(
+    readonly TemporaryApplicationLog _applicationLog = new();
+
+    public void Dispose()
+    {
+        _applicationLog.Dispose();
+    }
+
+    (MainViewModel Main, FakeMqttClientService Mqtt, AppUpdateService UpdateService) CreateSubject(
         AppUpdateService? updateService = null)
     {
         var mqtt = new FakeMqttClientService();
@@ -49,8 +56,8 @@ public sealed class MainViewModelTests
         var brokerDashboardPage = new BrokerDashboardPageViewModel(mqtt, NullLogger<BrokerDashboardPageViewModel>.Instance);
         var packetInspectorPage = new PacketInspectorPageViewModel(mqtt);
         var infoPage = new InfoPageViewModel(updateService);
-        var logPage = new LogPageViewModel(mqtt);
-        var settingsPage = new SettingsPageViewModel(themeService, updateService);
+        var logPage = new LogPageViewModel(mqtt, _applicationLog.Log);
+        var settingsPage = new SettingsPageViewModel(themeService, updateService, new LogSettingsViewModel(_applicationLog.Log, state));
 
         var main = new MainViewModel(
             connectionPage,

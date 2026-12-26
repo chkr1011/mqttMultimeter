@@ -1,7 +1,5 @@
-﻿using Avalonia.Controls;
-using mqttMultimeter.Common;
+﻿using mqttMultimeter.Common;
 using mqttMultimeter.Services.Updates;
-using MQTTnet;
 using ReactiveUI;
 using ReactiveUI.Primitives.Concurrency;
 
@@ -20,9 +18,9 @@ public sealed class InfoPageViewModel : BasePageViewModel
         _appUpdateService = appUpdateService ?? throw new ArgumentNullException(nameof(appUpdateService));
 
         CurrentAppVersion = appUpdateService.CurrentVersionDisplay;
-        MqttNetVersion = typeof(MqttClient).Assembly.GetName().Version?.ToString() ?? "<unknown>";
-        DotNetVersion = Environment.Version.ToString();
-        AvaloniaVersion = typeof(Label).Assembly.GetName().Version?.ToString() ?? "<unknown>";
+        MqttNetVersion = AppVersions.Current.MqttNet.ToString();
+        DotNetVersion = AppVersions.Current.DotNet.ToString();
+        AvaloniaVersion = AppVersions.Current.Avalonia.ToString();
 
         UpdateStatusFromService();
         _appUpdateService.UpdateCheckCompleted += OnUpdateCheckCompleted;

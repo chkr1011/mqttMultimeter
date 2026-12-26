@@ -43,6 +43,10 @@
         <PackageReference Include="MQTTnet" />
         <PackageReference Include="Newtonsoft.Json" />
         <PackageReference Include="ReactiveUI.Avalonia" />
+        <PackageReference Include="Serilog" />
+        <PackageReference Include="Serilog.Extensions.Logging" />
+        <PackageReference Include="Serilog.Sinks.Async" />
+        <PackageReference Include="Serilog.Sinks.File" />
         <PackageReference Include="TreeDataGrid.Avalonia" />
     </ItemGroup>
     <ItemGroup>

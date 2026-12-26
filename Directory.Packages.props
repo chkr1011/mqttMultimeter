@@ -25,6 +25,10 @@
         <PackageVersion Include="MSTest.TestFramework" Version="4.0.2" />
         <PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />
         <PackageVersion Include="ReactiveUI.Avalonia" Version="12.1.9" />
+        <PackageVersion Include="Serilog" Version="4.4.2" />
+        <PackageVersion Include="Serilog.Extensions.Logging" Version="10.0.0" />
+        <PackageVersion Include="Serilog.Sinks.Async" Version="2.2.0" />
+        <PackageVersion Include="Serilog.Sinks.File" Version="7.0.0" />
         <PackageVersion Include="TreeDataGrid.Avalonia" Version="12.0.0" />
     </ItemGroup>
 </Project>

@@ -17,6 +17,12 @@ public sealed class InMemoryStateService : IStateService
 
     public bool HasDataNotToSave { get; set; }
 
+    public Task Save<TData>(string key, TData? data)
+    {
+        Set(key, data);
+        return Task.CompletedTask;
+    }
+
     public void Set<TData>(string key, TData? data)
     {
         _entries[key] = _serializer.SerializeToString(data);

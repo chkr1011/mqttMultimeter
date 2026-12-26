@@ -40,6 +40,7 @@ public sealed class MqttMessageFlowIntegrationTests
             DroppedMessagesCount = 1,
             IsDroppingMessagesOnOverload = true
         };
+        using var applicationLog = new TemporaryApplicationLog();
         var state = new InMemoryStateService();
         state.Set(ConnectionPageState.Key, new ConnectionPageState());
         state.Set(PublishPageState.Key, new PublishPageState());
@@ -57,8 +58,8 @@ public sealed class MqttMessageFlowIntegrationTests
             new BrokerDashboardPageViewModel(mqtt, NullLogger<BrokerDashboardPageViewModel>.Instance),
             new PacketInspectorPageViewModel(mqtt),
             new InfoPageViewModel(updateService),
-            new LogPageViewModel(mqtt),
-            new SettingsPageViewModel(themeService, updateService),
+            new LogPageViewModel(mqtt, applicationLog.Log),
+            new SettingsPageViewModel(themeService, updateService, new LogSettingsViewModel(applicationLog.Log, state)),
             mqtt,
             themeService,
             updateService);

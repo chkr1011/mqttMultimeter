@@ -1,21 +1,30 @@
-﻿namespace mqttMultimeter.Pages.Log;
+﻿using Microsoft.Extensions.Logging;
+using mqttMultimeter.Logging;
 
-public sealed class LogItemViewModel
+namespace mqttMultimeter.Pages.Log;
+
+/// <summary>
+/// One row of the log page. <paramref name="level"/> is the level with the name its source gives it.
+/// </summary>
+public sealed class LogItemViewModel(ApplicationLogEntry entry, string level)
 {
-    public string? Exception { get; set; }
-    public bool IsError { get; set; }
+    public ApplicationLogEntry Entry { get; } = entry;
 
-    public bool IsInformation { get; set; }
+    public string? Exception => Entry.Exception;
 
-    public bool IsVerbose { get; set; }
+    public bool IsError => Entry.Level >= LogLevel.Error;
 
-    public bool IsWarning { get; set; }
+    public bool IsInformation => Entry.Level == LogLevel.Information;
 
-    public string? Level { get; set; }
+    public bool IsVerbose => Entry.Level <= LogLevel.Debug;
 
-    public string? Message { get; set; }
+    public bool IsWarning => Entry.Level == LogLevel.Warning;
 
-    public string? Source { get; set; }
+    public string Level { get; } = level;
 
-    public string? Timestamp { get; set; }
+    public string Message => Entry.Message;
+
+    public string Source => Entry.Source;
+
+    public DateTimeOffset Timestamp => Entry.Timestamp;
 }
