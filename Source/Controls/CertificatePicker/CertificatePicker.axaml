@@ -7,7 +7,7 @@
 
     <Style Selector="controls|CertificatePicker">
         <Setter Property="Template">
-            <ControlTemplate>
+            <ControlTemplate TargetType="{x:Type controls:CertificatePicker}">
                 <Grid ColumnDefinitions="*,Auto">
 
                     <!-- The status box -->
@@ -22,7 +22,7 @@
                             <TextBlock Text="No certificate selected"
                                        FontSize="12"
                                        VerticalAlignment="Center"
-                                       IsVisible="{Binding !IsCertificateSelected, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"
+                                       IsVisible="{CompiledBinding !IsCertificateSelected, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"
                                        Foreground="{DynamicResource AppSubtleForegroundBrush}" />
 
                             <TextBlock ToolTip.Tip="{TemplateBinding Path}"
@@ -31,7 +31,7 @@
                                        FontSize="12"
                                        TextTrimming="CharacterEllipsis"
                                        VerticalAlignment="Center"
-                                       IsVisible="{Binding IsCertificateSelected, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"
+                                       IsVisible="{TemplateBinding IsCertificateSelected}"
                                        Foreground="{DynamicResource AppSuccessForegroundBrush}" />
                         </Panel>
                     </Border>

@@ -9,11 +9,7 @@
         <controls:ProgressIndicatorViewModel />
     </Design.DataContext>
 
-    <Border Background="{DynamicResource AppSurfaceBrush}"
-            CornerRadius="10"
-            BoxShadow="0 12 32 0 #40000000"
-            BorderThickness="1"
-            BorderBrush="{DynamicResource AppDividerBrush}">
+    <Border Classes="modal_card">
         <StackPanel Margin="28,22">
             <PathIcon Data="{StaticResource spinner_ios_regular}"
                       Width="28"

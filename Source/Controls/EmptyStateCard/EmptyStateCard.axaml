@@ -1,0 +1,40 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:mqttMultimeter.Controls">
+
+    <Style Selector="controls|EmptyStateCard">
+        <Setter Property="HorizontalAlignment"
+                Value="Center" />
+        <Setter Property="VerticalAlignment"
+                Value="Center" />
+        <Setter Property="Margin"
+                Value="24" />
+        <Setter Property="Template">
+            <ControlTemplate TargetType="{x:Type controls:EmptyStateCard}">
+                <Border Classes="empty_state_card">
+                    <StackPanel Spacing="8"
+                                HorizontalAlignment="Center">
+                        <PathIcon Data="{TemplateBinding IconData}"
+                                  Width="24"
+                                  Height="24"
+                                  Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                                  HorizontalAlignment="Center" />
+                        <TextBlock Text="{TemplateBinding Title}"
+                                   FontSize="16"
+                                   FontWeight="SemiBold"
+                                   TextAlignment="Center"
+                                   HorizontalAlignment="Center" />
+                        <TextBlock Text="{TemplateBinding Description}"
+                                   Classes="form_hint"
+                                   FontSize="12.5"
+                                   TextAlignment="Center" />
+                        <ContentPresenter Content="{TemplateBinding ActionContent}"
+                                          IsVisible="{TemplateBinding HasActionContent}"
+                                          HorizontalAlignment="Center"
+                                          Margin="0,4,0,0" />
+                    </StackPanel>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+</Styles>

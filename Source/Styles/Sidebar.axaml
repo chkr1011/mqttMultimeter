@@ -10,7 +10,7 @@
         <Setter Property="TabStripPlacement"
                 Value="Left" />
         <Setter Property="Template">
-            <ControlTemplate>
+            <ControlTemplate TargetType="TabControl">
                 <Grid Background="{DynamicResource AppSurfaceBrush}">
                     <Grid ColumnDefinitions="Auto,Auto,*"
                           RowDefinitions="*">

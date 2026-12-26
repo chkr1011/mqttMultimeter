@@ -1,0 +1,23 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:mqttMultimeter.Controls">
+
+    <Style Selector="controls|CapabilityBadge">
+        <Setter Property="Template">
+            <ControlTemplate TargetType="{x:Type controls:CapabilityBadge}">
+                <Border Classes="badge"
+                        Classes.badge_success="{CompiledBinding IsSupported, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"
+                        Classes.badge_muted="{CompiledBinding !IsSupported, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}">
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="4">
+                        <TextBlock Text="{TemplateBinding Label}" />
+                        <TextBlock Text="✓"
+                                   IsVisible="{TemplateBinding IsSupported}" />
+                        <TextBlock Text="✕"
+                                   IsVisible="{CompiledBinding !IsSupported, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}" />
+                    </StackPanel>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+</Styles>

@@ -17,7 +17,16 @@
                 Value="{DynamicResource AppBadgeBackgroundBrush}" />
     </Style>
 
-    <Style Selector="Border.badge TextBlock">
+    <Style Selector="Border.badge_compact">
+        <Setter Property="CornerRadius"
+                Value="4" />
+        <Setter Property="Padding"
+                Value="5,1" />
+        <Setter Property="Background"
+                Value="{DynamicResource AppBadgeBackgroundBrush}" />
+    </Style>
+
+    <Style Selector="Border.badge TextBlock, Border.badge_compact TextBlock">
         <Setter Property="FontSize"
                 Value="11" />
         <Setter Property="FontWeight"
@@ -26,6 +35,11 @@
                 Value="{DynamicResource AppBadgeForegroundBrush}" />
         <Setter Property="FontFamily"
                 Value="{StaticResource MonospaceFontFamily}" />
+    </Style>
+
+    <Style Selector="Border.badge_compact TextBlock">
+        <Setter Property="FontSize"
+                Value="10.5" />
     </Style>
 
     <Style Selector="Border.badge_retain">
@@ -38,6 +52,16 @@
     <Style Selector="Border.badge_retain > TextBlock">
         <Setter Property="Text"
                 Value="R" />
+        <Setter Property="Foreground"
+                Value="{DynamicResource AppRetainBadgeForegroundBrush}" />
+    </Style>
+
+    <Style Selector="Border.badge_retain_pill">
+        <Setter Property="Background"
+                Value="{DynamicResource AppRetainBadgeBackgroundBrush}" />
+    </Style>
+
+    <Style Selector="Border.badge_retain_pill TextBlock">
         <Setter Property="Foreground"
                 Value="{DynamicResource AppRetainBadgeForegroundBrush}" />
     </Style>
@@ -97,6 +121,11 @@
                 Value="{DynamicResource AppInfoBadgeForegroundBrush}" />
     </Style>
 
+    <Style Selector="Border.badge_info PathIcon">
+        <Setter Property="Foreground"
+                Value="{DynamicResource AppInfoBadgeForegroundBrush}" />
+    </Style>
+
     <Style Selector="Border.badge_muted">
         <Setter Property="Background"
                 Value="{DynamicResource AppBadgeBackgroundBrush}" />
@@ -107,4 +136,8 @@
                 Value="{DynamicResource AppSubtleForegroundBrush}" />
     </Style>
 
+    <Style Selector="Border.badge_muted PathIcon">
+        <Setter Property="Foreground"
+                Value="{DynamicResource AppSubtleForegroundBrush}" />
+    </Style>
 </Styles>

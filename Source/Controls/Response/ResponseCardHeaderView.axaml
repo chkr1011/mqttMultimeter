@@ -1,0 +1,85 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:mqttMultimeter.Controls"
+             x:Class="mqttMultimeter.Controls.ResponseCardHeaderView"
+             x:Name="Root"
+             x:DataType="controls:MqttResponseViewModelBase">
+
+    <Border Classes="response_header">
+        <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Grid.Column="0"
+                        Orientation="Horizontal"
+                        Spacing="8"
+                        VerticalAlignment="Center">
+                <TextBlock Text="Response"
+                           Classes="response_title" />
+
+                <Border Classes="badge badge_info"
+                        ToolTip.Tip="{CompiledBinding #Root.PacketTypeToolTip, Mode=OneWay}"
+                        IsVisible="{CompiledBinding #Root.AlwaysShowPacketType, Mode=OneWay}">
+                    <TextBlock Text="{CompiledBinding PacketTypeBadgeText, Mode=OneWay}" />
+                </Border>
+
+                <Panel IsVisible="{CompiledBinding !#Root.AlwaysShowPacketType, Mode=OneWay}">
+                    <Border Classes="badge badge_info"
+                            ToolTip.Tip="{CompiledBinding #Root.PacketTypeToolTip, Mode=OneWay}"
+                            IsVisible="{CompiledBinding HasResponse, Mode=OneWay}">
+                        <TextBlock Text="{CompiledBinding PacketTypeBadgeText, Mode=OneWay}" />
+                    </Border>
+                </Panel>
+
+                <!-- Success badge -->
+                <Border Classes="badge badge_success"
+                        IsVisible="{CompiledBinding IsSuccess, Mode=OneWay}">
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="5"
+                                VerticalAlignment="Center">
+                        <PathIcon Data="{StaticResource checkmark_circle_regular}"
+                                  Width="12"
+                                  Height="12" />
+                        <TextBlock Text="{CompiledBinding StatusBadgeText, Mode=OneWay}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Warning badge -->
+                <Border Classes="badge badge_warning"
+                        IsVisible="{CompiledBinding IsWarning, Mode=OneWay}">
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="5"
+                                VerticalAlignment="Center">
+                        <PathIcon Data="{StaticResource warning_regular}"
+                                  Width="12"
+                                  Height="12" />
+                        <TextBlock Text="{CompiledBinding StatusBadgeText, Mode=OneWay}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Error badge -->
+                <Border Classes="badge badge_error"
+                        IsVisible="{CompiledBinding IsError, Mode=OneWay}">
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="5"
+                                VerticalAlignment="Center">
+                        <PathIcon Data="{StaticResource error_circle_regular}"
+                                  Width="12"
+                                  Height="12" />
+                        <TextBlock Text="{CompiledBinding StatusBadgeText, Mode=OneWay}" />
+                    </StackPanel>
+                </Border>
+
+                <ContentPresenter Content="{CompiledBinding #Root.ExtraBadges, Mode=OneWay}"
+                                  IsVisible="{CompiledBinding #Root.HasExtraBadges, Mode=OneWay}"
+                                  VerticalAlignment="Center" />
+            </StackPanel>
+
+            <TextBlock Grid.Column="1"
+                       IsVisible="{CompiledBinding HasResponse, Mode=OneWay}"
+                       Text="{CompiledBinding Timestamp, StringFormat={}{0:HH:mm:ss.fff}, Mode=OneWay}"
+                       ToolTip.Tip="{CompiledBinding Timestamp, StringFormat={}{0:yyyy-MM-dd HH:mm:ss.fff}, Mode=OneWay}"
+                       Classes="code_text"
+                       FontSize="11.5"
+                       Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                       VerticalAlignment="Center" />
+        </Grid>
+    </Border>
+</UserControl>
