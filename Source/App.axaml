@@ -79,6 +79,7 @@
         <StyleInclude Source="/Styles/Text.axaml" />
 
         <StyleInclude Source="/Styles/Components.axaml" />
+        <StyleInclude Source="/Styles/Response.axaml" />
         <StyleInclude Source="/Styles/Sidebar.axaml" />
 
         <StyleInclude Source="/Controls/GroupBox.axaml" />

@@ -1,0 +1,145 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Style Selector="Border.response_card">
+        <Setter Property="Background"
+                Value="{DynamicResource AppSurfaceBrush}" />
+        <Setter Property="BorderBrush"
+                Value="{DynamicResource AppDividerBrush}" />
+        <Setter Property="BorderThickness"
+                Value="1" />
+        <Setter Property="CornerRadius"
+                Value="8" />
+    </Style>
+
+    <Style Selector="Border.response_header">
+        <Setter Property="Background"
+                Value="{DynamicResource AppHeaderSurfaceBrush}" />
+        <Setter Property="BorderBrush"
+                Value="{DynamicResource AppDividerBrush}" />
+        <Setter Property="BorderThickness"
+                Value="0,0,0,1" />
+        <Setter Property="CornerRadius"
+                Value="7,7,0,0" />
+        <Setter Property="Padding"
+                Value="12,8" />
+    </Style>
+
+    <Style Selector="Border.response_section">
+        <Setter Property="Background"
+                Value="{DynamicResource AppBackgroundBrush}" />
+        <Setter Property="BorderBrush"
+                Value="{DynamicResource AppDividerBrush}" />
+        <Setter Property="BorderThickness"
+                Value="1" />
+        <Setter Property="CornerRadius"
+                Value="6" />
+        <Setter Property="Padding"
+                Value="12,10" />
+    </Style>
+
+    <Style Selector="TextBlock.response_title">
+        <Setter Property="FontSize"
+                Value="13" />
+        <Setter Property="FontWeight"
+                Value="SemiBold" />
+        <Setter Property="VerticalAlignment"
+                Value="Center" />
+    </Style>
+
+    <Style Selector="TextBlock.response_section_title">
+        <Setter Property="FontSize"
+                Value="11.5" />
+        <Setter Property="FontWeight"
+                Value="SemiBold" />
+        <Setter Property="Foreground"
+                Value="{DynamicResource AppSubtleForegroundBrush}" />
+        <Setter Property="Margin"
+                Value="0,0,0,8" />
+    </Style>
+
+    <Style Selector="TextBlock.response_field_label">
+        <Setter Property="FontSize"
+                Value="12" />
+        <Setter Property="Foreground"
+                Value="{DynamicResource AppSubtleForegroundBrush}" />
+        <Setter Property="VerticalAlignment"
+                Value="Center" />
+        <Setter Property="Margin"
+                Value="0,3,14,3" />
+    </Style>
+
+    <Style Selector="SelectableTextBlock.response_field_value">
+        <Setter Property="FontFamily"
+                Value="{StaticResource MonospaceFontFamily}" />
+        <Setter Property="FontSize"
+                Value="12.5" />
+        <Setter Property="VerticalAlignment"
+                Value="Center" />
+        <Setter Property="Margin"
+                Value="0,3,0,3" />
+        <Setter Property="TextWrapping"
+                Value="Wrap" />
+    </Style>
+
+    <Style Selector="TextBlock.response_empty_text">
+        <Setter Property="FontSize"
+                Value="12.5" />
+        <Setter Property="Foreground"
+                Value="{DynamicResource AppSubtleForegroundBrush}" />
+        <Setter Property="VerticalAlignment"
+                Value="Center" />
+    </Style>
+
+    <Style Selector="TabControl.response_tabs">
+        <Setter Property="Margin"
+                Value="0" />
+        <Setter Property="Padding"
+                Value="0" />
+    </Style>
+
+    <Style Selector="TabControl.response_tabs /template/ ItemsPresenter#PART_ItemsPresenter">
+        <Setter Property="Margin"
+                Value="12,2,12,0" />
+    </Style>
+
+    <Style Selector="TabControl.response_tabs > TabItem">
+        <Setter Property="FontSize"
+                Value="12.5" />
+        <Setter Property="MinHeight"
+                Value="30" />
+        <Setter Property="Padding"
+                Value="0,0,14,0" />
+    </Style>
+
+    <Style Selector="GridSplitter.response_splitter">
+        <Setter Property="Height"
+                Value="6" />
+        <Setter Property="MinHeight"
+                Value="6" />
+        <Setter Property="Margin"
+                Value="0,4" />
+        <Setter Property="HorizontalAlignment"
+                Value="Stretch" />
+        <Setter Property="ResizeBehavior"
+                Value="PreviousAndNext" />
+        <Setter Property="ResizeDirection"
+                Value="Rows" />
+        <Setter Property="Width"
+                Value="NaN" />
+        <Setter Property="MinWidth"
+                Value="0" />
+        <Setter Property="Background"
+                Value="Transparent" />
+        <Setter Property="Cursor"
+                Value="SizeNorthSouth" />
+        <Setter Property="IsTabStop"
+                Value="False" />
+    </Style>
+
+    <Style Selector="GridSplitter.response_splitter:pointerover">
+        <Setter Property="Background"
+                Value="{DynamicResource AppDividerBrush}" />
+    </Style>
+
+</Styles>
