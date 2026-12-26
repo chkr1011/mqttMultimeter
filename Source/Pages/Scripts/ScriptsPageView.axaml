@@ -1,0 +1,100 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:scripts="clr-namespace:mqttMultimeter.Pages.Scripts"
+             xmlns:controls="clr-namespace:mqttMultimeter.Controls"
+             Design.Width="900"
+             Design.Height="600"
+             x:Class="mqttMultimeter.Pages.Scripts.ScriptsPageView"
+             x:DataType="scripts:ScriptsPageViewModel">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="/Pages/Scripts/ScriptItemListItem.axaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <controls:Overlay IsOverlayVisible="{Binding Path=OverlayContent, Converter={x:Static ObjectConverters.IsNotNull}, Mode=OneWay}"
+                      OverlayContent="{Binding OverlayContent, Mode=OneWay}">
+
+        <Grid ColumnDefinitions="*,Auto,3*">
+
+            <!-- Left pane: list of scripts + templates + state store status -->
+            <Grid Background="{DynamicResource AppSurfaceBrush}"
+                  RowDefinitions="Auto,*,Auto">
+
+                <StackPanel Orientation="Horizontal"
+                            Grid.Row="0"
+                            Classes="tool_bar"
+                            Margin="0">
+                    <Button ToolTip.Tip="Add new blank JavaScript item"
+                            Classes="tool_bar_button"
+                            Command="{CompiledBinding AddItem, Mode=OneTime}">
+                        <PathIcon Data="{StaticResource add_square_regular}" />
+                    </Button>
+
+                    <Button x:Name="TemplatesButton"
+                            ToolTip.Tip="Create script from starter template"
+                            Classes="tool_bar_button"
+                            Padding="6,4">
+                        <StackPanel Orientation="Horizontal"
+                                    Spacing="4">
+                            <PathIcon Data="{StaticResource code_regular}" />
+                            <TextBlock Text="Templates"
+                                       FontSize="12"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <Separator Classes="tool_bar_separator" />
+
+                    <Button ToolTip.Tip="Remove all scripts"
+                            Classes="tool_bar_button"
+                            Command="{CompiledBinding Items.Clear, Mode=OneTime}">
+                        <PathIcon Data="{StaticResource delete_regular}" />
+                    </Button>
+                </StackPanel>
+
+                <ListBox Background="Transparent"
+                         ItemTemplate="{StaticResource ScriptItemViewModelListItem}"
+                         Grid.Row="1"
+                         SelectedItem="{CompiledBinding Items.SelectedItem, Mode=TwoWay}"
+                         ItemsSource="{CompiledBinding Items.Collection, Mode=OneWay}"
+                         x:Name="PART_Items" />
+
+                <!-- Bottom session store bar -->
+                <Border Grid.Row="2"
+                        Padding="10,6"
+                        BorderThickness="0,1,0,0"
+                        BorderBrush="{DynamicResource AppDividerBrush}">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <Border Grid.Column="0"
+                                Classes="badge"
+                                HorizontalAlignment="Left"
+                                VerticalAlignment="Center"
+                                ToolTip.Tip="In-memory key-value entries shared across script executions via state.get(...) and state.set(...)">
+                            <TextBlock Text="{CompiledBinding SessionStoreBadgeText, Mode=OneWay}" />
+                        </Border>
+
+                        <Button Grid.Column="1"
+                                Padding="8,3"
+                                FontSize="11.5"
+                                ToolTip.Tip="Clear all keys in the in-memory script session store"
+                                Command="{CompiledBinding ClearSessionStore, Mode=OneTime}"
+                                Content="Reset State" />
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- Vertical splitter -->
+            <GridSplitter Grid.Column="1"
+                          Width="2" />
+
+            <!-- Selected script editor -->
+            <ContentPresenter Margin="10"
+                              Grid.Column="2"
+                              Content="{Binding ElementName=PART_Items, Path=SelectedItem, Mode=OneWay}" />
+        </Grid>
+
+    </controls:Overlay>
+</UserControl>

@@ -9,6 +9,7 @@ using mqttMultimeter.Pages.Info;
 using mqttMultimeter.Pages.Log;
 using mqttMultimeter.Pages.PacketInspector;
 using mqttMultimeter.Pages.Publish;
+using mqttMultimeter.Pages.Scripts;
 using mqttMultimeter.Pages.Settings;
 using mqttMultimeter.Pages.Subscriptions;
 using mqttMultimeter.Pages.TopicExplorer;
@@ -33,6 +34,8 @@ sealed class ViewLocator : IDataTemplate
             PublishItemViewModel => new PublishItemView(),
             SubscriptionsPageViewModel => new SubscriptionsPageView(),
             SubscriptionItemViewModel => new SubscriptionItemView(),
+            ScriptsPageViewModel => new ScriptsPageView(),
+            ScriptItemViewModel => new ScriptItemView(),
             InflightPageViewModel => new InflightPageView(),
             PacketInspectorPageViewModel => new PacketInspectorPageView(),
             TopicExplorerPageViewModel => new TopicExplorerPageView(),

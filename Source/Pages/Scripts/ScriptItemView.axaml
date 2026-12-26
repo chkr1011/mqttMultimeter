@@ -1,0 +1,334 @@
+<UserControl x:Class="mqttMultimeter.Pages.Scripts.ScriptItemView"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:avaloniaEdit="https://github.com/avaloniaui/avaloniaedit"
+             xmlns:scripts="clr-namespace:mqttMultimeter.Pages.Scripts"
+             Design.Height="600"
+             Design.Width="900"
+             x:DataType="scripts:ScriptItemViewModel">
+
+    <Grid RowDefinitions="Auto,Auto,2*,Auto,*">
+
+        <!-- Header: Script name + Run / Stop buttons -->
+        <Grid Grid.Row="0"
+              ColumnDefinitions="*,Auto,Auto">
+            <TextBox Grid.Column="0"
+                     Text="{CompiledBinding Name, Mode=TwoWay}"
+                     PlaceholderText="Script name"
+                     Classes="page_item_name" />
+
+            <Button Grid.Column="1"
+                    MinWidth="110"
+                    Margin="10,0,0,0"
+                    Classes="accent image_button"
+                    IsVisible="{CompiledBinding CanRun, Mode=OneWay}"
+                    Command="{CompiledBinding RunOrTestAsync, Mode=OneTime}">
+                <StackPanel>
+                    <PathIcon Data="{StaticResource play_regular}" />
+                    <TextBlock Text="{CompiledBinding PrimaryActionText, Mode=OneWay}" />
+                </StackPanel>
+            </Button>
+
+            <Button Grid.Column="2"
+                    MinWidth="110"
+                    Margin="10,0,0,0"
+                    Classes="image_button"
+                    IsVisible="{CompiledBinding IsRunning, Mode=OneWay}"
+                    Command="{CompiledBinding Stop, Mode=OneTime}">
+                <StackPanel>
+                    <PathIcon Data="{StaticResource stop_regular}" />
+                    <TextBlock Text="Stop" />
+                </StackPanel>
+            </Button>
+        </Grid>
+
+        <!-- Script mode & hook binding configuration -->
+        <Border Grid.Row="1"
+                Margin="0,10,0,0"
+                Padding="10,8"
+                CornerRadius="6"
+                Background="{DynamicResource AppSurfaceBrush}"
+                BorderBrush="{DynamicResource AppDividerBrush}"
+                BorderThickness="1">
+            <StackPanel Spacing="6">
+                <Grid ColumnDefinitions="Auto,240,Auto,Auto,*">
+                    <Label Grid.Column="0"
+                           Content="Mode"
+                           VerticalAlignment="Center"
+                           Margin="0,0,8,0" />
+
+                    <ComboBox Grid.Column="1"
+                              HorizontalAlignment="Stretch"
+                              ItemsSource="{CompiledBinding HookTypeOptions, Mode=OneTime}"
+                              SelectedItem="{CompiledBinding SelectedHookType, Mode=TwoWay}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate DataType="{x:Type scripts:ScriptHookTypeOption}">
+                                <TextBlock Text="{CompiledBinding DisplayName, Mode=OneWay}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+
+                    <CheckBox Grid.Column="2"
+                              Margin="14,0,0,0"
+                              Content="Enabled"
+                              VerticalAlignment="Center"
+                              IsVisible="{CompiledBinding IsHook, Mode=OneWay}"
+                              IsChecked="{CompiledBinding IsEnabled, Mode=TwoWay}" />
+
+                    <Label Grid.Column="3"
+                           Margin="14,0,8,0"
+                           Content="Topic filter"
+                           VerticalAlignment="Center"
+                           IsVisible="{CompiledBinding IsHook, Mode=OneWay}" />
+
+                    <TextBox Grid.Column="4"
+                             Classes="code_text"
+                             PlaceholderText="e.g. sensors/+/raw or # (empty = all topics)"
+                             VerticalAlignment="Center"
+                             IsVisible="{CompiledBinding IsHook, Mode=OneWay}"
+                             Text="{CompiledBinding TopicFilter, Mode=TwoWay}" />
+                </Grid>
+
+                <TextBlock Text="{CompiledBinding HookHintText, Mode=OneWay}"
+                           FontSize="11.5"
+                           Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                           TextWrapping="Wrap" />
+            </StackPanel>
+        </Border>
+
+        <!-- JavaScript Code Editor -->
+        <Border Grid.Row="2"
+                Margin="0,10,0,0"
+                CornerRadius="6"
+                Background="{DynamicResource TextControlBackground}"
+                BorderBrush="{DynamicResource TextControlBorderBrush}"
+                BorderThickness="1">
+            <Grid RowDefinitions="Auto,*">
+                <Border Grid.Row="0"
+                        CornerRadius="5,5,0,0"
+                        Background="{DynamicResource AppSurfaceBrush}"
+                        BorderThickness="0,0,0,1"
+                        BorderBrush="{DynamicResource AppDividerBrush}">
+                    <Grid Classes="tool_bar"
+                          Background="Transparent"
+                          ColumnDefinitions="Auto,*,Auto">
+                        <StackPanel Grid.Column="0"
+                                    Orientation="Horizontal"
+                                    Classes="tool_bar"
+                                    Background="Transparent">
+                            <Button x:Name="CopyCodeButton"
+                                    Classes="tool_bar_button"
+                                    ToolTip.Tip="Copy script to clipboard">
+                                <PathIcon Data="{StaticResource copy_regular}" />
+                            </Button>
+                            <Button x:Name="LoadCodeButton"
+                                    Classes="tool_bar_button"
+                                    ToolTip.Tip="Load JavaScript from file">
+                                <PathIcon Data="{StaticResource folder_open_regular}" />
+                            </Button>
+                            <Button x:Name="SaveCodeButton"
+                                    Classes="tool_bar_button"
+                                    ToolTip.Tip="Save JavaScript to file">
+                                <PathIcon Data="{StaticResource save_regular}" />
+                            </Button>
+                            <Separator Classes="tool_bar_separator" />
+                            <Button x:Name="IncreaseFontButton"
+                                    Classes="tool_bar_button"
+                                    ToolTip.Tip="Increase font size">
+                                <PathIcon Data="{StaticResource zoom_in_regular}" />
+                            </Button>
+                            <Button x:Name="DecreaseFontButton"
+                                    Classes="tool_bar_button"
+                                    ToolTip.Tip="Decrease font size">
+                                <PathIcon Data="{StaticResource zoom_out_regular}" />
+                            </Button>
+                        </StackPanel>
+
+                        <Border Grid.Column="2"
+                                Classes="badge"
+                                VerticalAlignment="Center"
+                                Margin="0,0,8,0">
+                            <TextBlock Text="JavaScript (ES2023)" />
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <avaloniaEdit:TextEditor Grid.Row="1"
+                                         x:Name="PART_CodeEditor"
+                                         Margin="6"
+                                         Classes="code_text"
+                                         Background="Transparent"
+                                         BorderThickness="0"
+                                         ShowLineNumbers="True"
+                                         FontFamily="{StaticResource MonospaceFontFamily}" />
+            </Grid>
+        </Border>
+
+        <!-- Horizontal Splitter -->
+        <GridSplitter Grid.Row="3"
+                      Height="5"
+                      Margin="0,6"
+                      ResizeDirection="Rows"
+                      HorizontalAlignment="Stretch"
+                      Background="{DynamicResource AppDividerBrush}" />
+
+        <!-- Bottom Console & Test Sandbox -->
+        <Border Grid.Row="4"
+                CornerRadius="6"
+                Background="{DynamicResource AppSurfaceBrush}"
+                BorderBrush="{DynamicResource AppDividerBrush}"
+                BorderThickness="1">
+            <Grid RowDefinitions="*">
+                <TabControl Padding="8,4,8,8"
+                            SelectedIndex="{CompiledBinding SelectedOutputTabIndex, Mode=TwoWay}">
+
+                    <!-- Tab 1: Console Output -->
+                    <TabItem Header="Console">
+                        <Grid RowDefinitions="Auto,*">
+                            <Grid Grid.Row="0"
+                                  ColumnDefinitions="Auto,*,Auto"
+                                  Margin="0,0,0,6">
+                                <StackPanel Grid.Column="0"
+                                            Orientation="Horizontal"
+                                            Spacing="4">
+                                    <Button Classes="tool_bar_button"
+                                            ToolTip.Tip="Clear console and preview output"
+                                            Command="{CompiledBinding ClearConsole, Mode=OneTime}">
+                                        <PathIcon Data="{StaticResource delete_regular}" />
+                                    </Button>
+                                    <Button x:Name="CopyConsoleButton"
+                                            Classes="tool_bar_button"
+                                            ToolTip.Tip="Copy console output">
+                                        <PathIcon Data="{StaticResource copy_regular}" />
+                                    </Button>
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="2"
+                                            Orientation="Horizontal"
+                                            Spacing="6"
+                                            VerticalAlignment="Center"
+                                            IsVisible="{CompiledBinding HasExecutionStatus, Mode=OneWay}">
+                                    <Border Classes="badge">
+                                        <TextBlock Text="{CompiledBinding LastExecutionStatusText, Mode=OneWay}" />
+                                    </Border>
+                                    <Border Classes="badge"
+                                            IsVisible="{CompiledBinding LastExecutionDurationText, Converter={x:Static StringConverters.IsNotNullOrEmpty}, Mode=OneWay}">
+                                        <TextBlock Text="{CompiledBinding LastExecutionDurationText, Mode=OneWay}" />
+                                    </Border>
+                                </StackPanel>
+                            </Grid>
+
+                            <TextBox Grid.Row="1"
+                                     Classes="code_text"
+                                     IsReadOnly="True"
+                                     AcceptsReturn="True"
+                                     TextWrapping="NoWrap"
+                                     VerticalAlignment="Stretch"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                                     ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                     PlaceholderText="Console output from console.log(...) and live hook executions will appear here."
+                                     Text="{CompiledBinding ConsoleOutput, Mode=OneWay}" />
+                        </Grid>
+                    </TabItem>
+
+                    <!-- Tab 2: Test Sandbox & Result Preview -->
+                    <TabItem Header="Test Sandbox &amp; Output">
+                        <Grid ColumnDefinitions="*,10,*">
+                            <!-- Sample Input (for testing hooks offline) -->
+                            <Grid Grid.Column="0"
+                                  RowDefinitions="Auto,Auto,Auto,*">
+                                <Grid Grid.Row="0"
+                                      ColumnDefinitions="Auto,*"
+                                      Margin="0,0,0,6">
+                                    <Label Grid.Column="0"
+                                           Content="Sample topic"
+                                           VerticalAlignment="Center"
+                                           Margin="0,0,8,0" />
+                                    <TextBox Grid.Column="1"
+                                             Classes="code_text"
+                                             PlaceholderText="sensors/demo/raw"
+                                             Text="{CompiledBinding SampleTopic, Mode=TwoWay}" />
+                                </Grid>
+
+                                <Grid Grid.Row="1"
+                                      ColumnDefinitions="Auto,*"
+                                      Margin="0,0,0,6"
+                                      IsVisible="{CompiledBinding IsAutoResponder, Mode=OneWay}">
+                                    <Label Grid.Column="0"
+                                           Content="Response topic"
+                                           VerticalAlignment="Center"
+                                           Margin="0,0,8,0" />
+                                    <TextBox Grid.Column="1"
+                                             Classes="code_text"
+                                             PlaceholderText="Optional MQTT 5.0 response topic"
+                                             Text="{CompiledBinding SampleResponseTopic, Mode=TwoWay}" />
+                                </Grid>
+
+                                <StackPanel Grid.Row="2"
+                                            Orientation="Horizontal"
+                                            Spacing="12"
+                                            Margin="0,0,0,6">
+                                    <TextBlock Text="Sample payload:"
+                                               VerticalAlignment="Center"
+                                               FontSize="12" />
+                                    <CheckBox Classes="radio-button"
+                                              Content="Text / JSON"
+                                              IsChecked="{CompiledBinding SampleIsText, Mode=TwoWay}" />
+                                    <CheckBox Classes="radio-button"
+                                              Content="HEX bytes"
+                                              IsChecked="{CompiledBinding SampleIsHex, Mode=TwoWay}" />
+                                </StackPanel>
+
+                                <TextBox Grid.Row="3"
+                                         Classes="code_text"
+                                         AcceptsReturn="True"
+                                         VerticalAlignment="Stretch"
+                                         ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                                         ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                         PlaceholderText="Sample input payload for testing decoders, pre-processors, or auto-responders"
+                                         Text="{CompiledBinding SamplePayload, Mode=TwoWay}" />
+                            </Grid>
+
+                            <!-- Output / Preview -->
+                            <Grid Grid.Column="2"
+                                  RowDefinitions="Auto,*">
+                                <Grid Grid.Row="0"
+                                      ColumnDefinitions="*,Auto"
+                                      Margin="0,0,0,6">
+                                    <TextBlock Grid.Column="0"
+                                               Text="Result / Decoded Preview"
+                                               FontWeight="SemiBold"
+                                               VerticalAlignment="Center" />
+                                    <StackPanel Grid.Column="1"
+                                                Orientation="Horizontal"
+                                                Spacing="6"
+                                                IsVisible="{CompiledBinding HasExecutionStatus, Mode=OneWay}">
+                                        <Border Classes="badge">
+                                            <TextBlock Text="{CompiledBinding LastExecutionStatusText, Mode=OneWay}" />
+                                        </Border>
+                                        <Border Classes="badge"
+                                                IsVisible="{CompiledBinding LastExecutionDurationText, Converter={x:Static StringConverters.IsNotNullOrEmpty}, Mode=OneWay}">
+                                            <TextBlock Text="{CompiledBinding LastExecutionDurationText, Mode=OneWay}" />
+                                        </Border>
+                                    </StackPanel>
+                                </Grid>
+
+                                <TextBox Grid.Row="1"
+                                         Classes="code_text"
+                                         IsReadOnly="True"
+                                         AcceptsReturn="True"
+                                         VerticalAlignment="Stretch"
+                                         ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                                         ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                         PlaceholderText="Click 'Run' or 'Test Hook' to inspect the return value, decoded payload, transformed message, or mock replies."
+                                         Text="{CompiledBinding TestPreviewOutput, Mode=OneWay}" />
+                            </Grid>
+                        </Grid>
+                    </TabItem>
+
+                </TabControl>
+            </Grid>
+        </Border>
+
+    </Grid>
+</UserControl>
