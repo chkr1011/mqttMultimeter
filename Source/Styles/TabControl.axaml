@@ -1,18 +1,16 @@
 ﻿<Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:mqttMultimeter.Controls">
     <Design.PreviewWith>
         <Border Padding="20"
                 Background="{DynamicResource AppBackgroundBrush}">
             <TabControl Width="480"
                         Height="240">
-                <TabItem Header="Payload">
-                    <TextBlock Text="Payload content" />
+                <TabItem Header="Console">
+                    <TextBlock Text="Console content" />
                 </TabItem>
-                <TabItem Header="Properties">
-                    <TextBlock Text="Properties content" />
-                </TabItem>
-                <TabItem Header="User Properties">
-                    <TextBlock Text="User properties content" />
+                <TabItem Header="Test Sandbox &amp; Output">
+                    <TextBlock Text="Sandbox content" />
                 </TabItem>
             </TabControl>
         </Border>
@@ -23,8 +21,6 @@
                 Value="0" />
         <Setter Property="Padding"
                 Value="0,10,0,0" />
-        <Setter Property="ClipToBounds"
-                Value="False" />
         <Setter Property="Template">
             <ControlTemplate>
                 <Border BorderBrush="{TemplateBinding BorderBrush}"
@@ -32,21 +28,19 @@
                         CornerRadius="{TemplateBinding CornerRadius}"
                         Background="{TemplateBinding Background}"
                         HorizontalAlignment="{TemplateBinding HorizontalAlignment}"
-                        VerticalAlignment="{TemplateBinding VerticalAlignment}"
-                        ClipToBounds="False">
-                    <DockPanel ClipToBounds="False">
-                        <Border Name="PART_TabStripBorder"
-                                DockPanel.Dock="{TemplateBinding TabStripPlacement}"
-                                Background="{DynamicResource AppTabStripBackgroundBrush}"
-                                BorderBrush="{DynamicResource AppTabStripBorderBrush}"
-                                BorderThickness="0,0,0,1"
-                                CornerRadius="6,6,0,0"
-                                Padding="10,6,10,0"
-                                ClipToBounds="False">
+                        VerticalAlignment="{TemplateBinding VerticalAlignment}">
+                    <DockPanel>
+                        <Panel Name="PART_TabStripContainer"
+                               DockPanel.Dock="{TemplateBinding TabStripPlacement}">
+                            <controls:ConnectedTabStripChrome Name="PART_TabStripChrome"
+                                                              CornerRadius="5,5,0,0"
+                                                              StripBackground="{DynamicResource AppTabStripBackgroundBrush}"
+                                                              ActiveTabBackground="{DynamicResource AppTabItemSelectedBackgroundBrush}"
+                                                              StrokeBrush="{DynamicResource AppTabItemSelectedBorderBrush}" />
                             <ItemsPresenter Name="PART_ItemsPresenter"
-                                            ItemsPanel="{TemplateBinding ItemsPanel}"
-                                            ClipToBounds="False" />
-                        </Border>
+                                            Margin="10,6,10,0"
+                                            ItemsPanel="{TemplateBinding ItemsPanel}" />
+                        </Panel>
 
                         <ContentPresenter Name="PART_SelectedContentHost"
                                           Margin="{TemplateBinding Padding}"
@@ -70,81 +64,31 @@
         <Setter Property="Background"
                 Value="Transparent" />
         <Setter Property="Padding"
-                Value="16,7" />
+                Value="16,7,16,8" />
         <Setter Property="Margin"
                 Value="0" />
         <Setter Property="MinHeight"
                 Value="34" />
         <Setter Property="Cursor"
                 Value="Hand" />
-        <Setter Property="ClipToBounds"
-                Value="False" />
         <Setter Property="VerticalContentAlignment"
                 Value="Center" />
         <Setter Property="Template">
             <ControlTemplate>
-                <Panel ClipToBounds="False">
-                    <!-- Main upper tab body with rounded top corners -->
-                    <Border Name="PART_MainBorder"
-                            Background="{TemplateBinding Background}"
-                            BorderBrush="Transparent"
-                            BorderThickness="1,1,1,0"
-                            CornerRadius="8,8,0,0"
-                            Padding="{TemplateBinding Padding}">
-                        <ContentPresenter Name="PART_ContentPresenter"
-                                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                                          Content="{TemplateBinding Header}"
-                                          ContentTemplate="{TemplateBinding HeaderTemplate}"
-                                          FontFamily="{TemplateBinding FontFamily}"
-                                          FontSize="{TemplateBinding FontSize}"
-                                          FontWeight="{TemplateBinding FontWeight}" />
-                    </Border>
-
-                    <!-- Subtle vertical divider on inactive tabs (covered automatically when next tab is selected/hovered) -->
-                    <Rectangle Name="PART_RightSeparator"
-                               Width="1"
-                               Height="16"
-                               Margin="0,0,-1,0"
-                               HorizontalAlignment="Right"
-                               VerticalAlignment="Center"
-                               IsHitTestVisible="False"
-                               Opacity="0.8"
-                               Fill="{DynamicResource AppTabStripBorderBrush}" />
-
-                    <!-- Bottom-left outward concave fillet curve (active tab only) -->
-                    <Panel Name="PART_LeftFillet"
-                           Width="7"
-                           Height="7"
-                           Margin="-6,0,0,0"
-                           HorizontalAlignment="Left"
-                           VerticalAlignment="Bottom"
-                           IsHitTestVisible="False"
-                           IsVisible="False"
-                           ClipToBounds="False">
-                        <Path Data="M 7,0 L 7,7 L 0,7 L 0,6.5 L 0.5,6.5 A 6,6 0 0 0 6.5,0.5 L 6.5,0 Z"
-                              Fill="{DynamicResource AppTabItemSelectedBackgroundBrush}" />
-                        <Path Data="M 0,6.5 L 0.5,6.5 A 6,6 0 0 0 6.5,0.5 L 6.5,0"
-                              Stroke="{DynamicResource AppTabItemSelectedBorderBrush}"
-                              StrokeThickness="1" />
-                    </Panel>
-
-                    <!-- Bottom-right outward concave fillet curve (active tab only) -->
-                    <Panel Name="PART_RightFillet"
-                           Width="7"
-                           Height="7"
-                           Margin="0,0,-6,0"
-                           HorizontalAlignment="Right"
-                           VerticalAlignment="Bottom"
-                           IsHitTestVisible="False"
-                           IsVisible="False"
-                           ClipToBounds="False">
-                        <Path Data="M 0,0 L 0.5,0 L 0.5,0.5 A 6,6 0 0 0 6.5,6.5 L 7,6.5 L 7,7 L 0,7 Z"
-                              Fill="{DynamicResource AppTabItemSelectedBackgroundBrush}" />
-                        <Path Data="M 0.5,0 L 0.5,0.5 A 6,6 0 0 0 6.5,6.5 L 7,6.5"
-                              Stroke="{DynamicResource AppTabItemSelectedBorderBrush}"
-                              StrokeThickness="1" />
-                    </Panel>
+                <Panel Background="Transparent">
+                    <Border Name="PART_HoverBorder"
+                            Margin="6,2,6,4"
+                            CornerRadius="6"
+                            Background="Transparent" />
+                    <ContentPresenter Name="PART_ContentPresenter"
+                                      Margin="{TemplateBinding Padding}"
+                                      HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                      Content="{TemplateBinding Header}"
+                                      ContentTemplate="{TemplateBinding HeaderTemplate}"
+                                      FontFamily="{TemplateBinding FontFamily}"
+                                      FontSize="{TemplateBinding FontSize}"
+                                      FontWeight="{TemplateBinding FontWeight}" />
                 </Panel>
             </ControlTemplate>
         </Setter>
@@ -155,40 +99,14 @@
                 Value="{DynamicResource AppBadgeForegroundBrush}" />
     </Style>
 
-    <Style Selector="TabControl:not(.sidebar) > TabItem:pointerover:not(:selected) /template/ Border#PART_MainBorder">
+    <Style Selector="TabControl:not(.sidebar) > TabItem:pointerover:not(:selected) /template/ Border#PART_HoverBorder">
         <Setter Property="Background"
                 Value="{DynamicResource AppTabItemHoverBackgroundBrush}" />
     </Style>
 
     <Style Selector="TabControl:not(.sidebar) > TabItem:selected">
-        <Setter Property="ZIndex"
-                Value="10" />
-        <Setter Property="Margin"
-                Value="0,0,0,-1" />
         <Setter Property="Foreground"
                 Value="{DynamicResource AppTabItemSelectedForegroundBrush}" />
-    </Style>
-
-    <Style Selector="TabControl:not(.sidebar) > TabItem:selected /template/ Border#PART_MainBorder">
-        <Setter Property="Background"
-                Value="{DynamicResource AppTabItemSelectedBackgroundBrush}" />
-        <Setter Property="BorderBrush"
-                Value="{DynamicResource AppTabItemSelectedBorderBrush}" />
-    </Style>
-
-    <Style Selector="TabControl:not(.sidebar) > TabItem:selected /template/ Rectangle#PART_RightSeparator">
-        <Setter Property="IsVisible"
-                Value="False" />
-    </Style>
-
-    <Style Selector="TabControl:not(.sidebar) > TabItem:selected /template/ Panel#PART_LeftFillet">
-        <Setter Property="IsVisible"
-                Value="True" />
-    </Style>
-
-    <Style Selector="TabControl:not(.sidebar) > TabItem:selected /template/ Panel#PART_RightFillet">
-        <Setter Property="IsVisible"
-                Value="True" />
     </Style>
 
     <Style Selector="TabControl:not(.sidebar) > TabItem:disabled">

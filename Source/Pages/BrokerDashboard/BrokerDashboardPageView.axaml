@@ -113,7 +113,7 @@
                     Value="0" />
         </Style>
 
-        <Style Selector="TabControl.dashboard_tabs /template/ Border#PART_TabStripBorder">
+        <Style Selector="TabControl.dashboard_tabs /template/ controls|ConnectedTabStripChrome#PART_TabStripChrome">
             <Setter Property="CornerRadius"
                     Value="0" />
         </Style>
