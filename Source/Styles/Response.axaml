@@ -1,5 +1,6 @@
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:mqttMultimeter.Controls">
 
     <Style Selector="Border.response_card">
         <Setter Property="Background"
@@ -27,7 +28,7 @@
 
     <Style Selector="Border.response_section">
         <Setter Property="Background"
-                Value="{DynamicResource AppBackgroundBrush}" />
+                Value="{DynamicResource AppSurfaceBrush}" />
         <Setter Property="BorderBrush"
                 Value="{DynamicResource AppDividerBrush}" />
         <Setter Property="BorderThickness"
@@ -96,20 +97,15 @@
                 Value="0" />
         <Setter Property="Padding"
                 Value="0" />
+        <Setter Property="BorderThickness"
+                Value="0" />
+        <Setter Property="CornerRadius"
+                Value="0,0,7,7" />
     </Style>
 
-    <Style Selector="TabControl.response_tabs /template/ ItemsPresenter#PART_ItemsPresenter">
-        <Setter Property="Margin"
-                Value="12,2,12,0" />
-    </Style>
-
-    <Style Selector="TabControl.response_tabs > TabItem">
-        <Setter Property="FontSize"
-                Value="12.5" />
-        <Setter Property="MinHeight"
-                Value="30" />
-        <Setter Property="Padding"
-                Value="0,0,14,0" />
+    <Style Selector="TabControl.response_tabs /template/ controls|ConnectedTabStripChrome#PART_TabStripChrome">
+        <Setter Property="CornerRadius"
+                Value="0" />
     </Style>
 
     <Style Selector="GridSplitter.response_splitter">
