@@ -2,6 +2,7 @@
              xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:main="clr-namespace:mqttMultimeter.Main"
+             xmlns:connection="clr-namespace:mqttMultimeter.Pages.Connection"
              xmlns:controls="clr-namespace:mqttMultimeter.Controls"
              Design.Height="450"
              Design.Width="800"
@@ -186,14 +187,16 @@
                                       SelectedItem="{Binding ConnectionPage.Items.SelectedItem, Mode=TwoWay}"
                                       IsVisible="{Binding !ConnectionPage.IsConnected, Mode=OneWay}">
                                 <ComboBox.ItemTemplate>
-                                    <DataTemplate>
-                                        <TextBlock Text="{Binding Name, Mode=OneWay}" />
+                                    <DataTemplate x:DataType="connection:ConnectionItemViewModel">
+                                        <TextBlock Text="{CompiledBinding Name, Mode=OneWay}" />
                                     </DataTemplate>
                                 </ComboBox.ItemTemplate>
                             </ComboBox>
                             <TextBlock IsVisible="{Binding ConnectionPage.IsConnected, Mode=OneWay}"
                                        Text="{Binding ConnectionPage.Items.SelectedItem.Name, Mode=OneWay}"
-                                       Classes="value"
+                                       VerticalAlignment="Center"
+                                       FontWeight="SemiBold"
+                                       TextTrimming="CharacterEllipsis"
                                        Width="220" />
                             <ToggleButton x:Name="ConnectionToggle"
                                           Margin="10,0,0,0"

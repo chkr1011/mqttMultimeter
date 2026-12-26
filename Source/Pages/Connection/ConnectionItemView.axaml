@@ -18,34 +18,35 @@
               ColumnDefinitions="*,Auto">
             <TextBox Grid.Column="0"
                      Classes="page_item_name"
-                     Text="{Binding Name, Mode=TwoWay}" />
+                     PlaceholderText="Connection name"
+                     Text="{CompiledBinding Name, Mode=TwoWay}" />
 
             <!-- The buttons -->
             <StackPanel Grid.Column="1"
                         Margin="10,0,0,0"
-                        Orientation="Horizontal">
+                        Orientation="Horizontal"
+                        Spacing="8">
                 <Button IsDefault="True"
                         Classes="accent image_button"
-                        MinWidth="100"
-                        Margin="0,0,10,0"
-                        IsEnabled="{Binding OwnerPage.CanConnect, Mode=OneWay}"
-                        Command="{Binding Connect, Mode=OneTime}">
+                        MinWidth="0"
+                        IsEnabled="{CompiledBinding OwnerPage.CanConnect, Mode=OneWay}"
+                        Command="{CompiledBinding Connect, Mode=OneTime}">
                     <StackPanel>
                         <PathIcon Data="{StaticResource checkmark_circle_regular}" />
                         <TextBlock Text="Connect" />
                     </StackPanel>
                 </Button>
-                <Button Classes="accent image_button"
-                        MinWidth="100"
-                        IsEnabled="{Binding OwnerPage.CanDisconnect, Mode=OneWay}"
-                        Command="{Binding Disconnect, Mode=OneTime}">
+                <Button Classes="image_button"
+                        MinWidth="0"
+                        IsEnabled="{CompiledBinding OwnerPage.CanDisconnect, Mode=OneWay}"
+                        Command="{CompiledBinding Disconnect, Mode=OneTime}">
                     <StackPanel>
                         <PathIcon Data="{StaticResource plug_disconnected_regular}" />
                         <TextBlock Text="Disconnect" />
                     </StackPanel>
                 </Button>
                 <Button Classes="image_button"
-                        Margin="10,0,0,0"
+                        MinWidth="0"
                         ToolTip.Tip="Export connection settings to JSON"
                         Click="OnExportItem">
                     <StackPanel>

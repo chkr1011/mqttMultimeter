@@ -23,37 +23,39 @@
             <Grid Background="{DynamicResource AppSurfaceBrush}"
                   RowDefinitions="Auto,*,Auto">
 
-                <StackPanel Orientation="Horizontal"
-                            Grid.Row="0"
-                            Classes="tool_bar"
-                            Margin="0">
-                    <Button ToolTip.Tip="Add new blank JavaScript item"
-                            Classes="tool_bar_button"
-                            Command="{CompiledBinding AddItem, Mode=OneTime}">
-                        <PathIcon Data="{StaticResource add_square_regular}" />
-                    </Button>
+                <Border Grid.Row="0"
+                        Classes="tool_bar_container">
+                    <StackPanel Orientation="Horizontal"
+                                Classes="tool_bar">
+                        <Button ToolTip.Tip="Add new blank JavaScript item"
+                                Classes="tool_bar_button"
+                                Command="{CompiledBinding AddItem, Mode=OneTime}">
+                            <PathIcon Data="{StaticResource add_square_regular}" />
+                        </Button>
 
-                    <Button x:Name="TemplatesButton"
-                            ToolTip.Tip="Create script from starter template"
-                            Classes="tool_bar_button"
-                            Padding="6,4">
-                        <StackPanel Orientation="Horizontal"
-                                    Spacing="4">
-                            <PathIcon Data="{StaticResource code_regular}" />
-                            <TextBlock Text="Templates"
-                                       FontSize="12"
-                                       VerticalAlignment="Center" />
-                        </StackPanel>
-                    </Button>
+                        <Button x:Name="TemplatesButton"
+                                ToolTip.Tip="Create script from starter template"
+                                Classes="tool_bar_button"
+                                Width="NaN"
+                                Padding="6,4">
+                            <StackPanel Orientation="Horizontal"
+                                        Spacing="4">
+                                <PathIcon Data="{StaticResource code_regular}" />
+                                <TextBlock Text="Templates"
+                                           FontSize="12"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
 
-                    <Separator Classes="tool_bar_separator" />
+                        <Separator Classes="tool_bar_separator" />
 
-                    <Button ToolTip.Tip="Remove all scripts"
-                            Classes="tool_bar_button"
-                            Command="{CompiledBinding Items.Clear, Mode=OneTime}">
-                        <PathIcon Data="{StaticResource delete_regular}" />
-                    </Button>
-                </StackPanel>
+                        <Button ToolTip.Tip="Remove all scripts"
+                                Classes="tool_bar_button"
+                                Command="{CompiledBinding Items.Clear, Mode=OneTime}">
+                            <PathIcon Data="{StaticResource delete_regular}" />
+                        </Button>
+                    </StackPanel>
+                </Border>
 
                 <ListBox Background="Transparent"
                          ItemTemplate="{StaticResource ScriptItemViewModelListItem}"
@@ -87,13 +89,37 @@
             </Grid>
 
             <!-- Vertical splitter -->
-            <GridSplitter Grid.Column="1"
-                          Width="2" />
+            <GridSplitter Grid.Column="1" />
 
             <!-- Selected script editor -->
-            <ContentPresenter Margin="10"
-                              Grid.Column="2"
-                              Content="{Binding ElementName=PART_Items, Path=SelectedItem, Mode=OneWay}" />
+            <Grid Grid.Column="2"
+                  Background="{DynamicResource AppBackgroundBrush}">
+                <Border Classes="empty_state_card"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Margin="24"
+                        IsVisible="{Binding ElementName=PART_Items, Path=SelectedItem, Converter={x:Static ObjectConverters.IsNull}, Mode=OneWay}">
+                    <StackPanel Spacing="8"
+                                HorizontalAlignment="Center">
+                        <PathIcon Data="{StaticResource code_regular}"
+                                  Width="24"
+                                  Height="24"
+                                  Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                                  HorizontalAlignment="Center" />
+                        <TextBlock Text="No script selected"
+                                   FontSize="16"
+                                   FontWeight="SemiBold"
+                                   HorizontalAlignment="Center" />
+                        <TextBlock Text="Select a script on the left or create one from a template to automate MQTT workflows or decode payloads."
+                                   Classes="form_hint"
+                                   FontSize="12.5"
+                                   TextAlignment="Center" />
+                    </StackPanel>
+                </Border>
+
+                <ContentPresenter Margin="10"
+                                  Content="{Binding ElementName=PART_Items, Path=SelectedItem, Mode=OneWay}" />
+            </Grid>
         </Grid>
 
     </controls:Overlay>

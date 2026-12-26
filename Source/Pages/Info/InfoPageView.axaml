@@ -357,6 +357,9 @@
                                     <TextBlock Text="Inter Font" />
                                 </Border>
                                 <Border Classes="library_pill">
+                                    <TextBlock Text="Jint" />
+                                </Border>
+                                <Border Classes="library_pill">
                                     <TextBlock Text="MessagePack for C#" />
                                 </Border>
                                 <Border Classes="library_pill">

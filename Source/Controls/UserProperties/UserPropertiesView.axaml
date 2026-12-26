@@ -10,65 +10,112 @@
     </Design.DataContext>
 
     <Border>
-        <Grid RowDefinitions="Auto,Auto,*"
-              Grid.IsSharedSizeScope="True">
+        <Grid RowDefinitions="Auto,*">
 
-            <!-- The buttons -->
-            <StackPanel Classes="tool_bar"
-                        Grid.Row="0"
-                        IsVisible="{Binding !IsReadOnly, FallbackValue=False, Mode=OneWay}"
-                        Orientation="Horizontal">
-                <Button Classes="tool_bar_button"
-                        ToolTip.Tip="Add user property"
-                        Command="{Binding AddEmptyItem, Mode=OneWay}">
-                    <PathIcon Data="{StaticResource add_square_regular}" />
-                </Button>
-                <Button Classes="tool_bar_button"
-                        ToolTip.Tip="Remove all user properties"
-                        Command="{Binding ClearItems, Mode=OneWay}">
-                    <PathIcon Data="{StaticResource delete_regular}" />
-                </Button>
+            <!-- Toolbar for editable user properties -->
+            <Border Grid.Row="0"
+                    Classes="tool_bar_container"
+                    IsVisible="{CompiledBinding !IsReadOnly, FallbackValue=False, Mode=OneWay}">
+                <Grid ColumnDefinitions="Auto,*,Auto"
+                      Height="36">
+                    <StackPanel Grid.Column="0"
+                                Orientation="Horizontal"
+                                Spacing="2"
+                                VerticalAlignment="Center">
+                        <Button Classes="tool_bar_button"
+                                Width="NaN"
+                                Padding="8,4"
+                                ToolTip.Tip="Add user property"
+                                Command="{CompiledBinding AddEmptyItem, Mode=OneTime}">
+                            <StackPanel Orientation="Horizontal"
+                                        Spacing="5"
+                                        VerticalAlignment="Center">
+                                <PathIcon Data="{StaticResource add_square_regular}"
+                                          Width="14"
+                                          Height="14" />
+                                <TextBlock Text="Add Property"
+                                           FontSize="12"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+
+                        <Separator Classes="tool_bar_separator" />
+
+                        <Button Classes="tool_bar_button"
+                                ToolTip.Tip="Remove all user properties"
+                                IsEnabled="{CompiledBinding HasItems, Mode=OneWay}"
+                                Command="{CompiledBinding ClearItems, Mode=OneTime}">
+                            <PathIcon Data="{StaticResource delete_regular}" />
+                        </Button>
+                    </StackPanel>
+
+                    <Border Grid.Column="2"
+                            Classes="badge"
+                            Margin="0,0,6,0"
+                            VerticalAlignment="Center"
+                            IsVisible="{CompiledBinding HasItems, Mode=OneWay}">
+                        <TextBlock Text="{CompiledBinding CountBadgeText, Mode=OneWay}" />
+                    </Border>
+                </Grid>
+            </Border>
+
+            <!-- Empty states -->
+            <StackPanel Grid.Row="1"
+                        IsVisible="{CompiledBinding !HasItems, Mode=OneWay}"
+                        Margin="12,10">
+                <TextBlock IsVisible="{CompiledBinding !IsReadOnly, FallbackValue=False, Mode=OneWay}"
+                           Classes="form_hint"
+                           FontSize="12"
+                           Text="No user properties configured. Click 'Add Property' to attach MQTT 5.0 key-value metadata." />
+                <TextBlock IsVisible="{CompiledBinding IsReadOnly, FallbackValue=False, Mode=OneWay}"
+                           Classes="form_hint"
+                           FontSize="12"
+                           Text="No user properties attached." />
             </StackPanel>
 
             <!-- The rows -->
-            <ScrollViewer Grid.Row="2">
-                <ItemsControl ItemsSource="{Binding Items, Mode=OneWay}" Margin="5">
+            <ScrollViewer Grid.Row="1"
+                          IsVisible="{CompiledBinding HasItems, Mode=OneWay}">
+                <ItemsControl ItemsSource="{CompiledBinding Items, Mode=OneWay}"
+                              Margin="10,8">
                     <ItemsControl.ItemTemplate>
-                        <DataTemplate DataType="{x:Type controls:UserPropertyViewModel}">
-                            <Grid Margin="0,5"
-                                  ColumnDefinitions="*,30,2*,Auto">
+                        <DataTemplate x:DataType="controls:UserPropertyViewModel">
+                            <Grid Margin="0,3"
+                                  ColumnDefinitions="*,Auto,2*,Auto">
 
-                                <!-- The name. -->
+                                <!-- The name -->
                                 <TextBox Grid.Column="0"
-                                         PlaceholderText="Name"
+                                         PlaceholderText="Key"
                                          Classes="code_text"
-                                         IsReadOnly="{Binding Owner.IsReadOnly, Mode=OneWay}"
-                                         Text="{Binding Name, Mode=TwoWay}" />
+                                         IsReadOnly="{CompiledBinding Owner.IsReadOnly, Mode=OneWay}"
+                                         Text="{CompiledBinding Name, Mode=TwoWay}" />
 
                                 <!-- The divider -->
                                 <TextBlock Grid.Column="1"
                                            Margin="10,0"
-                                           FontWeight="Bold"
-                                           FontSize="18">=</TextBlock>
+                                           FontWeight="SemiBold"
+                                           FontSize="13"
+                                           Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                                           VerticalAlignment="Center"
+                                           Text="=" />
 
-                                <!-- The value. -->
+                                <!-- The value -->
                                 <TextBox Grid.Column="2"
                                          PlaceholderText="Value"
                                          Classes="code_text"
-                                         IsReadOnly="{Binding Owner.IsReadOnly, Mode=OneWay}"
-                                         Text="{Binding Value, Mode=TwoWay}" />
+                                         IsReadOnly="{CompiledBinding Owner.IsReadOnly, Mode=OneWay}"
+                                         Text="{CompiledBinding Value, Mode=TwoWay}" />
 
                                 <!-- The context actions -->
-                                <StackPanel Grid.Column="3"
-                                            Margin="10,0,0,0"
-                                            IsVisible="{Binding !Owner.IsReadOnly, Mode=OneWay}">
-                                    <Button Classes="tool_bar_button"
-                                            Command="{Binding Owner.RemoveItem, Mode=OneWay}"
-                                            CommandParameter="{Binding ., Mode=OneWay}">
-                                        <PathIcon Data="{StaticResource delete_regular}"
-                                                  ToolTip.Tip="Remove user property" />
-                                    </Button>
-                                </StackPanel>
+                                <Button Grid.Column="3"
+                                        Margin="6,0,0,0"
+                                        Classes="tool_bar_button"
+                                        IsVisible="{CompiledBinding !Owner.IsReadOnly, Mode=OneWay}"
+                                        Command="{CompiledBinding Owner.RemoveItem, Mode=OneWay}"
+                                        CommandParameter="{CompiledBinding ., Mode=OneWay}"
+                                        ToolTip.Tip="Remove user property">
+                                    <PathIcon Data="{StaticResource delete_regular}" />
+                                </Button>
                             </Grid>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>

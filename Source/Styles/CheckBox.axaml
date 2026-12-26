@@ -16,10 +16,82 @@
                 Value="26" />
     </Style>
 
-    <!-- This is a fake radio button because the radio button from avalonia has binding bugs! -->
+    <!-- Circular radio-button presentation backed by CheckBox to avoid RadioButtonGroupManager DataContext bugs -->
     <Style Selector="CheckBox.radio-button">
-        <Setter Property="CornerRadius"
-                Value="50" />
+        <Setter Property="MinHeight"
+                Value="26" />
+        <Setter Property="Cursor"
+                Value="Hand" />
+        <Setter Property="Template">
+            <ControlTemplate TargetType="CheckBox">
+                <Grid ColumnDefinitions="Auto,*"
+                      Background="Transparent">
+                    <Panel Grid.Column="0"
+                           Width="18"
+                           Height="18"
+                           VerticalAlignment="Center">
+                        <Ellipse x:Name="OuterEllipse"
+                                 Width="18"
+                                 Height="18"
+                                 StrokeThickness="1"
+                                 Fill="{DynamicResource RadioButtonOuterEllipseFill}"
+                                 Stroke="{DynamicResource RadioButtonOuterEllipseStroke}" />
+                        <Ellipse x:Name="CheckGlyph"
+                                 Width="8"
+                                 Height="8"
+                                 IsVisible="False"
+                                 HorizontalAlignment="Center"
+                                 VerticalAlignment="Center"
+                                 Fill="{DynamicResource RadioButtonCheckGlyphFill}" />
+                    </Panel>
+                    <ContentPresenter x:Name="PART_ContentPresenter"
+                                      Grid.Column="1"
+                                      Margin="8,0,0,0"
+                                      VerticalAlignment="Center"
+                                      Content="{TemplateBinding Content}"
+                                      ContentTemplate="{TemplateBinding ContentTemplate}"
+                                      RecognizesAccessKey="True" />
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <Style Selector="CheckBox.radio-button:pointerover /template/ Ellipse#OuterEllipse">
+        <Setter Property="Fill"
+                Value="{DynamicResource RadioButtonOuterEllipseFillPointerOver}" />
+        <Setter Property="Stroke"
+                Value="{DynamicResource RadioButtonOuterEllipseStrokePointerOver}" />
+    </Style>
+
+    <Style Selector="CheckBox.radio-button:checked /template/ Ellipse#OuterEllipse">
+        <Setter Property="Fill"
+                Value="{DynamicResource SystemAccentColor}" />
+        <Setter Property="Stroke"
+                Value="{DynamicResource SystemAccentColor}" />
+    </Style>
+
+    <Style Selector="CheckBox.radio-button:checked /template/ Ellipse#CheckGlyph">
+        <Setter Property="IsVisible"
+                Value="True" />
+        <Setter Property="Fill"
+                Value="#FFFFFF" />
+    </Style>
+
+    <Style Selector="CheckBox.radio-button:checked:pointerover /template/ Ellipse#OuterEllipse">
+        <Setter Property="Opacity"
+                Value="0.9" />
+    </Style>
+
+    <Style Selector="CheckBox.radio-button:disabled /template/ Ellipse#OuterEllipse">
+        <Setter Property="Fill"
+                Value="{DynamicResource RadioButtonOuterEllipseFillDisabled}" />
+        <Setter Property="Stroke"
+                Value="{DynamicResource RadioButtonOuterEllipseStrokeDisabled}" />
+    </Style>
+
+    <Style Selector="CheckBox.radio-button:disabled">
+        <Setter Property="Opacity"
+                Value="0.6" />
     </Style>
     
 </Styles>

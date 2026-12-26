@@ -22,53 +22,77 @@
 
         <Grid ColumnDefinitions="*,Auto,3*">
 
-            <!-- The list of publish items. -->
+            <!-- The list of connection items. -->
             <Grid Background="{DynamicResource AppSurfaceBrush}"
                   RowDefinitions="Auto,*">
-                <StackPanel Orientation="Horizontal"
-                            Grid.Row="0"
-                            Classes="tool_bar"
-                            Margin="0">
-                    <Button ToolTip.Tip="Add connection item"
-                            Classes="tool_bar_button"
-                            Command="{Binding AddItem, Mode=OneWay}">
-                        <PathIcon Data="{StaticResource add_square_regular}" />
-                    </Button>
-                    <Button ToolTip.Tip="Remove all connection items"
-                            Classes="tool_bar_button"
-                            Command="{Binding Items.Clear, Mode=OneWay}">
-                        <PathIcon Data="{StaticResource delete_regular}" />
-                    </Button>
-                    <Separator Classes="tool_bar_separator" />
-                    <Button ToolTip.Tip="Export all connection items to JSON"
-                            Classes="tool_bar_button"
-                            Click="OnExportAllItems">
-                        <PathIcon Data="{StaticResource save_regular}" />
-                    </Button>
-                    <Button ToolTip.Tip="Import connection items from JSON"
-                            Classes="tool_bar_button"
-                            Click="OnImportItems">
-                        <PathIcon Data="{StaticResource folder_open_regular}" />
-                    </Button>
-                </StackPanel>
+                <Border Grid.Row="0"
+                        Classes="tool_bar_container">
+                    <StackPanel Orientation="Horizontal"
+                                Classes="tool_bar">
+                        <Button ToolTip.Tip="Add connection item"
+                                Classes="tool_bar_button"
+                                Command="{CompiledBinding AddItem, Mode=OneTime}">
+                            <PathIcon Data="{StaticResource add_square_regular}" />
+                        </Button>
+                        <Button ToolTip.Tip="Remove all connection items"
+                                Classes="tool_bar_button"
+                                Command="{CompiledBinding Items.Clear, Mode=OneTime}">
+                            <PathIcon Data="{StaticResource delete_regular}" />
+                        </Button>
+                        <Separator Classes="tool_bar_separator" />
+                        <Button ToolTip.Tip="Export all connection items to JSON"
+                                Classes="tool_bar_button"
+                                Click="OnExportAllItems">
+                            <PathIcon Data="{StaticResource save_regular}" />
+                        </Button>
+                        <Button ToolTip.Tip="Import connection items from JSON"
+                                Classes="tool_bar_button"
+                                Click="OnImportItems">
+                            <PathIcon Data="{StaticResource folder_open_regular}" />
+                        </Button>
+                    </StackPanel>
+                </Border>
 
                 <ListBox Background="Transparent"
                          ItemTemplate="{StaticResource ConnectItemViewModelListItem}"
                          Grid.Row="1"
-                         SelectedItem="{Binding Items.SelectedItem, Mode=TwoWay}"
-                         ItemsSource="{Binding Items.Collection, Mode=OneWay}"
-                         x:Name="PART_Items"
-                         Grid.Column="0" />
+                         SelectedItem="{CompiledBinding Items.SelectedItem, Mode=TwoWay}"
+                         ItemsSource="{CompiledBinding Items.Collection, Mode=OneWay}"
+                         x:Name="PART_Items" />
             </Grid>
 
             <!-- The splitter -->
-            <GridSplitter Grid.Column="1"
-                          Width="2" />
+            <GridSplitter Grid.Column="1" />
 
-            <!-- The selected item. -->
-            <ContentPresenter Margin="10"
-                              Grid.Column="2"
-                              Content="{Binding ElementName=PART_Items, Path=SelectedItem, Mode=OneWay}" />
+            <!-- The selected item -->
+            <Grid Grid.Column="2"
+                  Background="{DynamicResource AppBackgroundBrush}">
+                <Border Classes="empty_state_card"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Margin="24"
+                        IsVisible="{Binding ElementName=PART_Items, Path=SelectedItem, Converter={x:Static ObjectConverters.IsNull}, Mode=OneWay}">
+                    <StackPanel Spacing="8"
+                                HorizontalAlignment="Center">
+                        <PathIcon Data="{StaticResource globe_regular}"
+                                  Width="24"
+                                  Height="24"
+                                  Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                                  HorizontalAlignment="Center" />
+                        <TextBlock Text="No connection selected"
+                                   FontSize="16"
+                                   FontWeight="SemiBold"
+                                   HorizontalAlignment="Center" />
+                        <TextBlock Text="Select a connection profile on the left or create a new one to configure broker settings."
+                                   Classes="form_hint"
+                                   FontSize="12.5"
+                                   TextAlignment="Center" />
+                    </StackPanel>
+                </Border>
+
+                <ContentPresenter Margin="10"
+                                  Content="{Binding ElementName=PART_Items, Path=SelectedItem, Mode=OneWay}" />
+            </Grid>
         </Grid>
 
     </controls:Overlay>

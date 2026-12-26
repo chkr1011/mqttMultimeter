@@ -27,6 +27,45 @@
                 Value="{DynamicResource AppDividerBrush}" />
     </Style>
 
+    <Style Selector="DataGridColumnHeader">
+        <Setter Property="Background"
+                Value="{DynamicResource AppHeaderSurfaceBrush}" />
+        <Setter Property="Foreground"
+                Value="{DynamicResource AppSubtleForegroundBrush}" />
+        <Setter Property="FontSize"
+                Value="11.5" />
+        <Setter Property="FontWeight"
+                Value="SemiBold" />
+        <Setter Property="MinHeight"
+                Value="30" />
+        <Setter Property="Padding"
+                Value="8,0" />
+        <Setter Property="BorderBrush"
+                Value="{DynamicResource AppDividerBrush}" />
+        <Setter Property="BorderThickness"
+                Value="0,0,0,1" />
+    </Style>
+
+    <Style Selector="DataGridCell">
+        <Setter Property="FocusAdorner"
+                Value="{x:Null}" />
+    </Style>
+
+    <Style Selector="DataGridCell:current /template/ Rectangle#CurrencyVisual">
+        <Setter Property="IsVisible"
+                Value="False" />
+    </Style>
+
+    <Style Selector="DataGridCell:focus /template/ Grid#FocusVisual">
+        <Setter Property="IsVisible"
+                Value="False" />
+    </Style>
+
+    <Style Selector="DataGridCell /template/ Rectangle#InvalidVisualElement">
+        <Setter Property="IsVisible"
+                Value="False" />
+    </Style>
+
     <Style Selector="DataGridCell > Grid Rectangle">
         <Setter Property="IsVisible"
                 Value="False" />

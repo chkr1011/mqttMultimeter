@@ -2,9 +2,9 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="clr-namespace:mqttMultimeter.Controls"
              Design.Width="640"
-             Design.Height="340"
+             Design.Height="360"
              Width="640"
-             Height="320"
+             Height="360"
              x:Class="mqttMultimeter.Controls.ErrorBox"
              x:DataType="controls:ErrorBoxViewModel">
     <Design.DataContext>
@@ -14,41 +14,96 @@
             CornerRadius="10"
             BoxShadow="0 12 32 0 #40000000"
             BorderThickness="1"
-            BorderBrush="{DynamicResource AppDividerBrush}">
+            BorderBrush="{DynamicResource AppDividerBrush}"
+            ClipToBounds="True">
 
-        <Grid RowDefinitions="*,Auto">
+        <Grid RowDefinitions="Auto,*,Auto">
 
-            <TabControl Grid.Row="0"
-                        Margin="10,10,10,0">
+            <!-- Header -->
+            <Border Grid.Row="0"
+                    Background="{DynamicResource AppHeaderSurfaceBrush}"
+                    BorderBrush="{DynamicResource AppDividerBrush}"
+                    BorderThickness="0,0,0,1"
+                    Padding="20,14">
+                <Grid ColumnDefinitions="Auto,*">
+                    <Border Grid.Column="0"
+                            Width="36"
+                            Height="36"
+                            CornerRadius="8"
+                            Background="{DynamicResource AppErrorBadgeBackgroundBrush}"
+                            Margin="0,0,14,0"
+                            VerticalAlignment="Center">
+                        <PathIcon Data="{StaticResource error_circle_regular}"
+                                  Width="18"
+                                  Height="18"
+                                  Foreground="{DynamicResource AppErrorBadgeForegroundBrush}" />
+                    </Border>
+
+                    <StackPanel Grid.Column="1"
+                                VerticalAlignment="Center"
+                                Spacing="2">
+                        <TextBlock Text="Error"
+                                   FontSize="17"
+                                   FontWeight="SemiBold" />
+                        <TextBlock Text="The operation could not be completed."
+                                   FontSize="12.5"
+                                   Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Content -->
+            <TabControl Grid.Row="1"
+                        Margin="16,12,16,0">
                 <TabItem Header="Message">
-                    <TextBlock FontSize="18"
-                               FontWeight="Light"
-                               TextWrapping="Wrap"
-                               HorizontalAlignment="Center"
-                               Text="{Binding Message, Mode=OneWay}" />
+                    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled">
+                        <SelectableTextBlock FontSize="13"
+                                             FontWeight="Normal"
+                                             TextWrapping="Wrap"
+                                             VerticalAlignment="Top"
+                                             Text="{CompiledBinding Message, Mode=OneWay}" />
+                    </ScrollViewer>
                 </TabItem>
                 <TabItem Header="Stack Trace">
                     <TextBox IsReadOnly="True"
                              BorderThickness="0"
+                             Background="Transparent"
+                             FontSize="12"
                              VerticalAlignment="Stretch"
                              VerticalContentAlignment="Top"
-                             ScrollViewer.HorizontalScrollBarVisibility="Visible"
-                             ScrollViewer.VerticalScrollBarVisibility="Visible"
+                             ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                             ScrollViewer.VerticalScrollBarVisibility="Auto"
                              Classes="code_text"
-                             Text="{Binding Exception, Mode=OneWay}"
+                             Text="{CompiledBinding Exception, Mode=OneWay}"
                              TextWrapping="NoWrap" />
                 </TabItem>
             </TabControl>
 
-            <Border Grid.Row="1">
-                <StackPanel Margin="10"
-                            HorizontalAlignment="Right"
-                            Orientation="Horizontal">
-                    <Button Click="OnButtonCopyClicked">Copy to clipboard</Button>
-                    <Button Margin="10,0,0,0"
+            <!-- Footer -->
+            <Border Grid.Row="2"
+                    Margin="0,12,0,0"
+                    Padding="20,12"
+                    BorderBrush="{DynamicResource AppDividerBrush}"
+                    BorderThickness="0,1,0,0">
+                <StackPanel HorizontalAlignment="Right"
+                            Orientation="Horizontal"
+                            Spacing="10">
+                    <Button Click="OnButtonCopyClicked">
+                        <StackPanel Orientation="Horizontal"
+                                    Spacing="6"
+                                    VerticalAlignment="Center">
+                            <PathIcon Data="{StaticResource copy_regular}"
+                                      Width="14"
+                                      Height="14" />
+                            <TextBlock Text="Copy to Clipboard" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="accent"
                             IsDefault="True"
                             IsCancel="True"
-                            Click="OnButtonCloseClicked">OK</Button>
+                            Click="OnButtonCloseClicked"
+                            Content="OK" />
                 </StackPanel>
             </Border>
         </Grid>

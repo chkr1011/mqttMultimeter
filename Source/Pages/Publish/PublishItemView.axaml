@@ -10,16 +10,18 @@
         <publish:PublishItemViewModel />
     </Design.DataContext>
 
-    <Grid RowDefinitions="Auto,3*,Auto,Auto">
+    <Grid RowDefinitions="Auto,3*,Auto,1.6*">
 
         <Grid Grid.Row="0"
               ColumnDefinitions="*,Auto">
-            <TextBox Text="{CompiledBinding Name, Mode=TwoWay}"
+            <TextBox Grid.Column="0"
+                     Text="{CompiledBinding Name, Mode=TwoWay}"
+                     PlaceholderText="Publish item name"
                      Classes="page_item_name" />
 
             <!-- The send button -->
             <Button Grid.Column="1"
-                    Width="100"
+                    MinWidth="100"
                     Margin="10,0,0,0"
                     Classes="accent image_button"
                     Command="{CompiledBinding Publish, Mode=OneTime}"
@@ -36,149 +38,168 @@
               Margin="0,10,0,0"
               Grid.Row="1">
 
-            <Grid ColumnDefinitions="*,Auto">
-
-                <!-- The topic -->
-                <TextBox Grid.Column="0"
-                         PlaceholderText="Topic"
-                         VerticalAlignment="Center"
-                         Classes="code_text"
-                         Text="{CompiledBinding Topic, Mode=TwoWay}" />
-            </Grid>
+            <!-- The topic -->
+            <Border Grid.Row="0"
+                    Classes="section_card"
+                    Padding="10,8">
+                <Grid ColumnDefinitions="Auto,*">
+                    <Label Grid.Column="0"
+                           Classes="caption"
+                           Margin="0,0,10,0"
+                           Content="Topic" />
+                    <TextBox Grid.Column="1"
+                             PlaceholderText="e.g. sensors/temperature or devices/1/command"
+                             VerticalAlignment="Center"
+                             Classes="code_text"
+                             Text="{CompiledBinding Topic, Mode=TwoWay}" />
+                </Grid>
+            </Border>
 
             <TabControl Grid.Row="1"
-                        Margin="0,10,0,0">
+                        Margin="0,8,0,0">
 
                 <!-- The payload tab -->
                 <TabItem Header="Payload">
-                    <Grid RowDefinitions="Auto,Auto,*,Auto"
-                          ColumnDefinitions="Auto,*">
+                    <Grid RowDefinitions="Auto,*">
 
-                        <!-- The content type -->
-                        <Label Grid.Column="0"
-                               Grid.Row="0"
-                               Content="Content type"
-                               Classes="caption" />
-                        <TextBox Grid.Column="1"
-                                 Grid.Row="0"
-                                 Classes="value code_text"
-                                 Text="{CompiledBinding ContentType, Mode=TwoWay}" />
+                        <Border Grid.Row="0"
+                                Classes="section_card"
+                                Padding="10,8"
+                                Margin="0,0,0,8">
+                            <Grid ColumnDefinitions="Auto,*,16,Auto,Auto">
 
-                        <!-- The payload format indicator -->
-                        <Label Grid.Column="0"
-                               Grid.Row="1"
-                               Classes="caption">Payload format indicator</Label>
-                        <StackPanel Grid.Row="1"
-                                    Classes="value"
-                                    Grid.Column="1"
-                                    Orientation="Horizontal">
+                                <!-- The content type -->
+                                <Label Grid.Column="0"
+                                       Content="Content type"
+                                       Classes="caption"
+                                       Margin="0,0,10,0" />
+                                <TextBox Grid.Column="1"
+                                         Classes="code_text"
+                                         PlaceholderText="e.g. application/json"
+                                         Text="{CompiledBinding ContentType, Mode=TwoWay}" />
 
-                            <CheckBox Classes="radio-button"
-                                      Content="Unspecified"
-                                      IsChecked="{CompiledBinding PayloadFormatIndicator.IsUnspecified, Mode=TwoWay}" />
-                            <CheckBox Classes="radio-button"
-                                      Margin="10,0,0,0"
-                                      Content="Character data"
-                                      IsChecked="{CompiledBinding PayloadFormatIndicator.IsCharacterData, Mode=TwoWay}" />
-                        </StackPanel>
+                                <!-- The payload format indicator -->
+                                <Label Grid.Column="3"
+                                       Classes="caption"
+                                       Margin="0,0,10,0"
+                                       Content="Payload format" />
+                                <StackPanel Grid.Column="4"
+                                            Orientation="Horizontal"
+                                            Spacing="12"
+                                            VerticalAlignment="Center">
+                                    <CheckBox Classes="radio-button"
+                                              Content="Unspecified"
+                                              IsChecked="{CompiledBinding PayloadFormatIndicator.IsUnspecified, Mode=TwoWay}" />
+                                    <CheckBox Classes="radio-button"
+                                              Content="Character data"
+                                              IsChecked="{CompiledBinding PayloadFormatIndicator.IsCharacterData, Mode=TwoWay}" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
 
                         <!-- The payload -->
-                        <Label Grid.Column="0"
-                               Grid.Row="2"
-                               VerticalAlignment="Top"
-                               Classes="caption">Payload</Label>
-
-                        <controls:BufferEditor Grid.Row="2"
+                        <controls:BufferEditor Grid.Row="1"
                                                Buffer="{CompiledBinding Payload, Mode=TwoWay}"
-                                               BufferFormat="{CompiledBinding PayloadFormat, Mode=TwoWay}"
-                                               Grid.Column="1" />
+                                               BufferFormat="{CompiledBinding PayloadFormat, Mode=TwoWay}" />
                     </Grid>
                 </TabItem>
 
                 <!-- The Properties tab -->
                 <TabItem Header="Properties">
-                    <StackPanel>
-                        <Grid ColumnDefinitions="Auto,*,Auto"
-                              RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled">
+                        <Border Classes="section_card">
+                            <StackPanel>
+                                <TextBlock Text="PUBLISH OPTIONS &amp; MQTT 5.0 PROPERTIES"
+                                           Classes="section_title" />
+                                <Grid ColumnDefinitions="Auto,*,Auto"
+                                      RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
 
-                            <!-- QoS -->
-                            <Label Classes="caption"
-                                   Grid.Column="0"
-                                   Grid.Row="0"
-                                   Content="Quality of service (QoS) level" />
-                            <controls:QualityOfServiceLevelSelectorView Grid.Column="1"
-                                                                        Grid.Row="0"
-                                                                        DataContext="{CompiledBinding QualityOfServiceLevel, Mode=OneWay}" />
-                            <!-- Retain -->
-                            <Label Classes="caption"
-                                   Grid.Column="0"
-                                   Grid.Row="1"
-                                   Content="Retain" />
-                            <CheckBox Grid.Column="1"
-                                      Grid.Row="1"
-                                      Classes="value"
-                                      IsChecked="{CompiledBinding Retain, Mode=TwoWay}" />
+                                    <!-- QoS -->
+                                    <Label Classes="caption"
+                                           Grid.Column="0"
+                                           Grid.Row="0"
+                                           Content="Quality of service (QoS) level" />
+                                    <controls:QualityOfServiceLevelSelectorView Grid.Column="1"
+                                                                                Grid.Row="0"
+                                                                                DataContext="{CompiledBinding QualityOfServiceLevel, Mode=OneWay}" />
+                                    <!-- Retain -->
+                                    <Label Classes="caption"
+                                           Grid.Column="0"
+                                           Grid.Row="1"
+                                           Content="Retain" />
+                                    <CheckBox Grid.Column="1"
+                                              Grid.Row="1"
+                                              Classes="value"
+                                              IsChecked="{CompiledBinding Retain, Mode=TwoWay}" />
 
-                            <!-- Message Expiry Interval -->
-                            <Label Grid.Row="2"
-                                   Grid.Column="0"
-                                   Classes="caption"
-                                   Content="Message expiry interval" />
-                            <NumericUpDown Value="{CompiledBinding MessageExpiryInterval, Mode=TwoWay}"
-                                           Minimum="0"
-                                           Classes="code_text value"
-                                           Grid.Row="2"
-                                           Grid.Column="1"
-                                           Maximum="4294967295" />
-                            <TextBlock Grid.Row="2"
-                                       Grid.Column="2"
-                                       Classes="note">A value of 0 means no expiration.</TextBlock>
+                                    <!-- Message Expiry Interval -->
+                                    <Label Grid.Row="2"
+                                           Grid.Column="0"
+                                           Classes="caption"
+                                           Content="Message expiry interval" />
+                                    <NumericUpDown Value="{CompiledBinding MessageExpiryInterval, Mode=TwoWay}"
+                                                   Minimum="0"
+                                                   Classes="code_text value"
+                                                   Grid.Row="2"
+                                                   Grid.Column="1"
+                                                   Maximum="4294967295" />
+                                    <TextBlock Grid.Row="2"
+                                               Grid.Column="2"
+                                               Classes="note"
+                                               Text="A value of 0 means no expiration." />
 
-                            <!-- Topic Alias -->
-                            <Label Classes="caption"
-                                   Grid.Column="0"
-                                   Grid.Row="3"
-                                   Content="Topic alias" />
-                            <NumericUpDown Grid.Column="1"
+                                    <!-- Topic Alias -->
+                                    <Label Classes="caption"
+                                           Grid.Column="0"
                                            Grid.Row="3"
-                                           Value="{CompiledBinding TopicAlias, Mode=TwoWay}"
-                                           Minimum="0"
-                                           Classes="code_text value"
-                                           Maximum="65535" />
-                            <TextBlock Grid.Column="2"
-                                       Grid.Row="3"
-                                       Classes="note">A value of 0 means no topic alias.</TextBlock>
+                                           Content="Topic alias" />
+                                    <NumericUpDown Grid.Column="1"
+                                                   Grid.Row="3"
+                                                   Value="{CompiledBinding TopicAlias, Mode=TwoWay}"
+                                                   Minimum="0"
+                                                   Classes="code_text value"
+                                                   Maximum="65535" />
+                                    <TextBlock Grid.Column="2"
+                                               Grid.Row="3"
+                                               Classes="note"
+                                               Text="A value of 0 means no topic alias." />
 
-                            <!-- Subscription identifier -->
-                            <Label Classes="caption"
-                                   Grid.Column="0"
-                                   Grid.Row="4"
-                                   Content="Subscription identifier" />
-                            <NumericUpDown Grid.Column="1"
+                                    <!-- Subscription identifier -->
+                                    <Label Classes="caption"
+                                           Grid.Column="0"
                                            Grid.Row="4"
-                                           Value="{CompiledBinding SubscriptionIdentifier, Mode=TwoWay}"
-                                           Minimum="0"
-                                           Classes="code_text value"
-                                           Maximum="4294967295" />
-                            <TextBlock Grid.Column="2"
-                                       Grid.Row="4"
-                                       Classes="note">A value of 0 means no subscription identifier.</TextBlock>
+                                           Content="Subscription identifier" />
+                                    <NumericUpDown Grid.Column="1"
+                                                   Grid.Row="4"
+                                                   Value="{CompiledBinding SubscriptionIdentifier, Mode=TwoWay}"
+                                                   Minimum="0"
+                                                   Classes="code_text value"
+                                                   Maximum="4294967295" />
+                                    <TextBlock Grid.Column="2"
+                                               Grid.Row="4"
+                                               Classes="note"
+                                               Text="A value of 0 means no subscription identifier." />
 
-                            <!-- Response topic -->
-                            <Label Classes="caption"
-                                   Grid.Column="0"
-                                   Grid.Row="5"
-                                   Content="Response topic" />
-                            <TextBox Grid.Column="1"
-                                     Classes="code_text value"
-                                     Grid.Row="5"
-                                     Text="{CompiledBinding ResponseTopic, Mode=TwoWay}" />
-                        </Grid>
-                    </StackPanel>
+                                    <!-- Response topic -->
+                                    <Label Classes="caption"
+                                           Grid.Column="0"
+                                           Grid.Row="5"
+                                           Content="Response topic" />
+                                    <TextBox Grid.Column="1"
+                                             Classes="code_text value"
+                                             Grid.Row="5"
+                                             Text="{CompiledBinding ResponseTopic, Mode=TwoWay}" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                    </ScrollViewer>
                 </TabItem>
 
                 <TabItem Header="User Properties">
-                    <controls:UserPropertiesView DataContext="{CompiledBinding UserProperties, Mode=OneWay}" />
+                    <Border Margin="-10,-8,-10,-10">
+                        <controls:UserPropertiesView DataContext="{CompiledBinding UserProperties, Mode=OneWay}" />
+                    </Border>
                 </TabItem>
 
             </TabControl>

@@ -8,21 +8,6 @@
              x:Class="mqttMultimeter.Pages.TopicExplorer.TopicExplorerPageView">
 
     <UserControl.Styles>
-        <Style Selector="Border.empty_state_card">
-            <Setter Property="Background"
-                    Value="{DynamicResource AppBackgroundBrush}" />
-            <Setter Property="BorderBrush"
-                    Value="{DynamicResource AppDividerBrush}" />
-            <Setter Property="BorderThickness"
-                    Value="1" />
-            <Setter Property="CornerRadius"
-                    Value="8" />
-            <Setter Property="Padding"
-                    Value="28,24" />
-            <Setter Property="MaxWidth"
-                    Value="440" />
-        </Style>
-
         <Style Selector="ToggleButton.filter_chip">
             <Setter Property="Background"
                     Value="{DynamicResource AppBackgroundBrush}" />
@@ -447,6 +432,7 @@
                           HorizontalAlignment="Stretch"
                           Margin="24">
                         <Border Classes="empty_state_card"
+                                Background="{DynamicResource AppBackgroundBrush}"
                                 HorizontalAlignment="Center"
                                 VerticalAlignment="Center">
                             <StackPanel Spacing="12">
@@ -489,6 +475,7 @@
                           HorizontalAlignment="Stretch"
                           Margin="24">
                         <Border Classes="empty_state_card"
+                                Background="{DynamicResource AppBackgroundBrush}"
                                 HorizontalAlignment="Center"
                                 VerticalAlignment="Center">
                             <StackPanel Spacing="10"

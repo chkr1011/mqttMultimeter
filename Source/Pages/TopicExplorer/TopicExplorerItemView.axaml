@@ -9,26 +9,6 @@
              x:DataType="topicExplorer:TopicExplorerItemViewModel">
 
     <UserControl.Styles>
-        <Style Selector="DataGrid.row_select_only DataGridCell">
-            <Setter Property="FocusAdorner"
-                    Value="{x:Null}" />
-        </Style>
-
-        <Style Selector="DataGrid.row_select_only DataGridCell:current /template/ Rectangle#CurrencyVisual">
-            <Setter Property="IsVisible"
-                    Value="False" />
-        </Style>
-
-        <Style Selector="DataGrid.row_select_only DataGridCell:focus /template/ Grid#FocusVisual">
-            <Setter Property="IsVisible"
-                    Value="False" />
-        </Style>
-
-        <Style Selector="DataGrid.row_select_only DataGridCell /template/ Rectangle#InvalidVisualElement">
-            <Setter Property="IsVisible"
-                    Value="False" />
-        </Style>
-
         <Style Selector="GridSplitter.detail_splitter">
             <Setter Property="Height"
                     Value="5" />

@@ -43,8 +43,13 @@ public sealed class LogPageViewModelTests
         mqtt.EmitLog(MqttNetLogLevel.Error, "Broker", "failure");
         await Eventually.WaitUntilAsync(() => page.Items.Count == 1);
 
+        Assert.IsTrue(page.HasItems);
+        Assert.AreEqual(1, page.ItemCount);
+
         page.ClearItems();
 
         Assert.IsEmpty(page.Items);
+        Assert.IsFalse(page.HasItems);
+        Assert.AreEqual(0, page.ItemCount);
     }
 }
