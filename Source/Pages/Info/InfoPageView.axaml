@@ -345,19 +345,37 @@
                                     <TextBlock Text="AvaloniaEdit" />
                                 </Border>
                                 <Border Classes="library_pill">
+                                    <TextBlock Text="DynamicData" />
+                                </Border>
+                                <Border Classes="library_pill">
+                                    <TextBlock Text="Fluent UI System Icons" />
+                                </Border>
+                                <Border Classes="library_pill">
+                                    <TextBlock Text="Google.Protobuf" />
+                                </Border>
+                                <Border Classes="library_pill">
+                                    <TextBlock Text="Inter Font" />
+                                </Border>
+                                <Border Classes="library_pill">
                                     <TextBlock Text="MessagePack for C#" />
+                                </Border>
+                                <Border Classes="library_pill">
+                                    <TextBlock Text="Microsoft.Extensions" />
                                 </Border>
                                 <Border Classes="library_pill">
                                     <TextBlock Text="MQTTnet" />
                                 </Border>
                                 <Border Classes="library_pill">
+                                    <TextBlock Text="Newtonsoft.Json" />
+                                </Border>
+                                <Border Classes="library_pill">
                                     <TextBlock Text="ReactiveUI" />
                                 </Border>
                                 <Border Classes="library_pill">
-                                    <TextBlock Text="TreeDataGrid" />
+                                    <TextBlock Text="Sparkplug B (Eclipse Tahu)" />
                                 </Border>
                                 <Border Classes="library_pill">
-                                    <TextBlock Text="Fluent UI System Icons" />
+                                    <TextBlock Text="TreeDataGrid" />
                                 </Border>
                             </WrapPanel>
                         </StackPanel>
@@ -429,14 +447,14 @@
                                     <TextBlock Text="MQTT Version 3.1.1"
                                                FontWeight="SemiBold"
                                                FontSize="13.5" />
-                                    <TextBlock Text="http://docs.oasis-open.org/mqtt/mqtt/v3.1.1/mqtt-v3.1.1.html"
+                                    <TextBlock Text="https://docs.oasis-open.org/mqtt/mqtt/v3.1.1/mqtt-v3.1.1.html"
                                                Classes="code_text info_card_description" />
                                 </StackPanel>
 
                                 <Button Grid.Column="1"
                                         VerticalAlignment="Center"
                                         Content="Open"
-                                        Tag="http://docs.oasis-open.org/mqtt/mqtt/v3.1.1/mqtt-v3.1.1.html"
+                                        Tag="https://docs.oasis-open.org/mqtt/mqtt/v3.1.1/mqtt-v3.1.1.html"
                                         Click="OpenUrlFromButtonTag" />
                             </Grid>
                         </StackPanel>
