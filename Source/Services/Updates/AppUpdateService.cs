@@ -33,7 +33,8 @@ public sealed class AppUpdateService
             GetCurrentVersionDisplay(),
             FetchReleasesFromGitHubAsync,
             LaunchUrl,
-            IsDisabledByEnvironment(Environment.GetEnvironmentVariable, File.Exists))
+            // The Microsoft Store updates the app itself.
+            IsDisabledByEnvironment(Environment.GetEnvironmentVariable, File.Exists) || WindowsAppPackage.IsCurrentProcessPackaged())
     {
     }
 

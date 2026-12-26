@@ -19,7 +19,7 @@ using MQTTnet.Protocol;
 
 namespace mqttMultimeter.Services.Mqtt;
 
-public class MqttClientService : IMqttClientService
+public class MqttClientService : IMqttClientService, IAsyncDisposable
 {
     const int ChannelCapacity = 50_000;
     const int UiBufferWindowMs = 200;
@@ -28,6 +28,8 @@ public class MqttClientService : IMqttClientService
     // The MQTTnet default (8 KB) also sets the size of the socket receive buffer. That limits the
     // download to a few KB per round trip, which is too slow for a busy broker on the internet.
     const int TcpBufferSize = 1024 * 1024;
+
+    static readonly TimeSpan ShutdownTimeout = TimeSpan.FromSeconds(2);
 
     readonly ILogger<MqttClientService> _logger;
     readonly MqttNetEventLogger _mqttNetEventLogger = new();
@@ -267,9 +269,51 @@ public class MqttClientService : IMqttClientService
     {
         ThrowIfNotConnected();
 
-        await _mqttClient!.DisconnectAsync().ConfigureAwait(false);
-        StopReactiveStreams();
+        ReleaseBlockedMessageHandler();
+
+        try
+        {
+            await _mqttClient!.DisconnectAsync().ConfigureAwait(false);
+        }
+        finally
+        {
+            StopReactiveStreams();
+            await StopChannelProcessingAsync().ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>
+    /// Called by the container when the app closes. Says goodbye to the broker, which would
+    /// otherwise see a lost connection and publish the last will. The pages are not notified
+    /// because they are going away as well.
+    /// </summary>
+    public async ValueTask DisposeAsync()
+    {
+        if (_mqttClient == null)
+        {
+            return;
+        }
+
+        DetachClientHandlers();
+
+        ReleaseBlockedMessageHandler();
+
+        try
+        {
+            if (_mqttClient.IsConnected)
+            {
+                using var timeout = new CancellationTokenSource(ShutdownTimeout);
+                await _mqttClient.DisconnectAsync(new MqttClientDisconnectOptions(), timeout.Token).ConfigureAwait(false);
+            }
+        }
+        catch (Exception exception)
+        {
+            _logger.LogDisconnectOnShutdownFailed(exception);
+        }
+
         await StopChannelProcessingAsync().ConfigureAwait(false);
+        _mqttClient.Dispose();
+        _mqttClient = null;
     }
 
     public async Task<MqttClientPublishResult> Publish(MqttApplicationMessage message, CancellationToken cancellationToken)
@@ -447,7 +491,7 @@ public class MqttClientService : IMqttClientService
                 // await Task.Yield();
             }
         }
-        catch (OperationCanceledException e)
+        catch (Exception e) when (e is OperationCanceledException or ChannelClosedException)
         {
             // This can happen when the channel is completed while we are trying to write to it.
             _logger.LogReceivedMessageWriteFailed(e);
@@ -715,6 +759,17 @@ public class MqttClientService : IMqttClientService
             TaskScheduler.Default).Unwrap();
     }
 
+    /// <summary>
+    /// Must be called before a disconnect. The disconnect waits for the message handler, which can
+    /// itself wait for free space in the channel when messages are not dropped on overload. Nothing
+    /// frees that space once the consumer has failed. Completing the channel releases the handler.
+    /// The consumer must keep running until then: canceling it first can cost the clean goodbye.
+    /// </summary>
+    void ReleaseBlockedMessageHandler()
+    {
+        _receivedMessagesChannel?.Writer.TryComplete();
+    }
+
     async Task StopChannelProcessingAsync()
     {
         var cancellationTokenSource = _channelCancellationTokenSource;
@@ -916,5 +971,8 @@ internal static partial class MqttClientServiceExtensions
 
     [LoggerMessage(EventId = 11, Level = LogLevel.Error, Message = "Sending a ping failed.")]
     public static partial void LogPingFailed(this ILogger<MqttClientService> logger, Exception exception);
+
+    [LoggerMessage(EventId = 12, Level = LogLevel.Warning, Message = "Disconnecting while closing the app failed.")]
+    public static partial void LogDisconnectOnShutdownFailed(this ILogger<MqttClientService> logger, Exception exception);
 }
 
