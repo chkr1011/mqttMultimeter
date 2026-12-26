@@ -10,7 +10,7 @@
     <Design.DataContext>
         <controls:ErrorBoxViewModel />
     </Design.DataContext>
-    <Border Background="{DynamicResource AppSurfaceBrush}"
+    <Border Background="{DynamicResource AppBackgroundBrush}"
             CornerRadius="10"
             BoxShadow="0 12 32 0 #40000000"
             BorderThickness="1"

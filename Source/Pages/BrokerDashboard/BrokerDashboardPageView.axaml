@@ -107,59 +107,14 @@
                     Value="{DynamicResource AppToolbarButtonHoverBrush}" />
         </Style>
 
-        <!-- Clean themed sub-tab header bar for Broker ($SYS) / Live Traffic Profiler -->
-        <Style Selector="TabControl.dashboard_tabs /template/ ItemsPresenter#PART_ItemsPresenter">
-            <Setter Property="Margin"
+        <!-- Flush full-width page header strip for Broker ($SYS) / Live Traffic Profiler -->
+        <Style Selector="TabControl.dashboard_tabs">
+            <Setter Property="Padding"
                     Value="0" />
         </Style>
 
-        <Style Selector="TabControl.dashboard_tabs > TabItem">
-            <Setter Property="FontSize"
-                    Value="13" />
-            <Setter Property="FontWeight"
-                    Value="Medium" />
-            <Setter Property="Padding"
-                    Value="14,7" />
-            <Setter Property="Margin"
-                    Value="6,4,2,4" />
+        <Style Selector="TabControl.dashboard_tabs /template/ Border#PART_TabStripBorder">
             <Setter Property="CornerRadius"
-                    Value="6" />
-            <Setter Property="MinHeight"
-                    Value="32" />
-            <Setter Property="Cursor"
-                    Value="Hand" />
-            <Setter Property="Foreground"
-                    Value="{DynamicResource AppSubtleForegroundBrush}" />
-        </Style>
-
-        <Style Selector="TabControl.dashboard_tabs > TabItem:pointerover /template/ Border#PART_LayoutRoot">
-            <Setter Property="Background"
-                    Value="{DynamicResource AppTabItemHoverBackgroundBrush}" />
-            <Setter Property="CornerRadius"
-                    Value="6" />
-        </Style>
-
-        <Style Selector="TabControl.dashboard_tabs > TabItem:pointerover">
-            <Setter Property="Foreground"
-                    Value="{DynamicResource AppBadgeForegroundBrush}" />
-        </Style>
-
-        <Style Selector="TabControl.dashboard_tabs > TabItem:selected /template/ Border#PART_LayoutRoot">
-            <Setter Property="Background"
-                    Value="{DynamicResource AppTabItemSelectedBackgroundBrush}" />
-            <Setter Property="CornerRadius"
-                    Value="6" />
-        </Style>
-
-        <Style Selector="TabControl.dashboard_tabs > TabItem:selected">
-            <Setter Property="FontWeight"
-                    Value="SemiBold" />
-            <Setter Property="Foreground"
-                    Value="{DynamicResource AppTabItemSelectedForegroundBrush}" />
-        </Style>
-
-        <Style Selector="TabControl.dashboard_tabs > TabItem > Border > Panel > ContentPresenter">
-            <Setter Property="Margin"
                     Value="0" />
         </Style>
 
@@ -222,13 +177,6 @@
 
         <TabControl Classes="dashboard_tabs"
                     Background="{DynamicResource AppBackgroundBrush}">
-            <TabControl.ItemsPanel>
-                <ItemsPanelTemplate>
-                    <StackPanel Orientation="Horizontal"
-                                Background="{DynamicResource AppHeaderSurfaceBrush}"
-                                Margin="0" />
-                </ItemsPanelTemplate>
-            </TabControl.ItemsPanel>
 
             <!-- ============================================================ -->
             <!-- Tab 1: Broker ($SYS) Dashboard                               -->

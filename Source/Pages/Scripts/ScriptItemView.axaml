@@ -377,12 +377,12 @@
 
         <!-- Bottom Console & Test Sandbox -->
         <Border Grid.Row="4"
-                Padding="10,8,10,10"
                 CornerRadius="6"
-                Background="{DynamicResource AppSurfaceBrush}"
+                Background="{DynamicResource AppBackgroundBrush}"
                 BorderBrush="{DynamicResource AppDividerBrush}"
                 BorderThickness="1">
-            <TabControl SelectedIndex="{CompiledBinding SelectedOutputTabIndex, Mode=TwoWay}">
+            <TabControl Padding="10,8,10,10"
+                        SelectedIndex="{CompiledBinding SelectedOutputTabIndex, Mode=TwoWay}">
 
                 <!-- Tab 1: Console Output -->
                 <TabItem Header="Console">
