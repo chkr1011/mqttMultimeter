@@ -339,8 +339,26 @@ public sealed class BrokerDashboardPageViewModel : BasePageViewModel
         var distributionChanged = false;
         var cardVisibilityMayHaveChanged = false;
 
-        foreach (var (topic, payload, timestamp) in batch)
+        var classifications = new (SysMetricKind Kind, bool IsFallback)[batch.Count];
+        for (var i = 0; i < batch.Count; i++)
         {
+            var (topic, payload, _) = batch[i];
+            var classified = SysMetricParser.ClassifyTopicWithPriority(topic);
+            classifications[i] = classified;
+
+            if (!classified.IsFallback
+                && classified.Kind != SysMetricKind.Unknown
+                && (classified.Kind is SysMetricKind.BrokerVersion or SysMetricKind.BrokerUptime
+                    ? !string.IsNullOrWhiteSpace(payload)
+                    : SysMetricParser.TryParseNumericPayload(payload, out _)))
+            {
+                _metricsStore.RegisterPrimaryKind(classified.Kind);
+            }
+        }
+
+        for (var i = 0; i < batch.Count; i++)
+        {
+            var (topic, payload, timestamp) = batch[i];
             TotalSysMessagesReceived++;
 
             if (!_rawMetricsByTopic.TryGetValue(topic, out var rawMetric))
@@ -356,8 +374,8 @@ public sealed class BrokerDashboardPageViewModel : BasePageViewModel
             rawMetric.Update(payload, timestamp);
             _metricsStore.UpdatePinnedSample(topic, payload, timestamp);
 
-            var kind = SysMetricParser.ClassifyTopic(topic);
-            var (metaChanged, distChanged, cardActivated) = _metricsStore.ApplyMetric(kind, payload, timestamp);
+            var (kind, isFallback) = classifications[i];
+            var (metaChanged, distChanged, cardActivated) = _metricsStore.ApplyMetric(kind, payload, timestamp, isFallback);
             metadataChanged |= metaChanged;
             distributionChanged |= distChanged;
             cardVisibilityMayHaveChanged |= cardActivated;

@@ -23,55 +23,68 @@ public static class SysMetricParser
             : FormatNumber;
     }
 
-    public static SysMetricKind ClassifyTopic(string? topic)
+    public static SysMetricKind ClassifyTopic(string? topic) =>
+        ClassifyTopicWithPriority(topic).Kind;
+
+    public static (SysMetricKind Kind, bool IsFallback) ClassifyTopicWithPriority(string? topic)
     {
         if (string.IsNullOrWhiteSpace(topic))
         {
-            return SysMetricKind.Unknown;
+            return (SysMetricKind.Unknown, false);
         }
 
         var normalized = topic.Trim();
         if (!normalized.StartsWith(SysTopicPrefix, StringComparison.Ordinal))
         {
-            return SysMetricKind.Unknown;
+            return (SysMetricKind.Unknown, false);
         }
 
         return normalized switch
         {
-            "$SYS/broker/version" => SysMetricKind.BrokerVersion,
-            "$SYS/broker/uptime" => SysMetricKind.BrokerUptime,
+            "$SYS/broker/version" => (SysMetricKind.BrokerVersion, false),
+            "$SYS/broker/uptime" => (SysMetricKind.BrokerUptime, false),
 
-            "$SYS/broker/clients/connected" or "$SYS/broker/clients/active" => SysMetricKind.ClientsConnected,
-            "$SYS/broker/clients/disconnected" or "$SYS/broker/clients/inactive" => SysMetricKind.ClientsDisconnected,
-            "$SYS/broker/clients/total" => SysMetricKind.ClientsTotal,
+            "$SYS/broker/clients/connected" => (SysMetricKind.ClientsConnected, false),
+            "$SYS/broker/clients/active" => (SysMetricKind.ClientsConnected, true),
+            "$SYS/broker/clients/disconnected" => (SysMetricKind.ClientsDisconnected, false),
+            "$SYS/broker/clients/inactive" => (SysMetricKind.ClientsDisconnected, true),
+            "$SYS/broker/clients/total" => (SysMetricKind.ClientsTotal, false),
 
-            "$SYS/broker/subscriptions/count" => SysMetricKind.SubscriptionsCount,
-            "$SYS/broker/retained messages/count" or "$SYS/broker/retained/count" => SysMetricKind.RetainedMessagesCount,
-            "$SYS/broker/heap/current" or "$SYS/broker/memory/current" => SysMetricKind.HeapCurrent,
+            "$SYS/broker/subscriptions/count" => (SysMetricKind.SubscriptionsCount, false),
+            "$SYS/broker/retained messages/count" => (SysMetricKind.RetainedMessagesCount, false),
+            "$SYS/broker/retained/count" => (SysMetricKind.RetainedMessagesCount, true),
+            "$SYS/broker/heap/current" => (SysMetricKind.HeapCurrent, false),
+            "$SYS/broker/memory/current" => (SysMetricKind.HeapCurrent, true),
 
-            "$SYS/broker/load/messages/received/1min" or "$SYS/broker/load/publish/received/1min" => SysMetricKind.MessagesReceived1Min,
-            "$SYS/broker/load/messages/received/5min" or "$SYS/broker/load/publish/received/5min" => SysMetricKind.MessagesReceived5Min,
-            "$SYS/broker/load/messages/received/15min" or "$SYS/broker/load/publish/received/15min" => SysMetricKind.MessagesReceived15Min,
+            "$SYS/broker/load/messages/received/1min" => (SysMetricKind.MessagesReceived1Min, false),
+            "$SYS/broker/load/publish/received/1min" => (SysMetricKind.MessagesReceived1Min, true),
+            "$SYS/broker/load/messages/received/5min" => (SysMetricKind.MessagesReceived5Min, false),
+            "$SYS/broker/load/publish/received/5min" => (SysMetricKind.MessagesReceived5Min, true),
+            "$SYS/broker/load/messages/received/15min" => (SysMetricKind.MessagesReceived15Min, false),
+            "$SYS/broker/load/publish/received/15min" => (SysMetricKind.MessagesReceived15Min, true),
 
-            "$SYS/broker/load/messages/sent/1min" or "$SYS/broker/load/publish/sent/1min" => SysMetricKind.MessagesSent1Min,
-            "$SYS/broker/load/messages/sent/5min" or "$SYS/broker/load/publish/sent/5min" => SysMetricKind.MessagesSent5Min,
-            "$SYS/broker/load/messages/sent/15min" or "$SYS/broker/load/publish/sent/15min" => SysMetricKind.MessagesSent15Min,
+            "$SYS/broker/load/messages/sent/1min" => (SysMetricKind.MessagesSent1Min, false),
+            "$SYS/broker/load/publish/sent/1min" => (SysMetricKind.MessagesSent1Min, true),
+            "$SYS/broker/load/messages/sent/5min" => (SysMetricKind.MessagesSent5Min, false),
+            "$SYS/broker/load/publish/sent/5min" => (SysMetricKind.MessagesSent5Min, true),
+            "$SYS/broker/load/messages/sent/15min" => (SysMetricKind.MessagesSent15Min, false),
+            "$SYS/broker/load/publish/sent/15min" => (SysMetricKind.MessagesSent15Min, true),
 
-            "$SYS/broker/load/bytes/received/1min" => SysMetricKind.BytesReceived1Min,
-            "$SYS/broker/load/bytes/received/5min" => SysMetricKind.BytesReceived5Min,
-            "$SYS/broker/load/bytes/received/15min" => SysMetricKind.BytesReceived15Min,
+            "$SYS/broker/load/bytes/received/1min" => (SysMetricKind.BytesReceived1Min, false),
+            "$SYS/broker/load/bytes/received/5min" => (SysMetricKind.BytesReceived5Min, false),
+            "$SYS/broker/load/bytes/received/15min" => (SysMetricKind.BytesReceived15Min, false),
 
-            "$SYS/broker/load/bytes/sent/1min" => SysMetricKind.BytesSent1Min,
-            "$SYS/broker/load/bytes/sent/5min" => SysMetricKind.BytesSent5Min,
-            "$SYS/broker/load/bytes/sent/15min" => SysMetricKind.BytesSent15Min,
+            "$SYS/broker/load/bytes/sent/1min" => (SysMetricKind.BytesSent1Min, false),
+            "$SYS/broker/load/bytes/sent/5min" => (SysMetricKind.BytesSent5Min, false),
+            "$SYS/broker/load/bytes/sent/15min" => (SysMetricKind.BytesSent15Min, false),
 
-            "$SYS/broker/messages/received" => SysMetricKind.MessagesReceivedTotal,
-            "$SYS/broker/messages/sent" => SysMetricKind.MessagesSentTotal,
-            "$SYS/broker/bytes/received" => SysMetricKind.BytesReceivedTotal,
-            "$SYS/broker/bytes/sent" => SysMetricKind.BytesSentTotal,
-            "$SYS/broker/publish/messages/dropped" => SysMetricKind.PublishDroppedTotal,
+            "$SYS/broker/messages/received" => (SysMetricKind.MessagesReceivedTotal, false),
+            "$SYS/broker/messages/sent" => (SysMetricKind.MessagesSentTotal, false),
+            "$SYS/broker/bytes/received" => (SysMetricKind.BytesReceivedTotal, false),
+            "$SYS/broker/bytes/sent" => (SysMetricKind.BytesSentTotal, false),
+            "$SYS/broker/publish/messages/dropped" => (SysMetricKind.PublishDroppedTotal, false),
 
-            _ => ClassifyBySuffix(normalized)
+            _ => (ClassifyBySuffix(normalized), false)
         };
     }
 

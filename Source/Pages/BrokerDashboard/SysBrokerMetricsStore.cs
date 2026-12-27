@@ -8,6 +8,8 @@ internal sealed class SysBrokerMetricsStore
 {
     readonly List<SysMetricCardViewModel> _defaultCards;
     readonly Dictionary<string, SysMetricCardViewModel> _pinnedCardsByTopic = new(StringComparer.Ordinal);
+    readonly HashSet<SysMetricKind> _primaryKindsSeen = [];
+    readonly HashSet<SysMetricKind> _fallbackOnlyKinds = [];
 
     double _clientsConnected;
     double _clientsDisconnected;
@@ -175,18 +177,47 @@ internal sealed class SysBrokerMetricsStore
         target.SyncOrderInPlace(desired);
     }
 
+    public void RegisterPrimaryKind(SysMetricKind kind)
+    {
+        if (kind != SysMetricKind.Unknown)
+        {
+            _primaryKindsSeen.Add(kind);
+        }
+    }
+
     public (bool MetadataChanged, bool DistributionChanged, bool CardActivated) ApplyMetric(
         SysMetricKind kind,
         string payload,
-        DateTimeOffset timestamp)
+        DateTimeOffset timestamp,
+        bool isFallback = false)
     {
+        if (kind == SysMetricKind.Unknown)
+        {
+            return (false, false, false);
+        }
+
+        if (isFallback && _primaryKindsSeen.Contains(kind))
+        {
+            return (false, false, false);
+        }
+
         switch (kind)
         {
             case SysMetricKind.BrokerVersion:
+                if (!isFallback)
+                {
+                    _primaryKindsSeen.Add(kind);
+                }
+
                 BrokerVersion = string.IsNullOrWhiteSpace(payload) ? "—" : payload.Trim();
                 return (true, false, false);
 
             case SysMetricKind.BrokerUptime:
+                if (!isFallback)
+                {
+                    _primaryKindsSeen.Add(kind);
+                }
+
                 BrokerUptime = SysMetricParser.FormatUptime(payload);
                 return (true, false, false);
         }
@@ -194,6 +225,19 @@ internal sealed class SysBrokerMetricsStore
         if (!SysMetricParser.TryParseNumericPayload(payload, out var value))
         {
             return (false, false, false);
+        }
+
+        if (isFallback)
+        {
+            _fallbackOnlyKinds.Add(kind);
+        }
+        else
+        {
+            _primaryKindsSeen.Add(kind);
+            if (_fallbackOnlyKinds.Remove(kind))
+            {
+                ClearFallbackSeries(kind);
+            }
         }
 
         switch (kind)
@@ -344,6 +388,36 @@ internal sealed class SysBrokerMetricsStore
         _publishDroppedTotal = 0;
         _bytesReceivedTotal = 0;
         _bytesSentTotal = 0;
+        _primaryKindsSeen.Clear();
+        _fallbackOnlyKinds.Clear();
+    }
+
+    void ClearFallbackSeries(SysMetricKind kind)
+    {
+        switch (kind)
+        {
+            case SysMetricKind.ClientsConnected:
+                ClientsConnectedCard.ClearPrimarySeries();
+                break;
+            case SysMetricKind.RetainedMessagesCount:
+                RetainedMessagesCard.ClearPrimarySeries();
+                break;
+            case SysMetricKind.HeapCurrent:
+                HeapMemoryCard.ClearPrimarySeries();
+                break;
+            case SysMetricKind.MessagesReceived1Min:
+                MessagesReceivedRateCard.ClearPrimarySeries();
+                break;
+            case SysMetricKind.MessagesReceived5Min:
+                MessagesReceivedRateCard.ClearFiveMinSeries();
+                break;
+            case SysMetricKind.MessagesSent1Min:
+                MessagesSentRateCard.ClearPrimarySeries();
+                break;
+            case SysMetricKind.MessagesSent5Min:
+                MessagesSentRateCard.ClearFiveMinSeries();
+                break;
+        }
     }
 
     static bool AddPrimarySample(SysMetricCardViewModel card, double value, DateTimeOffset timestamp)

@@ -179,4 +179,75 @@ public sealed class BrokerDashboardPageViewModelTests
         Assert.IsFalse(socketRow.IsPinned);
         Assert.HasCount(1, dashboard.VisibleKpiCards);
     }
+
+    [TestMethod]
+    public async Task DualLoadAndClientAliasTopics_DoNotMixIntoSameCardSeries()
+    {
+        var mqtt = new FakeMqttClientService { IsConnected = true };
+        var dashboard = new BrokerDashboardPageViewModel(mqtt, NullLogger<BrokerDashboardPageViewModel>.Instance);
+
+        mqtt.ConnectMessageStream(bufferMs: 10);
+        await dashboard.ToggleSysSubscriptionAsync();
+
+        // Mosquitto publishes both load/messages/* and load/publish/* as well as clients/connected and clients/active.
+        // Emit fallback before primary in the first batch to verify ordering independence.
+        mqtt.EmitMessage(CreateMessage("$SYS/broker/load/publish/received/1min", "200"));
+        mqtt.EmitMessage(CreateMessage("$SYS/broker/load/messages/received/1min", "1000"));
+        mqtt.EmitMessage(CreateMessage("$SYS/broker/load/publish/sent/1min", "150"));
+        mqtt.EmitMessage(CreateMessage("$SYS/broker/load/messages/sent/1min", "800"));
+        mqtt.EmitMessage(CreateMessage("$SYS/broker/clients/active", "10"));
+        mqtt.EmitMessage(CreateMessage("$SYS/broker/clients/connected", "10"));
+
+        await Eventually.WaitUntilAsync(() => dashboard.TotalSysMessagesReceived == 6, timeoutMs: 2500);
+
+        Assert.AreEqual("1,000 /min", dashboard.MessagesReceivedRateCard.FormattedValue);
+        Assert.HasCount(1, dashboard.MessagesReceivedRateCard.Points);
+        Assert.AreEqual("800 /min", dashboard.MessagesSentRateCard.FormattedValue);
+        Assert.HasCount(1, dashboard.MessagesSentRateCard.Points);
+        Assert.AreEqual("10", dashboard.ClientsConnectedCard.FormattedValue);
+        Assert.HasCount(1, dashboard.ClientsConnectedCard.Points);
+
+        // Next interval: client count increases to 12 on both aliases; delta must remain +2 (not reset to ±0).
+        mqtt.EmitMessage(CreateMessage("$SYS/broker/load/messages/received/1min", "1100"));
+        mqtt.EmitMessage(CreateMessage("$SYS/broker/load/publish/received/1min", "220"));
+        mqtt.EmitMessage(CreateMessage("$SYS/broker/clients/connected", "12"));
+        mqtt.EmitMessage(CreateMessage("$SYS/broker/clients/active", "12"));
+
+        await Eventually.WaitUntilAsync(() => dashboard.TotalSysMessagesReceived == 10, timeoutMs: 2500);
+
+        Assert.AreEqual("1,100 /min", dashboard.MessagesReceivedRateCard.FormattedValue);
+        Assert.HasCount(2, dashboard.MessagesReceivedRateCard.Points);
+        Assert.AreEqual("+100", dashboard.MessagesReceivedRateCard.DeltaText);
+        Assert.AreEqual("12", dashboard.ClientsConnectedCard.FormattedValue);
+        Assert.HasCount(2, dashboard.ClientsConnectedCard.Points);
+        Assert.AreEqual("+2", dashboard.ClientsConnectedCard.DeltaText);
+
+        // Both primary and fallback topics remain visible in the raw table.
+        Assert.AreEqual(6, dashboard.TrackedTopicsCount);
+    }
+
+    [TestMethod]
+    public async Task FallbackTopic_IsUsedWhenPrimaryNeverArrives_AndReplacedWhenPrimaryLaterAppears()
+    {
+        var mqtt = new FakeMqttClientService { IsConnected = true };
+        var dashboard = new BrokerDashboardPageViewModel(mqtt, NullLogger<BrokerDashboardPageViewModel>.Instance);
+
+        mqtt.ConnectMessageStream(bufferMs: 10);
+        await dashboard.ToggleSysSubscriptionAsync();
+
+        // Only fallback topic arrives initially.
+        mqtt.EmitMessage(CreateMessage("$SYS/broker/load/publish/received/1min", "250"));
+        await Eventually.WaitUntilAsync(() => dashboard.TotalSysMessagesReceived == 1, timeoutMs: 2500);
+
+        Assert.AreEqual("250 /min", dashboard.MessagesReceivedRateCard.FormattedValue);
+        Assert.HasCount(1, dashboard.MessagesReceivedRateCard.Points);
+
+        // Later the primary topic arrives: it takes over cleanly without keeping the fallback sample.
+        mqtt.EmitMessage(CreateMessage("$SYS/broker/load/messages/received/1min", "900"));
+        await Eventually.WaitUntilAsync(() => dashboard.TotalSysMessagesReceived == 2, timeoutMs: 2500);
+
+        Assert.AreEqual("900 /min", dashboard.MessagesReceivedRateCard.FormattedValue);
+        Assert.HasCount(1, dashboard.MessagesReceivedRateCard.Points);
+        Assert.IsNull(dashboard.MessagesReceivedRateCard.DeltaText);
+    }
 }
