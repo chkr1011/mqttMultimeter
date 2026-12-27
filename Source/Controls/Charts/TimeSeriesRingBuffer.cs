@@ -50,7 +50,7 @@ public sealed class TimeSeriesSnapshot
 /// </summary>
 public sealed class TimeSeriesRingBuffer
 {
-    readonly object _gate = new();
+    readonly Lock _gate = new();
     readonly ChartDataPoint[] _buffer;
 
     int _head;
@@ -127,6 +127,27 @@ public sealed class TimeSeriesRingBuffer
             _head = 0;
             _count = 0;
             _version++;
+        }
+    }
+
+    public IReadOnlyList<ChartDataPoint> GetPoints()
+    {
+        lock (_gate)
+        {
+            if (_count == 0)
+            {
+                return [];
+            }
+
+            var points = new ChartDataPoint[_count];
+            var startIndex = _count == Capacity ? _head : 0;
+
+            for (var i = 0; i < _count; i++)
+            {
+                points[i] = _buffer[(startIndex + i) % Capacity];
+            }
+
+            return points;
         }
     }
 

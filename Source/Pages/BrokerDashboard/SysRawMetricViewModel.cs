@@ -70,7 +70,7 @@ public sealed class SysRawMetricViewModel : BaseViewModel
         {
             _buffer.Add(numericValue, timestamp);
             HasNumericHistory = true;
-            Points = _buffer.GetSnapshot().Points;
+            Points = _buffer.GetPoints();
         }
     }
 }
