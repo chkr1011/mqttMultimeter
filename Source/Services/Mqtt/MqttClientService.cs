@@ -1,4 +1,5 @@
-﻿using System.Reactive.Linq;
+﻿using System.Collections.Concurrent;
+using System.Reactive.Linq;
 using System.Reactive.Subjects;
 using System.Threading.Channels;
 using Avalonia.Threading;
@@ -7,11 +8,14 @@ using mqttMultimeter.Common;
 using mqttMultimeter.Pages.Connection;
 using mqttMultimeter.Pages.Publish;
 using mqttMultimeter.Pages.Subscriptions;
+using mqttMultimeter.Services.Mqtt.Auth;
 using mqttMultimeter.Services.Scripting;
+using mqttMultimeter.Services.Secrets;
 using MQTTnet;
 using MQTTnet.Diagnostics.Logger;
 using MQTTnet.Diagnostics.PacketInspection;
 using MQTTnet.Exceptions;
+using MQTTnet.Formatter;
 using MQTTnet.Protocol;
 
 namespace mqttMultimeter.Services.Mqtt;
@@ -19,12 +23,15 @@ namespace mqttMultimeter.Services.Mqtt;
 public class MqttClientService : IMqttClientService
 {
     const int ChannelCapacity = 50_000;
+    const int MaxPreConnectHandshakePackets = 64;
     const int UiBufferWindowMs = 200;
     const int CounterUpdateIntervalMs = 200;
 
     readonly ILogger<MqttClientService> _logger;
     readonly IScriptHookService? _scriptHookService;
+    readonly IOAuth2TokenService _oauth2TokenService;
     readonly MqttNetEventLogger _mqttNetEventLogger = new();
+    readonly ConcurrentQueue<InspectMqttPacketEventArgs> _preConnectPackets = new();
 
     Channel<MqttApplicationMessageReceivedEventArgs>? _receivedMessagesChannel;
     Channel<InspectMqttPacketEventArgs>? _packetInspectionChannel;
@@ -32,8 +39,9 @@ public class MqttClientService : IMqttClientService
     Task? _receivedMessagesTask;
     Task? _packetInspectionTask;
     Task? _keepAliveTask;
+    Task? _oauthReAuthTask;
     bool _waitForMessageChannel;
-    bool _isInspectingPackets;
+    volatile bool _isInspectingPackets;
 
     Subject<MqttApplicationMessageReceivedEventArgs>? _messageSubject;
     Subject<InspectMqttPacketEventArgs>? _packetSubject;
@@ -43,16 +51,21 @@ public class MqttClientService : IMqttClientService
     IObservable<MqttNetLogMessagePublishedEventArgs>? _logStream;
 
     IMqttClient? _mqttClient;
+    MqttClientBuildContext? _activeBuildContext;
     long _receivedPacketsCount;
     long _receivedMessagesCount;
     long _enqueuedMessagesCount;
     long _notifiedMessagesCount;
     long _droppedMessagesCount;
 
-    public MqttClientService(ILogger<MqttClientService> logger, IScriptHookService? scriptHookService = null)
+    public MqttClientService(
+        ILogger<MqttClientService> logger,
+        IScriptHookService? scriptHookService = null,
+        IOAuth2TokenService? oauth2TokenService = null)
     {
         _logger = logger;
         _scriptHookService = scriptHookService;
+        _oauth2TokenService = oauth2TokenService ?? new OAuth2TokenService();
         _mqttNetEventLogger.LogMessagePublished += OnLogMessagePublished;
     }
 
@@ -116,29 +129,64 @@ public class MqttClientService : IMqttClientService
             {
                 _mqttClient.Dispose();
                 _mqttClient = null;
+                _activeBuildContext?.Dispose();
+                _activeBuildContext = null;
             }
+        }
+
+        while (_preConnectPackets.TryDequeue(out _))
+        {
+        }
+
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(Math.Max(1, item.ServerOptions.CommunicationTimeout)));
+
+        OAuth2TokenSnapshot? acquiredToken = null;
+        if (item.AuthenticationOptions.OAuth2.IsEnabled)
+        {
+            var resolvedPassword = EnvironmentVariableResolver.Resolve(item.AuthenticationOptions.Password);
+            var tokenRequest = item.AuthenticationOptions.OAuth2.ToRequest(
+                item.AuthenticationOptions.UserName,
+                resolvedPassword,
+                static v => EnvironmentVariableResolver.Resolve(v));
+
+            acquiredToken = await _oauth2TokenService
+                .GetOrAcquireTokenAsync(item.Id, tokenRequest, forceRefresh: false, timeout.Token)
+                .ConfigureAwait(false);
+
+            await UpdateOAuthUiStateAsync(item, acquiredToken, error: null).ConfigureAwait(false);
+        }
+        else
+        {
+            // If the user provided a raw JWT in password or authentication data, inspect claims read-only.
+            var inspectedJwt = TryInspectManualJwt(item.AuthenticationOptions);
+            await UiThreadInvoker(() => item.Response.ApplyJwtInspection(inspectedJwt)).ConfigureAwait(false);
         }
 
         _mqttClient = new MqttClientFactory(_mqttNetEventLogger).CreateMqttClient();
         _mqttClient.DisconnectedAsync += OnDisconnected;
 
-        var clientOptions = MqttClientOptionsFactory.Build(item);
+        var buildContext = MqttClientOptionsFactory.BuildContext(item, acquiredToken);
+        _activeBuildContext = buildContext;
 
         _mqttClient.ApplicationMessageReceivedAsync += OnApplicationMessageReceived;
 
         // Always register InspectPacketAsync BEFORE connecting because MQTTnet's AsyncEvent
-        // is not thread-safe to subscribe/unsubscribe while packets are arriving.
+        // is not thread-safe to subscribe/unsubscribe while packets are arriving, and this lets us
+        // capture CONNECT / AUTH / CONNACK handshake packets for the Packet Inspector.
         _mqttClient.InspectPacketAsync += OnInspectPacket;
 
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(item.ServerOptions.CommunicationTimeout));
         MqttClientConnectResult result;
         try
         {
-            result = await _mqttClient.ConnectAsync(clientOptions, timeout.Token);
+            result = await _mqttClient.ConnectAsync(buildContext.Options, timeout.Token);
+
+            // Verify server-side mutual authentication (e.g. SCRAM server-final signature in CONNACK, Kerberos mutual auth).
+            buildContext.AuthSession?.VerifyConnectResult(result);
         }
         catch (OperationCanceledException ex)
         {
             DetachClientHandlers();
+            await SafeDisconnectOnFailedConnectAsync().ConfigureAwait(false);
 
             if (timeout.IsCancellationRequested)
             {
@@ -150,6 +198,7 @@ public class MqttClientService : IMqttClientService
         catch
         {
             DetachClientHandlers();
+            await SafeDisconnectOnFailedConnectAsync().ConfigureAwait(false);
             throw;
         }
 
@@ -159,6 +208,9 @@ public class MqttClientService : IMqttClientService
             result.IsSessionPresent,
             item.SessionOptions.ClientId).ConfigureAwait(false);
         StartChannelConsumers();
+
+        // Replay handshake packets (CONNECT / AUTH / CONNACK) captured during ConnectAsync so they appear in Packet Inspector.
+        FlushPreConnectPackets();
 
         var keepAliveSeconds = item.SessionOptions.KeepAliveInterval;
         if (result.ServerKeepAlive > 0 && (keepAliveSeconds == 0 || result.ServerKeepAlive < keepAliveSeconds))
@@ -176,7 +228,68 @@ public class MqttClientService : IMqttClientService
                 _channelCancellationTokenSource!.Token);
         }
 
+        StartProactiveOAuthReAuthIfConfigured(item, buildContext, acquiredToken);
+
         return result;
+    }
+
+    public async Task ReAuthenticateAsync(ConnectionItemViewModel item, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        ThrowIfNotConnected();
+
+        if (item.ServerOptions.SelectedProtocolVersion.Value != MqttProtocolVersion.V500)
+        {
+            throw new InvalidOperationException("MQTT 5.0 re-authentication requires protocol version 5.0.0.");
+        }
+
+        if (item.AuthenticationOptions.OAuth2.IsEnabled)
+        {
+            var resolvedPassword = EnvironmentVariableResolver.Resolve(item.AuthenticationOptions.Password);
+            var tokenRequest = item.AuthenticationOptions.OAuth2.ToRequest(
+                item.AuthenticationOptions.UserName,
+                resolvedPassword,
+                static v => EnvironmentVariableResolver.Resolve(v));
+
+            var freshToken = await _oauth2TokenService
+                .GetOrAcquireTokenAsync(item.Id, tokenRequest, forceRefresh: true, cancellationToken)
+                .ConfigureAwait(false);
+
+            var authData = MqttClientOptionsFactory.BuildReAuthenticationData(item, freshToken);
+            await _mqttClient!.SendEnhancedAuthenticationExchangeDataAsync(
+                new MqttEnhancedAuthenticationExchangeData
+                {
+                    ReasonCode = MqttAuthenticateReasonCode.ReAuthenticate,
+                    AuthenticationData = authData
+                },
+                cancellationToken).ConfigureAwait(false);
+
+            await UpdateOAuthUiStateAsync(item, freshToken, error: null).ConfigureAwait(false);
+            return;
+        }
+
+        if (_activeBuildContext?.AuthSession is { } activeSession)
+        {
+            var reAuthData = activeSession.CreateInitialData() ?? [];
+            await _mqttClient!.SendEnhancedAuthenticationExchangeDataAsync(
+                new MqttEnhancedAuthenticationExchangeData
+                {
+                    ReasonCode = MqttAuthenticateReasonCode.ReAuthenticate,
+                    AuthenticationData = reAuthData
+                },
+                cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
+        var customData = EnvironmentVariableResolver.Resolve(item.AuthenticationOptions.AuthenticationData);
+        var customBytes = string.IsNullOrWhiteSpace(customData) ? [] : Convert.FromBase64String(customData.Trim());
+        await _mqttClient!.SendEnhancedAuthenticationExchangeDataAsync(
+            new MqttEnhancedAuthenticationExchangeData
+            {
+                ReasonCode = MqttAuthenticateReasonCode.ReAuthenticate,
+                AuthenticationData = customBytes
+            },
+            cancellationToken).ConfigureAwait(false);
     }
 
     public async Task Disconnect()
@@ -187,6 +300,9 @@ public class MqttClientService : IMqttClientService
         await _mqttClient!.DisconnectAsync().ConfigureAwait(false);
         await StopReactiveStreamsAsync().ConfigureAwait(false);
         await StopChannelProcessingAsync().ConfigureAwait(false);
+
+        _activeBuildContext?.Dispose();
+        _activeBuildContext = null;
     }
 
     public async Task<MqttClientPublishResult> Publish(MqttApplicationMessage message, CancellationToken cancellationToken)
@@ -256,13 +372,118 @@ public class MqttClientService : IMqttClientService
 
     public void StartInspectingPackets()
     {
-        ThrowIfNotConnected();
+        // Allow arming packet recording BEFORE connecting so CONNECT / AUTH / CONNACK handshake packets are captured.
         _isInspectingPackets = true;
     }
 
     public void StopInspectingPackets()
     {
         _isInspectingPackets = false;
+    }
+
+    void StartProactiveOAuthReAuthIfConfigured(
+        ConnectionItemViewModel item,
+        MqttClientBuildContext buildContext,
+        OAuth2TokenSnapshot? initialToken)
+    {
+        var oauth = item.AuthenticationOptions.OAuth2;
+        if (initialToken is null ||
+            !oauth.IsTokenEndpointVisible ||
+            !oauth.ProactiveReAuthenticate ||
+            item.ServerOptions.SelectedProtocolVersion.Value != MqttProtocolVersion.V500 ||
+            !EnhancedAuthenticationModeInfo.SupportsProactiveReAuthentication(buildContext.EffectiveAuthMode))
+        {
+            return;
+        }
+
+        var client = _mqttClient!;
+        var token = _channelCancellationTokenSource!.Token;
+        var leadTime = TimeSpan.FromSeconds(Math.Clamp(oauth.RefreshLeadSeconds, 5, 3600));
+
+        _oauthReAuthTask = OAuth2ProactiveReAuthMonitor.RunAsync(
+            isConnected: () => client.IsConnected,
+            sendReAuthAsync: (data, ct) => client.SendEnhancedAuthenticationExchangeDataAsync(data, ct),
+            acquireFreshTokenAsync: ct =>
+            {
+                var resolvedPassword = EnvironmentVariableResolver.Resolve(item.AuthenticationOptions.Password);
+                var req = oauth.ToRequest(item.AuthenticationOptions.UserName, resolvedPassword, static v => EnvironmentVariableResolver.Resolve(v));
+                return _oauth2TokenService.GetOrAcquireTokenAsync(item.Id, req, forceRefresh: true, ct);
+            },
+            buildReAuthData: fresh => MqttClientOptionsFactory.BuildReAuthenticationData(item, fresh),
+            initialToken: initialToken,
+            refreshLeadTime: leadTime,
+            onTokenRefreshed: fresh => _ = UpdateOAuthUiStateAsync(item, fresh, error: null),
+            onRefreshFailed: ex => _ = UpdateOAuthUiStateAsync(item, token: null, error: $"Proactive re-auth failed: {ex.Message}"),
+            logger: _logger,
+            cancellationToken: token);
+    }
+
+    Task UpdateOAuthUiStateAsync(ConnectionItemViewModel item, OAuth2TokenSnapshot? token, string? error)
+    {
+        return UiThreadInvoker(() =>
+        {
+            if (token is not null)
+            {
+                item.AuthenticationOptions.OAuth2.ActiveToken = token;
+                item.Response.ApplyJwtInspection(token.JwtInspection);
+            }
+
+            item.AuthenticationOptions.OAuth2.LastError = error;
+        });
+    }
+
+    static JwtInspectionResult? TryInspectManualJwt(AuthenticationOptionsViewModel auth)
+    {
+        var resolvedPassword = EnvironmentVariableResolver.Resolve(auth.Password);
+        if (JwtTokenInspector.TryInspect(resolvedPassword, out var passwordJwt))
+        {
+            return passwordJwt;
+        }
+
+        var resolvedAuthData = EnvironmentVariableResolver.Resolve(auth.AuthenticationData);
+        if (JwtTokenInspector.TryInspect(resolvedAuthData, out var authDataJwt))
+        {
+            return authDataJwt;
+        }
+
+        return null;
+    }
+
+    async Task SafeDisconnectOnFailedConnectAsync()
+    {
+        try
+        {
+            if (_mqttClient is { IsConnected: true })
+            {
+                await _mqttClient.DisconnectAsync().ConfigureAwait(false);
+            }
+        }
+        catch
+        {
+            // Ignore cleanup disconnect errors after a failed handshake.
+        }
+        finally
+        {
+            _activeBuildContext?.Dispose();
+            _activeBuildContext = null;
+        }
+    }
+
+    void FlushPreConnectPackets()
+    {
+        var channel = _packetInspectionChannel;
+        if (channel is null)
+        {
+            return;
+        }
+
+        while (_preConnectPackets.TryDequeue(out var packet))
+        {
+            if (_isInspectingPackets)
+            {
+                channel.Writer.TryWrite(packet);
+            }
+        }
     }
 
     async Task OnApplicationMessageReceived(MqttApplicationMessageReceivedEventArgs eventArgs)
@@ -310,6 +531,14 @@ public class MqttClientService : IMqttClientService
         var channel = _packetInspectionChannel;
         if (channel is null)
         {
+            // Buffer handshake packets (CONNECT / AUTH / CONNACK) arriving before post-connect channels start.
+            if (_preConnectPackets.Count < MaxPreConnectHandshakePackets)
+            {
+                _preConnectPackets.Enqueue(new InspectMqttPacketEventArgs(
+                    eventArgs.Direction,
+                    eventArgs.Buffer is not null ? (byte[])eventArgs.Buffer.Clone() : []));
+            }
+
             return Task.CompletedTask;
         }
 
@@ -446,7 +675,7 @@ public class MqttClientService : IMqttClientService
             _receivedMessagesChannel?.Writer.TryComplete();
             _packetInspectionChannel?.Writer.TryComplete();
 
-            var tasks = new List<Task>(3);
+            var tasks = new List<Task>(4);
             if (_receivedMessagesTask is not null)
             {
                 tasks.Add(_receivedMessagesTask);
@@ -460,6 +689,11 @@ public class MqttClientService : IMqttClientService
             if (_keepAliveTask is not null)
             {
                 tasks.Add(_keepAliveTask);
+            }
+
+            if (_oauthReAuthTask is not null)
+            {
+                tasks.Add(_oauthReAuthTask);
             }
 
             if (tasks.Count > 0)
@@ -483,6 +717,7 @@ public class MqttClientService : IMqttClientService
             _receivedMessagesTask = null;
             _packetInspectionTask = null;
             _keepAliveTask = null;
+            _oauthReAuthTask = null;
             _receivedMessagesChannel = null;
             _packetInspectionChannel = null;
             _channelCancellationTokenSource = null;

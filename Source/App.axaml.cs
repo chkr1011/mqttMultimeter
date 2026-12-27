@@ -25,6 +25,8 @@ using mqttMultimeter.Pages.Subscriptions;
 using mqttMultimeter.Pages.TopicExplorer;
 using mqttMultimeter.Services.Data;
 using mqttMultimeter.Services.Mqtt;
+using mqttMultimeter.Services.Mqtt.Auth;
+using mqttMultimeter.Services.Mqtt.Tls;
 using mqttMultimeter.Services.Scripting;
 using mqttMultimeter.Services.Secrets;
 using mqttMultimeter.Services.State;
@@ -167,6 +169,8 @@ public sealed class App : Application
             .AddSingleton<IScriptSessionStore, ScriptSessionStore>()
             .AddSingleton<IScriptEngineService, JavaScriptEngineService>()
             .AddSingleton<IScriptHookService, ScriptHookService>()
+            .AddSingleton<IOAuth2TokenService, OAuth2TokenService>()
+            .AddSingleton<ITlsBrokerInspectorService, TlsBrokerInspectorService>()
             .AddSingleton<IMqttClientService, MqttClientService>()
             .AddSingleton<IScriptClientAdapter, ScriptClientAdapter>()
             .AddSingleton<ScriptAutoResponderService>()
