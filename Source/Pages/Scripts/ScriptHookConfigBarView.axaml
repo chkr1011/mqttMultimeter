@@ -1,0 +1,57 @@
+<UserControl x:Class="mqttMultimeter.Pages.Scripts.ScriptHookConfigBarView"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:scripts="clr-namespace:mqttMultimeter.Pages.Scripts"
+             x:DataType="scripts:ScriptItemViewModel">
+
+    <Border Padding="10,8"
+            CornerRadius="6"
+            Background="{DynamicResource AppSurfaceBrush}"
+            BorderBrush="{DynamicResource AppDividerBrush}"
+            BorderThickness="1">
+        <StackPanel Spacing="6">
+            <Grid ColumnDefinitions="Auto,240,Auto,Auto,*">
+                <Label Grid.Column="0"
+                       Classes="caption"
+                       Content="Mode"
+                       Margin="0,0,8,0" />
+
+                <ComboBox Grid.Column="1"
+                          HorizontalAlignment="Stretch"
+                          ItemsSource="{CompiledBinding HookTypeOptions, Mode=OneTime}"
+                          SelectedItem="{CompiledBinding SelectedHookType, Mode=TwoWay}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="scripts:ScriptHookTypeOption">
+                            <TextBlock Text="{CompiledBinding DisplayName, Mode=OneWay}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+
+                <CheckBox Grid.Column="2"
+                          Margin="14,0,0,0"
+                          Content="Enabled"
+                          VerticalAlignment="Center"
+                          IsVisible="{CompiledBinding IsHook, Mode=OneWay}"
+                          IsChecked="{CompiledBinding IsEnabled, Mode=TwoWay}" />
+
+                <Label Grid.Column="3"
+                       Classes="caption"
+                       Margin="14,0,8,0"
+                       Content="Topic filter"
+                       IsVisible="{CompiledBinding IsHook, Mode=OneWay}" />
+
+                <TextBox Grid.Column="4"
+                         Classes="code_text"
+                         PlaceholderText="e.g. sensors/+/raw or # (empty = all topics)"
+                         VerticalAlignment="Center"
+                         IsVisible="{CompiledBinding IsHook, Mode=OneWay}"
+                         Text="{CompiledBinding TopicFilter, Mode=TwoWay}" />
+            </Grid>
+
+            <TextBlock Text="{CompiledBinding HookHintText, Mode=OneWay}"
+                       FontSize="11.5"
+                       Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                       TextWrapping="Wrap" />
+        </StackPanel>
+    </Border>
+</UserControl>

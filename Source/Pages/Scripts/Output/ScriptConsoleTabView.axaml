@@ -1,0 +1,52 @@
+<UserControl x:Class="mqttMultimeter.Pages.Scripts.Output.ScriptConsoleTabView"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:scripts="clr-namespace:mqttMultimeter.Pages.Scripts"
+             x:DataType="scripts:ScriptItemViewModel">
+
+    <Grid RowDefinitions="Auto,*">
+        <Grid Grid.Row="0"
+              ColumnDefinitions="Auto,*,Auto"
+              Margin="0,0,0,6">
+            <StackPanel Grid.Column="0"
+                        Orientation="Horizontal"
+                        Spacing="4">
+                <Button Classes="tool_bar_button"
+                        ToolTip.Tip="Clear console and preview output"
+                        Command="{CompiledBinding ClearConsole, Mode=OneTime}">
+                    <PathIcon Data="{StaticResource delete_regular}" />
+                </Button>
+                <Button x:Name="CopyConsoleButton"
+                        Classes="tool_bar_button"
+                        ToolTip.Tip="Copy console output">
+                    <PathIcon Data="{StaticResource copy_regular}" />
+                </Button>
+            </StackPanel>
+
+            <StackPanel Grid.Column="2"
+                        Orientation="Horizontal"
+                        Spacing="6"
+                        VerticalAlignment="Center"
+                        IsVisible="{CompiledBinding HasExecutionStatus, Mode=OneWay}">
+                <Border Classes="badge">
+                    <TextBlock Text="{CompiledBinding LastExecutionStatusText, Mode=OneWay}" />
+                </Border>
+                <Border Classes="badge"
+                        IsVisible="{CompiledBinding LastExecutionDurationText, Converter={x:Static StringConverters.IsNotNullOrEmpty}, Mode=OneWay}">
+                    <TextBlock Text="{CompiledBinding LastExecutionDurationText, Mode=OneWay}" />
+                </Border>
+            </StackPanel>
+        </Grid>
+
+        <TextBox Grid.Row="1"
+                 Classes="code_text"
+                 IsReadOnly="True"
+                 AcceptsReturn="True"
+                 TextWrapping="NoWrap"
+                 VerticalAlignment="Stretch"
+                 ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                 ScrollViewer.VerticalScrollBarVisibility="Auto"
+                 PlaceholderText="Console output from console.log(...) and live hook executions will appear here."
+                 Text="{CompiledBinding ConsoleOutput, Mode=OneWay}" />
+    </Grid>
+</UserControl>
