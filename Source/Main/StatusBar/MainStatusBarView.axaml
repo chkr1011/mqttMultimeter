@@ -1,0 +1,184 @@
+<UserControl x:Class="mqttMultimeter.Main.MainStatusBarView"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:main="clr-namespace:mqttMultimeter.Main"
+             xmlns:connection="clr-namespace:mqttMultimeter.Pages.Connection"
+             x:DataType="main:MainViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="Border.status_bar_connected">
+            <Setter Property="Background"
+                    Value="{DynamicResource StatusBarConnectedBackgroundBrush}" />
+            <Setter Property="BorderBrush"
+                    Value="{DynamicResource StatusBarConnectedBorderBrush}" />
+        </Style>
+
+        <Style Selector="Border.status_bar_not_connected">
+            <Setter Property="Background"
+                    Value="{DynamicResource StatusBarDisconnectedBackgroundBrush}" />
+            <Setter Property="BorderBrush"
+                    Value="{DynamicResource StatusBarDisconnectedBorderBrush}" />
+        </Style>
+
+        <Style Selector="Border.status_dot_connected">
+            <Setter Property="Background"
+                    Value="{DynamicResource StatusBarConnectedBorderBrush}" />
+        </Style>
+
+        <Style Selector="Border.status_dot_disconnected">
+            <Setter Property="Background"
+                    Value="{DynamicResource StatusBarDisconnectedBorderBrush}" />
+        </Style>
+
+        <Style Selector="Border.update_available">
+            <Setter Property="Background"
+                    Value="{DynamicResource StatusBarUpdateBackgroundBrush}" />
+            <Setter Property="CornerRadius"
+                    Value="4" />
+            <Setter Property="TextBlock.Foreground"
+                    Value="{DynamicResource StatusBarUpdateForegroundBrush}" />
+        </Style>
+
+        <Style Selector="TextBlock.status_warning">
+            <Setter Property="Background"
+                    Value="{DynamicResource StatusWarningBackgroundBrush}" />
+            <Setter Property="Foreground"
+                    Value="{DynamicResource StatusWarningForegroundBrush}" />
+            <Setter Property="Padding"
+                    Value="6,1" />
+        </Style>
+    </UserControl.Styles>
+
+    <Border Classes="status_bar"
+            Classes.status_bar_connected="{CompiledBinding ConnectionPage.IsConnected, Mode=OneWay}"
+            Classes.status_bar_not_connected="{CompiledBinding !ConnectionPage.IsConnected, Mode=OneWay}">
+
+        <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto">
+            <!-- The connection selector and actions -->
+            <Border Grid.Column="0"
+                    Margin="10,0,10,0">
+                <StackPanel Orientation="Horizontal"
+                            VerticalAlignment="Stretch">
+                    <Border Width="8"
+                            Height="8"
+                            CornerRadius="4"
+                            Margin="0,0,8,0"
+                            VerticalAlignment="Center"
+                            Classes.status_dot_connected="{CompiledBinding ConnectionPage.IsConnected, Mode=OneWay}"
+                            Classes.status_dot_disconnected="{CompiledBinding !ConnectionPage.IsConnected, Mode=OneWay}" />
+                    <TextBlock Text="Connection:"
+                               Margin="0,0,5,0"
+                               VerticalAlignment="Center" />
+                    <ComboBox Width="220"
+                              VerticalAlignment="Stretch"
+                              Background="Transparent"
+                              BorderThickness="0"
+                              ItemsSource="{CompiledBinding ConnectionPage.Items.Collection, Mode=OneWay}"
+                              SelectedItem="{CompiledBinding ConnectionPage.Items.SelectedItem, Mode=TwoWay}"
+                              IsVisible="{CompiledBinding !ConnectionPage.IsConnected, Mode=OneWay}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="connection:ConnectionItemViewModel">
+                                <TextBlock Text="{CompiledBinding Name, Mode=OneWay}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <TextBlock IsVisible="{CompiledBinding ConnectionPage.IsConnected, Mode=OneWay}"
+                               Text="{CompiledBinding ConnectionPage.Items.SelectedItem.Name, FallbackValue='', Mode=OneWay}"
+                               VerticalAlignment="Center"
+                               FontWeight="SemiBold"
+                               TextTrimming="CharacterEllipsis"
+                               Width="220" />
+                    <ToggleButton x:Name="ConnectionToggle"
+                                  Margin="10,0,0,0"
+                                  Height="22"
+                                  MinHeight="22"
+                                  Padding="8,0"
+                                  CornerRadius="4"
+                                  FontSize="12"
+                                  VerticalAlignment="Center"
+                                  HorizontalContentAlignment="Center"
+                                  IsEnabled="{CompiledBinding !ConnectionPage.IsConnecting, Mode=OneWay}"
+                                  IsChecked="{CompiledBinding ConnectionPage.IsConnected, Mode=OneWay}"
+                                  Command="{CompiledBinding ToggleConnectionCommand, Mode=OneWay}">
+                        <Grid ColumnDefinitions="Auto,Auto"
+                              HorizontalAlignment="Center">
+                            <StackPanel Orientation="Horizontal"
+                                        IsVisible="{CompiledBinding ConnectionPage.IsConnected, Mode=OneWay}">
+                                <PathIcon Data="{StaticResource plug_disconnected_regular}"
+                                          Width="14"
+                                          Height="14" />
+                                <TextBlock Margin="6,0,0,0"
+                                           Text="Disconnect" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal"
+                                        IsVisible="{CompiledBinding !ConnectionPage.IsConnected, Mode=OneWay}">
+                                <PathIcon Data="{StaticResource checkmark_circle_regular}"
+                                          Width="14"
+                                          Height="14" />
+                                <TextBlock Margin="6,0,0,0"
+                                           Text="Connect" />
+                            </StackPanel>
+                        </Grid>
+                    </ToggleButton>
+
+                    <!-- Disconnection reason -->
+                    <TextBlock Margin="10,0,0,0"
+                               VerticalAlignment="Center"
+                               Text="{CompiledBinding ConnectionPage.DisconnectedReason.Reason, Mode=OneWay}"
+                               IsVisible="{CompiledBinding !ConnectionPage.IsConnected, Mode=OneWay}" />
+                    <TextBlock Margin="5,0,0,0"
+                               VerticalAlignment="Center"
+                               Text="{CompiledBinding ConnectionPage.DisconnectedReason.AdditionalInformation, Mode=OneWay}"
+                               IsVisible="{CompiledBinding !ConnectionPage.IsConnected, Mode=OneWay}" />
+                </StackPanel>
+            </Border>
+
+            <Separator Grid.Column="1" />
+
+            <!-- The count of inflight items -->
+            <Border Grid.Column="2">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="{CompiledBinding ReceivedCounter, StringFormat={}{0} messages received, Mode=OneWay}" />
+                    <TextBlock Margin="10,0,0,0"
+                               Text="{CompiledBinding NotifiedCounter, StringFormat={}Notified {0}, Mode=OneWay}" />
+                    <TextBlock Margin="10,0,0,0"
+                               Text="{CompiledBinding BufferedCounter, StringFormat={}Buffered {0}, Mode=OneWay}" />
+                    <TextBlock Margin="10,0,0,0"
+                               IsVisible="{CompiledBinding ShowDroppedCounter, Mode=OneWay}"
+                               Classes.status_warning="{CompiledBinding HasDroppedMessages, Mode=OneWay}"
+                               Text="{CompiledBinding DroppedCounter, StringFormat={}Dropped {0}, Mode=OneWay}" />
+                </StackPanel>
+            </Border>
+
+            <Separator Grid.Column="3" />
+
+            <!-- The theme toggle button -->
+            <Button Grid.Column="4"
+                    Classes="status_bar_button"
+                    Command="{CompiledBinding ToggleThemeCommand, Mode=OneWay}"
+                    ToolTip.Tip="{CompiledBinding ThemeToggleTooltip, Mode=OneWay}">
+                <Panel>
+                    <PathIcon Data="{StaticResource weather_sunny_regular}"
+                              IsVisible="{CompiledBinding IsDarkTheme, Mode=OneWay}" />
+                    <PathIcon Data="{StaticResource weather_moon_regular}"
+                              IsVisible="{CompiledBinding !IsDarkTheme, Mode=OneWay}" />
+                </Panel>
+            </Button>
+
+            <!-- The version string -->
+            <Border Grid.Column="5"
+                    Classes.update_available="{CompiledBinding InfoPage.IsUpdateAvailable, Mode=OneWay}"
+                    Margin="10,0,-10,0"
+                    Padding="10,0">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="{CompiledBinding InfoPage.CurrentAppVersion, StringFormat={}v{0}, Mode=OneTime}" />
+                    <TextBlock Margin="10,0,0,0"
+                               Cursor="Hand"
+                               PointerPressed="OnUpdateAvailableNotificationPressed"
+                               IsVisible="{CompiledBinding InfoPage.IsUpdateAvailable, Mode=OneWay}"
+                               Text="Update available" />
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Border>
+</UserControl>

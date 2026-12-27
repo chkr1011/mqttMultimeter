@@ -8,6 +8,7 @@ using mqttMultimeter.Pages.Inflight.Export;
 using mqttMultimeter.Pages.TopicExplorer;
 using mqttMultimeter.Tests.TestInfrastructure;
 using MQTTnet;
+using MQTTnet.Packets;
 
 namespace mqttMultimeter.Tests.Pages.BrokerDashboard;
 
@@ -130,7 +131,10 @@ public sealed class BrokerDashboardPageViewModelTests
         mqtt.EmitMessage(CreateMessage("$SYS/broker/connections/socket/count", "100"));
         mqtt.EmitMessage(CreateMessage("$SYS/broker/connections/socket/count", "105"));
 
-        await Eventually.WaitUntilAsync(() => dashboard.TotalSysMessagesReceived == 5, timeoutMs: 2500);
+        await Eventually.WaitUntilAsync(
+            () => dashboard.TotalSysMessagesReceived == 5 &&
+                  dashboard.RawMetrics.Any(r => r.Topic == "$SYS/broker/connections/socket/count"),
+            timeoutMs: 2500);
 
         // Dynamic hiding: only the 1 standard card with data is visible.
         Assert.HasCount(1, dashboard.VisibleKpiCards);
@@ -174,6 +178,269 @@ public sealed class BrokerDashboardPageViewModelTests
         // Unpin removes the custom KPI card.
         dashboard.UnpinCard(pinnedCard);
         Assert.IsFalse(socketRow.IsPinned);
+        Assert.HasCount(1, dashboard.VisibleKpiCards);
+    }
+
+    [TestMethod]
+    public async Task DualLoadAndClientAliasTopics_DoNotMixIntoSameCardSeries()
+    {
+        var mqtt = new FakeMqttClientService { IsConnected = true };
+        var dashboard = new BrokerDashboardPageViewModel(mqtt, NullLogger<BrokerDashboardPageViewModel>.Instance);
+
+        mqtt.ConnectMessageStream(bufferMs: 10);
+        await dashboard.ToggleSysSubscriptionAsync();
+
+        // Mosquitto publishes both load/messages/* and load/publish/* as well as clients/connected and clients/active.
+        // Emit fallback before primary in the first batch to verify ordering independence.
+        mqtt.EmitMessage(CreateMessage("$SYS/broker/load/publish/received/1min", "200"));
+        mqtt.EmitMessage(CreateMessage("$SYS/broker/load/messages/received/1min", "1000"));
+        mqtt.EmitMessage(CreateMessage("$SYS/broker/load/publish/sent/1min", "150"));
+        mqtt.EmitMessage(CreateMessage("$SYS/broker/load/messages/sent/1min", "800"));
+        mqtt.EmitMessage(CreateMessage("$SYS/broker/clients/active", "10"));
+        mqtt.EmitMessage(CreateMessage("$SYS/broker/clients/connected", "10"));
+
+        await Eventually.WaitUntilAsync(() => dashboard.TotalSysMessagesReceived == 6, timeoutMs: 2500);
+
+        Assert.AreEqual("1,000 /min", dashboard.MessagesReceivedRateCard.FormattedValue);
+        Assert.HasCount(1, dashboard.MessagesReceivedRateCard.Points);
+        Assert.AreEqual("800 /min", dashboard.MessagesSentRateCard.FormattedValue);
+        Assert.HasCount(1, dashboard.MessagesSentRateCard.Points);
+        Assert.AreEqual("10", dashboard.ClientsConnectedCard.FormattedValue);
+        Assert.HasCount(1, dashboard.ClientsConnectedCard.Points);
+
+        // Next interval: client count increases to 12 on both aliases; delta must remain +2 (not reset to ±0).
+        mqtt.EmitMessage(CreateMessage("$SYS/broker/load/messages/received/1min", "1100"));
+        mqtt.EmitMessage(CreateMessage("$SYS/broker/load/publish/received/1min", "220"));
+        mqtt.EmitMessage(CreateMessage("$SYS/broker/clients/connected", "12"));
+        mqtt.EmitMessage(CreateMessage("$SYS/broker/clients/active", "12"));
+
+        await Eventually.WaitUntilAsync(() => dashboard.TotalSysMessagesReceived == 10, timeoutMs: 2500);
+
+        Assert.AreEqual("1,100 /min", dashboard.MessagesReceivedRateCard.FormattedValue);
+        Assert.HasCount(2, dashboard.MessagesReceivedRateCard.Points);
+        Assert.AreEqual("+100", dashboard.MessagesReceivedRateCard.DeltaText);
+        Assert.AreEqual("12", dashboard.ClientsConnectedCard.FormattedValue);
+        Assert.HasCount(2, dashboard.ClientsConnectedCard.Points);
+        Assert.AreEqual("+2", dashboard.ClientsConnectedCard.DeltaText);
+
+        // Both primary and fallback topics remain visible in the raw table.
+        Assert.AreEqual(6, dashboard.TrackedTopicsCount);
+    }
+
+    [TestMethod]
+    public async Task FallbackTopic_IsUsedWhenPrimaryNeverArrives_AndReplacedWhenPrimaryLaterAppears()
+    {
+        var mqtt = new FakeMqttClientService { IsConnected = true };
+        var dashboard = new BrokerDashboardPageViewModel(mqtt, NullLogger<BrokerDashboardPageViewModel>.Instance);
+
+        mqtt.ConnectMessageStream(bufferMs: 10);
+        await dashboard.ToggleSysSubscriptionAsync();
+
+        // Only fallback topic arrives initially.
+        mqtt.EmitMessage(CreateMessage("$SYS/broker/load/publish/received/1min", "250"));
+        await Eventually.WaitUntilAsync(() => dashboard.TotalSysMessagesReceived == 1, timeoutMs: 2500);
+
+        Assert.AreEqual("250 /min", dashboard.MessagesReceivedRateCard.FormattedValue);
+        Assert.HasCount(1, dashboard.MessagesReceivedRateCard.Points);
+
+        // Later the primary topic arrives: it takes over cleanly without keeping the fallback sample.
+        mqtt.EmitMessage(CreateMessage("$SYS/broker/load/messages/received/1min", "900"));
+        await Eventually.WaitUntilAsync(() => dashboard.TotalSysMessagesReceived == 2, timeoutMs: 2500);
+
+        Assert.AreEqual("900 /min", dashboard.MessagesReceivedRateCard.FormattedValue);
+        Assert.HasCount(1, dashboard.MessagesReceivedRateCard.Points);
+        Assert.IsNull(dashboard.MessagesReceivedRateCard.DeltaText);
+    }
+
+    [TestMethod]
+    public async Task ConnectingToDifferentBroker_ClearsPreviousBrokerState_WhileReconnectingSameBrokerPreservesIt()
+    {
+        var mqtt = new FakeMqttClientService { IsConnected = true };
+        var dashboard = new BrokerDashboardPageViewModel(mqtt, NullLogger<BrokerDashboardPageViewModel>.Instance);
+
+        mqtt.ConnectMessageStream(bufferMs: 10, brokerKey: "tcp://broker-a:1883");
+        await dashboard.ToggleSysSubscriptionAsync();
+
+        mqtt.EmitMessage(CreateMessage("$SYS/broker/version", "Broker A 1.0"));
+        mqtt.EmitMessage(CreateMessage("$SYS/broker/clients/connected", "5000"));
+        mqtt.EmitMessage(CreateMessage("$SYS/broker/only-on-a", "42"));
+
+        await Eventually.WaitUntilAsync(() => dashboard.TotalSysMessagesReceived == 3, timeoutMs: 2500);
+
+        Assert.AreEqual("Broker A 1.0", dashboard.BrokerVersion);
+        Assert.AreEqual("5,000", dashboard.ClientsConnectedCard.FormattedValue);
+        Assert.AreEqual(3, dashboard.TrackedTopicsCount);
+
+        // Reconnecting to the same broker preserves collected history.
+        mqtt.DisconnectMessageStream();
+        mqtt.ConnectMessageStream(bufferMs: 10, brokerKey: "tcp://broker-a:1883");
+
+        Assert.AreEqual("Broker A 1.0", dashboard.BrokerVersion);
+        Assert.AreEqual("5,000", dashboard.ClientsConnectedCard.FormattedValue);
+        Assert.AreEqual(3, dashboard.TrackedTopicsCount);
+
+        // Connecting to a different broker clears previous broker metrics, series, and raw topics.
+        mqtt.DisconnectMessageStream();
+        mqtt.ConnectMessageStream(bufferMs: 10, brokerKey: "tcp://broker-b:1883");
+
+        Assert.AreEqual("—", dashboard.BrokerVersion);
+        Assert.AreEqual("—", dashboard.BrokerUptime);
+        Assert.AreEqual(0, dashboard.TotalSysMessagesReceived);
+        Assert.AreEqual(0, dashboard.TrackedTopicsCount);
+        Assert.IsFalse(dashboard.ClientsConnectedCard.HasData);
+        Assert.IsEmpty(dashboard.ClientsConnectedCard.Points);
+
+        // New broker values start a clean series with no delta against Broker A.
+        mqtt.EmitMessage(CreateMessage("$SYS/broker/clients/connected", "3"));
+        await Eventually.WaitUntilAsync(() => dashboard.TotalSysMessagesReceived == 1, timeoutMs: 2500);
+
+        Assert.AreEqual("3", dashboard.ClientsConnectedCard.FormattedValue);
+        Assert.HasCount(1, dashboard.ClientsConnectedCard.Points);
+        Assert.IsNull(dashboard.ClientsConnectedCard.DeltaText);
+    }
+
+    [TestMethod]
+    public async Task ToggleSysSubscriptionAsync_WhenBrokerRefusesSubscription_KeepsSubscriptionOffAndShowsStatusMessage()
+    {
+        var mqtt = new FakeMqttClientService
+        {
+            IsConnected = true,
+            SubscribeTopicFilterResultFactory = topic => new MqttClientSubscribeResult(
+                1,
+                [new MqttClientSubscribeResultItem(new MqttTopicFilter { Topic = topic }, MqttClientSubscribeResultCode.NotAuthorized)],
+                "ACL denied $SYS/#",
+                [])
+        };
+        var dashboard = new BrokerDashboardPageViewModel(mqtt, NullLogger<BrokerDashboardPageViewModel>.Instance);
+
+        var isSysSubscribedNotifications = 0;
+        dashboard.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(BrokerDashboardPageViewModel.IsSysSubscribed))
+            {
+                isSysSubscribedNotifications++;
+            }
+        };
+
+        await dashboard.ToggleSysSubscriptionAsync();
+
+        Assert.IsFalse(dashboard.IsSysSubscribed);
+        Assert.IsFalse(mqtt.IsSysTopicIsolationEnabled);
+        Assert.AreEqual("Subscribe $SYS/#", dashboard.SubscribeButtonText);
+        Assert.IsNotNull(dashboard.StatusMessage);
+        StringAssert.Contains(dashboard.StatusMessage, "NotAuthorized");
+        StringAssert.Contains(dashboard.StatusMessage, "ACL denied $SYS/#");
+        Assert.AreEqual(1, isSysSubscribedNotifications);
+    }
+
+    [TestMethod]
+    public async Task NormalDisconnect_UnsubscribesSysBeforeDisconnecting_SoPersistentSessionDoesNotResumeSys()
+    {
+        var mqtt = new FakeMqttClientService { IsConnected = true };
+        var dashboard = new BrokerDashboardPageViewModel(mqtt, NullLogger<BrokerDashboardPageViewModel>.Instance);
+
+        mqtt.ConnectMessageStream(bufferMs: 10, brokerKey: "tcp://broker-a:1883", isSessionPresent: false, clientId: "client-1");
+        await dashboard.ToggleSysSubscriptionAsync();
+        Assert.IsTrue(dashboard.IsSysSubscribed);
+        Assert.IsTrue(mqtt.IsSysTopicIsolationEnabled);
+
+        // Normal disconnect should unsubscribe $SYS/# before disconnecting.
+        await mqtt.Disconnect();
+        mqtt.DisconnectMessageStream();
+
+        Assert.HasCount(1, mqtt.UnsubscribedTopicFilters);
+        Assert.AreEqual("$SYS/#", mqtt.UnsubscribedTopicFilters[0]);
+        Assert.IsFalse(dashboard.IsSysSubscribed);
+        Assert.IsFalse(mqtt.IsSysTopicIsolationEnabled);
+
+        // Reconnecting with a persistent session should keep $SYS/# unsubscribed.
+        mqtt.IsConnected = true;
+        mqtt.ConnectMessageStream(bufferMs: 10, brokerKey: "tcp://broker-a:1883", isSessionPresent: true, clientId: "client-1");
+
+        Assert.IsFalse(dashboard.IsSysSubscribed);
+        Assert.IsFalse(mqtt.IsSysTopicIsolationEnabled);
+    }
+
+    [TestMethod]
+    public async Task UnexpectedDisconnect_RestoresSysSubscriptionAndIsolationWhenSessionIsPresent()
+    {
+        var mqtt = new FakeMqttClientService { IsConnected = true };
+        var dashboard = new BrokerDashboardPageViewModel(mqtt, NullLogger<BrokerDashboardPageViewModel>.Instance);
+        var inflight = new InflightPageViewModel(mqtt, new InflightPageItemExportService(), NullLogger<InflightPageViewModel>.Instance);
+        var topicExplorer = new TopicExplorerPageViewModel(mqtt, NullLogger<TopicExplorerPageViewModel>.Instance);
+
+        mqtt.ConnectMessageStream(bufferMs: 10, brokerKey: "tcp://broker-a:1883", isSessionPresent: false, clientId: "client-1");
+        await dashboard.ToggleSysSubscriptionAsync();
+        Assert.IsTrue(dashboard.IsSysSubscribed);
+        Assert.IsTrue(mqtt.IsSysTopicIsolationEnabled);
+
+        // Simulate ungraceful disconnect (no Disconnect() / no UNSUBSCRIBE), then reconnect with SessionPresent = true.
+        mqtt.DisconnectMessageStream();
+        Assert.IsFalse(dashboard.IsSysSubscribed);
+        Assert.IsFalse(mqtt.IsSysTopicIsolationEnabled);
+
+        mqtt.ConnectMessageStream(bufferMs: 10, brokerKey: "tcp://broker-a:1883", isSessionPresent: true, clientId: "client-1");
+
+        Assert.IsTrue(dashboard.IsSysSubscribed);
+        Assert.IsTrue(mqtt.IsSysTopicIsolationEnabled);
+
+        // Resumed $SYS messages must go only to the dashboard and remain isolated from Inflight & Topic Explorer.
+        mqtt.EmitMessage(CreateMessage("$SYS/broker/clients/connected", "7"));
+        mqtt.EmitMessage(CreateMessage("sensors/temp", "20.5"));
+
+        await Eventually.WaitUntilAsync(() =>
+            dashboard.TotalSysMessagesReceived == 1
+            && inflight.Items.Count == 1
+            && topicExplorer.HasNodes, timeoutMs: 2500);
+
+        Assert.HasCount(1, inflight.Items);
+        Assert.AreEqual("sensors/temp", inflight.Items[0].Topic);
+        Assert.HasCount(1, topicExplorer.Nodes);
+        Assert.AreEqual("sensors", topicExplorer.Nodes[0].Name);
+
+        // If the broker reports a clean session (IsSessionPresent = false), do not restore.
+        mqtt.DisconnectMessageStream();
+        mqtt.ConnectMessageStream(bufferMs: 10, brokerKey: "tcp://broker-a:1883", isSessionPresent: false, clientId: "client-1");
+
+        Assert.IsFalse(dashboard.IsSysSubscribed);
+        Assert.IsFalse(mqtt.IsSysTopicIsolationEnabled);
+    }
+
+    [TestMethod]
+    public async Task UnexpectedDisconnect_DoesNotRestoreSysSubscriptionForDifferentClientId()
+    {
+        var mqtt = new FakeMqttClientService { IsConnected = true };
+        var dashboard = new BrokerDashboardPageViewModel(mqtt, NullLogger<BrokerDashboardPageViewModel>.Instance);
+
+        mqtt.ConnectMessageStream(bufferMs: 10, brokerKey: "tcp://broker-a:1883", isSessionPresent: false, clientId: "client-1");
+        await dashboard.ToggleSysSubscriptionAsync();
+
+        mqtt.DisconnectMessageStream();
+        mqtt.ConnectMessageStream(bufferMs: 10, brokerKey: "tcp://broker-a:1883", isSessionPresent: true, clientId: "client-2");
+
+        Assert.IsFalse(dashboard.IsSysSubscribed);
+        Assert.IsFalse(mqtt.IsSysTopicIsolationEnabled);
+    }
+
+    [TestMethod]
+    public async Task HideEmptyCards_TogglesVisibilityOfDefaultCardsWithoutData()
+    {
+        var mqtt = new FakeMqttClientService { IsConnected = true };
+        var dashboard = new BrokerDashboardPageViewModel(mqtt, NullLogger<BrokerDashboardPageViewModel>.Instance);
+
+        mqtt.ConnectMessageStream(bufferMs: 10);
+        await dashboard.ToggleSysSubscriptionAsync();
+
+        mqtt.EmitMessage(CreateMessage("$SYS/broker/clients/connected", "5"));
+        await Eventually.WaitUntilAsync(() => dashboard.TotalSysMessagesReceived == 1, timeoutMs: 2500);
+
+        Assert.IsTrue(dashboard.HideEmptyCards);
+        Assert.HasCount(1, dashboard.VisibleKpiCards);
+
+        dashboard.HideEmptyCards = false;
+        Assert.HasCount(8, dashboard.VisibleKpiCards);
+
+        dashboard.HideEmptyCards = true;
         Assert.HasCount(1, dashboard.VisibleKpiCards);
     }
 }

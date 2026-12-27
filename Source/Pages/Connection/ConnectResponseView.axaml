@@ -1,0 +1,47 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:connection="clr-namespace:mqttMultimeter.Pages.Connection"
+             xmlns:controls="clr-namespace:mqttMultimeter.Controls"
+             Design.Width="800"
+             Design.Height="320"
+             x:Class="mqttMultimeter.Pages.Connection.ConnectResponseView"
+             x:DataType="connection:ConnectResponseViewModel">
+    <Design.DataContext>
+        <connection:ConnectResponseViewModel />
+    </Design.DataContext>
+
+    <Border Classes="response_card">
+        <Grid RowDefinitions="Auto,*">
+            <controls:ResponseCardHeaderView Grid.Row="0"
+                                             AlwaysShowPacketType="True"
+                                             PacketTypeToolTip="MQTT Connect Acknowledgement packet">
+                <controls:ResponseCardHeaderView.ExtraBadges>
+                    <Border Classes="badge"
+                            Classes.badge_info="{CompiledBinding IsSessionPresentFlag, Mode=OneWay}"
+                            Classes.badge_muted="{CompiledBinding !IsSessionPresentFlag, Mode=OneWay}"
+                            IsVisible="{CompiledBinding HasResponse, Mode=OneWay}"
+                            ToolTip.Tip="Indicates whether the broker resumed an existing session for this client">
+                        <TextBlock Text="{CompiledBinding SessionBadgeText, Mode=OneWay}" />
+                    </Border>
+                </controls:ResponseCardHeaderView.ExtraBadges>
+            </controls:ResponseCardHeaderView>
+
+            <controls:ResponseEmptyStateView Grid.Row="1"
+                                             Message="No CONNACK response received yet. Connect to a broker to inspect the response and MQTT 5.0 capabilities." />
+
+            <TabControl Grid.Row="1"
+                        Classes="response_tabs"
+                        IsVisible="{CompiledBinding HasResponse, Mode=OneWay}">
+                <TabItem Header="Overview">
+                    <connection:ConnectResponseOverviewTabView />
+                </TabItem>
+                <TabItem Header="{CompiledBinding AuthenticationTabHeader, Mode=OneWay}">
+                    <connection:ConnectResponseAuthTabView />
+                </TabItem>
+                <TabItem Header="{CompiledBinding UserPropertiesTabHeader, Mode=OneWay}">
+                    <controls:ResponseUserPropertiesTabView />
+                </TabItem>
+            </TabControl>
+        </Grid>
+    </Border>
+</UserControl>

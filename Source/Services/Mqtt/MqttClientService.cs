@@ -1,20 +1,21 @@
-﻿using System.Net.Security;
+﻿using System.Collections.Concurrent;
 using System.Reactive.Linq;
 using System.Reactive.Subjects;
-using System.Security.Authentication;
-using System.Security.Cryptography.X509Certificates;
-using System.Text;
 using System.Threading.Channels;
 using Avalonia.Threading;
 using Microsoft.Extensions.Logging;
-using mqttMultimeter.Controls;
+using mqttMultimeter.Common;
 using mqttMultimeter.Pages.Connection;
 using mqttMultimeter.Pages.Publish;
 using mqttMultimeter.Pages.Subscriptions;
+using mqttMultimeter.Services.Mqtt.Auth;
+using mqttMultimeter.Services.Scripting;
+using mqttMultimeter.Services.Secrets;
 using MQTTnet;
 using MQTTnet.Diagnostics.Logger;
 using MQTTnet.Diagnostics.PacketInspection;
 using MQTTnet.Exceptions;
+using MQTTnet.Formatter;
 using MQTTnet.Protocol;
 
 namespace mqttMultimeter.Services.Mqtt;
@@ -22,15 +23,15 @@ namespace mqttMultimeter.Services.Mqtt;
 public class MqttClientService : IMqttClientService
 {
     const int ChannelCapacity = 50_000;
+    const int MaxPreConnectHandshakePackets = 64;
     const int UiBufferWindowMs = 200;
     const int CounterUpdateIntervalMs = 200;
 
-    // The MQTTnet default (8 KB) also sets the size of the socket receive buffer. That limits the
-    // download to a few KB per round trip, which is too slow for a busy broker on the internet.
-    const int TcpBufferSize = 1024 * 1024;
-
     readonly ILogger<MqttClientService> _logger;
+    readonly IScriptHookService? _scriptHookService;
+    readonly IOAuth2TokenService _oauth2TokenService;
     readonly MqttNetEventLogger _mqttNetEventLogger = new();
+    readonly ConcurrentQueue<InspectMqttPacketEventArgs> _preConnectPackets = new();
 
     Channel<MqttApplicationMessageReceivedEventArgs>? _receivedMessagesChannel;
     Channel<InspectMqttPacketEventArgs>? _packetInspectionChannel;
@@ -38,10 +39,10 @@ public class MqttClientService : IMqttClientService
     Task? _receivedMessagesTask;
     Task? _packetInspectionTask;
     Task? _keepAliveTask;
+    Task? _oauthReAuthTask;
     bool _waitForMessageChannel;
-    bool _isInspectingPackets;
+    volatile bool _isInspectingPackets;
 
-    // Reactive subjects for hot observable streams (one per session)
     Subject<MqttApplicationMessageReceivedEventArgs>? _messageSubject;
     Subject<InspectMqttPacketEventArgs>? _packetSubject;
     Subject<MqttNetLogMessagePublishedEventArgs>? _logSubject;
@@ -50,58 +51,42 @@ public class MqttClientService : IMqttClientService
     IObservable<MqttNetLogMessagePublishedEventArgs>? _logStream;
 
     IMqttClient? _mqttClient;
+    MqttClientBuildContext? _activeBuildContext;
     long _receivedPacketsCount;
     long _receivedMessagesCount;
     long _enqueuedMessagesCount;
     long _notifiedMessagesCount;
     long _droppedMessagesCount;
 
-    public MqttClientService(ILogger<MqttClientService> logger)
+    public MqttClientService(
+        ILogger<MqttClientService> logger,
+        IScriptHookService? scriptHookService = null,
+        IOAuth2TokenService? oauth2TokenService = null)
     {
         _logger = logger;
+        _scriptHookService = scriptHookService;
+        _oauth2TokenService = oauth2TokenService ?? new OAuth2TokenService();
         _mqttNetEventLogger.LogMessagePublished += OnLogMessagePublished;
     }
 
-    /// <summary>
-    /// Raised when a new message stream becomes available (on Connect).
-    /// Subscribers should use this to subscribe to the observable for message data.
-    /// </summary>
     public event Action<StreamConnectedEventArgs<MqttApplicationMessageReceivedEventArgs>>? MessageStreamConnected;
 
-    /// <summary>
-    /// Raised when the message stream ends (on Disconnect).
-    /// Subscribers should dispose their subscriptions.
-    /// </summary>
     public event Action? MessageStreamDisconnected;
 
-    /// <summary>
-    /// Raised when a new packet inspection stream becomes available (on Connect).
-    /// </summary>
     public event Action<StreamConnectedEventArgs<InspectMqttPacketEventArgs>>? PacketStreamConnected;
 
-    /// <summary>
-    /// Raised when the packet inspection stream ends (on Disconnect).
-    /// </summary>
     public event Action? PacketStreamDisconnected;
 
-    /// <summary>
-    /// Raised when a new log stream becomes available (on Connect).
-    /// </summary>
     public event Action<StreamConnectedEventArgs<MqttNetLogMessagePublishedEventArgs>>? LogStreamConnected;
 
-    /// <summary>
-    /// Raised when the log stream ends (on Disconnect).
-    /// </summary>
     public event Action? LogStreamDisconnected;
 
     public event EventHandler<MqttClientDisconnectedEventArgs>? Disconnected;
 
+    public event Func<CancellationToken, Task>? Disconnecting;
+
     public bool IsConnected => _mqttClient?.IsConnected == true;
 
-    // These counters are display-only. Plain reads are sufficient because:
-    // - Each counter has a single writer thread (no torn reads on 64-bit)
-    // - The UI polls periodically, so brief staleness is acceptable
-    // - Cache coherence ensures eventual visibility across cores
     public long ReceivedMessagesCount => _receivedMessagesCount;
 
     public long NotifiedMessagesCount => _notifiedMessagesCount;
@@ -112,23 +97,25 @@ public class MqttClientService : IMqttClientService
 
     public bool IsDroppingMessagesOnOverload => !_waitForMessageChannel;
 
-    /// <summary>
-    /// Maximum items kept per UI-bound list. When exceeded the oldest items
-    /// are removed so the list size matches this limit exactly.
-    /// </summary>
     public int MaxUiItems { get; private set; } = MessageProcessingOptionsViewModel.DefaultMaxUiItems;
 
     public bool IsSysTopicIsolationEnabled { get; set; }
+
+    internal Func<Action, Task> UiThreadInvoker { get; set; } = UiThreadDispatcher.InvokeAsync;
 
     public async Task<MqttClientConnectResult> Connect(ConnectionItemViewModel item)
     {
         ArgumentNullException.ThrowIfNull(item);
 
-        if (_mqttClient != null)
+        if (_mqttClient is not null)
         {
-            DetachClientHandlers();
+            if (_mqttClient.IsConnected)
+            {
+                await RaiseDisconnectingAsync().ConfigureAwait(false);
+            }
 
-            StopReactiveStreams();
+            DetachClientHandlers();
+            await StopReactiveStreamsAsync().ConfigureAwait(false);
             await StopChannelProcessingAsync().ConfigureAwait(false);
 
             try
@@ -142,92 +129,64 @@ public class MqttClientService : IMqttClientService
             {
                 _mqttClient.Dispose();
                 _mqttClient = null;
+                _activeBuildContext?.Dispose();
+                _activeBuildContext = null;
             }
+        }
+
+        while (_preConnectPackets.TryDequeue(out _))
+        {
+        }
+
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(Math.Max(1, item.ServerOptions.CommunicationTimeout)));
+
+        OAuth2TokenSnapshot? acquiredToken = null;
+        if (item.AuthenticationOptions.OAuth2.IsEnabled)
+        {
+            var resolvedPassword = EnvironmentVariableResolver.Resolve(item.AuthenticationOptions.Password);
+            var tokenRequest = item.AuthenticationOptions.OAuth2.ToRequest(
+                item.AuthenticationOptions.UserName,
+                resolvedPassword,
+                static v => EnvironmentVariableResolver.Resolve(v));
+
+            acquiredToken = await _oauth2TokenService
+                .GetOrAcquireTokenAsync(item.Id, tokenRequest, forceRefresh: false, timeout.Token)
+                .ConfigureAwait(false);
+
+            await UpdateOAuthUiStateAsync(item, acquiredToken, error: null).ConfigureAwait(false);
+        }
+        else
+        {
+            // If the user provided a raw JWT in password or authentication data, inspect claims read-only.
+            var inspectedJwt = TryInspectManualJwt(item.AuthenticationOptions);
+            await UiThreadInvoker(() => item.Response.ApplyJwtInspection(inspectedJwt)).ConfigureAwait(false);
         }
 
         _mqttClient = new MqttClientFactory(_mqttNetEventLogger).CreateMqttClient();
         _mqttClient.DisconnectedAsync += OnDisconnected;
 
-        var clientOptionsBuilder = new MqttClientOptionsBuilder().WithTimeout(TimeSpan.FromSeconds(item.ServerOptions.CommunicationTimeout))
-            .WithProtocolVersion(item.ServerOptions.SelectedProtocolVersion.Value)
-            .WithClientId(item.SessionOptions.ClientId)
-            .WithCleanSession(item.SessionOptions.CleanSession)
-            .WithCredentials(item.SessionOptions.UserName, item.SessionOptions.Password)
-            .WithRequestProblemInformation(item.SessionOptions.RequestProblemInformation)
-            .WithRequestResponseInformation(item.SessionOptions.RequestResponseInformation)
-            .WithKeepAlivePeriod(TimeSpan.FromSeconds(item.SessionOptions.KeepAliveInterval))
-            .WithReceiveMaximum(item.ServerOptions.ReceiveMaximum)
-            .WithoutPacketFragmentation(); // We do not need this optimization is this type of client. It will also increase compatibility.
-
-        if (item.SessionOptions.SessionExpiryInterval > 0)
-        {
-            clientOptionsBuilder.WithSessionExpiryInterval((uint)item.SessionOptions.SessionExpiryInterval);
-        }
-
-        if (!string.IsNullOrEmpty(item.SessionOptions.AuthenticationMethod))
-        {
-            clientOptionsBuilder.WithEnhancedAuthentication(item.SessionOptions.AuthenticationMethod, Convert.FromBase64String(item.SessionOptions.AuthenticationData));
-        }
-
-        if (item.ServerOptions.SelectedTransport.Value == Transport.Tcp)
-        {
-            clientOptionsBuilder.WithTcpServer(item.ServerOptions.Host, item.ServerOptions.Port);
-            clientOptionsBuilder.WithTcpServer(o => o.BufferSize = TcpBufferSize);
-        }
-        else
-        {
-            clientOptionsBuilder.WithWebSocketServer(o =>
-            {
-                o.WithUri(item.ServerOptions.Host);
-            });
-        }
-
-        SetupTls(item, clientOptionsBuilder);
-        SetupUserProperties(item, clientOptionsBuilder);
+        var buildContext = MqttClientOptionsFactory.BuildContext(item, acquiredToken);
+        _activeBuildContext = buildContext;
 
         _mqttClient.ApplicationMessageReceivedAsync += OnApplicationMessageReceived;
 
-        // Always register the packet inspector BEFORE connecting.
-        // 
-        // IMPORTANT: MQTTnet's InspectPacketAsync event is not safe to subscribe/unsubscribe
-        // while the client is connected and processing packets. Doing so causes disconnections
-        // due to race conditions in the event invocation during the receive loop.
-        // 
-        // ROOT CAUSE (MQTTnet source code references):
-        // 
-        // 1. AsyncEvent<T>.AddHandler() in MQTTnet/Internal/AsyncEvent.cs:
-        //    - Creates a NEW list copy: _handlersForInvoke = new List<>(_handlers)
-        //    - This invalidates any existing iteration over _handlersForInvoke
-        // 
-        // 2. MqttPacketInspector.InspectPacket() in MQTTnet/Diagnostics/PacketInspection/MqttPacketInspector.cs:
-        //    - Calls: await _asyncEvent.InvokeAsync(eventArgs).ConfigureAwait(false)
-        //    - This is called on the receive loop thread for EVERY packet (including keep-alive)
-        // 
-        // 3. AsyncEvent<T>.InvokeAsync() in MQTTnet/Internal/AsyncEvent.cs:
-        //    - Gets reference: var handlers = _handlersForInvoke
-        //    - Iterates: foreach (var handler in handlers)
-        //    - If AddHandler() replaces _handlersForInvoke mid-iteration, behavior is undefined
-        // 
-        // 4. The race window:
-        //    - Receive loop calls InvokeAsync(), gets _handlersForInvoke reference
-        //    - User calls AddHandler() on another thread, replaces _handlersForInvoke
-        //    - Iteration may fail or handler list becomes inconsistent
-        //    - Socket operations fail, keep-alive times out, connection drops
-        // 
-        // WORKAROUND: Register handler BEFORE ConnectAsync() when no packets are being processed.
-        // The handler checks _isInspectingPackets flag internally to decide whether to process.
-        // This has minimal overhead (just a boolean check) when inspection is disabled.
+        // Always register InspectPacketAsync BEFORE connecting because MQTTnet's AsyncEvent
+        // is not thread-safe to subscribe/unsubscribe while packets are arriving, and this lets us
+        // capture CONNECT / AUTH / CONNACK handshake packets for the Packet Inspector.
         _mqttClient.InspectPacketAsync += OnInspectPacket;
 
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(item.ServerOptions.CommunicationTimeout));
         MqttClientConnectResult result;
         try
         {
-            result = await _mqttClient.ConnectAsync(clientOptionsBuilder.Build(), timeout.Token);
+            result = await _mqttClient.ConnectAsync(buildContext.Options, timeout.Token);
+
+            // Verify server-side mutual authentication (e.g. SCRAM server-final signature in CONNACK, Kerberos mutual auth).
+            buildContext.AuthSession?.VerifyConnectResult(result);
         }
         catch (OperationCanceledException ex)
         {
             DetachClientHandlers();
+            await SafeDisconnectOnFailedConnectAsync().ConfigureAwait(false);
 
             if (timeout.IsCancellationRequested)
             {
@@ -239,16 +198,20 @@ public class MqttClientService : IMqttClientService
         catch
         {
             DetachClientHandlers();
+            await SafeDisconnectOnFailedConnectAsync().ConfigureAwait(false);
             throw;
         }
 
-        // Start channels and reactive streams only after a successful connection.
-        // This ensures that consumer tasks, subjects, and subscriber pipelines are
-        // never left running when no MQTT session exists.
-        StartChannelProcessing(item.MessageProcessingOptions);
-        StartReactiveStreams();
+        PrepareChannelProcessing(item.MessageProcessingOptions);
+        await StartReactiveStreamsAsync(
+            BuildBrokerKey(item.ServerOptions),
+            result.IsSessionPresent,
+            item.SessionOptions.ClientId).ConfigureAwait(false);
+        StartChannelConsumers();
 
-        // MQTTnet always uses its own keep alive period, even when the server sends a longer one.
+        // Replay handshake packets (CONNECT / AUTH / CONNACK) captured during ConnectAsync so they appear in Packet Inspector.
+        FlushPreConnectPackets();
+
         var keepAliveSeconds = item.SessionOptions.KeepAliveInterval;
         if (result.ServerKeepAlive > 0 && (keepAliveSeconds == 0 || result.ServerKeepAlive < keepAliveSeconds))
         {
@@ -257,19 +220,89 @@ public class MqttClientService : IMqttClientService
 
         if (keepAliveSeconds > 0)
         {
-            _keepAliveTask = KeepConnectionAliveAsync(_mqttClient, TimeSpan.FromSeconds(keepAliveSeconds), _channelCancellationTokenSource!.Token);
+            _keepAliveTask = MqttKeepAliveMonitor.RunAsync(
+                _mqttClient,
+                TimeSpan.FromSeconds(keepAliveSeconds),
+                () => Volatile.Read(ref _receivedPacketsCount),
+                _logger,
+                _channelCancellationTokenSource!.Token);
         }
 
+        StartProactiveOAuthReAuthIfConfigured(item, buildContext, acquiredToken);
+
         return result;
+    }
+
+    public async Task ReAuthenticateAsync(ConnectionItemViewModel item, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        ThrowIfNotConnected();
+
+        if (item.ServerOptions.SelectedProtocolVersion.Value != MqttProtocolVersion.V500)
+        {
+            throw new InvalidOperationException("MQTT 5.0 re-authentication requires protocol version 5.0.0.");
+        }
+
+        if (item.AuthenticationOptions.OAuth2.IsEnabled)
+        {
+            var resolvedPassword = EnvironmentVariableResolver.Resolve(item.AuthenticationOptions.Password);
+            var tokenRequest = item.AuthenticationOptions.OAuth2.ToRequest(
+                item.AuthenticationOptions.UserName,
+                resolvedPassword,
+                static v => EnvironmentVariableResolver.Resolve(v));
+
+            var freshToken = await _oauth2TokenService
+                .GetOrAcquireTokenAsync(item.Id, tokenRequest, forceRefresh: true, cancellationToken)
+                .ConfigureAwait(false);
+
+            var authData = MqttClientOptionsFactory.BuildReAuthenticationData(item, freshToken);
+            await _mqttClient!.SendEnhancedAuthenticationExchangeDataAsync(
+                new MqttEnhancedAuthenticationExchangeData
+                {
+                    ReasonCode = MqttAuthenticateReasonCode.ReAuthenticate,
+                    AuthenticationData = authData
+                },
+                cancellationToken).ConfigureAwait(false);
+
+            await UpdateOAuthUiStateAsync(item, freshToken, error: null).ConfigureAwait(false);
+            return;
+        }
+
+        if (_activeBuildContext?.AuthSession is { } activeSession)
+        {
+            var reAuthData = activeSession.CreateInitialData() ?? [];
+            await _mqttClient!.SendEnhancedAuthenticationExchangeDataAsync(
+                new MqttEnhancedAuthenticationExchangeData
+                {
+                    ReasonCode = MqttAuthenticateReasonCode.ReAuthenticate,
+                    AuthenticationData = reAuthData
+                },
+                cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
+        var customData = EnvironmentVariableResolver.Resolve(item.AuthenticationOptions.AuthenticationData);
+        var customBytes = string.IsNullOrWhiteSpace(customData) ? [] : Convert.FromBase64String(customData.Trim());
+        await _mqttClient!.SendEnhancedAuthenticationExchangeDataAsync(
+            new MqttEnhancedAuthenticationExchangeData
+            {
+                ReasonCode = MqttAuthenticateReasonCode.ReAuthenticate,
+                AuthenticationData = customBytes
+            },
+            cancellationToken).ConfigureAwait(false);
     }
 
     public async Task Disconnect()
     {
         ThrowIfNotConnected();
 
+        await RaiseDisconnectingAsync().ConfigureAwait(false);
         await _mqttClient!.DisconnectAsync().ConfigureAwait(false);
-        StopReactiveStreams();
+        await StopReactiveStreamsAsync().ConfigureAwait(false);
         await StopChannelProcessingAsync().ConfigureAwait(false);
+
+        _activeBuildContext?.Dispose();
+        _activeBuildContext = null;
     }
 
     public async Task<MqttClientPublishResult> Publish(MqttApplicationMessage message, CancellationToken cancellationToken)
@@ -287,42 +320,13 @@ public class MqttClientService : IMqttClientService
 
         ThrowIfNotConnected();
 
-        byte[] payload = item.PayloadFormat switch
+        var applicationMessage = await MqttMessageMapper.BuildPublishMessageAsync(item);
+        if (_scriptHookService is not null)
         {
-            BufferFormat.Plain => Encoding.UTF8.GetBytes(item.Payload),
-            BufferFormat.Base64 => Convert.FromBase64String(item.Payload),
-            BufferFormat.Path => await File.ReadAllBytesAsync(item.Payload),
-            _ => throw new NotSupportedException("Unsupported buffer format.")
-        };
-
-        var applicationMessageBuilder = new MqttApplicationMessageBuilder().WithTopic(item.Topic)
-            .WithQualityOfServiceLevel(item.QualityOfServiceLevel.Value)
-            .WithRetainFlag(item.Retain)
-            .WithMessageExpiryInterval(item.MessageExpiryInterval)
-            .WithContentType(item.ContentType)
-            .WithPayloadFormatIndicator(item.PayloadFormatIndicator.Value)
-            .WithPayload(payload)
-            .WithResponseTopic(item.ResponseTopic);
-
-        if (item.SubscriptionIdentifier > 0)
-        {
-            applicationMessageBuilder.WithSubscriptionIdentifier(item.SubscriptionIdentifier);
+            applicationMessage = _scriptHookService.ApplyPublishPreProcessors(applicationMessage);
         }
 
-        if (item.TopicAlias > 0)
-        {
-            applicationMessageBuilder.WithTopicAlias(item.TopicAlias);
-        }
-
-        foreach (var userProperty in item.UserProperties.Items)
-        {
-            if (!string.IsNullOrEmpty(userProperty.Name))
-            {
-                applicationMessageBuilder.WithUserProperty(userProperty.Name, Encoding.UTF8.GetBytes(userProperty.Value));
-            }
-        }
-
-        return await _mqttClient!.PublishAsync(applicationMessageBuilder.Build());
+        return await _mqttClient!.PublishAsync(applicationMessage);
     }
 
     public async Task<MqttClientSubscribeResult> Subscribe(SubscriptionItemViewModel subscriptionItem)
@@ -331,25 +335,7 @@ public class MqttClientService : IMqttClientService
 
         ThrowIfNotConnected();
 
-        var topicFilter = new MqttTopicFilterBuilder().WithTopic(subscriptionItem.Topic)
-            .WithQualityOfServiceLevel(subscriptionItem.QualityOfServiceLevel.Value)
-            .WithNoLocal(subscriptionItem.NoLocal)
-            .WithRetainHandling(subscriptionItem.RetainHandling.Value)
-            .WithRetainAsPublished(subscriptionItem.RetainAsPublished)
-            .Build();
-
-        var subscribeOptionsBuilder = new MqttClientSubscribeOptionsBuilder().WithTopicFilter(topicFilter);
-
-        foreach (var userProperty in subscriptionItem.UserProperties.Items)
-        {
-            if (!string.IsNullOrEmpty(userProperty.Name))
-            {
-                subscribeOptionsBuilder.WithUserProperty(userProperty.Name, Encoding.UTF8.GetBytes(userProperty.Value));
-            }
-        }
-
-        var subscribeOptions = subscribeOptionsBuilder.Build();
-
+        var subscribeOptions = MqttMessageMapper.BuildSubscribeOptions(subscriptionItem);
         return await _mqttClient!.SubscribeAsync(subscribeOptions).ConfigureAwait(false);
     }
 
@@ -362,15 +348,7 @@ public class MqttClientService : IMqttClientService
 
         ThrowIfNotConnected();
 
-        var filter = new MqttTopicFilterBuilder()
-            .WithTopic(topicFilter)
-            .WithQualityOfServiceLevel(qualityOfServiceLevel)
-            .Build();
-
-        var subscribeOptions = new MqttClientSubscribeOptionsBuilder()
-            .WithTopicFilter(filter)
-            .Build();
-
+        var subscribeOptions = MqttMessageMapper.BuildSubscribeOptions(topicFilter, qualityOfServiceLevel);
         return await _mqttClient!.SubscribeAsync(subscribeOptions, cancellationToken).ConfigureAwait(false);
     }
 
@@ -392,37 +370,129 @@ public class MqttClientService : IMqttClientService
         return await _mqttClient!.UnsubscribeAsync(topicFilter, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>
-    /// Starts inspecting MQTT packets. The handler is always registered at connect time,
-    /// this just enables actual processing.
-    /// </summary>
     public void StartInspectingPackets()
     {
-        ThrowIfNotConnected();
+        // Allow arming packet recording BEFORE connecting so CONNECT / AUTH / CONNACK handshake packets are captured.
         _isInspectingPackets = true;
     }
 
-    /// <summary>
-    /// Stops inspecting MQTT packets. The handler remains registered,
-    /// this just disables processing.
-    /// </summary>
     public void StopInspectingPackets()
     {
         _isInspectingPackets = false;
     }
 
+    void StartProactiveOAuthReAuthIfConfigured(
+        ConnectionItemViewModel item,
+        MqttClientBuildContext buildContext,
+        OAuth2TokenSnapshot? initialToken)
+    {
+        var oauth = item.AuthenticationOptions.OAuth2;
+        if (initialToken is null ||
+            !oauth.IsTokenEndpointVisible ||
+            !oauth.ProactiveReAuthenticate ||
+            item.ServerOptions.SelectedProtocolVersion.Value != MqttProtocolVersion.V500 ||
+            !EnhancedAuthenticationModeInfo.SupportsProactiveReAuthentication(buildContext.EffectiveAuthMode))
+        {
+            return;
+        }
+
+        var client = _mqttClient!;
+        var token = _channelCancellationTokenSource!.Token;
+        var leadTime = TimeSpan.FromSeconds(Math.Clamp(oauth.RefreshLeadSeconds, 5, 3600));
+
+        _oauthReAuthTask = OAuth2ProactiveReAuthMonitor.RunAsync(
+            isConnected: () => client.IsConnected,
+            sendReAuthAsync: (data, ct) => client.SendEnhancedAuthenticationExchangeDataAsync(data, ct),
+            acquireFreshTokenAsync: ct =>
+            {
+                var resolvedPassword = EnvironmentVariableResolver.Resolve(item.AuthenticationOptions.Password);
+                var req = oauth.ToRequest(item.AuthenticationOptions.UserName, resolvedPassword, static v => EnvironmentVariableResolver.Resolve(v));
+                return _oauth2TokenService.GetOrAcquireTokenAsync(item.Id, req, forceRefresh: true, ct);
+            },
+            buildReAuthData: fresh => MqttClientOptionsFactory.BuildReAuthenticationData(item, fresh),
+            initialToken: initialToken,
+            refreshLeadTime: leadTime,
+            onTokenRefreshed: fresh => _ = UpdateOAuthUiStateAsync(item, fresh, error: null),
+            onRefreshFailed: ex => _ = UpdateOAuthUiStateAsync(item, token: null, error: $"Proactive re-auth failed: {ex.Message}"),
+            logger: _logger,
+            cancellationToken: token);
+    }
+
+    Task UpdateOAuthUiStateAsync(ConnectionItemViewModel item, OAuth2TokenSnapshot? token, string? error)
+    {
+        return UiThreadInvoker(() =>
+        {
+            if (token is not null)
+            {
+                item.AuthenticationOptions.OAuth2.ActiveToken = token;
+                item.Response.ApplyJwtInspection(token.JwtInspection);
+            }
+
+            item.AuthenticationOptions.OAuth2.LastError = error;
+        });
+    }
+
+    static JwtInspectionResult? TryInspectManualJwt(AuthenticationOptionsViewModel auth)
+    {
+        var resolvedPassword = EnvironmentVariableResolver.Resolve(auth.Password);
+        if (JwtTokenInspector.TryInspect(resolvedPassword, out var passwordJwt))
+        {
+            return passwordJwt;
+        }
+
+        var resolvedAuthData = EnvironmentVariableResolver.Resolve(auth.AuthenticationData);
+        if (JwtTokenInspector.TryInspect(resolvedAuthData, out var authDataJwt))
+        {
+            return authDataJwt;
+        }
+
+        return null;
+    }
+
+    async Task SafeDisconnectOnFailedConnectAsync()
+    {
+        try
+        {
+            if (_mqttClient is { IsConnected: true })
+            {
+                await _mqttClient.DisconnectAsync().ConfigureAwait(false);
+            }
+        }
+        catch
+        {
+            // Ignore cleanup disconnect errors after a failed handshake.
+        }
+        finally
+        {
+            _activeBuildContext?.Dispose();
+            _activeBuildContext = null;
+        }
+    }
+
+    void FlushPreConnectPackets()
+    {
+        var channel = _packetInspectionChannel;
+        if (channel is null)
+        {
+            return;
+        }
+
+        while (_preConnectPackets.TryDequeue(out var packet))
+        {
+            if (_isInspectingPackets)
+            {
+                channel.Writer.TryWrite(packet);
+            }
+        }
+    }
+
     async Task OnApplicationMessageReceived(MqttApplicationMessageReceivedEventArgs eventArgs)
     {
-        // Single writer thread - plain increment is safe
         _receivedMessagesCount++;
 
-        // In backpressure (Wait) mode, disable auto-acknowledge so PUBACK/PUBREC is sent
-        // only after the consumer drains the message, applying MQTT flow control.
-        // In drop mode, keep auto-acknowledge enabled so messages dropped by the channel
-        // are never left unacknowledged at the broker.
         eventArgs.AutoAcknowledge = !_waitForMessageChannel;
         var channel = _receivedMessagesChannel;
-        if (channel == null)
+        if (channel is null)
         {
             return;
         }
@@ -435,85 +505,14 @@ public class MqttClientService : IMqttClientService
                 await channel.Writer.WriteAsync(eventArgs, cancellationToken).ConfigureAwait(false);
                 _enqueuedMessagesCount++;
             }
-            else
+            else if (channel.Writer.TryWrite(eventArgs))
             {
-                if (channel.Writer.TryWrite(eventArgs))
-                {
-                    _enqueuedMessagesCount++;
-                }
-
-                // Yield here to allow the MQTT client's internal processing thread to continue
-                // and avoid potential congestion when processing messages faster than they can be consumed.
-                // await Task.Yield();
+                _enqueuedMessagesCount++;
             }
         }
         catch (OperationCanceledException e)
         {
-            // This can happen when the channel is completed while we are trying to write to it.
             _logger.LogReceivedMessageWriteFailed(e);
-        }
-    }
-
-    /// <summary>
-    /// Sends pings while the broker keeps sending packets, even when it does not answer them.
-    /// MQTTnet closes the connection when one of its own pings is not answered within half of the
-    /// keep alive period, but a busy broker can be that late while messages still arrive.
-    /// When nothing arrives anymore this method stops sending, so that the MQTTnet keep alive
-    /// takes over and detects the dead connection.
-    /// </summary>
-    async Task KeepConnectionAliveAsync(IMqttClient client, TimeSpan keepAlive, CancellationToken cancellationToken)
-    {
-        var interval = keepAlive / 4;
-        var receivedAtLastPing = -1L;
-
-        try
-        {
-            using var timer = new PeriodicTimer(interval);
-            while (await timer.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false) && client.IsConnected)
-            {
-                var received = Volatile.Read(ref _receivedPacketsCount);
-                if (received == receivedAtLastPing)
-                {
-                    continue;
-                }
-
-                receivedAtLastPing = received;
-
-                // Waits for at most one interval, so a late answer does not delay the next ping.
-                await SendPingAsync(client, interval, cancellationToken).ConfigureAwait(false);
-            }
-        }
-        catch (OperationCanceledException)
-        {
-            // Expected on disconnect.
-        }
-        catch (Exception exception)
-        {
-            // An error here must not block the next connect or disconnect. The MQTTnet keep alive takes over.
-            _logger.LogPingFailed(exception);
-        }
-    }
-
-    async Task SendPingAsync(IMqttClient client, TimeSpan answerTimeout, CancellationToken cancellationToken)
-    {
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(answerTimeout);
-
-        try
-        {
-            await client.PingAsync(timeout.Token).ConfigureAwait(false);
-        }
-        catch (Exception) when (cancellationToken.IsCancellationRequested || !client.IsConnected)
-        {
-            // Expected when the connection ends.
-        }
-        catch (Exception exception) when (exception is OperationCanceledException or MqttCommunicationTimedOutException)
-        {
-            _logger.LogPingNotAnswered();
-        }
-        catch (Exception exception)
-        {
-            _logger.LogPingFailed(exception);
         }
     }
 
@@ -521,90 +520,39 @@ public class MqttClientService : IMqttClientService
     {
         if (eventArgs.Direction == MqttPacketFlowDirection.Inbound)
         {
-            // Only the receive loop writes this counter.
             Volatile.Write(ref _receivedPacketsCount, _receivedPacketsCount + 1);
         }
 
-        // IMPORTANT: This method is called on the MQTT client's internal packet processing thread.
-        // Return immediately if inspection is not enabled.
         if (!_isInspectingPackets)
         {
             return Task.CompletedTask;
         }
 
         var channel = _packetInspectionChannel;
-        if (channel == null)
+        if (channel is null)
         {
+            // Buffer handshake packets (CONNECT / AUTH / CONNACK) arriving before post-connect channels start.
+            if (_preConnectPackets.Count < MaxPreConnectHandshakePackets)
+            {
+                _preConnectPackets.Enqueue(new InspectMqttPacketEventArgs(
+                    eventArgs.Direction,
+                    eventArgs.Buffer is not null ? (byte[])eventArgs.Buffer.Clone() : []));
+            }
+
             return Task.CompletedTask;
         }
 
-        // IMPORTANT: Never await/block here! This method is called on the MQTT client's
-        // internal packet processing thread. Blocking here will prevent keep-alive packets
-        // from being processed, causing connection timeouts and disconnections.
-        // Always use TryWrite for packet inspection to avoid blocking.
-        // Even when the channel is full, we want to return immediately and drop the packet inspection data
-        if(!channel.Writer.TryWrite(eventArgs))
+        if (!channel.Writer.TryWrite(eventArgs))
         {
-            // This can happen when the channel is completed while we are trying to write to it.
             _logger.LogPacketInspectionWriteFailed();
         }
+
         return Task.CompletedTask;
     }
 
-    static void SetupTls(ConnectionItemViewModel source, MqttClientOptionsBuilder target)
-    {
-        if (source.ServerOptions.SelectedTlsVersion.Value != SslProtocols.None)
-        {
-            target.WithTlsOptions(o =>
-            {
-                o.UseTls();
-                o.WithSslProtocols(source.ServerOptions.SelectedTlsVersion.Value);
-                o.WithIgnoreCertificateChainErrors(source.ServerOptions.IgnoreCertificateErrors);
-                o.WithIgnoreCertificateRevocationErrors(source.ServerOptions.IgnoreCertificateErrors);
-
-
-                if (source.ServerOptions.IgnoreCertificateErrors)
-                {
-                    o.WithCertificateValidationHandler(_ => true);
-                    o.WithAllowUntrustedCertificates();
-                    o.WithIgnoreCertificateChainErrors();
-                    o.WithIgnoreCertificateRevocationErrors();
-                }
-
-                if (!string.IsNullOrEmpty(source.SessionOptions.CertificatePath))
-                {
-                    X509Certificate2Collection certificates = new();
-
-                    if (string.IsNullOrEmpty(source.SessionOptions.CertificatePassword))
-                    {
-                        certificates.Add(X509CertificateLoader.LoadCertificateFromFile(source.SessionOptions.CertificatePath));
-                    }
-                    else
-                    {
-                        certificates.Add(X509CertificateLoader.LoadPkcs12FromFile(source.SessionOptions.CertificatePath, source.SessionOptions.CertificatePassword));
-                    }
-
-                    o.WithClientCertificates(certificates);
-                    o.WithApplicationProtocols([new SslApplicationProtocol("mqtt")]);
-                }
-            });
-        }
-    }
-
-    static void SetupUserProperties(ConnectionItemViewModel source, MqttClientOptionsBuilder target)
-    {
-        foreach (var userProperty in source.SessionOptions.UserProperties.Items)
-        {
-            if (string.IsNullOrEmpty(userProperty.Name))
-            {
-                // This is an empty entry from the UI.
-                continue;
-            }
-
-            target.WithUserProperty(userProperty.Name, Encoding.UTF8.GetBytes(userProperty.Value));
-        }
-    }
-    async Task ConsumeReceivedMessagesAsync(ChannelReader<MqttApplicationMessageReceivedEventArgs> reader, CancellationToken cancellationToken)
+    async Task ConsumeReceivedMessagesAsync(
+        ChannelReader<MqttApplicationMessageReceivedEventArgs> reader,
+        CancellationToken cancellationToken)
     {
         try
         {
@@ -613,8 +561,6 @@ public class MqttClientService : IMqttClientService
                 while (reader.TryRead(out var eventArgs))
                 {
                     _notifiedMessagesCount++;
-
-                    // Push into the hot observable stream for all reactive subscribers
                     _messageSubject?.OnNext(eventArgs);
 
                     if (!eventArgs.AutoAcknowledge && _mqttClient?.IsConnected == true)
@@ -629,8 +575,6 @@ public class MqttClientService : IMqttClientService
                         }
                         catch (Exception ex) when (ex is MqttCommunicationException or ObjectDisposedException or InvalidOperationException)
                         {
-                            // Connection was lost or client disposed while acknowledging; avoid faulting
-                            // the consumer task so subsequent reconnects are never blocked.
                             _logger.LogMessageAcknowledgeFailed(eventArgs.PacketIdentifier, ex);
                         }
                     }
@@ -639,12 +583,13 @@ public class MqttClientService : IMqttClientService
         }
         catch (OperationCanceledException)
         {
-            // Expected on shutdown after the channel cancellation token is canceled.
             _logger.LogReceivedMessagesProcessingCanceled();
         }
     }
 
-    async Task ConsumePacketInspectionsAsync(ChannelReader<InspectMqttPacketEventArgs> reader, CancellationToken cancellationToken)
+    async Task ConsumePacketInspectionsAsync(
+        ChannelReader<InspectMqttPacketEventArgs> reader,
+        CancellationToken cancellationToken)
     {
         try
         {
@@ -652,19 +597,17 @@ public class MqttClientService : IMqttClientService
             {
                 while (reader.TryRead(out var eventArgs))
                 {
-                    // Push into the hot observable stream for all reactive subscribers
                     _packetSubject?.OnNext(eventArgs);
                 }
             }
         }
         catch (OperationCanceledException)
         {
-            // Expected on shutdown after the channel cancellation token is canceled.
             _logger.LogPacketInspectionProcessingCanceled();
         }
     }
 
-    void StartChannelProcessing(MessageProcessingOptionsViewModel options)
+    void PrepareChannelProcessing(MessageProcessingOptionsViewModel options)
     {
         _channelCancellationTokenSource?.Dispose();
         _channelCancellationTokenSource = new CancellationTokenSource();
@@ -674,7 +617,6 @@ public class MqttClientService : IMqttClientService
             MessageProcessingOptionsViewModel.MinMaxUiItems,
             MessageProcessingOptionsViewModel.MaxMaxUiItems);
 
-        // Reset counters for new session
         _receivedMessagesCount = 0;
         _enqueuedMessagesCount = 0;
         _notifiedMessagesCount = 0;
@@ -691,25 +633,29 @@ public class MqttClientService : IMqttClientService
             SingleWriter = true
         };
 
-        // Packet inspection always drops oldest on overload so keep-alive processing is never blocked.
         var boundedInspectionOptions = new BoundedChannelOptions(ChannelCapacity)
         {
             FullMode = BoundedChannelFullMode.DropOldest,
             SingleReader = true,
-            SingleWriter = false // Multiple thread pool threads may write
+            SingleWriter = false
         };
 
         _receivedMessagesChannel = Channel.CreateBounded<MqttApplicationMessageReceivedEventArgs>(boundedMessageOptions, OnMessageDropped);
         _packetInspectionChannel = Channel.CreateBounded<InspectMqttPacketEventArgs>(boundedInspectionOptions, OnPacketInspectionDropped);
+    }
 
-        var cancellationToken = _channelCancellationTokenSource.Token;
+    void StartChannelConsumers()
+    {
+        var cancellationToken = _channelCancellationTokenSource!.Token;
 
-        _receivedMessagesTask = Task.Factory.StartNew(() => ConsumeReceivedMessagesAsync(_receivedMessagesChannel.Reader, cancellationToken),
+        _receivedMessagesTask = Task.Factory.StartNew(
+            () => ConsumeReceivedMessagesAsync(_receivedMessagesChannel!.Reader, cancellationToken),
             cancellationToken,
             TaskCreationOptions.LongRunning,
             TaskScheduler.Default).Unwrap();
 
-        _packetInspectionTask = Task.Factory.StartNew(() => ConsumePacketInspectionsAsync(_packetInspectionChannel.Reader, cancellationToken),
+        _packetInspectionTask = Task.Factory.StartNew(
+            () => ConsumePacketInspectionsAsync(_packetInspectionChannel!.Reader, cancellationToken),
             cancellationToken,
             TaskCreationOptions.LongRunning,
             TaskScheduler.Default).Unwrap();
@@ -718,7 +664,7 @@ public class MqttClientService : IMqttClientService
     async Task StopChannelProcessingAsync()
     {
         var cancellationTokenSource = _channelCancellationTokenSource;
-        if (cancellationTokenSource == null)
+        if (cancellationTokenSource is null)
         {
             return;
         }
@@ -728,23 +674,26 @@ public class MqttClientService : IMqttClientService
             await cancellationTokenSource.CancelAsync().ConfigureAwait(false);
             _receivedMessagesChannel?.Writer.TryComplete();
             _packetInspectionChannel?.Writer.TryComplete();
-            var receivedMessagesTask = _receivedMessagesTask;
-            var packetInspectionTask = _packetInspectionTask;
-            var keepAliveTask = _keepAliveTask;
-            var tasks = new List<Task>(3);
-            if (receivedMessagesTask is not null)
+
+            var tasks = new List<Task>(4);
+            if (_receivedMessagesTask is not null)
             {
-                tasks.Add(receivedMessagesTask);
+                tasks.Add(_receivedMessagesTask);
             }
 
-            if (packetInspectionTask is not null)
+            if (_packetInspectionTask is not null)
             {
-                tasks.Add(packetInspectionTask);
+                tasks.Add(_packetInspectionTask);
             }
 
-            if (keepAliveTask is not null)
+            if (_keepAliveTask is not null)
             {
-                tasks.Add(keepAliveTask);
+                tasks.Add(_keepAliveTask);
+            }
+
+            if (_oauthReAuthTask is not null)
+            {
+                tasks.Add(_oauthReAuthTask);
             }
 
             if (tasks.Count > 0)
@@ -768,22 +717,22 @@ public class MqttClientService : IMqttClientService
             _receivedMessagesTask = null;
             _packetInspectionTask = null;
             _keepAliveTask = null;
+            _oauthReAuthTask = null;
             _receivedMessagesChannel = null;
             _packetInspectionChannel = null;
-
             _channelCancellationTokenSource = null;
             cancellationTokenSource.Dispose();
         }
     }
 
-
     Task OnDisconnected(MqttClientDisconnectedEventArgs eventArgs)
     {
-        Dispatcher.UIThread.Post((state) =>
+        Dispatcher.UIThread.Post(state =>
         {
             var args = (MqttClientDisconnectedEventArgs)state!;
             Disconnected?.Invoke(this, args);
         }, eventArgs);
+
         return Task.CompletedTask;
     }
 
@@ -800,67 +749,94 @@ public class MqttClientService : IMqttClientService
 
     void OnLogMessagePublished(object? sender, MqttNetLogMessagePublishedEventArgs e)
     {
-        // Push into the hot observable stream for all reactive subscribers
         _logSubject?.OnNext(e);
     }
 
-    /// <summary>
-    /// Creates new reactive subjects and multicasted observable streams for the current session.
-    /// Notifies subscribers via session events so they can subscribe to the new streams.
-    /// </summary>
-    void StartReactiveStreams()
+    internal static string BuildBrokerKey(ServerOptionsViewModel serverOptions)
     {
-        // Message stream
-        _messageSubject = new Subject<MqttApplicationMessageReceivedEventArgs>();
-        _messageStream = _messageSubject.Publish().RefCount();
+        ArgumentNullException.ThrowIfNull(serverOptions);
 
-        // Packet inspection stream
-        _packetSubject = new Subject<InspectMqttPacketEventArgs>();
-        _packetStream = _packetSubject.Publish().RefCount();
-
-        // Log stream
-        _logSubject = new Subject<MqttNetLogMessagePublishedEventArgs>();
-        _logStream = _logSubject.Publish().RefCount();
-
-        // Notify subscribers that new streams are available
-        MessageStreamConnected?.Invoke(new StreamConnectedEventArgs<MqttApplicationMessageReceivedEventArgs>(
-            _messageStream, UiBufferWindowMs, MaxUiItems, CounterUpdateIntervalMs));
-        PacketStreamConnected?.Invoke(new StreamConnectedEventArgs<InspectMqttPacketEventArgs>(
-            _packetStream, UiBufferWindowMs, MaxUiItems, CounterUpdateIntervalMs));
-        LogStreamConnected?.Invoke(new StreamConnectedEventArgs<MqttNetLogMessagePublishedEventArgs>(
-            _logStream, UiBufferWindowMs, MaxUiItems, CounterUpdateIntervalMs));
+        var normalizedHost = (serverOptions.Host ?? string.Empty).Trim().ToLowerInvariant();
+        return serverOptions.SelectedTransport.Value == Transport.Tcp
+            ? $"tcp://{normalizedHost}:{serverOptions.Port}"
+            : $"ws://{normalizedHost}";
     }
 
-    /// <summary>
-    /// Completes and disposes the reactive subjects, ending all observable streams.
-    /// Notifies subscribers via session events.
-    /// </summary>
-    void StopReactiveStreams()
+    internal Task StartReactiveStreamsAsync(
+        string? brokerKey = null,
+        bool isSessionPresent = false,
+        string? clientId = null)
     {
-        _messageSubject?.OnCompleted();
-        _messageSubject?.Dispose();
-        _messageSubject = null;
-        _messageStream = null;
+        return UiThreadInvoker(() =>
+        {
+            _messageSubject = new Subject<MqttApplicationMessageReceivedEventArgs>();
+            _messageStream = _messageSubject.Publish().RefCount();
 
-        _packetSubject?.OnCompleted();
-        _packetSubject?.Dispose();
-        _packetSubject = null;
-        _packetStream = null;
+            _packetSubject = new Subject<InspectMqttPacketEventArgs>();
+            _packetStream = _packetSubject.Publish().RefCount();
 
-        _logSubject?.OnCompleted();
-        _logSubject?.Dispose();
-        _logSubject = null;
-        _logStream = null;
+            _logSubject = new Subject<MqttNetLogMessagePublishedEventArgs>();
+            _logStream = _logSubject.Publish().RefCount();
 
-        // Notify subscribers that streams have ended
-        MessageStreamDisconnected?.Invoke();
-        PacketStreamDisconnected?.Invoke();
-        LogStreamDisconnected?.Invoke();
+            MessageStreamConnected?.Invoke(new StreamConnectedEventArgs<MqttApplicationMessageReceivedEventArgs>(
+                _messageStream, UiBufferWindowMs, MaxUiItems, CounterUpdateIntervalMs, brokerKey, isSessionPresent, clientId));
+            PacketStreamConnected?.Invoke(new StreamConnectedEventArgs<InspectMqttPacketEventArgs>(
+                _packetStream, UiBufferWindowMs, MaxUiItems, CounterUpdateIntervalMs, brokerKey, isSessionPresent, clientId));
+            LogStreamConnected?.Invoke(new StreamConnectedEventArgs<MqttNetLogMessagePublishedEventArgs>(
+                _logStream, UiBufferWindowMs, MaxUiItems, CounterUpdateIntervalMs, brokerKey, isSessionPresent, clientId));
+        });
+    }
+
+    async Task RaiseDisconnectingAsync()
+    {
+        var handlers = Disconnecting;
+        if (handlers is null)
+        {
+            return;
+        }
+
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+        foreach (var handler in handlers.GetInvocationList().Cast<Func<CancellationToken, Task>>())
+        {
+            try
+            {
+                await handler(timeout.Token).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Pre-disconnect handler failed.");
+            }
+        }
+    }
+
+    internal Task StopReactiveStreamsAsync()
+    {
+        return UiThreadInvoker(() =>
+        {
+            _messageSubject?.OnCompleted();
+            _messageSubject?.Dispose();
+            _messageSubject = null;
+            _messageStream = null;
+
+            _packetSubject?.OnCompleted();
+            _packetSubject?.Dispose();
+            _packetSubject = null;
+            _packetStream = null;
+
+            _logSubject?.OnCompleted();
+            _logSubject?.Dispose();
+            _logSubject = null;
+            _logStream = null;
+
+            MessageStreamDisconnected?.Invoke();
+            PacketStreamDisconnected?.Invoke();
+            LogStreamDisconnected?.Invoke();
+        });
     }
 
     void DetachClientHandlers()
     {
-        if (_mqttClient == null)
+        if (_mqttClient is null)
         {
             return;
         }
@@ -872,49 +848,9 @@ public class MqttClientService : IMqttClientService
 
     void ThrowIfNotConnected()
     {
-        if (_mqttClient == null || !_mqttClient.IsConnected)
+        if (_mqttClient is null || !_mqttClient.IsConnected)
         {
             throw new InvalidOperationException("The MQTT client is not connected.");
         }
     }
 }
-
-internal static partial class MqttClientServiceExtensions
-{
-    [LoggerMessage(EventId = 0, Level = LogLevel.Error, Message = "Error in packet inspector.")]
-    public static partial void LogPackageInspectorError(this ILogger<MqttClientService> logger, Exception? exception);
-
-    [LoggerMessage(EventId = 1, Level = LogLevel.Error, Message = "Message {PacketIdentifier} was dropped in the received messages channel. This can happen when the channel is full and messages are being produced faster than they are being consumed.")]
-    public static partial void LogReceivedMessageDropped(this ILogger<MqttClientService> logger, ushort packetIdentifier);
-
-    [LoggerMessage(EventId = 2, Level = LogLevel.Error, Message = "Error in application message received event handler.")]
-    public static partial void LogApplicationMessageReceivedError(this ILogger<MqttClientService> logger, Exception exception);
-
-    [LoggerMessage(EventId = 3, Level = LogLevel.Error, Message = "Packet inspection was dropped in the channel. This can happen when the channel is full and packets are being produced faster than they are being consumed.")]
-    public static partial void LogPacketInspectionDropped(this ILogger<MqttClientService> logger);
-
-    [LoggerMessage(EventId = 4, Level = LogLevel.Warning, Message = "Failed to write received message to channel because the operation was canceled.")]
-    public static partial void LogReceivedMessageWriteFailed(this ILogger<MqttClientService> logger, Exception exception);
-
-    [LoggerMessage(EventId = 5, Level = LogLevel.Warning, Message = "Failed to write packet inspection event to channel because the channel is full or completed.")]
-    public static partial void LogPacketInspectionWriteFailed(this ILogger<MqttClientService> logger);
-
-    [LoggerMessage(EventId = 6, Level = LogLevel.Debug, Message = "Packet inspection channel processing was canceled.")]
-    public static partial void LogPacketInspectionProcessingCanceled(this ILogger<MqttClientService> logger);
-
-    [LoggerMessage(EventId = 7, Level = LogLevel.Debug, Message = "Received messages channel processing was canceled.")]
-    public static partial void LogReceivedMessagesProcessingCanceled(this ILogger<MqttClientService> logger);
-
-    [LoggerMessage(EventId = 8, Level = LogLevel.Warning, Message = "Failed to acknowledge message {PacketIdentifier} because the connection was lost or closed.")]
-    public static partial void LogMessageAcknowledgeFailed(this ILogger<MqttClientService> logger, ushort packetIdentifier, Exception exception);
-
-    [LoggerMessage(EventId = 9, Level = LogLevel.Warning, Message = "Channel processing task faulted during shutdown.")]
-    public static partial void LogChannelProcessingShutdownError(this ILogger<MqttClientService> logger, Exception exception);
-
-    [LoggerMessage(EventId = 10, Level = LogLevel.Debug, Message = "The broker did not answer a ping in time.")]
-    public static partial void LogPingNotAnswered(this ILogger<MqttClientService> logger);
-
-    [LoggerMessage(EventId = 11, Level = LogLevel.Error, Message = "Sending a ping failed.")]
-    public static partial void LogPingFailed(this ILogger<MqttClientService> logger, Exception exception);
-}
-

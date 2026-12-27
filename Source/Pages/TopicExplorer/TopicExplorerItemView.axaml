@@ -8,80 +8,15 @@
              x:Class="mqttMultimeter.Pages.TopicExplorer.TopicExplorerItemView"
              x:DataType="topicExplorer:TopicExplorerItemViewModel">
 
-    <UserControl.Styles>
-        <Style Selector="DataGrid.row_select_only DataGridCell">
-            <Setter Property="FocusAdorner"
-                    Value="{x:Null}" />
-        </Style>
-
-        <Style Selector="DataGrid.row_select_only DataGridCell:current /template/ Rectangle#CurrencyVisual">
-            <Setter Property="IsVisible"
-                    Value="False" />
-        </Style>
-
-        <Style Selector="DataGrid.row_select_only DataGridCell:focus /template/ Grid#FocusVisual">
-            <Setter Property="IsVisible"
-                    Value="False" />
-        </Style>
-
-        <Style Selector="DataGrid.row_select_only DataGridCell /template/ Rectangle#InvalidVisualElement">
-            <Setter Property="IsVisible"
-                    Value="False" />
-        </Style>
-
-        <Style Selector="GridSplitter.detail_splitter">
-            <Setter Property="Height"
-                    Value="5" />
-            <Setter Property="MinHeight"
-                    Value="5" />
-            <Setter Property="HorizontalAlignment"
-                    Value="Stretch" />
-            <Setter Property="ResizeBehavior"
-                    Value="PreviousAndNext" />
-            <Setter Property="ResizeDirection"
-                    Value="Rows" />
-            <Setter Property="Width"
-                    Value="NaN" />
-            <Setter Property="MinWidth"
-                    Value="0" />
-            <Setter Property="Background"
-                    Value="{DynamicResource AppDividerBrush}" />
-            <Setter Property="Cursor"
-                    Value="SizeNorthSouth" />
-            <Setter Property="IsTabStop"
-                    Value="False" />
-        </Style>
-
-        <Style Selector="GridSplitter.detail_splitter:pointerover">
-            <Setter Property="Background"
-                    Value="{DynamicResource AppSidebarSelectedIconBrush}" />
-        </Style>
-
-        <Style Selector="Button.header_action">
-            <Setter Property="Padding"
-                    Value="10,5" />
-            <Setter Property="CornerRadius"
-                    Value="6" />
-            <Setter Property="FontSize"
-                    Value="12" />
-            <Setter Property="VerticalAlignment"
-                    Value="Center" />
-        </Style>
-    </UserControl.Styles>
-
     <Grid RowDefinitions="Auto,*,Auto,3*"
           Background="{DynamicResource AppBackgroundBrush}">
 
         <!-- Modern Topic Detail Header -->
         <Border Grid.Row="0"
-                Background="{DynamicResource AppSurfaceBrush}"
-                BorderBrush="{DynamicResource AppDividerBrush}"
-                BorderThickness="0,0,0,1"
-                Padding="14,10">
+                Classes="detail_header">
             <Grid RowDefinitions="Auto,Auto"
                   ColumnDefinitions="*,Auto">
 
-                <!-- Full topic path -->
                 <TextBlock Grid.Row="0"
                            Grid.Column="0"
                            Text="{CompiledBinding Topic, Mode=OneWay}"
@@ -100,27 +35,27 @@
                             Spacing="4"
                             VerticalAlignment="Center">
 
-                    <Button Classes="header_action"
+                    <Button Classes="image_button"
+                            Padding="10,4"
+                            MinHeight="26"
+                            MinWidth="0"
                             Command="{CompiledBinding QuickPublish, Mode=OneTime}"
                             ToolTip.Tip="Quick Publish to this topic">
-                        <StackPanel Orientation="Horizontal"
-                                    Spacing="6">
-                            <PathIcon Data="{StaticResource send_regular}"
-                                      Width="13"
-                                      Height="13" />
+                        <StackPanel>
+                            <PathIcon Data="{StaticResource send_regular}" />
                             <TextBlock Text="Publish" />
                         </StackPanel>
                     </Button>
 
-                    <Button Classes="header_action"
+                    <Button Classes="image_button"
+                            Padding="10,4"
+                            MinHeight="26"
+                            MinWidth="0"
                             IsVisible="{CompiledBinding IsRetained, Mode=OneWay}"
                             Command="{CompiledBinding DeleteRetained, Mode=OneTime}"
                             ToolTip.Tip="Delete retained message (publish empty payload with Retain = true)">
-                        <StackPanel Orientation="Horizontal"
-                                    Spacing="6">
-                            <PathIcon Data="{StaticResource delete_regular}"
-                                      Width="13"
-                                      Height="13" />
+                        <StackPanel>
+                            <PathIcon Data="{StaticResource delete_regular}" />
                             <TextBlock Text="Delete Retained" />
                         </StackPanel>
                     </Button>
@@ -150,7 +85,7 @@
                             Spacing="8"
                             Margin="0,6,0,0">
 
-                    <Border Classes="badge badge_retain"
+                    <Border Classes="badge badge_retain_pill"
                             IsVisible="{CompiledBinding IsRetained, Mode=OneWay}"
                             ToolTip.Tip="Topic currently holds a retained message">
                         <TextBlock Text="RETAINED" />
@@ -182,19 +117,14 @@
 
         <!-- Message history grid -->
         <DataGrid Grid.Row="1"
-                  x:Name="PART_Items"
-                  Classes="row_select_only"
                   Background="Transparent"
-                  IsReadOnly="True"
                   ItemsSource="{CompiledBinding Messages, Mode=OneTime}"
                   SelectedItem="{CompiledBinding SelectedMessage, Mode=TwoWay}">
             <DataGrid.Columns>
-
-                <!-- Timestamp -->
                 <DataGridTemplateColumn Header="Timestamp"
                                         Width="Auto">
                     <DataGridTemplateColumn.CellTemplate>
-                        <DataTemplate DataType="{x:Type topicExplorer:TopicExplorerItemMessageViewModel}">
+                        <DataTemplate x:DataType="topicExplorer:TopicExplorerItemMessageViewModel">
                             <TextBlock Margin="10,0"
                                        Text="{CompiledBinding Timestamp, StringFormat={}{0:HH:mm:ss.fff}, Mode=OneWay}"
                                        ToolTip.Tip="{CompiledBinding Timestamp, StringFormat={}{0:yyyy-MM-dd HH:mm:ss.ffff}, Mode=OneWay}"
@@ -204,11 +134,10 @@
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
 
-                <!-- Payload -->
                 <DataGridTemplateColumn Header="Payload"
                                         Width="*">
                     <DataGridTemplateColumn.CellTemplate>
-                        <DataTemplate DataType="{x:Type topicExplorer:TopicExplorerItemMessageViewModel}">
+                        <DataTemplate x:DataType="topicExplorer:TopicExplorerItemMessageViewModel">
                             <TextBlock Margin="10,0"
                                        Text="{CompiledBinding PayloadPreview, Mode=OneWay}"
                                        TextTrimming="CharacterEllipsis"
@@ -218,11 +147,10 @@
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
 
-                <!-- Flags -->
                 <DataGridTemplateColumn Header="Flags"
                                         Width="Auto">
                     <DataGridTemplateColumn.CellTemplate>
-                        <DataTemplate DataType="{x:Type topicExplorer:TopicExplorerItemMessageViewModel}">
+                        <DataTemplate x:DataType="topicExplorer:TopicExplorerItemMessageViewModel">
                             <StackPanel Orientation="Horizontal"
                                         HorizontalAlignment="Right"
                                         Margin="6,0"
@@ -236,11 +164,10 @@
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
 
-                <!-- Delay -->
                 <DataGridTemplateColumn Header="Delay"
                                         Width="Auto">
                     <DataGridTemplateColumn.CellTemplate>
-                        <DataTemplate DataType="{x:Type topicExplorer:TopicExplorerItemMessageViewModel}">
+                        <DataTemplate x:DataType="topicExplorer:TopicExplorerItemMessageViewModel">
                             <TextBlock Margin="10,0"
                                        Text="{CompiledBinding Delay, Converter={x:Static converters:TimeSpanToLongStringConverter.Instance}, Mode=OneWay}"
                                        Classes="code_text"
@@ -253,17 +180,16 @@
         </DataGrid>
 
         <GridSplitter Grid.Row="2"
-                      Classes="detail_splitter" />
+                      Classes="grid_splitter_vertical" />
 
         <!-- Message details -->
-        <ContentPresenter Content="{Binding ElementName=PART_Items, Path=((topicExplorer:TopicExplorerItemMessageViewModel)SelectedItem).InflightItem, Mode=OneWay}"
-                          Grid.Row="3">
-            <ContentPresenter.ContentTemplate>
-                <DataTemplate DataType="{x:Type inflight:InflightPageItemViewModel}">
+        <ContentControl Grid.Row="3"
+                        Content="{CompiledBinding SelectedMessage.InflightItem, FallbackValue={x:Null}, Mode=OneWay}">
+            <ContentControl.ContentTemplate>
+                <DataTemplate x:DataType="inflight:InflightPageItemViewModel">
                     <inflight:InflightPageItemView />
                 </DataTemplate>
-            </ContentPresenter.ContentTemplate>
-        </ContentPresenter>
+            </ContentControl.ContentTemplate>
+        </ContentControl>
     </Grid>
-
 </UserControl>

@@ -8,7 +8,13 @@
 
     <Style Selector="NumericUpDown">
         <Setter Property="MinHeight"
-                Value="28" />
+                Value="32" />
+        <Setter Property="Height"
+                Value="32" />
+        <Setter Property="VerticalAlignment"
+                Value="Center" />
+        <Setter Property="VerticalContentAlignment"
+                Value="Center" />
     </Style>
 
     <Style Selector="NumericUpDown:disabled">
@@ -31,5 +37,4 @@
         <Setter Property="Background"
                 Value="{DynamicResource TextControlBackgroundDisabled}" />
     </Style>
-
 </Styles>

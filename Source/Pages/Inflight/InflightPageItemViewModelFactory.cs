@@ -8,14 +8,10 @@ public static class InflightPageItemViewModelFactory
     {
         ArgumentNullException.ThrowIfNull(message);
 
-        var itemViewModel = new InflightPageItemViewModel(message)
+        return new InflightPageItemViewModel(message)
         {
             Timestamp = timestamp,
             Number = number
         };
-
-        itemViewModel.UserProperties.Load(message.UserProperties);
-
-        return itemViewModel;
     }
 }

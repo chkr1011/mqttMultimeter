@@ -1,4 +1,3 @@
-using System.Buffers;
 using System.Text;
 using mqttMultimeter.Pages.Inflight.Export.Model;
 using MQTTnet;
@@ -23,23 +22,7 @@ public static class RetainedBackupExportService
 
         foreach (var (message, timestamp) in items)
         {
-            export.Messages.Add(new InflightPageExportMessage
-            {
-                Topic = message.Topic,
-                ResponseTopic = message.ResponseTopic,
-                QualityOfServiceLevel = message.QualityOfServiceLevel,
-                Retain = message.Retain,
-                Dup = message.Dup,
-                ContentType = message.ContentType,
-                CorrelationData = message.CorrelationData,
-                SubscriptionIdentifiers = message.SubscriptionIdentifiers,
-                TopicAlias = message.TopicAlias,
-                MessageExpiryInterval = message.MessageExpiryInterval,
-                PayloadFormatIndicator = message.PayloadFormatIndicator,
-                UserProperties = message.UserProperties,
-                Timestamp = timestamp,
-                Payload = message.Payload.Length > 0 ? message.Payload.ToArray() : []
-            });
+            export.Messages.Add(InflightPageExportMessage.FromApplicationMessage(message, timestamp));
         }
 
         var json = JsonConvert.SerializeObject(export, Formatting.Indented);

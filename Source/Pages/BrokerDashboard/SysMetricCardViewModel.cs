@@ -1,6 +1,6 @@
-using System.Globalization;
 using mqttMultimeter.Common;
 using mqttMultimeter.Controls.Charts;
+using mqttMultimeter.Text;
 using ReactiveUI;
 
 namespace mqttMultimeter.Pages.BrokerDashboard;
@@ -135,7 +135,7 @@ public sealed class SysMetricCardViewModel : BaseViewModel
 
         HasData = true;
         LatestValue = snapshot.Latest;
-        FormattedValue = FormatWithUnit(snapshot.Latest);
+        FormattedValue = MetricNumberFormatter.FormatWithUnit(snapshot.Latest, Unit, _valueFormatter);
         MinMaxSummary = BuildMinMaxSummary(snapshot);
 
         if (hadData)
@@ -171,7 +171,7 @@ public sealed class SysMetricCardViewModel : BaseViewModel
         {
             _fiveMinValue = value;
             _secondaryBuffer.Add(value, timestamp);
-            SecondaryPoints = _secondaryBuffer.GetSnapshot().Points;
+            SecondaryPoints = _secondaryBuffer.GetPoints();
         }
         else
         {
@@ -193,21 +193,32 @@ public sealed class SysMetricCardViewModel : BaseViewModel
 
     public void Clear()
     {
-        _buffer.Clear();
-        _secondaryBuffer.Clear();
-        _fiveMinValue = null;
+        ClearPrimarySeries();
+        ClearFiveMinSeries();
         _fifteenMinValue = null;
+        ComparisonSummary = null;
+    }
+
+    internal void ClearPrimarySeries()
+    {
+        _buffer.Clear();
 
         HasData = false;
         LatestValue = 0;
         FormattedValue = "—";
         MinMaxSummary = "Waiting for data…";
-        ComparisonSummary = null;
         DeltaText = null;
         IsDeltaPositive = false;
         IsDeltaNegative = false;
         Points = [];
+    }
+
+    internal void ClearFiveMinSeries()
+    {
+        _secondaryBuffer.Clear();
+        _fiveMinValue = null;
         SecondaryPoints = [];
+        UpdateComparisonSummary();
     }
 
     string BuildMinMaxSummary(TimeSeriesSnapshot snapshot)
@@ -242,13 +253,5 @@ public sealed class SysMetricCardViewModel : BaseViewModel
         {
             ComparisonSummary = null;
         }
-    }
-
-    string FormatWithUnit(double value)
-    {
-        var formatted = _valueFormatter(value);
-        return string.IsNullOrWhiteSpace(Unit)
-            ? formatted
-            : string.Format(CultureInfo.InvariantCulture, "{0} {1}", formatted, Unit);
     }
 }

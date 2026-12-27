@@ -12,7 +12,6 @@ using mqttMultimeter.Services.Mqtt;
 using MQTTnet;
 using MQTTnet.Protocol;
 using ReactiveUI;
-using ReactiveUI.Binding;
 
 namespace mqttMultimeter.Pages.BrokerDashboard;
 
@@ -20,21 +19,17 @@ public sealed class BrokerDashboardPageViewModel : BasePageViewModel
 {
     readonly IMqttClientService _mqttClientService;
     readonly ILogger<BrokerDashboardPageViewModel> _logger;
+    readonly SysBrokerMetricsStore _metricsStore = new();
+    readonly SysMetricDetailCoordinator _detailCoordinator = new();
     readonly SourceList<SysRawMetricViewModel> _rawMetricsSource = new();
     readonly Dictionary<string, SysRawMetricViewModel> _rawMetricsByTopic = new(StringComparer.Ordinal);
-    readonly Dictionary<string, SysMetricCardViewModel> _pinnedCardsByTopic = new(StringComparer.Ordinal);
-    readonly List<SysMetricCardViewModel> _defaultCards;
-    readonly List<SysMetricDetailViewModel> _detachedDetails = [];
-    readonly ReadOnlyObservableCollection<SysRawMetricViewModel> _rawMetrics;
 
     CompositeDisposable _streamCleanup = new();
-    double _clientsConnected;
-    double _clientsDisconnected;
-    double _messagesReceivedTotal;
-    double _messagesSentTotal;
-    double _bytesReceivedTotal;
-    double _bytesSentTotal;
-    int _nextCustomAccentIndex = 1;
+    string? _lastBrokerKey;
+    string? _lastClientId;
+    bool _wasSysSubscribedBeforeDisconnect;
+    string? _sysSubscribedBrokerKey;
+    string? _sysSubscribedClientId;
 
     public BrokerDashboardPageViewModel(
         IMqttClientService mqttClientService,
@@ -43,96 +38,34 @@ public sealed class BrokerDashboardPageViewModel : BasePageViewModel
         _mqttClientService = mqttClientService ?? throw new ArgumentNullException(nameof(mqttClientService));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
 
-        ClientsConnectedCard = new SysMetricCardViewModel(
-            "Connected Clients",
-            "$SYS/broker/clients/connected",
-            mode: SparklineMode.Area,
-            accentIndex: 1,
-            showAverageLine: true);
-
-        SubscriptionsCard = new SysMetricCardViewModel(
-            "Subscriptions",
-            "$SYS/broker/subscriptions/count",
-            mode: SparklineMode.Area,
-            accentIndex: 2,
-            showAverageLine: true);
-
-        RetainedMessagesCard = new SysMetricCardViewModel(
-            "Retained Messages",
-            "$SYS/broker/retained messages/count",
-            mode: SparklineMode.Stepped,
-            accentIndex: 3);
-
-        HeapMemoryCard = new SysMetricCardViewModel(
-            "Broker Heap / Memory",
-            "$SYS/broker/heap/current",
-            valueFormatter: SysMetricParser.FormatBytes,
-            mode: SparklineMode.Area,
-            accentIndex: 4);
-
-        MessagesReceivedRateCard = new SysMetricCardViewModel(
-            "Messages Received",
-            "$SYS/broker/load/messages/received/1min",
-            unit: "/min",
-            mode: SparklineMode.Area,
-            accentIndex: 1);
-
-        MessagesSentRateCard = new SysMetricCardViewModel(
-            "Messages Sent",
-            "$SYS/broker/load/messages/sent/1min",
-            unit: "/min",
-            mode: SparklineMode.Area,
-            accentIndex: 2);
-
-        BytesReceivedRateCard = new SysMetricCardViewModel(
-            "Bytes Received",
-            "$SYS/broker/load/bytes/received/1min",
-            unit: "/min",
-            valueFormatter: SysMetricParser.FormatBytes,
-            mode: SparklineMode.Area,
-            accentIndex: 5);
-
-        BytesSentRateCard = new SysMetricCardViewModel(
-            "Bytes Sent",
-            "$SYS/broker/load/bytes/sent/1min",
-            unit: "/min",
-            valueFormatter: SysMetricParser.FormatBytes,
-            mode: SparklineMode.Area,
-            accentIndex: 6);
-
-        _defaultCards =
-        [
-            ClientsConnectedCard,
-            SubscriptionsCard,
-            RetainedMessagesCard,
-            HeapMemoryCard,
-            MessagesReceivedRateCard,
-            MessagesSentRateCard,
-            BytesReceivedRateCard,
-            BytesSentRateCard
-        ];
+        _detailCoordinator.ActiveDetailChanged += (_, _) => this.RaisePropertyChanged(nameof(ActiveDetail));
+        _detailCoordinator.DetachDetailWindowRequested += detail => DetachDetailWindowRequested?.Invoke(detail);
 
         TrafficProfiler = new TrafficProfilerViewModel(mqttClientService, logger);
-        TrafficProfiler.TickCompleted += (_, _) => RefreshOpenDetails();
+        TrafficProfiler.TickCompleted += (_, _) => _detailCoordinator.RefreshOpenDetails();
 
         var filter = this
             .WhenAnyValue(x => x.FilterText)
             .Throttle(TimeSpan.FromMilliseconds(200))
-            .Select(BuildFilter);
+            .Select(BuildFilter)
+            .StartWith(BuildFilter(string.Empty));
 
         ReactiveUI.Primitives.LinqExtensions.ObserveOn(
                 _rawMetricsSource.Connect()
                     .Filter(filter)
                     .Sort(SortExpressionComparer<SysRawMetricViewModel>.Ascending(m => m.Topic)),
                 RxSchedulers.MainThreadScheduler)
-            .Bind(out _rawMetrics)
+            .Bind(out var rawMetrics)
             .Subscribe();
+
+        RawMetrics = rawMetrics;
 
         ToggleSysSubscriptionCommand = ReactiveCommand.CreateFromTask(ToggleSysSubscriptionAsync);
         ClearCommand = ReactiveCommand.Create(Clear);
 
         _mqttClientService.MessageStreamConnected += OnMessageStreamConnected;
         _mqttClientService.MessageStreamDisconnected += OnMessageStreamDisconnected;
+        _mqttClientService.Disconnecting += OnDisconnectingAsync;
 
         IsConnected = _mqttClientService.IsConnected;
         RebuildVisibleKpiCards();
@@ -145,33 +78,29 @@ public sealed class BrokerDashboardPageViewModel : BasePageViewModel
 
     public TrafficProfilerViewModel TrafficProfiler { get; }
 
-    public SysMetricCardViewModel ClientsConnectedCard { get; }
+    public SysMetricCardViewModel ClientsConnectedCard => _metricsStore.ClientsConnectedCard;
 
-    public SysMetricCardViewModel SubscriptionsCard { get; }
+    public SysMetricCardViewModel SubscriptionsCard => _metricsStore.SubscriptionsCard;
 
-    public SysMetricCardViewModel RetainedMessagesCard { get; }
+    public SysMetricCardViewModel RetainedMessagesCard => _metricsStore.RetainedMessagesCard;
 
-    public SysMetricCardViewModel HeapMemoryCard { get; }
+    public SysMetricCardViewModel HeapMemoryCard => _metricsStore.HeapMemoryCard;
 
-    public SysMetricCardViewModel MessagesReceivedRateCard { get; }
+    public SysMetricCardViewModel MessagesReceivedRateCard => _metricsStore.MessagesReceivedRateCard;
 
-    public SysMetricCardViewModel MessagesSentRateCard { get; }
+    public SysMetricCardViewModel MessagesSentRateCard => _metricsStore.MessagesSentRateCard;
 
-    public SysMetricCardViewModel BytesReceivedRateCard { get; }
+    public SysMetricCardViewModel BytesReceivedRateCard => _metricsStore.BytesReceivedRateCard;
 
-    public SysMetricCardViewModel BytesSentRateCard { get; }
+    public SysMetricCardViewModel BytesSentRateCard => _metricsStore.BytesSentRateCard;
 
     public ObservableCollection<SysMetricCardViewModel> VisibleKpiCards { get; } = [];
 
-    public ReadOnlyObservableCollection<SysRawMetricViewModel> RawMetrics => _rawMetrics;
+    public ReadOnlyObservableCollection<SysRawMetricViewModel> RawMetrics { get; }
 
-    public SysMetricDetailViewModel? ActiveDetail
-    {
-        get;
-        private set => this.RaiseAndSetIfChanged(ref field, value);
-    }
+    public SysMetricDetailViewModel? ActiveDetail => _detailCoordinator.ActiveDetail;
 
-    public IReadOnlyList<SysMetricDetailViewModel> DetachedDetails => _detachedDetails;
+    public IReadOnlyList<SysMetricDetailViewModel> DetachedDetails => _detailCoordinator.DetachedDetails;
 
     public event Action<SysMetricDetailViewModel>? DetachDetailWindowRequested;
 
@@ -229,17 +158,9 @@ public sealed class BrokerDashboardPageViewModel : BasePageViewModel
 
     public string SubscribeButtonText => IsSysSubscribed ? "Unsubscribe $SYS/#" : "Subscribe $SYS/#";
 
-    public string BrokerVersion
-    {
-        get;
-        private set => this.RaiseAndSetIfChanged(ref field, value);
-    } = "—";
+    public string BrokerVersion => _metricsStore.BrokerVersion;
 
-    public string BrokerUptime
-    {
-        get;
-        private set => this.RaiseAndSetIfChanged(ref field, value);
-    } = "—";
+    public string BrokerUptime => _metricsStore.BrokerUptime;
 
     public long TotalSysMessagesReceived
     {
@@ -288,6 +209,7 @@ public sealed class BrokerDashboardPageViewModel : BasePageViewModel
         if (!_mqttClientService.IsConnected)
         {
             StatusMessage = "Connect to an MQTT broker first to subscribe to $SYS/#.";
+            this.RaisePropertyChanged(nameof(IsSysSubscribed));
             return;
         }
 
@@ -303,10 +225,31 @@ public sealed class BrokerDashboardPageViewModel : BasePageViewModel
             else
             {
                 _mqttClientService.IsSysTopicIsolationEnabled = IsolateSysTopics;
-                await _mqttClientService.Subscribe(
+                var result = await _mqttClientService.Subscribe(
                     SysMetricParser.SysTopicFilter,
                     MqttQualityOfServiceLevel.AtMostOnce,
                     cancellationToken).ConfigureAwait(true);
+
+                var firstItem = result?.Items?.FirstOrDefault();
+                var isGranted = firstItem is not null
+                    && firstItem.ResultCode is MqttClientSubscribeResultCode.GrantedQoS0
+                        or MqttClientSubscribeResultCode.GrantedQoS1
+                        or MqttClientSubscribeResultCode.GrantedQoS2;
+
+                if (!isGranted)
+                {
+                    IsSysSubscribed = false;
+                    SyncIsolationFlag();
+                    this.RaisePropertyChanged(nameof(IsSysSubscribed));
+
+                    var code = firstItem?.ResultCode.ToString() ?? "Unknown";
+                    var reason = string.IsNullOrWhiteSpace(result?.ReasonString)
+                        ? string.Empty
+                        : $" ({result.ReasonString})";
+                    StatusMessage = $"Broker refused {SysMetricParser.SysTopicFilter} subscription: {code}{reason}.";
+                    return;
+                }
+
                 IsSysSubscribed = true;
             }
         }
@@ -315,6 +258,7 @@ public sealed class BrokerDashboardPageViewModel : BasePageViewModel
             _logger.LogError(ex, "Failed to toggle $SYS/# subscription.");
             StatusMessage = ex.Message;
             SyncIsolationFlag();
+            this.RaisePropertyChanged(nameof(IsSysSubscribed));
         }
     }
 
@@ -322,47 +266,19 @@ public sealed class BrokerDashboardPageViewModel : BasePageViewModel
     {
         ArgumentNullException.ThrowIfNull(rawMetric);
 
-        if (_pinnedCardsByTopic.ContainsKey(rawMetric.Topic))
+        if (_metricsStore.TogglePin(rawMetric))
         {
-            _pinnedCardsByTopic.Remove(rawMetric.Topic);
-            rawMetric.IsPinned = false;
             RebuildVisibleKpiCards();
-            return;
         }
-
-        var isBytesTopic = rawMetric.Topic.Contains("bytes", StringComparison.OrdinalIgnoreCase)
-                           || rawMetric.Topic.Contains("heap", StringComparison.OrdinalIgnoreCase)
-                           || rawMetric.Topic.Contains("memory", StringComparison.OrdinalIgnoreCase);
-
-        var accent = _nextCustomAccentIndex;
-        _nextCustomAccentIndex = (_nextCustomAccentIndex % 6) + 1;
-
-        var card = new SysMetricCardViewModel(
-            SysMetricParser.CreateDisplayTitle(rawMetric.Topic),
-            rawMetric.Topic,
-            valueFormatter: isBytesTopic ? SysMetricParser.FormatBytes : SysMetricParser.FormatNumber,
-            mode: SparklineMode.Area,
-            accentIndex: accent,
-            isPinnedCustom: true);
-
-        card.SeedFromPoints(rawMetric.GetSnapshot().Points);
-        _pinnedCardsByTopic[rawMetric.Topic] = card;
-        rawMetric.IsPinned = true;
-        RebuildVisibleKpiCards();
     }
 
     public void UnpinCard(SysMetricCardViewModel card)
     {
         ArgumentNullException.ThrowIfNull(card);
 
-        if (!card.IsPinnedCustom)
+        if (_metricsStore.Unpin(card, out var topic))
         {
-            return;
-        }
-
-        if (_pinnedCardsByTopic.Remove(card.Subtitle))
-        {
-            if (_rawMetricsByTopic.TryGetValue(card.Subtitle, out var raw))
+            if (_rawMetricsByTopic.TryGetValue(topic, out var raw))
             {
                 raw.IsPinned = false;
             }
@@ -371,182 +287,44 @@ public sealed class BrokerDashboardPageViewModel : BasePageViewModel
         }
     }
 
-    public void OpenCardDetail(SysMetricCardViewModel card)
-    {
-        ArgumentNullException.ThrowIfNull(card);
+    public void OpenCardDetail(SysMetricCardViewModel card) => _detailCoordinator.OpenCardDetail(card);
 
-        var hasSecondary = card.SecondaryPoints.Count > 0;
-        var detail = new SysMetricDetailViewModel(
-            card.Title,
-            card.Subtitle,
-            card.Unit,
-            card.Mode,
-            card.FormatValue,
-            card.GetSnapshot,
-            hasSecondary ? card.GetSecondarySnapshot : null,
-            hasSecondary ? "5 min avg" : null);
+    public void OpenRawMetricDetail(SysRawMetricViewModel rawMetric) => _detailCoordinator.OpenRawMetricDetail(rawMetric);
 
-        detail.CloseRequested += (_, _) => CloseDetail();
-        detail.DetachRequested += (_, _) => DetachDetail(detail);
-        ActiveDetail = detail;
-    }
+    public void OpenTrafficTopicDetail(TrafficProfilerTopicViewModel topic) => _detailCoordinator.OpenTrafficTopicDetail(topic);
 
-    public void OpenRawMetricDetail(SysRawMetricViewModel rawMetric)
-    {
-        ArgumentNullException.ThrowIfNull(rawMetric);
+    public void DetachDetail(SysMetricDetailViewModel detail) => _detailCoordinator.DetachDetail(detail);
 
-        if (!rawMetric.HasNumericHistory)
-        {
-            return;
-        }
+    public void RemoveDetachedDetail(SysMetricDetailViewModel detail) => _detailCoordinator.RemoveDetachedDetail(detail);
 
-        var isBytesTopic = rawMetric.Topic.Contains("bytes", StringComparison.OrdinalIgnoreCase)
-                           || rawMetric.Topic.Contains("heap", StringComparison.OrdinalIgnoreCase)
-                           || rawMetric.Topic.Contains("memory", StringComparison.OrdinalIgnoreCase);
-
-        var detail = new SysMetricDetailViewModel(
-            SysMetricParser.CreateDisplayTitle(rawMetric.Topic),
-            rawMetric.Topic,
-            null,
-            SparklineMode.Area,
-            isBytesTopic ? SysMetricParser.FormatBytes : SysMetricParser.FormatNumber,
-            rawMetric.GetSnapshot);
-
-        detail.CloseRequested += (_, _) => CloseDetail();
-        detail.DetachRequested += (_, _) => DetachDetail(detail);
-        ActiveDetail = detail;
-    }
-
-    public void OpenTrafficTopicDetail(TrafficProfilerTopicViewModel topic)
-    {
-        ArgumentNullException.ThrowIfNull(topic);
-
-        var detail = new SysMetricDetailViewModel(
-            topic.Topic,
-            "Client-observed message rate",
-            "msg/s",
-            SparklineMode.Area,
-            SysMetricParser.FormatNumber,
-            topic.GetSnapshot);
-
-        detail.CloseRequested += (_, _) => CloseDetail();
-        detail.DetachRequested += (_, _) => DetachDetail(detail);
-        ActiveDetail = detail;
-    }
-
-    public void DetachDetail(SysMetricDetailViewModel detail)
-    {
-        ArgumentNullException.ThrowIfNull(detail);
-
-        if (ReferenceEquals(ActiveDetail, detail))
-        {
-            ActiveDetail = null;
-        }
-
-        detail.IsDetached = true;
-        if (!_detachedDetails.Contains(detail))
-        {
-            _detachedDetails.Add(detail);
-        }
-
-        DetachDetailWindowRequested?.Invoke(detail);
-    }
-
-    public void RemoveDetachedDetail(SysMetricDetailViewModel detail)
-    {
-        ArgumentNullException.ThrowIfNull(detail);
-        _detachedDetails.Remove(detail);
-    }
-
-    public void CloseDetail()
-    {
-        ActiveDetail = null;
-    }
-
-    void RefreshOpenDetails()
-    {
-        ActiveDetail?.Refresh();
-        for (var i = 0; i < _detachedDetails.Count; i++)
-        {
-            _detachedDetails[i].Refresh();
-        }
-    }
+    public void CloseDetail() => _detailCoordinator.CloseDetail();
 
     public void Clear()
     {
-        foreach (var card in _defaultCards)
-        {
-            card.Clear();
-        }
-
-        foreach (var card in _pinnedCardsByTopic.Values)
-        {
-            card.Clear();
-        }
-
+        _metricsStore.Clear();
         _rawMetricsByTopic.Clear();
         _rawMetricsSource.Clear();
 
-        BrokerVersion = "—";
-        BrokerUptime = "—";
         TotalSysMessagesReceived = 0;
         TrackedTopicsCount = 0;
         StatusMessage = null;
-        ActiveDetail = null;
+        _detailCoordinator.CloseDetail();
 
-        _clientsConnected = 0;
-        _clientsDisconnected = 0;
-        _messagesReceivedTotal = 0;
-        _messagesSentTotal = 0;
-        _bytesReceivedTotal = 0;
-        _bytesSentTotal = 0;
-
+        this.RaisePropertyChanged(nameof(BrokerVersion));
+        this.RaisePropertyChanged(nameof(BrokerUptime));
         RebuildVisibleKpiCards();
         UpdateDistributionBars();
+        _detailCoordinator.RefreshOpenDetails();
     }
 
-    void RebuildVisibleKpiCards()
+    void RebuildVisibleKpiCards() => _metricsStore.SyncVisibleCards(VisibleKpiCards, HideEmptyCards);
+
+    void UpdateDistributionBars()
     {
-        var anyDefaultHasData = _defaultCards.Any(c => c.HasData);
-        var desired = new List<SysMetricCardViewModel>();
-
-        foreach (var card in _defaultCards)
-        {
-            if (!HideEmptyCards || !anyDefaultHasData || card.HasData)
-            {
-                desired.Add(card);
-            }
-        }
-
-        foreach (var customCard in _pinnedCardsByTopic.Values)
-        {
-            desired.Add(customCard);
-        }
-
-        // Only mutate ObservableCollection when membership or order actually changed.
-        if (desired.Count == VisibleKpiCards.Count)
-        {
-            var identical = true;
-            for (var i = 0; i < desired.Count; i++)
-            {
-                if (!ReferenceEquals(desired[i], VisibleKpiCards[i]))
-                {
-                    identical = false;
-                    break;
-                }
-            }
-
-            if (identical)
-            {
-                return;
-            }
-        }
-
-        VisibleKpiCards.Clear();
-        foreach (var card in desired)
-        {
-            VisibleKpiCards.Add(card);
-        }
+        var (messages, bytes, clients) = _metricsStore.BuildDistributionSegments();
+        MessageBalanceSegments = messages;
+        ByteBalanceSegments = bytes;
+        ClientBalanceSegments = clients;
     }
 
     void SyncIsolationFlag()
@@ -554,11 +332,68 @@ public sealed class BrokerDashboardPageViewModel : BasePageViewModel
         _mqttClientService.IsSysTopicIsolationEnabled = IsSysSubscribed && IsolateSysTopics;
     }
 
+    async Task OnDisconnectingAsync(CancellationToken cancellationToken)
+    {
+        if (!IsSysSubscribed || !_mqttClientService.IsConnected)
+        {
+            return;
+        }
+
+        try
+        {
+            await _mqttClientService.Unsubscribe(SysMetricParser.SysTopicFilter, cancellationToken).ConfigureAwait(false);
+            await UiThreadDispatcher.InvokeAsync(() =>
+            {
+                _wasSysSubscribedBeforeDisconnect = false;
+                _sysSubscribedBrokerKey = null;
+                _sysSubscribedClientId = null;
+                IsSysSubscribed = false;
+            }).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to unsubscribe from $SYS/# before disconnecting.");
+        }
+    }
+
     void OnMessageStreamConnected(StreamConnectedEventArgs<MqttApplicationMessageReceivedEventArgs> args)
     {
+        var isDifferentBroker = !string.IsNullOrEmpty(args.BrokerKey)
+            && _lastBrokerKey is not null
+            && !string.Equals(_lastBrokerKey, args.BrokerKey, StringComparison.OrdinalIgnoreCase);
+
+        if (isDifferentBroker)
+        {
+            Clear();
+            _wasSysSubscribedBeforeDisconnect = false;
+            _sysSubscribedBrokerKey = null;
+            _sysSubscribedClientId = null;
+        }
+
+        if (!string.IsNullOrEmpty(args.BrokerKey))
+        {
+            _lastBrokerKey = args.BrokerKey;
+        }
+
+        _lastClientId = args.ClientId;
+
+        var shouldRestoreSysSubscription = args.IsSessionPresent
+            && _wasSysSubscribedBeforeDisconnect
+            && string.Equals(_sysSubscribedBrokerKey, args.BrokerKey, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(_sysSubscribedClientId, args.ClientId, StringComparison.Ordinal);
+
+        _wasSysSubscribedBeforeDisconnect = false;
+        _sysSubscribedBrokerKey = null;
+        _sysSubscribedClientId = null;
+
         _streamCleanup.Dispose();
         _streamCleanup = new CompositeDisposable();
         IsConnected = true;
+
+        if (shouldRestoreSysSubscription)
+        {
+            IsSysSubscribed = true;
+        }
 
         var subscription = ReactiveUI.Primitives.LinqExtensions.ObserveOn(
                 args.Stream
@@ -577,6 +412,10 @@ public sealed class BrokerDashboardPageViewModel : BasePageViewModel
 
     void OnMessageStreamDisconnected()
     {
+        _wasSysSubscribedBeforeDisconnect = IsSysSubscribed;
+        _sysSubscribedBrokerKey = IsSysSubscribed ? _lastBrokerKey : null;
+        _sysSubscribedClientId = IsSysSubscribed ? _lastClientId : null;
+
         _streamCleanup.Dispose();
         _streamCleanup = new CompositeDisposable();
         IsConnected = false;
@@ -587,35 +426,56 @@ public sealed class BrokerDashboardPageViewModel : BasePageViewModel
     void ProcessSysBatch(IList<(string Topic, string Payload, DateTimeOffset Timestamp)> batch)
     {
         var newRawItems = new List<SysRawMetricViewModel>();
+        var metadataChanged = false;
         var distributionChanged = false;
         var cardVisibilityMayHaveChanged = false;
 
-        foreach (var (topic, payload, timestamp) in batch)
+        var classifications = new (SysMetricKind Kind, bool IsFallback)[batch.Count];
+        for (var i = 0; i < batch.Count; i++)
         {
+            var (topic, payload, _) = batch[i];
+            var classified = SysMetricParser.ClassifyTopicWithPriority(topic);
+            classifications[i] = classified;
+
+            if (!classified.IsFallback
+                && classified.Kind != SysMetricKind.Unknown
+                && (classified.Kind is SysMetricKind.BrokerVersion or SysMetricKind.BrokerUptime
+                    ? !string.IsNullOrWhiteSpace(payload)
+                    : SysMetricParser.TryParseNumericPayload(payload, out _)))
+            {
+                _metricsStore.RegisterPrimaryKind(classified.Kind);
+            }
+        }
+
+        for (var i = 0; i < batch.Count; i++)
+        {
+            var (topic, payload, timestamp) = batch[i];
             TotalSysMessagesReceived++;
 
             if (!_rawMetricsByTopic.TryGetValue(topic, out var rawMetric))
             {
                 rawMetric = new SysRawMetricViewModel(topic)
                 {
-                    IsPinned = _pinnedCardsByTopic.ContainsKey(topic)
+                    IsPinned = _metricsStore.IsPinned(topic)
                 };
                 _rawMetricsByTopic[topic] = rawMetric;
                 newRawItems.Add(rawMetric);
             }
 
             rawMetric.Update(payload, timestamp);
+            _metricsStore.UpdatePinnedSample(topic, payload, timestamp);
 
-            if (_pinnedCardsByTopic.TryGetValue(topic, out var pinnedCard)
-                && SysMetricParser.TryParseNumericPayload(payload, out var customValue))
-            {
-                pinnedCard.AddSample(customValue, timestamp);
-            }
-
-            var kind = SysMetricParser.ClassifyTopic(topic);
-            var (distChanged, cardActivated) = ApplyMetric(kind, payload, timestamp);
+            var (kind, isFallback) = classifications[i];
+            var (metaChanged, distChanged, cardActivated) = _metricsStore.ApplyMetric(kind, payload, timestamp, isFallback);
+            metadataChanged |= metaChanged;
             distributionChanged |= distChanged;
             cardVisibilityMayHaveChanged |= cardActivated;
+        }
+
+        if (metadataChanged)
+        {
+            this.RaisePropertyChanged(nameof(BrokerVersion));
+            this.RaisePropertyChanged(nameof(BrokerUptime));
         }
 
         if (newRawItems.Count > 0)
@@ -634,169 +494,14 @@ public sealed class BrokerDashboardPageViewModel : BasePageViewModel
             UpdateDistributionBars();
         }
 
-        RefreshOpenDetails();
-    }
-
-    (bool DistributionChanged, bool CardActivated) ApplyMetric(SysMetricKind kind, string payload, DateTimeOffset timestamp)
-    {
-        switch (kind)
-        {
-            case SysMetricKind.BrokerVersion:
-                BrokerVersion = string.IsNullOrWhiteSpace(payload) ? "—" : payload.Trim();
-                return (false, false);
-
-            case SysMetricKind.BrokerUptime:
-                BrokerUptime = SysMetricParser.FormatUptime(payload);
-                return (false, false);
-        }
-
-        if (!SysMetricParser.TryParseNumericPayload(payload, out var value))
-        {
-            return (false, false);
-        }
-
-        switch (kind)
-        {
-            case SysMetricKind.ClientsConnected:
-            {
-                var wasEmpty = !ClientsConnectedCard.HasData;
-                ClientsConnectedCard.AddSample(value, timestamp);
-                _clientsConnected = value;
-                return (true, wasEmpty);
-            }
-
-            case SysMetricKind.ClientsDisconnected:
-                _clientsDisconnected = value;
-                return (true, false);
-
-            case SysMetricKind.SubscriptionsCount:
-            {
-                var wasEmpty = !SubscriptionsCard.HasData;
-                SubscriptionsCard.AddSample(value, timestamp);
-                return (false, wasEmpty);
-            }
-
-            case SysMetricKind.RetainedMessagesCount:
-            {
-                var wasEmpty = !RetainedMessagesCard.HasData;
-                RetainedMessagesCard.AddSample(value, timestamp);
-                return (false, wasEmpty);
-            }
-
-            case SysMetricKind.HeapCurrent:
-            {
-                var wasEmpty = !HeapMemoryCard.HasData;
-                HeapMemoryCard.AddSample(value, timestamp);
-                return (false, wasEmpty);
-            }
-
-            case SysMetricKind.MessagesReceived1Min:
-            {
-                var wasEmpty = !MessagesReceivedRateCard.HasData;
-                MessagesReceivedRateCard.AddSample(value, timestamp);
-                return (false, wasEmpty);
-            }
-
-            case SysMetricKind.MessagesReceived5Min:
-                MessagesReceivedRateCard.AddSecondarySample(value, timestamp, isFiveMin: true);
-                return (false, false);
-
-            case SysMetricKind.MessagesReceived15Min:
-                MessagesReceivedRateCard.AddSecondarySample(value, timestamp, isFiveMin: false);
-                return (false, false);
-
-            case SysMetricKind.MessagesSent1Min:
-            {
-                var wasEmpty = !MessagesSentRateCard.HasData;
-                MessagesSentRateCard.AddSample(value, timestamp);
-                return (false, wasEmpty);
-            }
-
-            case SysMetricKind.MessagesSent5Min:
-                MessagesSentRateCard.AddSecondarySample(value, timestamp, isFiveMin: true);
-                return (false, false);
-
-            case SysMetricKind.MessagesSent15Min:
-                MessagesSentRateCard.AddSecondarySample(value, timestamp, isFiveMin: false);
-                return (false, false);
-
-            case SysMetricKind.BytesReceived1Min:
-            {
-                var wasEmpty = !BytesReceivedRateCard.HasData;
-                BytesReceivedRateCard.AddSample(value, timestamp);
-                return (false, wasEmpty);
-            }
-
-            case SysMetricKind.BytesReceived5Min:
-                BytesReceivedRateCard.AddSecondarySample(value, timestamp, isFiveMin: true);
-                return (false, false);
-
-            case SysMetricKind.BytesReceived15Min:
-                BytesReceivedRateCard.AddSecondarySample(value, timestamp, isFiveMin: false);
-                return (false, false);
-
-            case SysMetricKind.BytesSent1Min:
-            {
-                var wasEmpty = !BytesSentRateCard.HasData;
-                BytesSentRateCard.AddSample(value, timestamp);
-                return (false, wasEmpty);
-            }
-
-            case SysMetricKind.BytesSent5Min:
-                BytesSentRateCard.AddSecondarySample(value, timestamp, isFiveMin: true);
-                return (false, false);
-
-            case SysMetricKind.BytesSent15Min:
-                BytesSentRateCard.AddSecondarySample(value, timestamp, isFiveMin: false);
-                return (false, false);
-
-            case SysMetricKind.MessagesReceivedTotal:
-                _messagesReceivedTotal = value;
-                return (true, false);
-
-            case SysMetricKind.MessagesSentTotal:
-                _messagesSentTotal = value;
-                return (true, false);
-
-            case SysMetricKind.BytesReceivedTotal:
-                _bytesReceivedTotal = value;
-                return (true, false);
-
-            case SysMetricKind.BytesSentTotal:
-                _bytesSentTotal = value;
-                return (true, false);
-
-            default:
-                return (false, false);
-        }
-    }
-
-    void UpdateDistributionBars()
-    {
-        MessageBalanceSegments =
-        [
-            new SegmentedBarSegment($"Received ({SysMetricParser.FormatNumber(_messagesReceivedTotal)})", _messagesReceivedTotal, ResourceKey: "ChartSeries1Brush"),
-            new SegmentedBarSegment($"Sent ({SysMetricParser.FormatNumber(_messagesSentTotal)})", _messagesSentTotal, ResourceKey: "ChartSeries2Brush")
-        ];
-
-        ByteBalanceSegments =
-        [
-            new SegmentedBarSegment($"In ({SysMetricParser.FormatBytes(_bytesReceivedTotal)})", _bytesReceivedTotal, ResourceKey: "ChartSeries5Brush"),
-            new SegmentedBarSegment($"Out ({SysMetricParser.FormatBytes(_bytesSentTotal)})", _bytesSentTotal, ResourceKey: "ChartSeries4Brush")
-        ];
-
-        ClientBalanceSegments =
-        [
-            new SegmentedBarSegment($"Connected ({SysMetricParser.FormatNumber(_clientsConnected)})", _clientsConnected, ResourceKey: "ChartSeries2Brush"),
-            new SegmentedBarSegment($"Disconnected ({SysMetricParser.FormatNumber(_clientsDisconnected)})", _clientsDisconnected, ResourceKey: "ChartSeries3Brush")
-        ];
+        _detailCoordinator.RefreshOpenDetails();
     }
 
     static Func<SysRawMetricViewModel, bool> BuildFilter(string? searchText)
     {
         if (string.IsNullOrWhiteSpace(searchText))
         {
-            return _ => true;
+            return static _ => true;
         }
 
         var trimmed = searchText.Trim();
@@ -806,11 +511,6 @@ public sealed class BrokerDashboardPageViewModel : BasePageViewModel
 
     static string DecodePayload(MqttApplicationMessage message)
     {
-        if (message.Payload.IsEmpty)
-        {
-            return string.Empty;
-        }
-
-        return Encoding.UTF8.GetString(message.Payload.ToArray());
+        return message.Payload.IsEmpty ? string.Empty : Encoding.UTF8.GetString(message.Payload);
     }
 }

@@ -39,40 +39,6 @@
             <Setter Property="FontWeight"
                     Value="SemiBold" />
         </Style>
-
-        <Style Selector="Border.node_pill">
-            <Setter Property="CornerRadius"
-                    Value="4" />
-            <Setter Property="Padding"
-                    Value="5,1" />
-            <Setter Property="VerticalAlignment"
-                    Value="Center" />
-            <Setter Property="Background"
-                    Value="{DynamicResource AppBadgeBackgroundBrush}" />
-        </Style>
-
-        <Style Selector="Border.node_pill TextBlock">
-            <Setter Property="FontSize"
-                    Value="10.5" />
-            <Setter Property="FontWeight"
-                    Value="Medium" />
-            <Setter Property="FontFamily"
-                    Value="{StaticResource MonospaceFontFamily}" />
-            <Setter Property="Foreground"
-                    Value="{DynamicResource AppSubtleForegroundBrush}" />
-        </Style>
-
-        <Style Selector="Border.node_pill_retain">
-            <Setter Property="Background"
-                    Value="{DynamicResource AppRetainBadgeBackgroundBrush}" />
-        </Style>
-
-        <Style Selector="Border.node_pill_retain TextBlock">
-            <Setter Property="FontWeight"
-                    Value="SemiBold" />
-            <Setter Property="Foreground"
-                    Value="{DynamicResource AppRetainBadgeForegroundBrush}" />
-        </Style>
     </UserControl.Styles>
 
     <Border Background="Transparent"
@@ -180,28 +146,24 @@
                         Spacing="5"
                         VerticalAlignment="Center">
 
-                <!-- Retained indicator / count -->
-                <Border Classes="node_pill node_pill_retain"
+                <Border Classes="badge_compact badge_retain_pill"
                         IsVisible="{CompiledBinding HasRetainedInSubtree, Mode=OneWay}"
                         ToolTip.Tip="{CompiledBinding RetainedBadgeTooltip, Mode=OneWay}">
                     <TextBlock Text="{CompiledBinding RetainedBadgeText, Mode=OneWay}" />
                 </Border>
 
-                <!-- Descendant topic count (shown for branches with child topics) -->
-                <Border Classes="node_pill"
+                <Border Classes="badge_compact badge_muted"
                         IsVisible="{CompiledBinding HasDescendantTopics, Mode=OneWay}"
                         ToolTip.Tip="{CompiledBinding DescendantTopicCountTooltip, Mode=OneWay}">
                     <TextBlock Text="{CompiledBinding DescendantTopicCount, StringFormat={}{0} topics, Mode=OneWay}" />
                 </Border>
 
-                <!-- Subtree message count -->
-                <Border Classes="node_pill"
+                <Border Classes="badge_compact badge_muted"
                         IsVisible="{CompiledBinding HasSubtreeMessages, Mode=OneWay}"
                         ToolTip.Tip="{CompiledBinding SubtreeMessageCountTooltip, Mode=OneWay}">
                     <TextBlock Text="{CompiledBinding SubtreeMessageCountText, Mode=OneWay}" />
                 </Border>
 
-                <!-- Last-updated relative age -->
                 <TextBlock Text="{CompiledBinding RelativeAgeText, Mode=OneWay}"
                            IsVisible="{CompiledBinding HasActivity, Mode=OneWay}"
                            FontSize="11"

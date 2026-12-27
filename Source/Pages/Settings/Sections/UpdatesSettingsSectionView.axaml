@@ -1,0 +1,72 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:settings="clr-namespace:mqttMultimeter.Pages.Settings"
+             x:Class="mqttMultimeter.Pages.Settings.UpdatesSettingsSectionView"
+             x:DataType="settings:SettingsPageViewModel">
+
+    <StackPanel Spacing="18"
+                Width="680">
+        <StackPanel Spacing="4">
+            <TextBlock Text="Updates"
+                       Classes="category_section_title" />
+            <TextBlock Text="Control how mqttMultimeter checks GitHub for newer releases."
+                       Classes="category_section_subtitle" />
+        </StackPanel>
+
+        <Border Classes="category_card"
+                IsVisible="{CompiledBinding IsAutomaticUpdateCheckVisible, Mode=OneWay}">
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Grid.Column="0"
+                            Spacing="4"
+                            Margin="0,0,20,0">
+                    <TextBlock Text="Check for updates on startup"
+                               Classes="category_card_title" />
+                    <TextBlock Text="Automatically check GitHub once when the application starts. Disable this if you install updates through a Linux package manager or distribution repository."
+                               Classes="category_card_description" />
+                </StackPanel>
+
+                <ToggleSwitch Grid.Column="1"
+                              VerticalAlignment="Center"
+                              OnContent="On"
+                              OffContent="Off"
+                              IsChecked="{CompiledBinding CheckForUpdatesOnStartup, Mode=TwoWay}" />
+            </Grid>
+        </Border>
+
+        <Border Classes="category_card">
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Grid.Column="0"
+                            Spacing="4"
+                            Margin="0,0,20,0">
+                    <TextBlock Text="Version &amp; manual check"
+                               Classes="category_card_title" />
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="8">
+                        <TextBlock Text="Installed:"
+                                   Classes="category_card_description" />
+                        <TextBlock Text="{CompiledBinding CurrentAppVersion, Mode=OneWay}"
+                                   Classes="code_text"
+                                   FontSize="12.5"
+                                   FontWeight="SemiBold" />
+                    </StackPanel>
+                    <TextBlock Text="{CompiledBinding UpdateStatusText, Mode=OneWay}"
+                               IsVisible="{CompiledBinding HasUpdateStatus, Mode=OneWay}"
+                               Classes="category_card_description" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1"
+                            Orientation="Horizontal"
+                            Spacing="10"
+                            VerticalAlignment="Center">
+                    <Button Content="Check now"
+                            IsEnabled="{CompiledBinding !IsCheckingForUpdates, Mode=OneWay}"
+                            Command="{CompiledBinding CheckForUpdatesCommand, Mode=OneWay}" />
+                    <Button Content="View update"
+                            Classes="accent"
+                            IsVisible="{CompiledBinding IsUpdateAvailable, Mode=OneWay}"
+                            Command="{CompiledBinding OpenUpdateDialogCommand, Mode=OneWay}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+    </StackPanel>
+</UserControl>

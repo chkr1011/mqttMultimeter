@@ -4,6 +4,9 @@ using mqttMultimeter.Controls;
 using mqttMultimeter.Pages.Connection.Export;
 using mqttMultimeter.Pages.Connection.State;
 using mqttMultimeter.Services.Mqtt;
+using mqttMultimeter.Services.Mqtt.Auth;
+using mqttMultimeter.Services.Mqtt.Tls;
+using mqttMultimeter.Services.Secrets;
 using mqttMultimeter.Services.State;
 using ReactiveUI;
 
@@ -13,18 +16,27 @@ public class ConnectionPageViewModel : BasePageViewModel
 {
     readonly ConnectionExportService _exportService;
     readonly IMqttClientService _mqttClientService;
+    readonly IOAuth2TokenService _oauth2TokenService;
+    readonly ITlsBrokerInspectorService _tlsInspectorService;
+    readonly ConnectionSecretPersistence _secretPersistence;
 
     public ConnectionPageViewModel(
         IMqttClientService mqttClientService,
         IStateService stateService,
-        ConnectionExportService exportService)
+        ConnectionExportService exportService,
+        ISecretStore? secretStore = null,
+        IOAuth2TokenService? oauth2TokenService = null,
+        ITlsBrokerInspectorService? tlsInspectorService = null)
     {
         _mqttClientService = mqttClientService ?? throw new ArgumentNullException(nameof(mqttClientService));
         _exportService = exportService ?? throw new ArgumentNullException(nameof(exportService));
+        _secretPersistence = new ConnectionSecretPersistence(secretStore ?? NullSecretStore.Instance);
+        _oauth2TokenService = oauth2TokenService ?? new OAuth2TokenService();
+        _tlsInspectorService = tlsInspectorService ?? new TlsBrokerInspectorService();
 
         ArgumentNullException.ThrowIfNull(stateService);
 
-        var timer = new DispatcherTimer(TimeSpan.FromSeconds(0.5), DispatcherPriority.Normal, CheckConnection);
+        var timer = new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Normal, OnStatusTimerTick);
         timer.Start();
 
         stateService.Saving += SaveState;
@@ -51,6 +63,7 @@ public class ConnectionPageViewModel : BasePageViewModel
             {
                 return;
             }
+
             this.RaisePropertyChanged(nameof(CanConnect));
             this.RaisePropertyChanged(nameof(CanDisconnect));
         }
@@ -65,6 +78,7 @@ public class ConnectionPageViewModel : BasePageViewModel
             {
                 return;
             }
+
             this.RaisePropertyChanged(nameof(CanConnect));
             this.RaisePropertyChanged(nameof(CanDisconnect));
         }
@@ -73,6 +87,10 @@ public class ConnectionPageViewModel : BasePageViewModel
     public bool CanConnect => !IsConnecting && !IsConnected;
 
     public bool CanDisconnect => !IsConnecting && IsConnected;
+
+    public bool IsSecretStoreAvailable => _secretPersistence.IsAvailable;
+
+    public string? SecretStoreUnavailableReason => _secretPersistence.UnavailableReason;
 
     public PageItemsViewModel<ConnectionItemViewModel> Items { get; } = new();
 
@@ -104,7 +122,7 @@ public class ConnectionPageViewModel : BasePageViewModel
     public async Task ImportAsync(Stream stream, CancellationToken cancellationToken = default)
     {
         var state = await _exportService.ImportAsync(stream, cancellationToken);
-        var addedItems = ConnectionPageStateLoader.Append(this, state);
+        var addedItems = ConnectionPageStateLoader.Append(this, state, secretStore: null, generateNewIds: true);
 
         if (addedItems.Count > 0)
         {
@@ -122,21 +140,16 @@ public class ConnectionPageViewModel : BasePageViewModel
         try
         {
             IsConnecting = true;
-
             OverlayContent = ProgressIndicatorViewModel.Create($"Connecting with '{item.ServerOptions.Host}'...");
 
             var response = await _mqttClientService.Connect(item);
-            
             item.Response.ApplyResponse(response);
 
-            // Immediately update connection state
             IsConnected = _mqttClientService.IsConnected;
-
             DisconnectedReason.Clear();
         }
         catch (Exception exception)
         {
-            // Ensure proper UI state before showing the exception.
             IsConnecting = false;
             IsConnected = false;
 
@@ -159,7 +172,6 @@ public class ConnectionPageViewModel : BasePageViewModel
         try
         {
             await _mqttClientService.Disconnect();
-            // Immediately update connection state
             IsConnected = false;
         }
         catch (Exception exception)
@@ -168,21 +180,129 @@ public class ConnectionPageViewModel : BasePageViewModel
         }
     }
 
-    void CheckConnection(object? sender, EventArgs e)
+    public async Task ReAuthenticate(ConnectionItemViewModel item)
+    {
+        if (!CanDisconnect)
+        {
+            return;
+        }
+
+        try
+        {
+            OverlayContent = ProgressIndicatorViewModel.Create("Re-authenticating MQTT 5.0 session...");
+            await _mqttClientService.ReAuthenticateAsync(item);
+        }
+        catch (Exception exception)
+        {
+            App.ShowException(exception);
+        }
+        finally
+        {
+            OverlayContent = null;
+        }
+    }
+
+    public async Task AcquireOAuth2Token(ConnectionItemViewModel item, bool forceRefresh = true)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+
+        if (!item.AuthenticationOptions.OAuth2.IsEnabled)
+        {
+            return;
+        }
+
+        try
+        {
+            item.AuthenticationOptions.OAuth2.LastError = null;
+            OverlayContent = ProgressIndicatorViewModel.Create("Acquiring OAuth2 / JWT token...");
+
+            var resolvedPassword = EnvironmentVariableResolver.Resolve(item.AuthenticationOptions.Password);
+            var request = item.AuthenticationOptions.OAuth2.ToRequest(
+                item.AuthenticationOptions.UserName,
+                resolvedPassword,
+                static v => EnvironmentVariableResolver.Resolve(v));
+
+            var snapshot = await _oauth2TokenService.GetOrAcquireTokenAsync(item.Id, request, forceRefresh);
+            item.AuthenticationOptions.OAuth2.ActiveToken = snapshot;
+            item.Response.ApplyJwtInspection(snapshot.JwtInspection);
+        }
+        catch (Exception exception)
+        {
+            item.AuthenticationOptions.OAuth2.LastError = exception.Message;
+            App.ShowException(exception);
+        }
+        finally
+        {
+            OverlayContent = null;
+        }
+    }
+
+    public async Task InspectTls(ConnectionItemViewModel item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+
+        try
+        {
+            item.TlsInspection.IsInspecting = true;
+            OverlayContent = ProgressIndicatorViewModel.Create($"Inspecting TLS certificate for '{item.ServerOptions.Host}'...");
+
+            var server = item.ServerOptions;
+            var request = new TlsInspectionRequest(
+                Host: server.Host,
+                Port: server.Port,
+                TlsVersion: server.SelectedTlsVersion.Value,
+                SniTargetHost: server.SniTargetHost,
+                AlpnProtocols: server.ParseAlpnProtocols(),
+                IgnoreCertificateErrors: server.IgnoreCertificateErrors,
+                PinnedSha256Fingerprint: server.PinnedCertificateSha256,
+                ClientCertificates: item.AuthenticationOptions.BuildClientCertificateConfigs(static v => EnvironmentVariableResolver.Resolve(v)),
+                CaCertificates: item.AuthenticationOptions.BuildCaCertificateConfigs(),
+                Timeout: TimeSpan.FromSeconds(Math.Max(1, server.CommunicationTimeout)));
+
+            var report = await _tlsInspectorService.InspectAsync(request);
+            item.TlsInspection.ApplyReport(report);
+        }
+        catch (Exception exception)
+        {
+            App.ShowException(exception);
+        }
+        finally
+        {
+            item.TlsInspection.IsInspecting = false;
+            OverlayContent = null;
+        }
+    }
+
+    void OnStatusTimerTick(object? sender, EventArgs e)
     {
         IsConnected = _mqttClientService.IsConnected;
+
+        if (Items.SelectedItem is { } selected)
+        {
+            if (selected.AuthenticationOptions.OAuth2.HasActiveToken)
+            {
+                selected.AuthenticationOptions.OAuth2.RefreshCountdown();
+            }
+
+            if (selected.Response.HasJwtInspection)
+            {
+                selected.Response.RefreshJwtCountdown();
+            }
+        }
     }
 
     void LoadState(IStateService stateService)
     {
         stateService.TryGet(ConnectionPageState.Key, out ConnectionPageState? state);
-        ConnectionPageStateLoader.Apply(this, state);
-
+        ConnectionPageStateLoader.Apply(this, state, _secretPersistence.SecretStore);
+        _secretPersistence.TrackConnections(Items.Collection);
         Items.SelectedItem = Items.Collection.FirstOrDefault();
     }
 
     void SaveState(object? sender, SavingStateEventArgs eventArgs)
     {
+        _secretPersistence.Persist(Items.Collection);
+
         var state = ConnectionPageStateFactory.Create(this);
         eventArgs.StateService.Set(ConnectionPageState.Key, state);
     }

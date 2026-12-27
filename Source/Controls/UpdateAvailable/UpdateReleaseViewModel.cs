@@ -1,5 +1,6 @@
 using System.Globalization;
 using mqttMultimeter.Services.Updates.Model;
+using mqttMultimeter.Text;
 
 namespace mqttMultimeter.Controls;
 
@@ -9,7 +10,7 @@ public sealed class UpdateReleaseViewModel
     {
         ArgumentNullException.ThrowIfNull(release);
 
-        VersionDisplay = $"v{release.VersionDisplay}";
+        VersionDisplay = VersionDisplayFormatter.FormatWithPrefix(release.VersionDisplay);
         PublishedDateDisplay = release.PublishedAt?.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? string.Empty;
         Changelog = release.Changelog;
     }

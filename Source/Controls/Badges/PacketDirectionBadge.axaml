@@ -1,0 +1,35 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:mqttMultimeter.Controls">
+
+    <Style Selector="controls|PacketDirectionBadge">
+        <Setter Property="Template">
+            <ControlTemplate TargetType="{x:Type controls:PacketDirectionBadge}">
+                <Panel>
+                    <Border Classes="badge badge_info"
+                            IsVisible="{TemplateBinding IsInbound}">
+                        <StackPanel Orientation="Horizontal"
+                                    Spacing="4"
+                                    VerticalAlignment="Center">
+                            <PathIcon Data="{StaticResource arrow_download_regular}"
+                                      Width="11"
+                                      Height="11" />
+                            <TextBlock Text="Inbound" />
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="badge badge_muted"
+                            IsVisible="{CompiledBinding !IsInbound, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}">
+                        <StackPanel Orientation="Horizontal"
+                                    Spacing="4"
+                                    VerticalAlignment="Center">
+                            <PathIcon Data="{StaticResource arrow_upload_regular}"
+                                      Width="11"
+                                      Height="11" />
+                            <TextBlock Text="Outbound" />
+                        </StackPanel>
+                    </Border>
+                </Panel>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+</Styles>

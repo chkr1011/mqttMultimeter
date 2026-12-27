@@ -35,6 +35,8 @@ public sealed class FakeMqttClientService : IMqttClientService
 
     public event EventHandler<MqttClientDisconnectedEventArgs>? Disconnected;
 
+    public event Func<CancellationToken, Task>? Disconnecting;
+
     public bool IsConnected { get; set; }
 
     public long ReceivedMessagesCount { get; set; }
@@ -54,6 +56,8 @@ public sealed class FakeMqttClientService : IMqttClientService
     public bool IsInspectingPackets { get; private set; }
 
     public List<ConnectionItemViewModel> ConnectCalls { get; } = [];
+
+    public List<ConnectionItemViewModel> ReAuthenticateCalls { get; } = [];
 
     public int DisconnectCalls { get; private set; }
 
@@ -75,6 +79,8 @@ public sealed class FakeMqttClientService : IMqttClientService
 
     public Func<SubscriptionItemViewModel, MqttClientSubscribeResult>? SubscribeResultFactory { get; set; }
 
+    public Func<string, MqttClientSubscribeResult>? SubscribeTopicFilterResultFactory { get; set; }
+
     public Func<SubscriptionItemViewModel, MqttClientUnsubscribeResult>? UnsubscribeResultFactory { get; set; }
 
     public Task<MqttClientConnectResult> Connect(ConnectionItemViewModel item)
@@ -86,11 +92,26 @@ public sealed class FakeMqttClientService : IMqttClientService
         return Task.FromResult(result);
     }
 
-    public Task Disconnect()
+    public Task ReAuthenticateAsync(ConnectionItemViewModel item, CancellationToken cancellationToken = default)
+    {
+        ReAuthenticateCalls.Add(item);
+        return Task.CompletedTask;
+    }
+
+    public async Task Disconnect()
     {
         DisconnectCalls++;
+
+        var handlers = Disconnecting;
+        if (handlers is not null)
+        {
+            foreach (var handler in handlers.GetInvocationList().Cast<Func<CancellationToken, Task>>())
+            {
+                await handler(CancellationToken.None);
+            }
+        }
+
         IsConnected = false;
-        return Task.CompletedTask;
     }
 
     public Task<MqttClientPublishResult> Publish(MqttApplicationMessage message, CancellationToken cancellationToken)
@@ -125,11 +146,12 @@ public sealed class FakeMqttClientService : IMqttClientService
         CancellationToken cancellationToken = default)
     {
         SubscribedTopicFilters.Add(topicFilter);
-        var result = new MqttClientSubscribeResult(
-            1,
-            [new MqttClientSubscribeResultItem(new MqttTopicFilter { Topic = topicFilter, QualityOfServiceLevel = qualityOfServiceLevel }, MqttClientSubscribeResultCode.GrantedQoS0)],
-            null,
-            []);
+        var result = SubscribeTopicFilterResultFactory?.Invoke(topicFilter)
+            ?? new MqttClientSubscribeResult(
+                1,
+                [new MqttClientSubscribeResultItem(new MqttTopicFilter { Topic = topicFilter, QualityOfServiceLevel = qualityOfServiceLevel }, MqttClientSubscribeResultCode.GrantedQoS0)],
+                null,
+                []);
         return Task.FromResult(result);
     }
 
@@ -166,13 +188,22 @@ public sealed class FakeMqttClientService : IMqttClientService
         IsInspectingPackets = false;
     }
 
-    public void ConnectMessageStream(int bufferMs = 10, int maxUiItems = 1000, int counterUpdateMs = 10)
+    public void ConnectMessageStream(
+        int bufferMs = 10,
+        int maxUiItems = 1000,
+        int counterUpdateMs = 10,
+        string? brokerKey = null,
+        bool isSessionPresent = false,
+        string? clientId = null)
     {
         MessageStreamConnected?.Invoke(new StreamConnectedEventArgs<MqttApplicationMessageReceivedEventArgs>(
             _messageSubject,
             bufferMs,
             maxUiItems,
-            counterUpdateMs));
+            counterUpdateMs,
+            brokerKey,
+            isSessionPresent,
+            clientId));
     }
 
     public void DisconnectMessageStream()

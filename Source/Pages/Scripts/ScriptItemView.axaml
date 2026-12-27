@@ -1,0 +1,86 @@
+<UserControl x:Class="mqttMultimeter.Pages.Scripts.ScriptItemView"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:output="clr-namespace:mqttMultimeter.Pages.Scripts.Output"
+             xmlns:reference="clr-namespace:mqttMultimeter.Pages.Scripts.Reference"
+             xmlns:scripts="clr-namespace:mqttMultimeter.Pages.Scripts"
+             Design.Height="650"
+             Design.Width="1050"
+             x:DataType="scripts:ScriptItemViewModel">
+
+    <Grid RowDefinitions="Auto,Auto,2*,Auto,*">
+
+        <!-- Header: Script name + Run / Stop buttons -->
+        <Grid Grid.Row="0"
+              ColumnDefinitions="*,Auto,Auto">
+            <TextBox Grid.Column="0"
+                     Text="{CompiledBinding Name, Mode=TwoWay}"
+                     PlaceholderText="Script name"
+                     Classes="page_item_name" />
+
+            <Button Grid.Column="1"
+                    MinWidth="110"
+                    Margin="10,0,0,0"
+                    Classes="accent image_button"
+                    IsVisible="{CompiledBinding CanRun, Mode=OneWay}"
+                    Command="{CompiledBinding RunOrTestAsync, Mode=OneTime}">
+                <StackPanel>
+                    <PathIcon Data="{StaticResource play_regular}" />
+                    <TextBlock Text="{CompiledBinding PrimaryActionText, Mode=OneWay}" />
+                </StackPanel>
+            </Button>
+
+            <Button Grid.Column="2"
+                    MinWidth="110"
+                    Margin="10,0,0,0"
+                    Classes="image_button"
+                    IsVisible="{CompiledBinding IsRunning, Mode=OneWay}"
+                    Command="{CompiledBinding Stop, Mode=OneTime}">
+                <StackPanel>
+                    <PathIcon Data="{StaticResource stop_regular}" />
+                    <TextBlock Text="Stop" />
+                </StackPanel>
+            </Button>
+        </Grid>
+
+        <!-- Script mode & hook binding configuration -->
+        <scripts:ScriptHookConfigBarView Grid.Row="1"
+                                         Margin="0,10,0,0" />
+
+        <!-- Middle row: JavaScript Code Editor + Collapsible Dynamic API Reference Panel -->
+        <Grid Grid.Row="2"
+              x:Name="PART_EditorAndReferenceGrid"
+              ColumnDefinitions="2*,Auto,1.1*"
+              Margin="0,10,0,0">
+
+            <scripts:ScriptCodeEditorView Grid.Column="0" />
+
+            <GridSplitter Grid.Column="1"
+                          Width="5"
+                          Margin="5,0"
+                          ResizeDirection="Columns"
+                          VerticalAlignment="Stretch"
+                          Background="{DynamicResource AppDividerBrush}"
+                          IsVisible="{CompiledBinding IsReferenceVisible, Mode=OneWay}" />
+
+            <reference:ScriptApiReferenceView Grid.Column="2"
+                                              IsVisible="{CompiledBinding IsReferenceVisible, Mode=OneWay}" />
+        </Grid>
+
+        <!-- Horizontal Splitter -->
+        <GridSplitter Grid.Row="3"
+                      Classes="response_splitter" />
+
+        <!-- Bottom Console & Test Sandbox -->
+        <TabControl Grid.Row="4"
+                    SelectedIndex="{CompiledBinding SelectedOutputTabIndex, Mode=TwoWay}">
+            <TabItem Header="Console">
+                <output:ScriptConsoleTabView />
+            </TabItem>
+            <TabItem Header="Test Sandbox &amp; Output">
+                <output:ScriptSandboxTabView />
+            </TabItem>
+        </TabControl>
+
+    </Grid>
+</UserControl>

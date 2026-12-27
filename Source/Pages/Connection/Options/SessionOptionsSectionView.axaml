@@ -1,0 +1,63 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:connection="clr-namespace:mqttMultimeter.Pages.Connection"
+             xmlns:controls="clr-namespace:mqttMultimeter.Controls"
+             x:Class="mqttMultimeter.Pages.Connection.SessionOptionsSectionView"
+             x:DataType="connection:SessionOptionsViewModel">
+
+    <Expander Header="SESSION"
+              IsExpanded="True">
+        <controls:AutoGrid ColumnDefinitions="Auto,*,16,Auto,*"
+                           HorizontalAlignment="Stretch">
+
+            <!-- Client ID & Clean Session -->
+            <Label Grid.Column="0"
+                   Classes="caption"
+                   Content="Client ID" />
+            <TextBox Classes="value code_text"
+                     Grid.Column="1"
+                     Text="{CompiledBinding ClientId, Mode=TwoWay}" />
+
+            <Label Grid.Column="3"
+                   Classes="caption"
+                   Content="Clean session" />
+            <CheckBox Grid.Column="4"
+                      IsChecked="{CompiledBinding CleanSession, Mode=TwoWay}" />
+
+            <!-- Keep Alive & Session Expiry -->
+            <Label Grid.Column="0"
+                   controls:AutoGrid.IsNextRow="True"
+                   Classes="caption"
+                   Content="Keep alive interval" />
+            <NumericUpDown Grid.Column="1"
+                           Classes="value"
+                           Minimum="0"
+                           Maximum="65535"
+                           Value="{CompiledBinding KeepAliveInterval, Mode=TwoWay}" />
+
+            <Label Grid.Column="3"
+                   Classes="caption"
+                   Content="Session expiry interval" />
+            <NumericUpDown Grid.Column="4"
+                           Classes="value"
+                           Minimum="0"
+                           Value="{CompiledBinding SessionExpiryInterval, Mode=TwoWay}" />
+
+            <!-- MQTT 5.0 Info Flags -->
+            <Label Classes="caption"
+                   controls:AutoGrid.IsNextRow="True"
+                   Grid.Column="0"
+                   Content="Request problem information" />
+            <CheckBox Classes="value"
+                      Grid.Column="1"
+                      IsChecked="{CompiledBinding RequestProblemInformation, Mode=TwoWay}" />
+
+            <Label Classes="caption"
+                   Grid.Column="3"
+                   Content="Request response information" />
+            <CheckBox Classes="value"
+                      Grid.Column="4"
+                      IsChecked="{CompiledBinding RequestResponseInformation, Mode=TwoWay}" />
+        </controls:AutoGrid>
+    </Expander>
+</UserControl>

@@ -1,0 +1,49 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:publish="clr-namespace:mqttMultimeter.Pages.Publish"
+             xmlns:controls="clr-namespace:mqttMultimeter.Controls"
+             x:Class="mqttMultimeter.Pages.Publish.PublishPayloadTabView"
+             x:DataType="publish:PublishItemViewModel">
+
+    <Grid RowDefinitions="Auto,*">
+        <Border Grid.Row="0"
+                Classes="section_card"
+                Padding="10,8"
+                Margin="0,0,0,8">
+            <Grid ColumnDefinitions="Auto,*,16,Auto,Auto">
+
+                <!-- The content type -->
+                <Label Grid.Column="0"
+                       Content="Content type"
+                       Classes="caption"
+                       Margin="0,0,10,0" />
+                <TextBox Grid.Column="1"
+                         Classes="code_text"
+                         PlaceholderText="e.g. application/json"
+                         Text="{CompiledBinding ContentType, Mode=TwoWay}" />
+
+                <!-- The payload format indicator -->
+                <Label Grid.Column="3"
+                       Classes="caption"
+                       Margin="0,0,10,0"
+                       Content="Payload format" />
+                <StackPanel Grid.Column="4"
+                            Orientation="Horizontal"
+                            Spacing="12"
+                            VerticalAlignment="Center">
+                    <CheckBox Classes="radio-button"
+                              Content="Unspecified"
+                              IsChecked="{CompiledBinding PayloadFormatIndicator.IsUnspecified, Mode=TwoWay}" />
+                    <CheckBox Classes="radio-button"
+                              Content="Character data"
+                              IsChecked="{CompiledBinding PayloadFormatIndicator.IsCharacterData, Mode=TwoWay}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- The payload -->
+        <controls:BufferEditor Grid.Row="1"
+                               Buffer="{CompiledBinding Payload, Mode=TwoWay}"
+                               BufferFormat="{CompiledBinding PayloadFormat, Mode=TwoWay}" />
+    </Grid>
+</UserControl>

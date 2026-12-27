@@ -13,14 +13,25 @@
 
     <Styles.Resources>
         <!-- These resources are used by the default theme! -->
-        <x:Double x:Key="ComboBoxMinHeight">28</x:Double>
+        <x:Double x:Key="ComboBoxMinHeight">32</x:Double>
     </Styles.Resources>
 
-    <Style Selector="ComboBox">
+    <Style Selector="ComboBox:not(.tool_bar_combo_box)">
         <Setter Property="Padding"
                 Value="8,4" />
         <Setter Property="MinHeight"
-                Value="28" />
+                Value="32" />
+        <Setter Property="Height"
+                Value="32" />
+        <Setter Property="VerticalAlignment"
+                Value="Center" />
+        <Setter Property="VerticalContentAlignment"
+                Value="Center" />
+    </Style>
+
+    <Style Selector="ComboBox.value">
+        <Setter Property="HorizontalAlignment"
+                Value="Stretch" />
     </Style>
 
     <Style Selector="ComboBox Viewbox">

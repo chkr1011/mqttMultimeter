@@ -5,14 +5,9 @@ using ReactiveUI;
 
 namespace mqttMultimeter.Pages.BrokerDashboard;
 
-/// <summary>
-/// Represents one topic entry in the Live Traffic Profiler "Top Topics" leaderboard,
-/// complete with message counters, byte totals, live rate, and an inline activity sparkline.
-/// </summary>
 public sealed class TrafficProfilerTopicViewModel : BaseViewModel
 {
     readonly TimeSeriesRingBuffer _rateBuffer = new(60);
-
     long _bucketMessages;
 
     public TrafficProfilerTopicViewModel(string topic)
@@ -24,6 +19,8 @@ public sealed class TrafficProfilerTopicViewModel : BaseViewModel
     public string Topic { get; }
 
     public bool HasTopicSmell { get; }
+
+    internal long LastUpdatedTick { get; private set; }
 
     public long MessageCount
     {
@@ -70,11 +67,23 @@ public sealed class TrafficProfilerTopicViewModel : BaseViewModel
 
     public TimeSeriesSnapshot GetSnapshot() => _rateBuffer.GetSnapshot();
 
-    public void RecordMessage(int payloadBytes)
+    public void RecordMessage(int payloadBytes) => RecordBatch(1, Math.Max(0, payloadBytes));
+
+    public void RecordBatch(long messages, long totalBytes, long tickNumber = 0)
     {
-        MessageCount++;
-        TotalBytes += Math.Max(0, payloadBytes);
-        _bucketMessages++;
+        if (messages <= 0)
+        {
+            return;
+        }
+
+        MessageCount += messages;
+        TotalBytes += Math.Max(0, totalBytes);
+        _bucketMessages += messages;
+
+        if (tickNumber > 0)
+        {
+            LastUpdatedTick = tickNumber;
+        }
     }
 
     public void CommitBucket(DateTimeOffset timestamp, double elapsedSeconds)
@@ -84,7 +93,11 @@ public sealed class TrafficProfilerTopicViewModel : BaseViewModel
 
         MessagesPerSecond = rate;
         _rateBuffer.Add(rate, timestamp);
-        Points = _rateBuffer.GetSnapshot().Points;
+    }
+
+    public void RefreshSparklinePoints()
+    {
+        Points = _rateBuffer.GetPoints();
     }
 
     public static bool DetectTopicSmell(string topic)

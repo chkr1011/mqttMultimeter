@@ -38,15 +38,23 @@ public sealed class PacketInspectorPageViewModelTests
 
         await Eventually.WaitUntilAsync(() => page.Packets.Count == 2);
 
+        Assert.IsTrue(page.HasPackets);
+        Assert.AreEqual(2, page.PacketCount);
+        Assert.IsFalse(page.HasSelectedPacket);
         Assert.AreEqual("CONNECT (01)", page.Packets[0].Type);
         Assert.IsFalse(page.Packets[0].IsInbound);
         Assert.AreEqual("PUBLISH (03)", page.Packets[1].Type);
         Assert.IsTrue(page.Packets[1].IsInbound);
 
         page.SelectedPacket = page.Packets[1];
+        Assert.IsTrue(page.HasSelectedPacket);
         CollectionAssert.AreEqual(page.Packets[1].Data, page.SelectedPacketData);
 
         page.ClearItems();
         Assert.IsEmpty(page.Packets);
+        Assert.IsFalse(page.HasPackets);
+        Assert.AreEqual(0, page.PacketCount);
+        Assert.IsFalse(page.HasSelectedPacket);
+        Assert.IsNull(page.SelectedPacket);
     }
 }

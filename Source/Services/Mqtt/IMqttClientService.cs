@@ -27,6 +27,8 @@ public interface IMqttClientService
 
     event EventHandler<MqttClientDisconnectedEventArgs>? Disconnected;
 
+    event Func<CancellationToken, Task>? Disconnecting;
+
     bool IsConnected { get; }
 
     long ReceivedMessagesCount { get; }
@@ -44,6 +46,8 @@ public interface IMqttClientService
     bool IsSysTopicIsolationEnabled { get; set; }
 
     Task<MqttClientConnectResult> Connect(ConnectionItemViewModel item);
+
+    Task ReAuthenticateAsync(ConnectionItemViewModel item, CancellationToken cancellationToken = default);
 
     Task Disconnect();
 

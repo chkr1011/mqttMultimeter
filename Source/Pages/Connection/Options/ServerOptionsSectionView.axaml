@@ -1,0 +1,186 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:connection="clr-namespace:mqttMultimeter.Pages.Connection"
+             xmlns:common="clr-namespace:mqttMultimeter.Common"
+             xmlns:controls="clr-namespace:mqttMultimeter.Controls"
+             x:Class="mqttMultimeter.Pages.Connection.ServerOptionsSectionView"
+             x:DataType="connection:ServerOptionsViewModel">
+
+    <Expander Header="SERVER"
+              IsExpanded="True">
+        <StackPanel Spacing="10">
+            <controls:AutoGrid ColumnDefinitions="Auto,*,16,Auto,*"
+                               HorizontalAlignment="Stretch">
+
+                <!-- The transport -->
+                <Label Grid.Column="0"
+                       Classes="caption"
+                       Content="Transport protocol" />
+                <WrapPanel Grid.Column="1"
+                           VerticalAlignment="Center"
+                           ItemSpacing="8"
+                           LineSpacing="4">
+                    <ComboBox Classes="value"
+                              Width="125"
+                              ItemsSource="{CompiledBinding Transports, Mode=OneWay}"
+                              SelectedItem="{CompiledBinding SelectedTransport, Mode=TwoWay}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="connection:TransportViewModel">
+                                <TextBlock Text="{CompiledBinding DisplayValue, Mode=OneWay}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <ComboBox Margin="0,3"
+                              Classes="value"
+                              HorizontalAlignment="Left"
+                              ItemsSource="{CompiledBinding TlsVersions, Mode=OneWay}"
+                              SelectedItem="{CompiledBinding SelectedTlsVersion, Mode=TwoWay}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="common:EnumViewModel">
+                                <TextBlock Text="{CompiledBinding DisplayValue, Mode=OneWay}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <CheckBox IsChecked="{CompiledBinding IgnoreCertificateErrors, Mode=TwoWay}"
+                              Content="Ignore certificate errors" />
+                </WrapPanel>
+
+                <!-- The MQTT protocol version -->
+                <Label Grid.Column="3"
+                       Classes="caption"
+                       Content="MQTT protocol version" />
+                <ComboBox Grid.Column="4"
+                          Classes="value"
+                          VerticalAlignment="Center"
+                          ItemsSource="{CompiledBinding ProtocolVersions, Mode=OneWay}"
+                          SelectedItem="{CompiledBinding SelectedProtocolVersion, Mode=TwoWay}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="common:EnumViewModel">
+                            <TextBlock Text="{CompiledBinding DisplayValue, Mode=OneWay}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+
+                <!-- The host -->
+                <Label Grid.Column="0"
+                       controls:AutoGrid.IsNextRow="True"
+                       Classes="caption"
+                       Content="{CompiledBinding SelectedTransport.HostDisplayValue, Mode=OneWay}" />
+                <TextBox Grid.Column="1"
+                         Text="{CompiledBinding Host, Mode=TwoWay}"
+                         Classes="value code_text" />
+
+                <Label Grid.Column="3"
+                       Classes="caption"
+                       IsVisible="{CompiledBinding SelectedTransport.IsPortAvailable, Mode=OneWay}"
+                       Content="Port" />
+                <NumericUpDown Classes="value"
+                               Minimum="0"
+                               Maximum="65535"
+                               IsVisible="{CompiledBinding SelectedTransport.IsPortAvailable, Mode=OneWay}"
+                               Value="{CompiledBinding Port, Mode=TwoWay}"
+                               Grid.Column="4" />
+
+                <!-- Timeouts & flow control -->
+                <Label Grid.Column="0"
+                       Classes="caption"
+                       controls:AutoGrid.IsNextRow="True"
+                       Content="Communication timeout" />
+                <NumericUpDown Grid.Column="1"
+                               Minimum="0"
+                               Classes="value"
+                               Value="{CompiledBinding CommunicationTimeout, Mode=TwoWay}" />
+
+                <Label Grid.Column="3"
+                       Classes="caption"
+                       Content="Receive maximum" />
+                <NumericUpDown Grid.Column="4"
+                               Minimum="0"
+                               Classes="value"
+                               Value="{CompiledBinding ReceiveMaximum, Mode=TwoWay}" />
+            </controls:AutoGrid>
+
+            <!-- WebSocket Authentication Headers & Subprotocols -->
+            <Border Classes="section_card"
+                    IsVisible="{CompiledBinding IsWebSocketTransport, Mode=OneWay}">
+                <StackPanel Spacing="8">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Grid.Column="0"
+                                   Text="WEBSOCKET HEADERS &amp; SUBPROTOCOLS"
+                                   Classes="section_title"
+                                   Margin="0" />
+                        <Button Grid.Column="1"
+                                Padding="10,4"
+                                MinWidth="0"
+                                Click="OnAddWebSocketHeader">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <PathIcon Data="{StaticResource add_square_regular}" Width="14" Height="14" />
+                                <TextBlock Text="Add Header" FontSize="11.5" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+
+                    <controls:AutoGrid ColumnDefinitions="Auto,*"
+                                       HorizontalAlignment="Stretch">
+                        <Label Grid.Column="0"
+                               controls:AutoGrid.IsNextRow="True"
+                               Classes="caption"
+                               Content="Subprotocols" />
+                        <TextBox Grid.Column="1"
+                                 Classes="value code_text"
+                                 PlaceholderText="Optional comma-separated subprotocols (e.g. mqtt, mqttv3.1)"
+                                 Text="{CompiledBinding WebSocketSubProtocols, Mode=TwoWay}" />
+                    </controls:AutoGrid>
+
+                    <ItemsControl ItemsSource="{CompiledBinding WebSocketHeaders, Mode=OneWay}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="connection:WebSocketHeaderItemViewModel">
+                                <Grid ColumnDefinitions="180,*,Auto,Auto,Auto"
+                                      Margin="0,3">
+                                    <TextBox Grid.Column="0"
+                                             Classes="code_text"
+                                             Height="32"
+                                             VerticalAlignment="Center"
+                                             Margin="0,0,6,0"
+                                             PlaceholderText="Header (e.g. Authorization)"
+                                             Text="{CompiledBinding Name, Mode=TwoWay}" />
+                                    <TextBox Grid.Column="1"
+                                             Classes="code_text"
+                                             Height="32"
+                                             VerticalAlignment="Center"
+                                             Margin="0,0,6,0"
+                                             PlaceholderText="Value or ${ENV_VAR}"
+                                             Text="{CompiledBinding Value, Mode=TwoWay}" />
+                                    <CheckBox Grid.Column="2"
+                                              Margin="0,0,6,0"
+                                              VerticalAlignment="Center"
+                                              Content="Secret"
+                                              ToolTip.Tip="Never writes value to plaintext JSON; excluded from export"
+                                              IsChecked="{CompiledBinding IsSecret, Mode=TwoWay}" />
+                                    <CheckBox Grid.Column="3"
+                                              Margin="0,0,6,0"
+                                              VerticalAlignment="Center"
+                                              Content="Save in OS key store"
+                                              IsVisible="{CompiledBinding IsSecret, Mode=OneWay}"
+                                              ToolTip.Tip="Save secret header value in OS key store"
+                                              IsChecked="{CompiledBinding SaveSecretValue, Mode=TwoWay}" />
+                                    <Button Grid.Column="4"
+                                            Height="32"
+                                            MinHeight="32"
+                                            Width="32"
+                                            MinWidth="32"
+                                            Padding="0"
+                                            VerticalAlignment="Center"
+                                            Click="OnRemoveWebSocketHeader"
+                                            ToolTip.Tip="Remove header">
+                                        <PathIcon Data="{StaticResource delete_regular}" Width="14" Height="14" />
+                                    </Button>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </Expander>
+</UserControl>

@@ -1,0 +1,84 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Style Selector="Border.category_sidebar">
+        <Setter Property="Background"
+                Value="{DynamicResource AppSurfaceBrush}" />
+        <Setter Property="BorderBrush"
+                Value="{DynamicResource AppDividerBrush}" />
+        <Setter Property="BorderThickness"
+                Value="0,0,1,0" />
+    </Style>
+
+    <Style Selector="TextBlock.category_sidebar_title">
+        <Setter Property="FontSize"
+                Value="18" />
+        <Setter Property="FontWeight"
+                Value="SemiBold" />
+        <Setter Property="Margin"
+                Value="18,18,18,12" />
+    </Style>
+
+    <Style Selector="Border.category_card">
+        <Setter Property="Background"
+                Value="{DynamicResource AppSurfaceBrush}" />
+        <Setter Property="BorderBrush"
+                Value="{DynamicResource AppDividerBrush}" />
+        <Setter Property="BorderThickness"
+                Value="1" />
+        <Setter Property="CornerRadius"
+                Value="8" />
+        <Setter Property="Padding"
+                Value="18,16" />
+    </Style>
+
+    <Style Selector="TextBlock.category_section_title">
+        <Setter Property="FontSize"
+                Value="22" />
+        <Setter Property="FontWeight"
+                Value="SemiBold" />
+    </Style>
+
+    <Style Selector="TextBlock.category_section_subtitle">
+        <Setter Property="FontSize"
+                Value="13" />
+        <Setter Property="Foreground"
+                Value="{DynamicResource AppSubtleForegroundBrush}" />
+        <Setter Property="TextWrapping"
+                Value="Wrap" />
+    </Style>
+
+    <Style Selector="TextBlock.category_card_title">
+        <Setter Property="FontSize"
+                Value="14" />
+        <Setter Property="FontWeight"
+                Value="SemiBold" />
+    </Style>
+
+    <Style Selector="TextBlock.category_card_description">
+        <Setter Property="FontSize"
+                Value="12.5" />
+        <Setter Property="Foreground"
+                Value="{DynamicResource AppSubtleForegroundBrush}" />
+        <Setter Property="TextWrapping"
+                Value="Wrap" />
+    </Style>
+
+    <Style Selector="Border.library_pill">
+        <Setter Property="Background"
+                Value="{DynamicResource AppBadgeBackgroundBrush}" />
+        <Setter Property="CornerRadius"
+                Value="5" />
+        <Setter Property="Padding"
+                Value="10,4" />
+        <Setter Property="Margin"
+                Value="0,0,8,8" />
+    </Style>
+
+    <Style Selector="Border.library_pill TextBlock">
+        <Setter Property="Foreground"
+                Value="{DynamicResource AppBadgeForegroundBrush}" />
+        <Setter Property="FontSize"
+                Value="12" />
+    </Style>
+</Styles>

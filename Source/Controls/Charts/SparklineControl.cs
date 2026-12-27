@@ -236,7 +236,7 @@ public sealed class SparklineControl : Control
         }
 
         var paletteIndex = ((Math.Max(1, AccentIndex) - 1) % 6) + 1;
-        var strokeBrush = Stroke ?? ResolveThemeBrush($"ChartSeries{paletteIndex}Brush", Brushes.DodgerBlue);
+        var strokeBrush = Stroke ?? ChartThemeHelper.ResolveBrush(this, $"ChartSeries{paletteIndex}Brush", Brushes.DodgerBlue);
         var padX = ShowLastPointMarker ? 4.0 : 1.5;
         var padY = Math.Min(4.0, height * 0.12);
         var plotWidth = Math.Max(1.0, width - padX * 2);
@@ -244,7 +244,7 @@ public sealed class SparklineControl : Control
 
         var maxVisualPoints = Math.Max(2, (int)(plotWidth / 1.5));
         var points = rawPoints.Count > maxVisualPoints
-            ? TimeSeriesRingBuffer.DownsampleLttb(rawPoints, maxVisualPoints)
+            ? LttbDownsampler.Downsample(rawPoints, maxVisualPoints)
             : rawPoints;
 
         var rawSecondary = SecondaryPoints;
@@ -252,7 +252,7 @@ public sealed class SparklineControl : Control
         if (rawSecondary is { Count: >= 2 })
         {
             secondaryPoints = rawSecondary.Count > maxVisualPoints
-                ? TimeSeriesRingBuffer.DownsampleLttb(rawSecondary, maxVisualPoints)
+                ? LttbDownsampler.Downsample(rawSecondary, maxVisualPoints)
                 : rawSecondary;
         }
 
@@ -271,16 +271,15 @@ public sealed class SparklineControl : Control
                 return padY + plotHeight * 0.5;
             }
 
-            var normalized = (value - minVal) / range;
-            normalized = Math.Clamp(normalized, 0.0, 1.0);
+            var normalized = Math.Clamp((value - minVal) / range, 0.0, 1.0);
             return padY + plotHeight * (1.0 - normalized);
         }
 
         if (ShowAverageLine && points.Count >= 2)
         {
             var avgY = MapY(avgVal);
-            var gridBrush = ResolveThemeBrush("ChartGridLineBrush", Brushes.Gray);
-            var dashPen = new Pen(gridBrush, 1, new DashStyle([3, 3], 0));
+            var gridBrush = ChartThemeHelper.ResolveBrush(this, "ChartGridLineBrush", Brushes.Gray);
+            var dashPen = new Pen(gridBrush, 1, ChartThemeHelper.Dash3x3);
             context.DrawLine(dashPen, new Point(padX, avgY), new Point(padX + plotWidth, avgY));
         }
 
@@ -293,10 +292,9 @@ public sealed class SparklineControl : Control
                 secScreen[i] = new Point(sx, MapY(secondaryPoints[i].Value));
             }
 
-            var secBrush = SecondaryStroke ?? ResolveThemeBrush("AppSubtleForegroundBrush", Brushes.Gray);
-            var secPen = new Pen(secBrush, Math.Max(1.0, StrokeThickness - 0.5), new DashStyle([3, 2], 0), PenLineCap.Round, PenLineJoin.Round);
-            var secGeometry = BuildLineGeometry(secScreen, SparklineMode.Line);
-            context.DrawGeometry(null, secPen, secGeometry);
+            var secBrush = SecondaryStroke ?? ChartThemeHelper.ResolveBrush(this, "AppSubtleForegroundBrush", Brushes.Gray);
+            var secPen = new Pen(secBrush, Math.Max(1.0, StrokeThickness - 0.5), ChartThemeHelper.Dash3x2, PenLineCap.Round, PenLineJoin.Round);
+            context.DrawGeometry(null, secPen, ChartGeometryBuilder.BuildLineGeometry(secScreen, SparklineMode.Line));
         }
 
         if (points.Count == 1)
@@ -318,17 +316,15 @@ public sealed class SparklineControl : Control
                 screenPoints[i] = new Point(MapX(i), MapY(points[i].Value));
             }
 
-            var lineGeometry = BuildLineGeometry(screenPoints, Mode);
-
             if (Mode == SparklineMode.Area)
             {
-                var areaBrush = Fill ?? CreateDefaultAreaBrush(strokeBrush);
-                var areaGeometry = BuildAreaGeometry(screenPoints, padY + plotHeight, Mode);
+                var areaBrush = Fill ?? ChartGeometryBuilder.CreateAreaBrush(strokeBrush, topAlpha: 72, bottomAlpha: 6);
+                var areaGeometry = ChartGeometryBuilder.BuildAreaGeometry(screenPoints, padY + plotHeight, Mode);
                 context.DrawGeometry(areaBrush, null, areaGeometry);
             }
 
             var linePen = new Pen(strokeBrush, StrokeThickness, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
-            context.DrawGeometry(null, linePen, lineGeometry);
+            context.DrawGeometry(null, linePen, ChartGeometryBuilder.BuildLineGeometry(screenPoints, Mode));
 
             if (ShowLastPointMarker && !_hoverX.HasValue)
             {
@@ -343,19 +339,16 @@ public sealed class SparklineControl : Control
 
         if (ShowMinMaxLabels && height >= 42 && !_hoverX.HasValue)
         {
-            DrawMinMaxLabels(context, minVal, maxVal, width, height);
+            DrawMinMaxLabels(context, minVal, maxVal, height);
         }
     }
 
-    void OnActualThemeVariantChanged(object? sender, EventArgs e)
-    {
-        InvalidateVisual();
-    }
+    void OnActualThemeVariantChanged(object? sender, EventArgs e) => InvalidateVisual();
 
     void DrawEmptyBaseline(DrawingContext context, double width, double height)
     {
-        var gridBrush = ResolveThemeBrush("ChartGridLineBrush", Brushes.Gray);
-        var pen = new Pen(gridBrush, 1, new DashStyle([2, 3], 0));
+        var gridBrush = ChartThemeHelper.ResolveBrush(this, "ChartGridLineBrush", Brushes.Gray);
+        var pen = new Pen(gridBrush, 1, ChartThemeHelper.Dash2x3);
         var midY = height * 0.5;
         context.DrawLine(pen, new Point(2, midY), new Point(width - 2, midY));
     }
@@ -398,7 +391,6 @@ public sealed class SparklineControl : Control
             (minVal, maxVal) = (maxVal, minVal);
         }
 
-        // Add subtle vertical breathing room when auto-scaling non-flat series.
         var span = maxVal - minVal;
         if (span > double.Epsilon)
         {
@@ -414,81 +406,9 @@ public sealed class SparklineControl : Control
         }
     }
 
-    static StreamGeometry BuildLineGeometry(Point[] screenPoints, SparklineMode mode)
-    {
-        var geometry = new StreamGeometry();
-        using var ctx = geometry.Open();
-        ctx.BeginFigure(screenPoints[0], false);
-
-        if (mode == SparklineMode.Stepped)
-        {
-            for (var i = 1; i < screenPoints.Length; i++)
-            {
-                ctx.LineTo(new Point(screenPoints[i].X, screenPoints[i - 1].Y));
-                ctx.LineTo(screenPoints[i]);
-            }
-        }
-        else
-        {
-            for (var i = 1; i < screenPoints.Length; i++)
-            {
-                ctx.LineTo(screenPoints[i]);
-            }
-        }
-
-        ctx.EndFigure(false);
-        return geometry;
-    }
-
-    static StreamGeometry BuildAreaGeometry(Point[] screenPoints, double bottomY, SparklineMode mode)
-    {
-        var geometry = new StreamGeometry();
-        using var ctx = geometry.Open();
-        ctx.BeginFigure(new Point(screenPoints[0].X, bottomY), true);
-        ctx.LineTo(screenPoints[0]);
-
-        if (mode == SparklineMode.Stepped)
-        {
-            for (var i = 1; i < screenPoints.Length; i++)
-            {
-                ctx.LineTo(new Point(screenPoints[i].X, screenPoints[i - 1].Y));
-                ctx.LineTo(screenPoints[i]);
-            }
-        }
-        else
-        {
-            for (var i = 1; i < screenPoints.Length; i++)
-            {
-                ctx.LineTo(screenPoints[i]);
-            }
-        }
-
-        ctx.LineTo(new Point(screenPoints[^1].X, bottomY));
-        ctx.EndFigure(true);
-        return geometry;
-    }
-
-    static IBrush CreateDefaultAreaBrush(IBrush strokeBrush)
-    {
-        var baseColor = strokeBrush is ISolidColorBrush solid
-            ? solid.Color
-            : Colors.DodgerBlue;
-
-        return new LinearGradientBrush
-        {
-            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-            EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
-            GradientStops =
-            [
-                new GradientStop(Color.FromArgb(72, baseColor.R, baseColor.G, baseColor.B), 0),
-                new GradientStop(Color.FromArgb(6, baseColor.R, baseColor.G, baseColor.B), 1)
-            ]
-        };
-    }
-
     void DrawEndpointMarker(DrawingContext context, Point center, IBrush strokeBrush)
     {
-        var background = ResolveThemeBrush("AppSurfaceBrush", Brushes.Transparent);
+        var background = ChartThemeHelper.ResolveBrush(this, "AppSurfaceBrush", Brushes.Transparent);
         context.DrawEllipse(background, new Pen(strokeBrush, 1.5), center, 2.75, 2.75);
     }
 
@@ -502,14 +422,14 @@ public sealed class SparklineControl : Control
         double padY,
         double plotHeight)
     {
-        var index = FindNearestIndex(screenPoints, _hoverX!.Value);
+        var index = ChartGeometryBuilder.FindNearestIndex(screenPoints, _hoverX!.Value);
         var pt = screenPoints[index];
         var sample = points[index];
 
-        var hoverLineBrush = ResolveThemeBrush("ChartHoverLineBrush", Brushes.Gray);
+        var hoverLineBrush = ChartThemeHelper.ResolveBrush(this, "ChartHoverLineBrush", Brushes.Gray);
         context.DrawLine(new Pen(hoverLineBrush, 1), new Point(pt.X, padY), new Point(pt.X, padY + plotHeight));
 
-        var bgBrush = ResolveThemeBrush("AppSurfaceBrush", Brushes.Black);
+        var bgBrush = ChartThemeHelper.ResolveBrush(this, "AppSurfaceBrush", Brushes.Black);
         context.DrawEllipse(strokeBrush, new Pen(bgBrush, 1.5), pt, 3.25, 3.25);
 
         if (height < InlineOverlayMinHeight)
@@ -518,12 +438,12 @@ public sealed class SparklineControl : Control
         }
 
         var label = FormatHoverText(sample);
-        var fgBrush = ResolveThemeBrush("ChartTooltipForegroundBrush", Brushes.White);
+        var fgBrush = ChartThemeHelper.ResolveBrush(this, "ChartTooltipForegroundBrush", Brushes.White);
         var formatted = new FormattedText(
             label,
             CultureInfo.InvariantCulture,
             FlowDirection.LeftToRight,
-            new Typeface("Inter", FontStyle.Normal, FontWeight.Medium),
+            ChartThemeHelper.MediumTypeface,
             10.5,
             fgBrush);
 
@@ -540,32 +460,31 @@ public sealed class SparklineControl : Control
 
         var boxY = Math.Clamp(pt.Y - boxHeight * 0.5, 2, Math.Max(2, height - boxHeight - 2));
 
-        var tooltipBg = ResolveThemeBrush("ChartTooltipBackgroundBrush", Brushes.Black);
-        var tooltipBorder = ResolveThemeBrush("ChartTooltipBorderBrush", Brushes.Gray);
+        var tooltipBg = ChartThemeHelper.ResolveBrush(this, "ChartTooltipBackgroundBrush", Brushes.Black);
+        var tooltipBorder = ChartThemeHelper.ResolveBrush(this, "ChartTooltipBorderBrush", Brushes.Gray);
         var rect = new Rect(boxX, boxY, boxWidth, boxHeight);
 
         context.DrawRectangle(tooltipBg, new Pen(tooltipBorder, 1), new RoundedRect(rect, 3));
         context.DrawText(formatted, new Point(boxX + padH, boxY + padV));
     }
 
-    void DrawMinMaxLabels(DrawingContext context, double minVal, double maxVal, double width, double height)
+    void DrawMinMaxLabels(DrawingContext context, double minVal, double maxVal, double height)
     {
-        var subtleBrush = ResolveThemeBrush("AppSubtleForegroundBrush", Brushes.Gray);
-        var typeface = new Typeface("Inter", FontStyle.Normal, FontWeight.Normal);
+        var subtleBrush = ChartThemeHelper.ResolveBrush(this, "AppSubtleForegroundBrush", Brushes.Gray);
 
         var maxText = new FormattedText(
-            FormatCompactValue(maxVal),
+            ChartGeometryBuilder.FormatCompactAxisValue(maxVal),
             CultureInfo.InvariantCulture,
             FlowDirection.LeftToRight,
-            typeface,
+            ChartThemeHelper.NormalTypeface,
             9.5,
             subtleBrush);
 
         var minText = new FormattedText(
-            FormatCompactValue(minVal),
+            ChartGeometryBuilder.FormatCompactAxisValue(minVal),
             CultureInfo.InvariantCulture,
             FlowDirection.LeftToRight,
-            typeface,
+            ChartThemeHelper.NormalTypeface,
             9.5,
             subtleBrush);
 
@@ -595,63 +514,9 @@ public sealed class SparklineControl : Control
 
     string FormatHoverText(ChartDataPoint sample)
     {
-        var valueText = FormatCompactValue(sample.Value);
+        var valueText = ChartGeometryBuilder.FormatCompactAxisValue(sample.Value);
         var unitSuffix = string.IsNullOrWhiteSpace(Unit) ? string.Empty : $" {Unit}";
         var timeText = sample.Timestamp.ToLocalTime().ToString("HH:mm:ss", CultureInfo.InvariantCulture);
         return $"{valueText}{unitSuffix} ({timeText})";
-    }
-
-    static string FormatCompactValue(double value)
-    {
-        var abs = Math.Abs(value);
-        if (abs >= 1_000_000_000)
-        {
-            return (value / 1_000_000_000d).ToString("0.##", CultureInfo.InvariantCulture) + "G";
-        }
-
-        if (abs >= 1_000_000)
-        {
-            return (value / 1_000_000d).ToString("0.##", CultureInfo.InvariantCulture) + "M";
-        }
-
-        if (abs >= 10_000)
-        {
-            return (value / 1_000d).ToString("0.#", CultureInfo.InvariantCulture) + "k";
-        }
-
-        if (Math.Abs(value - Math.Round(value)) < 0.005)
-        {
-            return Math.Round(value).ToString("0", CultureInfo.InvariantCulture);
-        }
-
-        return value.ToString("0.##", CultureInfo.InvariantCulture);
-    }
-
-    static int FindNearestIndex(Point[] screenPoints, double x)
-    {
-        var bestIndex = 0;
-        var bestDist = Math.Abs(screenPoints[0].X - x);
-
-        for (var i = 1; i < screenPoints.Length; i++)
-        {
-            var dist = Math.Abs(screenPoints[i].X - x);
-            if (dist < bestDist)
-            {
-                bestDist = dist;
-                bestIndex = i;
-            }
-        }
-
-        return bestIndex;
-    }
-
-    IBrush ResolveThemeBrush(string resourceKey, IBrush fallback)
-    {
-        if (this.TryFindResource(resourceKey, ActualThemeVariant, out var value) && value is IBrush brush)
-        {
-            return brush;
-        }
-
-        return fallback;
     }
 }

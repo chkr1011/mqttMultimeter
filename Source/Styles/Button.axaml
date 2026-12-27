@@ -1,6 +1,6 @@
 ﻿<Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <Design.PreviewWith></Design.PreviewWith>
+    <Design.PreviewWith />
 
     <Style Selector="Button">
         <Setter Property="MinWidth"
@@ -23,39 +23,105 @@
     </Style>
 
     <!-- Image button -->
-    <Style Selector="Button.image_button Image">
+    <Style Selector="Button.image_button, Button.image_button_horizontal">
+        <Setter Property="Padding"
+                Value="12,5" />
+        <Setter Property="MinHeight"
+                Value="30" />
+        <Setter Property="CornerRadius"
+                Value="6" />
+    </Style>
+
+    <Style Selector="Button.image_button Image, Button.image_button_horizontal Image, Button.image_button PathIcon, Button.image_button_horizontal PathIcon">
         <Setter Property="Width"
-                Value="16" />
+                Value="14" />
         <Setter Property="Height"
-                Value="16" />
-    </Style>
-
-    <Style Selector="Button.image_button > StackPanel">
-        <Setter Property="Orientation"
-                Value="Vertical" />
-        <Setter Property="HorizontalAlignment"
-                Value="Center" />
-    </Style>
-
-    <Style Selector="Button.image_button_horizontal > StackPanel">
-        <Setter Property="Orientation"
-                Value="Horizontal" />
+                Value="14" />
         <Setter Property="VerticalAlignment"
                 Value="Center" />
     </Style>
 
-    <Style Selector="Button.image_button TextBlock">
-        <Setter Property="Margin"
-                Value="10,5,10,0" />
+    <Style Selector="Button.image_button > StackPanel, Button.image_button_horizontal > StackPanel">
+        <Setter Property="Orientation"
+                Value="Horizontal" />
+        <Setter Property="Spacing"
+                Value="6" />
+        <Setter Property="VerticalAlignment"
+                Value="Center" />
         <Setter Property="HorizontalAlignment"
                 Value="Center" />
     </Style>
 
-    <Style Selector="Button.image_button_horizontal TextBlock">
+    <Style Selector="Button.image_button TextBlock, Button.image_button_horizontal TextBlock">
         <Setter Property="Margin"
-                Value="5,0,5,0" />
+                Value="0" />
+        <Setter Property="FontSize"
+                Value="12.5" />
+        <Setter Property="FontWeight"
+                Value="Medium" />
+        <Setter Property="VerticalAlignment"
+                Value="Center" />
         <Setter Property="HorizontalAlignment"
                 Value="Center" />
+    </Style>
+
+    <Style Selector="ToggleButton.filter_chip">
+        <Setter Property="Background"
+                Value="Transparent" />
+        <Setter Property="BorderBrush"
+                Value="{DynamicResource AppDividerBrush}" />
+        <Setter Property="BorderThickness"
+                Value="1" />
+        <Setter Property="CornerRadius"
+                Value="6" />
+        <Setter Property="Padding"
+                Value="8,3" />
+        <Setter Property="MinHeight"
+                Value="26" />
+        <Setter Property="MinWidth"
+                Value="0" />
+        <Setter Property="FontSize"
+                Value="11.5" />
+        <Setter Property="Cursor"
+                Value="Hand" />
+    </Style>
+
+    <Style Selector="ToggleButton.filter_chip:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background"
+                Value="{DynamicResource AppToolbarButtonHoverBrush}" />
+    </Style>
+
+    <Style Selector="ToggleButton.filter_chip:checked /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background"
+                Value="{DynamicResource AppToolbarButtonCheckedBrush}" />
+        <Setter Property="Foreground"
+                Value="{DynamicResource AppToolbarButtonCheckedForegroundBrush}" />
+        <Setter Property="BorderBrush"
+                Value="{DynamicResource SystemAccentColor}" />
+    </Style>
+
+    <Style Selector="Button.subtle_link">
+        <Setter Property="Background"
+                Value="Transparent" />
+        <Setter Property="BorderThickness"
+                Value="0" />
+        <Setter Property="Padding"
+                Value="6,2" />
+        <Setter Property="MinWidth"
+                Value="0" />
+        <Setter Property="MinHeight"
+                Value="0" />
+        <Setter Property="FontSize"
+                Value="11.5" />
+        <Setter Property="Foreground"
+                Value="{DynamicResource SystemAccentColor}" />
+        <Setter Property="Cursor"
+                Value="Hand" />
+    </Style>
+
+    <Style Selector="Button.subtle_link:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background"
+                Value="{DynamicResource AppToolbarButtonHoverBrush}" />
     </Style>
 
     <Style Selector="Button:pressed, RepeatButton:pressed, ToggleButton:pressed">

@@ -13,39 +13,6 @@ public sealed class SessionOptionsViewModel : BaseViewModel
         ClientId = GeneratedClientIdPrefix + Guid.NewGuid();
         KeepAliveInterval = 10;
         CleanSession = true;
-
-        AuthenticationMethod = string.Empty;
-        AuthenticationData = string.Empty;
-        
-        UserName = string.Empty;
-        Password = string.Empty;
-
-        CertificatePath = string.Empty;
-        CertificatePassword = string.Empty;
-    }
-
-    public string AuthenticationData
-    {
-        get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
-    }
-
-    public string AuthenticationMethod
-    {
-        get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
-    }
-
-    public string CertificatePassword
-    {
-        get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
-    }
-
-    public string CertificatePath
-    {
-        get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public bool CleanSession
@@ -66,12 +33,6 @@ public sealed class SessionOptionsViewModel : BaseViewModel
         set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
-    public string Password
-    {
-        get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
-    }
-
     public bool RequestProblemInformation
     {
         get;
@@ -84,19 +45,7 @@ public sealed class SessionOptionsViewModel : BaseViewModel
         set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
-    public bool SaveCertificatePassword
-    {
-        get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
-    }
-
     public int SessionExpiryInterval
-    {
-        get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
-    }
-
-    public string UserName
     {
         get;
         set => this.RaiseAndSetIfChanged(ref field, value);
@@ -106,6 +55,7 @@ public sealed class SessionOptionsViewModel : BaseViewModel
 
     public static bool IsGeneratedClientId(string clientId)
     {
-        return clientId.StartsWith(GeneratedClientIdPrefix, StringComparison.Ordinal) && Guid.TryParse(clientId.AsSpan(GeneratedClientIdPrefix.Length), out _);
+        return clientId.StartsWith(GeneratedClientIdPrefix, StringComparison.Ordinal) &&
+               Guid.TryParse(clientId.AsSpan(GeneratedClientIdPrefix.Length), out _);
     }
 }

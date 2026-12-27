@@ -1,0 +1,83 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:info="clr-namespace:mqttMultimeter.Pages.Info"
+             x:Class="mqttMultimeter.Pages.Info.InfoResourcesSectionView"
+             x:DataType="info:InfoPageViewModel">
+
+    <StackPanel Spacing="18"
+                Width="680">
+        <StackPanel Spacing="4">
+            <TextBlock Text="Resources"
+                       Classes="category_section_title" />
+            <TextBlock Text="Official MQTT protocol specifications and learning references."
+                       Classes="category_section_subtitle" />
+        </StackPanel>
+
+        <Border Classes="category_card">
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Grid.Column="0"
+                            Spacing="4"
+                            Margin="0,0,20,0">
+                    <TextBlock Text="MQTT Tutorials and References"
+                               Classes="category_card_title" />
+                    <TextBlock Text="HiveMQ MQTT protocol overview and guides."
+                               Classes="category_card_description" />
+                    <TextBlock Text="https://www.hivemq.com/mqtt/mqtt-protocol/"
+                               Classes="code_text category_card_description" />
+                </StackPanel>
+
+                <Button Grid.Column="1"
+                        VerticalAlignment="Center"
+                        Content="Open"
+                        Tag="https://www.hivemq.com/mqtt/mqtt-protocol/"
+                        Click="OpenUrlFromButtonTag" />
+            </Grid>
+        </Border>
+
+        <Border Classes="category_card">
+            <StackPanel Spacing="14">
+                <TextBlock Text="MQTT Specifications"
+                           Classes="category_card_title" />
+
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0"
+                                Spacing="3"
+                                Margin="0,0,20,0">
+                        <TextBlock Text="MQTT Version 5.0"
+                                   FontWeight="SemiBold"
+                                   FontSize="13.5" />
+                        <TextBlock Text="https://docs.oasis-open.org/mqtt/mqtt/v5.0/mqtt-v5.0.html"
+                                   Classes="code_text category_card_description" />
+                    </StackPanel>
+
+                    <Button Grid.Column="1"
+                            VerticalAlignment="Center"
+                            Content="Open"
+                            Tag="https://docs.oasis-open.org/mqtt/mqtt/v5.0/mqtt-v5.0.html"
+                            Click="OpenUrlFromButtonTag" />
+                </Grid>
+
+                <Border Height="1"
+                        Background="{DynamicResource AppDividerBrush}" />
+
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0"
+                                Spacing="3"
+                                Margin="0,0,20,0">
+                        <TextBlock Text="MQTT Version 3.1.1"
+                                   FontWeight="SemiBold"
+                                   FontSize="13.5" />
+                        <TextBlock Text="https://docs.oasis-open.org/mqtt/mqtt/v3.1.1/mqtt-v3.1.1.html"
+                                   Classes="code_text category_card_description" />
+                    </StackPanel>
+
+                    <Button Grid.Column="1"
+                            VerticalAlignment="Center"
+                            Content="Open"
+                            Tag="https://docs.oasis-open.org/mqtt/mqtt/v3.1.1/mqtt-v3.1.1.html"
+                            Click="OpenUrlFromButtonTag" />
+                </Grid>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

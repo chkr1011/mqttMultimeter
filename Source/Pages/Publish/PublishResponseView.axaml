@@ -1,0 +1,84 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:publish="clr-namespace:mqttMultimeter.Pages.Publish"
+             xmlns:controls="clr-namespace:mqttMultimeter.Controls"
+             Design.Width="800"
+             Design.Height="220"
+             x:Class="mqttMultimeter.Pages.Publish.PublishResponseView"
+             x:DataType="publish:PublishResponseViewModel">
+    <Design.DataContext>
+        <publish:PublishResponseViewModel />
+    </Design.DataContext>
+
+    <Border Classes="response_card">
+        <Grid RowDefinitions="Auto,*">
+            <controls:ResponseCardHeaderView Grid.Row="0">
+                <controls:ResponseCardHeaderView.ExtraBadges>
+                    <Border Classes="badge badge_muted"
+                            IsVisible="{CompiledBinding HasPacketIdentifier, Mode=OneWay}"
+                            ToolTip.Tip="MQTT Packet Identifier">
+                        <TextBlock Text="{CompiledBinding PacketIdentifier, StringFormat=Packet ID {0}, Mode=OneWay}" />
+                    </Border>
+                </controls:ResponseCardHeaderView.ExtraBadges>
+            </controls:ResponseCardHeaderView>
+
+            <controls:ResponseEmptyStateView Grid.Row="1"
+                                             Message="No publish response received yet. Click Publish to send the message and inspect the broker acknowledgement." />
+
+            <TabControl Grid.Row="1"
+                        Classes="response_tabs"
+                        IsVisible="{CompiledBinding HasResponse, Mode=OneWay}">
+                <TabItem Header="General">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled">
+                        <Border Classes="response_section"
+                                Margin="12,8,12,12">
+                            <Grid ColumnDefinitions="Auto,*"
+                                  RowDefinitions="Auto,Auto,Auto,Auto">
+                                <TextBlock Grid.Row="0"
+                                           Grid.Column="0"
+                                           Text="Status"
+                                           Classes="response_field_label" />
+                                <SelectableTextBlock Grid.Row="0"
+                                                     Grid.Column="1"
+                                                     Text="{CompiledBinding StatusDescription, Mode=OneWay}"
+                                                     Classes="response_field_value" />
+
+                                <TextBlock Grid.Row="1"
+                                           Grid.Column="0"
+                                           Text="Reason code"
+                                           Classes="response_field_label" />
+                                <SelectableTextBlock Grid.Row="1"
+                                                     Grid.Column="1"
+                                                     Text="{CompiledBinding ReasonCodeDisplay, Mode=OneWay}"
+                                                     Classes="response_field_value" />
+
+                                <TextBlock Grid.Row="2"
+                                           Grid.Column="0"
+                                           Text="Reason string"
+                                           Classes="response_field_label" />
+                                <SelectableTextBlock Grid.Row="2"
+                                                     Grid.Column="1"
+                                                     Text="{CompiledBinding ReasonStringDisplay, Mode=OneWay}"
+                                                     Classes="response_field_value" />
+
+                                <TextBlock Grid.Row="3"
+                                           Grid.Column="0"
+                                           Text="Packet identifier"
+                                           Classes="response_field_label" />
+                                <SelectableTextBlock Grid.Row="3"
+                                                     Grid.Column="1"
+                                                     Text="{CompiledBinding PacketIdentifierDisplay, Mode=OneWay}"
+                                                     Classes="response_field_value" />
+                            </Grid>
+                        </Border>
+                    </ScrollViewer>
+                </TabItem>
+
+                <TabItem Header="{CompiledBinding UserPropertiesTabHeader, Mode=OneWay}">
+                    <controls:ResponseUserPropertiesTabView />
+                </TabItem>
+            </TabControl>
+        </Grid>
+    </Border>
+</UserControl>

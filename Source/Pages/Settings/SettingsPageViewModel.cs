@@ -2,6 +2,7 @@ using Avalonia.Styling;
 using mqttMultimeter.Common;
 using mqttMultimeter.Services.Theme;
 using mqttMultimeter.Services.Updates;
+using mqttMultimeter.Text;
 using ReactiveUI;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Concurrency;
@@ -21,7 +22,7 @@ public sealed class SettingsPageViewModel : BasePageViewModel
         _themeService = themeService ?? throw new ArgumentNullException(nameof(themeService));
         _appUpdateService = appUpdateService ?? throw new ArgumentNullException(nameof(appUpdateService));
 
-        CurrentAppVersion = FormatVersion(_appUpdateService.CurrentVersionDisplay);
+        CurrentAppVersion = VersionDisplayFormatter.FormatWithPrefix(_appUpdateService.CurrentVersionDisplay);
 
         _themeService.ThemeChanged += OnThemeChanged;
         _appUpdateService.UpdateCheckCompleted += OnUpdateStateChanged;
@@ -192,7 +193,7 @@ public sealed class SettingsPageViewModel : BasePageViewModel
             var latest = _appUpdateService.LatestVersionDisplay
                 ?? _appUpdateService.LatestVersion?.ToString()
                 ?? string.Empty;
-            UpdateStatusText = $"Update available ({FormatVersion(latest)}).";
+            UpdateStatusText = $"Update available ({VersionDisplayFormatter.FormatWithPrefix(latest)}).";
         }
         else if (_appUpdateService.HasCompletedUpdateCheck)
         {
@@ -210,18 +211,5 @@ public sealed class SettingsPageViewModel : BasePageViewModel
         {
             UpdateStatusText = "Waiting for startup update check...";
         }
-    }
-
-    static string FormatVersion(string version)
-    {
-        var trimmed = version.Trim();
-        if (string.IsNullOrEmpty(trimmed))
-        {
-            return string.Empty;
-        }
-
-        return trimmed.StartsWith('v') || trimmed.StartsWith('V')
-            ? trimmed
-            : $"v{trimmed}";
     }
 }

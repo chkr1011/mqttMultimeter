@@ -49,5 +49,31 @@ public sealed class UserPropertiesViewModelTests
         viewModel.Load(null);
 
         Assert.IsEmpty(viewModel.Items);
+        Assert.IsFalse(viewModel.HasItems);
+        Assert.AreEqual("0 properties", viewModel.CountBadgeText);
+    }
+
+    [TestMethod]
+    public void HasItemsAndCountBadgeText_UpdateAndRaiseNotifications()
+    {
+        var viewModel = new UserPropertiesViewModel();
+        var changed = new System.Collections.Generic.List<string?>();
+        viewModel.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        Assert.IsFalse(viewModel.HasItems);
+        Assert.AreEqual("0 properties", viewModel.CountBadgeText);
+
+        viewModel.AddItem("a", "1");
+        Assert.IsTrue(viewModel.HasItems);
+        Assert.AreEqual("1 property", viewModel.CountBadgeText);
+        CollectionAssert.Contains(changed, nameof(UserPropertiesViewModel.HasItems));
+        CollectionAssert.Contains(changed, nameof(UserPropertiesViewModel.CountBadgeText));
+
+        viewModel.AddItem("b", "2");
+        Assert.AreEqual("2 properties", viewModel.CountBadgeText);
+
+        viewModel.ClearItems();
+        Assert.IsFalse(viewModel.HasItems);
+        Assert.AreEqual("0 properties", viewModel.CountBadgeText);
     }
 }

@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Styling;
@@ -18,11 +19,16 @@ using mqttMultimeter.Pages.Info;
 using mqttMultimeter.Pages.Log;
 using mqttMultimeter.Pages.PacketInspector;
 using mqttMultimeter.Pages.Publish;
+using mqttMultimeter.Pages.Scripts;
 using mqttMultimeter.Pages.Settings;
 using mqttMultimeter.Pages.Subscriptions;
 using mqttMultimeter.Pages.TopicExplorer;
 using mqttMultimeter.Services.Data;
 using mqttMultimeter.Services.Mqtt;
+using mqttMultimeter.Services.Mqtt.Auth;
+using mqttMultimeter.Services.Mqtt.Tls;
+using mqttMultimeter.Services.Scripting;
+using mqttMultimeter.Services.Secrets;
 using mqttMultimeter.Services.State;
 using mqttMultimeter.Services.Theme;
 using mqttMultimeter.Services.Updates;
@@ -160,10 +166,18 @@ public sealed class App : Application
 
         _serviceProvider = new ServiceCollection()
             // Services
+            .AddSingleton<IScriptSessionStore, ScriptSessionStore>()
+            .AddSingleton<IScriptEngineService, JavaScriptEngineService>()
+            .AddSingleton<IScriptHookService, ScriptHookService>()
+            .AddSingleton<IOAuth2TokenService, OAuth2TokenService>()
+            .AddSingleton<ITlsBrokerInspectorService, TlsBrokerInspectorService>()
             .AddSingleton<IMqttClientService, MqttClientService>()
+            .AddSingleton<IScriptClientAdapter, ScriptClientAdapter>()
+            .AddSingleton<ScriptAutoResponderService>()
             .AddSingleton<AppUpdateService>()
             .AddSingleton<JsonSerializerService>()
             .AddSingleton<IStateService, StateService>()
+            .AddSingleton<ISecretStore, OsSecretStore>()
             .AddSingleton<ThemeService>()
             .AddSingleton<ConnectionExportService>()
             .AddSingleton<InflightPageItemExportService>()
@@ -171,6 +185,7 @@ public sealed class App : Application
             .AddSingleton<ConnectionPageViewModel>()
             .AddSingleton<PublishPageViewModel>()
             .AddSingleton<SubscriptionsPageViewModel>()
+            .AddSingleton<ScriptsPageViewModel>()
             .AddSingleton<PacketInspectorPageViewModel>()
             .AddSingleton<TopicExplorerPageViewModel>()
             .AddSingleton<BrokerDashboardPageViewModel>()
@@ -185,6 +200,7 @@ public sealed class App : Application
 
         _stateService = _serviceProvider.GetRequiredService<IStateService>();
         _themeService = _serviceProvider.GetRequiredService<ThemeService>();
+        _ = _serviceProvider.GetRequiredService<ScriptAutoResponderService>();
         _mainViewModel = _serviceProvider.GetRequiredService<MainViewModel>();
         _serviceProvider.GetRequiredService<AppUpdateService>().StartUpdateCheck();
     }
@@ -229,6 +245,7 @@ public sealed class App : Application
             mainWindow.Show();
             markClosingByApp();
             splashWindow.Close();
+            desktop.ShutdownMode = ShutdownMode.OnMainWindowClose;
 
             ShowDamagedFilesWarningIfNeeded();
         }

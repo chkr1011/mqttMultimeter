@@ -1,0 +1,103 @@
+<UserControl x:Class="mqttMultimeter.Pages.Scripts.ScriptCodeEditorView"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:avaloniaEdit="https://github.com/avaloniaui/avaloniaedit"
+             xmlns:scripts="clr-namespace:mqttMultimeter.Pages.Scripts"
+             x:DataType="scripts:ScriptItemViewModel">
+
+    <Border CornerRadius="6"
+            Background="{DynamicResource TextControlBackground}"
+            BorderBrush="{DynamicResource TextControlBorderBrush}"
+            BorderThickness="1">
+        <Grid RowDefinitions="Auto,*">
+            <Border Grid.Row="0"
+                    CornerRadius="5,5,0,0"
+                    Background="{DynamicResource AppSurfaceBrush}"
+                    BorderThickness="0,0,0,1"
+                    BorderBrush="{DynamicResource AppDividerBrush}">
+                <Grid Classes="tool_bar"
+                      Background="Transparent"
+                      ColumnDefinitions="Auto,*,Auto">
+                    <StackPanel Grid.Column="0"
+                                Orientation="Horizontal"
+                                Classes="tool_bar"
+                                Background="Transparent">
+                        <Button x:Name="CopyCodeButton"
+                                Classes="tool_bar_button"
+                                ToolTip.Tip="Copy script to clipboard">
+                            <PathIcon Data="{StaticResource copy_regular}" />
+                        </Button>
+                        <Button x:Name="LoadCodeButton"
+                                Classes="tool_bar_button"
+                                ToolTip.Tip="Load JavaScript from file">
+                            <PathIcon Data="{StaticResource folder_open_regular}" />
+                        </Button>
+                        <Button x:Name="SaveCodeButton"
+                                Classes="tool_bar_button"
+                                ToolTip.Tip="Save JavaScript to file">
+                            <PathIcon Data="{StaticResource save_regular}" />
+                        </Button>
+                        <Separator Classes="tool_bar_separator" />
+                        <Button x:Name="TriggerIntelliSenseButton"
+                                Classes="tool_bar_button tool_bar_button_labeled"
+                                ToolTip.Tip="Open IntelliSense suggestions (Ctrl+Space)">
+                            <StackPanel Orientation="Horizontal"
+                                        Spacing="4">
+                                <PathIcon Data="{StaticResource code_regular}" />
+                                <TextBlock Text="Complete"
+                                           FontSize="12"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Separator Classes="tool_bar_separator" />
+                        <Button x:Name="IncreaseFontButton"
+                                Classes="tool_bar_button"
+                                ToolTip.Tip="Increase font size">
+                            <PathIcon Data="{StaticResource zoom_in_regular}" />
+                        </Button>
+                        <Button x:Name="DecreaseFontButton"
+                                Classes="tool_bar_button"
+                                ToolTip.Tip="Decrease font size">
+                            <PathIcon Data="{StaticResource zoom_out_regular}" />
+                        </Button>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2"
+                                Orientation="Horizontal"
+                                Spacing="6"
+                                Margin="0,0,6,0"
+                                VerticalAlignment="Center">
+                        <Border Classes="badge"
+                                VerticalAlignment="Center"
+                                ToolTip.Tip="Press Ctrl+Space or type '.' for IntelliSense">
+                            <TextBlock Text="JS · Ctrl+Space" />
+                        </Border>
+
+                        <ToggleButton Classes="tool_bar_button tool_bar_button_labeled"
+                                      IsChecked="{CompiledBinding IsReferenceVisible, Mode=TwoWay}"
+                                      ToolTip.Tip="Show or hide the interactive API Reference panel">
+                            <StackPanel Orientation="Horizontal"
+                                        Spacing="5">
+                                <PathIcon Data="{StaticResource info_regular}"
+                                          Width="14"
+                                          Height="14" />
+                                <TextBlock Text="API Reference"
+                                           FontSize="12"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                        </ToggleButton>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <avaloniaEdit:TextEditor Grid.Row="1"
+                                     x:Name="PART_CodeEditor"
+                                     Margin="6"
+                                     Classes="code_text"
+                                     Background="Transparent"
+                                     BorderThickness="0"
+                                     ShowLineNumbers="True"
+                                     FontFamily="{StaticResource MonospaceFontFamily}" />
+        </Grid>
+    </Border>
+</UserControl>

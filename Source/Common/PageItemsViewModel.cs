@@ -3,7 +3,7 @@ using ReactiveUI;
 
 namespace mqttMultimeter.Common;
 
-public sealed class PageItemsViewModel<TItem> : BaseViewModel
+public sealed class PageItemsViewModel<TItem> : BaseViewModel, IPageItemsList
 {
     public ObservableCollection<TItem> Collection { get; } = [];
 

@@ -9,4 +9,7 @@ public sealed record StreamConnectedEventArgs<T>(
     IObservable<T> Stream,
     int BufferMs,
     int MaxUiItems,
-    int CounterUpdateMs);
+    int CounterUpdateMs,
+    string? BrokerKey = null,
+    bool IsSessionPresent = false,
+    string? ClientId = null);

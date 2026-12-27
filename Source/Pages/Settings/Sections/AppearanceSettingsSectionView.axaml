@@ -1,0 +1,41 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:settings="clr-namespace:mqttMultimeter.Pages.Settings"
+             x:Class="mqttMultimeter.Pages.Settings.AppearanceSettingsSectionView"
+             x:DataType="settings:SettingsPageViewModel">
+
+    <StackPanel Spacing="18"
+                Width="680">
+        <StackPanel Spacing="4">
+            <TextBlock Text="Appearance"
+                       Classes="category_section_title" />
+            <TextBlock Text="Customize the visual appearance of mqttMultimeter."
+                       Classes="category_section_subtitle" />
+        </StackPanel>
+
+        <Border Classes="category_card">
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Grid.Column="0"
+                            Spacing="4"
+                            Margin="0,0,20,0">
+                    <TextBlock Text="Color theme"
+                               Classes="category_card_title" />
+                    <TextBlock Text="Choose between dark and light mode. You can also toggle the theme anytime from the status bar."
+                               Classes="category_card_description" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1"
+                            Orientation="Horizontal"
+                            Spacing="12"
+                            VerticalAlignment="Center">
+                    <RadioButton GroupName="AppTheme"
+                                 Content="Dark"
+                                 IsChecked="{CompiledBinding IsDarkTheme, Mode=TwoWay}" />
+                    <RadioButton GroupName="AppTheme"
+                                 Content="Light"
+                                 IsChecked="{CompiledBinding IsLightTheme, Mode=TwoWay}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+    </StackPanel>
+</UserControl>

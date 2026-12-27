@@ -61,8 +61,9 @@
             </FluentTheme.Palettes>
         </FluentTheme>
         <StyleInclude Source="avares://AvaloniaEdit/Themes/Fluent/AvaloniaEdit.xaml" />
-        <StyleInclude Source="avares://Avalonia.Controls.TreeDataGrid/Themes/Fluent.axaml"/>
-        
+        <StyleInclude Source="avares://Avalonia.Controls.TreeDataGrid/Themes/Fluent.axaml" />
+
+        <StyleInclude Source="/Styles/GlobalDefaults.axaml" />
         <StyleInclude Source="/Styles/GridSplitter.axaml" />
         <StyleInclude Source="/Styles/Badges.axaml" />
         <StyleInclude Source="/Styles/Button.axaml" />
@@ -75,10 +76,10 @@
         <StyleInclude Source="/Styles/ComboBox.axaml" />
         <StyleInclude Source="/Styles/CheckBox.axaml" />
         <StyleInclude Source="/Styles/RadioButton.axaml" />
-
         <StyleInclude Source="/Styles/Text.axaml" />
-
         <StyleInclude Source="/Styles/Components.axaml" />
+        <StyleInclude Source="/Styles/CategoryPage.axaml" />
+        <StyleInclude Source="/Styles/Response.axaml" />
         <StyleInclude Source="/Styles/Sidebar.axaml" />
 
         <StyleInclude Source="/Controls/GroupBox.axaml" />
@@ -87,98 +88,13 @@
         <StyleInclude Source="/Controls/BufferEditor/BufferEditor.axaml" />
         <StyleInclude Source="/Controls/Overlay/Overlay.axaml" />
         <StyleInclude Source="/Controls/CertificatePicker/CertificatePicker.axaml" />
-
-        <Style Selector="DataGridCell">
-            <Setter Property="FontSize"
-                    Value="{DynamicResource ControlContentThemeFontSize}" />
-        </Style>
-
-        <!-- Highlight flash animation for TreeDataGrid rows when new messages arrive -->
-        <Style Selector="TreeDataGridRow.highlight">
-            <Style.Animations>
-                <Animation Duration="0:0:1.5" FillMode="Forward">
-                    <KeyFrame Cue="0%">
-                        <Setter Property="Background" Value="#3322C55E" />
-                    </KeyFrame>
-                    <KeyFrame Cue="100%">
-                        <Setter Property="Background" Value="Transparent" />
-                    </KeyFrame>
-                </Animation>
-            </Style.Animations>
-        </Style>
-
-        <Style Selector="ToolTip">
-            <Setter Property="MaxWidth"
-                    Value="999999" />
-        </Style>
-
-        <Style Selector="ItemsPresenter">
-            <Setter Property="(KeyboardNavigation.TabNavigation)"
-                    Value="Continue" />
-        </Style>
-
-        <Style Selector="Label.caption">
-            <Setter Property="Margin"
-                    Value="0,5,20,5" />
-        </Style>
-
-        <Style Selector=":is(Control).value">
-            <Setter Property="Margin"
-                    Value="0,5,0,5" />
-        </Style>
-
-        <Style Selector="TextBlock.note">
-            <Setter Property="FontWeight"
-                    Value="Normal" />
-            <Setter Property="FontSize"
-                    Value="12" />
-            <Setter Property="Foreground"
-                    Value="{DynamicResource AppSubtleForegroundBrush}" />
-            <Setter Property="Margin"
-                    Value="10,5,0,5" />
-        </Style>
-
-        <Style Selector="TextBox[AcceptsReturn=True]">
-            <Setter Property="VerticalContentAlignment"
-                    Value="Top" />
-        </Style>
-
-        <Style Selector="RadioButton">
-            <Setter Property="VerticalAlignment"
-                    Value="Center" />
-        </Style>
-
-        <Style Selector="Image">
-            <Setter Property="Width"
-                    Value="16" />
-            <Setter Property="Height"
-                    Value="16" />
-        </Style>
-
-        <Style Selector="ListBoxItem">
-            <Setter Property="Padding"
-                    Value="0" />
-            <Setter Property="Margin"
-                    Value="6,2" />
-            <Setter Property="CornerRadius"
-                    Value="6" />
-            <Setter Property="HorizontalContentAlignment"
-                    Value="Stretch" />
-        </Style>
-
-        <Style Selector="TextBlock.list_item_subtitle">
-            <Setter Property="Foreground"
-                    Value="{DynamicResource AppSubtleForegroundBrush}" />
-        </Style>
-
-        <Style Selector="ListBoxItem:selected TextBlock.list_item_subtitle">
-            <Setter Property="Foreground"
-                    Value="{DynamicResource AppListItemSelectedSubtitleBrush}" />
-        </Style>
-
-        <Style Selector="Window">
-            <Setter Property="Background"
-                    Value="{DynamicResource AppBackgroundBrush}" />
-        </Style>
+        <StyleInclude Source="/Controls/EmptyStateCard/EmptyStateCard.axaml" />
+        <StyleInclude Source="/Controls/FilterTextBox/FilterTextBox.axaml" />
+        <StyleInclude Source="/Controls/MasterDetail/PageListItemActionButtons.axaml" />
+        <StyleInclude Source="/Controls/MasterDetail/PageSidebarItemCard.axaml" />
+        <StyleInclude Source="/Controls/Badges/KeyValueBadge.axaml" />
+        <StyleInclude Source="/Controls/Badges/CapabilityBadge.axaml" />
+        <StyleInclude Source="/Controls/Badges/PacketDirectionBadge.axaml" />
+        <StyleInclude Source="/Controls/CategorySidebarItem/CategorySidebarItem.axaml" />
     </Application.Styles>
 </Application>

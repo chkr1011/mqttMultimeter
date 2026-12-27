@@ -1,6 +1,6 @@
-using System.Globalization;
 using mqttMultimeter.Common;
 using mqttMultimeter.Controls.Charts;
+using mqttMultimeter.Text;
 using ReactiveUI;
 
 namespace mqttMultimeter.Pages.BrokerDashboard;
@@ -76,6 +76,8 @@ public sealed class SysMetricDetailViewModel : BaseViewModel
 
     public string? SecondaryLabel { get; }
 
+    public Func<double, string> ValueFormatter => _formatter;
+
     public bool IsPaused
     {
         get;
@@ -149,11 +151,11 @@ public sealed class SysMetricDetailViewModel : BaseViewModel
 
         if (snapshot.HasData)
         {
-            LatestText = FormatWithUnit(snapshot.Latest);
-            MinText = FormatWithUnit(snapshot.Min);
-            AvgText = FormatWithUnit(snapshot.Average);
-            P95Text = FormatWithUnit(snapshot.P95);
-            MaxText = FormatWithUnit(snapshot.Max);
+            LatestText = MetricNumberFormatter.FormatWithUnit(snapshot.Latest, Unit, _formatter);
+            MinText = MetricNumberFormatter.FormatWithUnit(snapshot.Min, Unit, _formatter);
+            AvgText = MetricNumberFormatter.FormatWithUnit(snapshot.Average, Unit, _formatter);
+            P95Text = MetricNumberFormatter.FormatWithUnit(snapshot.P95, Unit, _formatter);
+            MaxText = MetricNumberFormatter.FormatWithUnit(snapshot.Max, Unit, _formatter);
         }
         else
         {
@@ -168,13 +170,5 @@ public sealed class SysMetricDetailViewModel : BaseViewModel
         {
             SecondaryPoints = _secondarySnapshotProvider().Points;
         }
-    }
-
-    string FormatWithUnit(double value)
-    {
-        var text = _formatter(value);
-        return string.IsNullOrWhiteSpace(Unit)
-            ? text
-            : string.Format(CultureInfo.InvariantCulture, "{0} {1}", text, Unit);
     }
 }

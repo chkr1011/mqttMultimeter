@@ -10,29 +10,31 @@
         <subscriptions:SubscriptionItemViewModel />
     </Design.DataContext>
 
-    <Grid RowDefinitions="Auto,2*,Auto">
+    <Grid RowDefinitions="Auto,3*,Auto,1.6*">
         <Grid Grid.Row="0"
               ColumnDefinitions="*,Auto">
-            <TextBox Text="{Binding Name, Mode=TwoWay}"
+            <TextBox Grid.Column="0"
+                     Text="{CompiledBinding Name, Mode=TwoWay}"
+                     PlaceholderText="Subscription name"
                      Classes="page_item_name" />
 
             <!-- The buttons -->
             <StackPanel Grid.Column="1"
                         Margin="10,0,0,0"
-                        Orientation="Horizontal">
-                <Button MinWidth="100"
+                        Orientation="Horizontal"
+                        Spacing="8">
+                <Button MinWidth="0"
                         Classes="accent image_button"
-                        Command="{Binding Subscribe, Mode=OneWay}"
+                        Command="{CompiledBinding Subscribe, Mode=OneTime}"
                         IsDefault="True">
                     <StackPanel>
                         <PathIcon Data="{StaticResource checkmark_circle_regular}" />
                         <TextBlock Text="Subscribe" />
                     </StackPanel>
                 </Button>
-                <Button MinWidth="100"
-                        Margin="10,0,0,0"
-                        Classes="accent image_button"
-                        Command="{Binding Unsubscribe, Mode=OneWay}">
+                <Button MinWidth="0"
+                        Classes="image_button"
+                        Command="{CompiledBinding Unsubscribe, Mode=OneTime}">
                     <StackPanel>
                         <PathIcon Data="{StaticResource delete_regular}" />
                         <TextBlock Text="Unsubscribe" />
@@ -42,113 +44,47 @@
         </Grid>
 
         <!-- The request -->
-        <Grid RowDefinitions="Auto,Auto,Auto,*"
+        <Grid RowDefinitions="Auto,*"
               Grid.Row="1"
               Margin="0,10,0,0">
 
-            <Grid ColumnDefinitions="*,Auto"
-                  Grid.Row="0">
+            <!-- The topic -->
+            <Border Grid.Row="0"
+                    Classes="section_card"
+                    Padding="10,8">
+                <Grid ColumnDefinitions="Auto,*">
+                    <Label Grid.Column="0"
+                           Classes="caption"
+                           Margin="0,0,10,0"
+                           Content="Topic filter" />
+                    <TextBox Grid.Column="1"
+                             PlaceholderText="e.g. sensors/+/telemetry or #"
+                             VerticalAlignment="Center"
+                             Classes="code_text"
+                             Text="{CompiledBinding Topic, Mode=TwoWay}" />
+                </Grid>
+            </Border>
 
-                <!-- The topic -->
-                <TextBox Grid.Column="0"
-                         PlaceholderText="Topic"
-                         VerticalAlignment="Center"
-                         Classes="code_text"
-                         Text="{Binding Topic, Mode=TwoWay}" />
-            </Grid>
-
-            <Grid Grid.Row="1"
-                  Margin="0,5,0,0"
-                  RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto"
-                  ColumnDefinitions="Auto,*">
-                <!-- QoS -->
-                <Label Classes="caption"
-                       Grid.Column="0"
-                       Grid.Row="0"
-                       Content="Quality of Service level (QoS)" />
-                <controls:QualityOfServiceLevelSelectorView DataContext="{Binding QualityOfServiceLevel, Mode=OneWay}"
-                                                            Grid.Column="1"
-                                                            Grid.Row="0" />
-
-                <!-- No local -->
-                <Label Grid.Row="1"
-                       Grid.Column="0"
-                       Classes="caption">No local</Label>
-                <CheckBox Grid.Row="1"
-                          Grid.Column="1"
-                          IsChecked="{Binding NoLocal, Mode=TwoWay}" />
-
-                <!-- Retain as published -->
-                <Label Grid.Row="2"
-                       Grid.Column="0"
-                       Classes="caption">Retain as published</Label>
-                <CheckBox Grid.Row="2"
-                          Grid.Column="1"
-                          IsChecked="{Binding RetainAsPublished, Mode=TwoWay}" />
-
-                <!-- Retain handling -->
-                <Label Grid.Row="3"
-                       Grid.Column="0"
-                       Classes="caption">Retain handling</Label>
-                <controls:RetainHandlingSelectorView Grid.Row="3"
-                                                     Grid.Column="1"
-                                                     DataContext="{Binding RetainHandling, Mode=OneWay}" />
-
-                <!-- User properties -->
-                <Label Grid.Row="4"
-                       Grid.Column="0"
-                       Classes="caption">User Properties</Label>
-                <controls:UserPropertiesView Grid.Row="5"
-                                             Grid.Column="0"
-                                             Grid.ColumnSpan="2"
-                                             DataContext="{Binding UserProperties, Mode=OneWay}" />
-            </Grid>
-        </Grid>
-
-        <!-- The response -->
-        <controls:GroupBox Grid.Row="2"
-                           Header="Response">
-            <TabControl>
-                <!-- The general tab -->
-                <TabItem Header="General">
-                    <Grid ColumnDefinitions="Auto,*"
-                          RowDefinitions="Auto,Auto,Auto,Auto">
-                        <Label Grid.Row="0"
-                               Grid.Column="0"
-                               Classes="caption">Reason code</Label>
-                        <TextBlock Grid.Row="0"
-                                   Grid.Column="1"
-                                   Classes="value code_text"
-                                   Text="{Binding Response.ReasonCode, Mode=OneWay}" />
-                        <Label Grid.Row="1"
-                               Grid.Column="0"
-                               Classes="caption">Reason code text</Label>
-                        <TextBlock Grid.Row="1"
-                                   Grid.Column="1"
-                                   Classes="value code_text"
-                                   Text="{Binding Response.ReasonCodeText, Mode=OneWay}" />
-                        <Label Grid.Row="2"
-                               Grid.Column="0"
-                               Classes="caption">Reason string</Label>
-                        <TextBlock Grid.Row="2"
-                                   Grid.Column="1"
-                                   Classes="value code_text"
-                                   Text="{Binding Response.ReasonString, Mode=OneWay}" />
-                        <Label Grid.Row="3"
-                               Grid.Column="0"
-                               Classes="caption">Packet identifier</Label>
-                        <TextBlock Grid.Row="3"
-                                   Grid.Column="1"
-                                   Classes="value code_text"
-                                   Text="{Binding Response.PacketIdentifier, Mode=OneWay}" />
-                    </Grid>
+            <TabControl Grid.Row="1"
+                        Margin="0,8,0,0">
+                <TabItem Header="Options">
+                    <subscriptions:SubscriptionOptionsTabView />
                 </TabItem>
-                <!-- The user properties -->
                 <TabItem Header="User Properties">
-                    <controls:UserPropertiesView DataContext="{Binding Response.UserProperties, Mode=OneWay}" />
+                    <Border Margin="-10,-8,-10,-10">
+                        <controls:UserPropertiesView DataContext="{CompiledBinding UserProperties, Mode=OneWay}" />
+                    </Border>
                 </TabItem>
             </TabControl>
-        </controls:GroupBox>
+        </Grid>
+
+        <GridSplitter Grid.Row="2"
+                      Classes="response_splitter" />
+
+        <!-- The response -->
+        <subscriptions:SubscriptionResponseView Grid.Row="3"
+                                                MinHeight="100"
+                                                DataContext="{CompiledBinding Response, Mode=OneWay}" />
     </Grid>
 
 </UserControl>

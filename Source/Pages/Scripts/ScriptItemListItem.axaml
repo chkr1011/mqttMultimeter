@@ -1,0 +1,52 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:controls="clr-namespace:mqttMultimeter.Controls"
+                    xmlns:scripts="clr-namespace:mqttMultimeter.Pages.Scripts">
+
+    <DataTemplate x:Key="ScriptItemViewModelListItem"
+                  x:DataType="scripts:ScriptItemViewModel">
+
+        <Grid ColumnDefinitions="Auto,*,Auto"
+              MinHeight="40"
+              Margin="10,8">
+
+            <!-- Quick enable/disable toggle for hook scripts -->
+            <CheckBox Grid.Column="0"
+                      IsVisible="{CompiledBinding IsHook, Mode=OneWay}"
+                      IsChecked="{CompiledBinding IsEnabled, Mode=TwoWay}"
+                      VerticalAlignment="Center"
+                      Margin="0,0,8,0"
+                      ToolTip.Tip="Enable or disable this script hook" />
+
+            <StackPanel Grid.Column="1"
+                        VerticalAlignment="Center">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Grid.Column="0"
+                               Text="{CompiledBinding Name, Mode=OneWay}"
+                               FontWeight="SemiBold"
+                               TextTrimming="CharacterEllipsis"
+                               VerticalAlignment="Center" />
+
+                    <Border Grid.Column="1"
+                            Classes="badge"
+                            Margin="6,0,0,0"
+                            VerticalAlignment="Center">
+                        <TextBlock Text="{CompiledBinding BadgeText, Mode=OneWay}" />
+                    </Border>
+                </Grid>
+
+                <TextBlock Margin="0,3,0,0"
+                           FontSize="11.5"
+                           TextTrimming="CharacterEllipsis"
+                           ToolTip.Tip="{CompiledBinding SubtitleText, Mode=OneWay}"
+                           Classes="code_text list_item_subtitle"
+                           Text="{CompiledBinding SubtitleText, Mode=OneWay}" />
+            </StackPanel>
+
+            <controls:PageListItemActionButtons Grid.Column="2"
+                                                ItemsList="{CompiledBinding OwnerPage.Items, Mode=OneTime}"
+                                                Item="{CompiledBinding}" />
+        </Grid>
+    </DataTemplate>
+
+</ResourceDictionary>

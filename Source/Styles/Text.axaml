@@ -1,12 +1,11 @@
 ﻿<Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:avaloniaEdit="https://github.com/avaloniaui/avaloniaedit">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Design.PreviewWith>
         <Border Padding="20" />
     </Design.PreviewWith>
 
     <Styles.Resources>
-        <x:Double x:Key="TextControlThemeMinHeight">28</x:Double>
+        <x:Double x:Key="TextControlThemeMinHeight">32</x:Double>
     </Styles.Resources>
 
     <Style Selector="TextBlock">
@@ -20,39 +19,43 @@
     </Style>
 
     <Style Selector="TextBox">
+        <Setter Property="MinHeight"
+                Value="32" />
         <Setter Property="VerticalContentAlignment"
                 Value="Center" />
         <Setter Property="Padding"
                 Value="8,5" />
     </Style>
 
-    <Style Selector="NumericUpDown">
-        <Setter Property="VerticalContentAlignment"
+    <Style Selector="TextBox.value">
+        <Setter Property="Height"
+                Value="32" />
+        <Setter Property="VerticalAlignment"
                 Value="Center" />
     </Style>
 
-    <Style Selector="TextBox.code_text">
-        <Setter Property="FontFamily"
-                Value="{StaticResource MonospaceFontFamily}" />
-    </Style>
-    
-    <Style Selector="NumericUpDown.code_text">
-        <Setter Property="FontFamily"
-                Value="{StaticResource MonospaceFontFamily}" />
-    </Style>
-
-    <Style Selector="TextBlock.code_text">
-        <Setter Property="FontFamily"
-                Value="{StaticResource MonospaceFontFamily}" />
-    </Style>
-    
-    <Style Selector="Label.code_text">
-        <Setter Property="FontFamily"
-                Value="{StaticResource MonospaceFontFamily}" />
+    <Style Selector="TextBox[AcceptsReturn=True]">
+        <Setter Property="Height"
+                Value="NaN" />
+        <Setter Property="VerticalAlignment"
+                Value="Stretch" />
+        <Setter Property="VerticalContentAlignment"
+                Value="Top" />
     </Style>
 
-    <Style Selector="avaloniaEdit|TextEditor.code_text">
-        <Setter Property="FontFamily"
+    <Style Selector="TextBox.revealPasswordButton ToggleButton">
+        <Setter Property="MinHeight"
+                Value="0" />
+        <Setter Property="Height"
+                Value="24" />
+        <Setter Property="Padding"
+                Value="6,0" />
+        <Setter Property="VerticalAlignment"
+                Value="Center" />
+    </Style>
+
+    <Style Selector=":is(Control).code_text">
+        <Setter Property="TextElement.FontFamily"
                 Value="{StaticResource MonospaceFontFamily}" />
     </Style>
 </Styles>

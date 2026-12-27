@@ -1,0 +1,32 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:mqttMultimeter.Controls">
+
+    <Style Selector="controls|FilterTextBox">
+        <Setter Property="MinHeight"
+                Value="26" />
+        <Setter Property="Template">
+            <ControlTemplate TargetType="{x:Type controls:FilterTextBox}">
+                <Grid>
+                    <TextBox Classes="tool_bar_text_box"
+                             Margin="0"
+                             MinHeight="{TemplateBinding MinHeight}"
+                             Padding="8,4,26,4"
+                             PlaceholderText="{TemplateBinding PlaceholderText}"
+                             Text="{CompiledBinding Text, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}" />
+                    <Button x:Name="PART_ClearButton"
+                            Classes="tool_bar_button"
+                            Width="20"
+                            Height="20"
+                            Margin="0,0,4,0"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center"
+                            ToolTip.Tip="Clear filter"
+                            IsVisible="{TemplateBinding HasText}"
+                            Content="✕"
+                            FontSize="10" />
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+</Styles>

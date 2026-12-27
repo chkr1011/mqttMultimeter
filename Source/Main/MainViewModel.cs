@@ -9,6 +9,7 @@ using mqttMultimeter.Pages.Info;
 using mqttMultimeter.Pages.Log;
 using mqttMultimeter.Pages.PacketInspector;
 using mqttMultimeter.Pages.Publish;
+using mqttMultimeter.Pages.Scripts;
 using mqttMultimeter.Pages.Settings;
 using mqttMultimeter.Pages.Subscriptions;
 using mqttMultimeter.Pages.TopicExplorer;
@@ -27,7 +28,7 @@ public sealed class MainViewModel : BaseViewModel
     readonly IMqttClientService _mqttClientService;
     readonly ThemeService _themeService;
     readonly AppUpdateService _appUpdateService;
-    readonly Queue<object> _pendingOverlays = new();
+    readonly OverlayQueueController _overlayQueue = new();
 
     DispatcherTimer? _counterTimer;
     bool _hasShownStartupUpdateDialog;
@@ -36,6 +37,7 @@ public sealed class MainViewModel : BaseViewModel
     public MainViewModel(ConnectionPageViewModel connectionPage,
         PublishPageViewModel publishPage,
         SubscriptionsPageViewModel subscriptionsPage,
+        ScriptsPageViewModel scriptsPage,
         InflightPageViewModel inflightPage,
         TopicExplorerPageViewModel topicExplorerPage,
         BrokerDashboardPageViewModel brokerDashboardPage,
@@ -54,6 +56,7 @@ public sealed class MainViewModel : BaseViewModel
         ConnectionPage = AttachEvents(connectionPage);
         PublishPage = AttachEvents(publishPage);
         SubscriptionsPage = AttachEvents(subscriptionsPage);
+        ScriptsPage = AttachEvents(scriptsPage);
         InflightPage = AttachEvents(inflightPage);
         TopicExplorerPage = AttachEvents(topicExplorerPage);
         BrokerDashboardPage = AttachEvents(brokerDashboardPage);
@@ -73,6 +76,7 @@ public sealed class MainViewModel : BaseViewModel
 
         _themeService.ThemeChanged += OnThemeChanged;
         _appUpdateService.UpdateCheckCompleted += OnUpdateCheckCompleted;
+        _overlayQueue.CurrentContentChanged += (_, _) => OverlayContent = _overlayQueue.CurrentContent;
         InfoPage.ShowUpdateDialogRequested += OnShowUpdateDialogRequested;
         SettingsPage.ShowUpdateDialogRequested += OnShowUpdateDialogRequested;
 
@@ -146,6 +150,8 @@ public sealed class MainViewModel : BaseViewModel
 
     public PublishPageViewModel PublishPage { get; }
 
+    public ScriptsPageViewModel ScriptsPage { get; }
+
     public SubscriptionsPageViewModel SubscriptionsPage { get; }
 
     public TopicExplorerPageViewModel TopicExplorerPage { get; }
@@ -205,46 +211,9 @@ public sealed class MainViewModel : BaseViewModel
         ShowDroppedCounter = _mqttClientService.IsDroppingMessagesOnOverload;
     }
 
-    public void ShowOverlay(object content)
-    {
-        ArgumentNullException.ThrowIfNull(content);
+    public void ShowOverlay(object content) => _overlayQueue.Show(content);
 
-        if (OverlayContent is null)
-        {
-            OverlayContent = content;
-            return;
-        }
-
-        if (ReferenceEquals(OverlayContent, content) || _pendingOverlays.Contains(content))
-        {
-            return;
-        }
-
-        _pendingOverlays.Enqueue(content);
-    }
-
-    public void CloseOverlay(object content)
-    {
-        ArgumentNullException.ThrowIfNull(content);
-
-        if (ReferenceEquals(OverlayContent, content))
-        {
-            OverlayContent = _pendingOverlays.Count > 0 ? _pendingOverlays.Dequeue() : null;
-            return;
-        }
-
-        if (_pendingOverlays.Count == 0)
-        {
-            return;
-        }
-
-        var remaining = _pendingOverlays.Where(item => !ReferenceEquals(item, content)).ToList();
-        _pendingOverlays.Clear();
-        foreach (var item in remaining)
-        {
-            _pendingOverlays.Enqueue(item);
-        }
-    }
+    public void CloseOverlay(object content) => _overlayQueue.Close(content);
 
     public void ShowUpdateAvailableDialog()
     {
