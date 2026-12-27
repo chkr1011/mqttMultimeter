@@ -1,10 +1,7 @@
-﻿using System.Collections.Concurrent;
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Reactive.Disposables;
 using System.Reactive.Linq;
 using Avalonia.Controls;
-using Avalonia.Controls.Models.TreeDataGrid;
-using Avalonia.Controls.Selection;
 using Avalonia.Threading;
 using DynamicData;
 using DynamicData.Binding;
@@ -24,47 +21,26 @@ public sealed partial class TopicExplorerPageViewModel : BasePageViewModel
     public const int DefaultMaxMessagesPerTopic = 100;
     public const int DefaultMaxTrackedTopics = 5000;
 
-    /// <summary>
-    /// Result of <see cref="PrepareBatchInserts"/> (Phase 1, stream thread).
-    /// Carries deferred SourceList additions and the leaf-node / message pairs
-    /// for <see cref="FlushBatchInserts"/> (Phase 2, UI thread).
-    /// </summary>
-    sealed record BatchInsertResult(
-        Dictionary<SourceList<TopicExplorerTreeNodeViewModel>, List<TopicExplorerTreeNodeViewModel>> PendingAdds,
-        List<(TopicExplorerTreeNodeViewModel Node, MqttApplicationMessage Message)> MessageUpdates,
-        bool TopicLimitReached);
-
     readonly IMqttClientService _mqttClientService;
     readonly ILogger<TopicExplorerPageViewModel> _logger;
-
-    /// <summary>
-    /// O(1) root-level segment lookup. Thread-safe for stream-thread reads.
-    /// Each child node carries its own <see cref="TopicExplorerTreeNodeViewModel.ChildLookup"/>
-    /// forming a trie so we never need a global flat dictionary.
-    /// </summary>
-    readonly ConcurrentDictionary<string, TopicExplorerTreeNodeViewModel> _rootLookup = new();
-    readonly SourceList<TopicExplorerTreeNodeViewModel> _rootNodes = new();
-    readonly HashSet<string> _mutedPrefixSet = new(StringComparer.Ordinal);
+    readonly TopicExplorerTrieStore _trieStore = new();
+    readonly TopicExplorerFilterController _filterController = new();
+    readonly TopicExplorerRetainedService _retainedService;
+    readonly TopicExplorerTreeGridAdapter _treeGridAdapter;
     readonly CompositeDisposable _subscriptions = new();
 
     CompositeDisposable _streamCleanup = new();
-    HierarchicalTreeDataGridSource<TopicExplorerTreeNodeViewModel>? _treeSource;
-    TopicExplorerFilterMatcher? _activeMatcher;
     DispatcherTimer? _relativeAgeTimer;
-
-    string[] _mutedPrefixesSnapshot = [];
-    int _trackedTopicCountBacking;
 
     public TopicExplorerPageViewModel(
         IMqttClientService mqttClientService,
         ILogger<TopicExplorerPageViewModel> logger)
     {
-        ArgumentNullException.ThrowIfNull(mqttClientService);
-
-        _mqttClientService = mqttClientService;
+        _mqttClientService = mqttClientService ?? throw new ArgumentNullException(nameof(mqttClientService));
         _logger = logger;
+        _retainedService = new TopicExplorerRetainedService(mqttClientService);
 
-        _subscriptions.Add(_rootNodes.Connect()
+        _subscriptions.Add(_trieStore.RootNodes.Connect()
             .AutoRefresh(t => t.IsVisibleInTree)
             .Filter(t => t.IsVisibleInTree)
             .Sort(SortExpressionComparer<TopicExplorerTreeNodeViewModel>.Ascending(t => t.Name))
@@ -77,8 +53,8 @@ public sealed partial class TopicExplorerPageViewModel : BasePageViewModel
             }));
 
         Nodes = bindingData;
+        _treeGridAdapter = new TopicExplorerTreeGridAdapter(Nodes, selected => SelectedNode = selected);
 
-        // Debounce real-time search input so large trees remain responsive while typing.
         _subscriptions.Add(ReactiveUI.Primitives.LinqExtensions.ObserveOn(
                 this.WhenAnyValue(x => x.SearchText)
                     .Skip(1)
@@ -86,11 +62,9 @@ public sealed partial class TopicExplorerPageViewModel : BasePageViewModel
                 RxSchedulers.MainThreadScheduler)
             .Subscribe(_ => ApplyFilterAndMute()));
 
-        // Subscribe to session events for reactive stream lifecycle
         _mqttClientService.MessageStreamConnected += OnMessageStreamConnected;
         _mqttClientService.MessageStreamDisconnected += OnMessageStreamDisconnected;
 
-        // Start recording by default
         IsRecordingEnabled = true;
     }
 
@@ -98,7 +72,7 @@ public sealed partial class TopicExplorerPageViewModel : BasePageViewModel
 
     public event Action<string, string?>? QuickPublishRequested;
 
-    public bool HasNodes => _rootNodes.Count > 0;
+    public bool HasNodes => _trieStore.HasNodes;
 
     public bool HasVisibleNodes => Nodes.Count > 0;
 
@@ -118,14 +92,11 @@ public sealed partial class TopicExplorerPageViewModel : BasePageViewModel
 
     public ReadOnlyObservableCollection<TopicExplorerTreeNodeViewModel> Nodes { get; }
 
-    public ObservableCollection<string> MutedPrefixes { get; } = [];
+    public ObservableCollection<string> MutedPrefixes => _filterController.MutedPrefixes;
 
-    public bool HasMutedSubtrees => MutedPrefixes.Count > 0;
+    public bool HasMutedSubtrees => _filterController.HasMutedSubtrees;
 
-    public string MutedSummaryText =>
-        MutedPrefixes.Count == 1
-            ? "1 muted subtree"
-            : $"{MutedPrefixes.Count} muted subtrees";
+    public string MutedSummaryText => _filterController.MutedSummaryText;
 
     public string SearchText
     {
@@ -162,13 +133,12 @@ public sealed partial class TopicExplorerPageViewModel : BasePageViewModel
         get => (int)FilterMode;
         set
         {
-            var mode = value switch
+            FilterMode = value switch
             {
                 1 => TopicExplorerFilterMode.MqttWildcard,
                 2 => TopicExplorerFilterMode.Regex,
                 _ => TopicExplorerFilterMode.Substring
             };
-            FilterMode = mode;
         }
     }
 
@@ -236,7 +206,7 @@ public sealed partial class TopicExplorerPageViewModel : BasePageViewModel
             }
 
             this.RaiseAndSetIfChanged(ref field, clamped);
-            EnforceHistoryLimitOnAllNodes(clamped);
+            _trieStore.EnforceHistoryLimitOnAllNodes(clamped);
         }
     } = DefaultMaxMessagesPerTopic;
 
@@ -296,10 +266,6 @@ public sealed partial class TopicExplorerPageViewModel : BasePageViewModel
     public string TopicLimitWarningText =>
         $"Tracked topic limit reached ({MaxTrackedTopics:N0}). Existing topics continue updating, but new topics are ignored.";
 
-    /// <summary>
-    /// The currently selected item's view model, or null when nothing is selected.
-    /// Updated whenever <see cref="SelectedNode"/> changes.
-    /// </summary>
     public TopicExplorerItemViewModel? SelectedItem
     {
         get;
@@ -323,11 +289,7 @@ public sealed partial class TopicExplorerPageViewModel : BasePageViewModel
     public bool CanDeleteRetainedForSelection =>
         SelectedNode?.HasRetainedInSubtree == true || (SelectedNode is null && HasAnyRetainedTopics);
 
-    /// <summary>
-    /// The HierarchicalTreeDataGridSource backing the TreeDataGrid control.
-    /// Built lazily when accessed by the UI thread and kept in sync by observing the root nodes collection.
-    /// </summary>
-    public HierarchicalTreeDataGridSource<TopicExplorerTreeNodeViewModel> TreeSource => _treeSource ??= BuildTreeSource();
+    public HierarchicalTreeDataGridSource<TopicExplorerTreeNodeViewModel> TreeSource => _treeGridAdapter.TreeSource;
 
     public bool TrackLatestMessageOnly
     {
@@ -337,9 +299,7 @@ public sealed partial class TopicExplorerPageViewModel : BasePageViewModel
 
     public void Clear()
     {
-        _rootNodes.Clear();
-        _rootLookup.Clear();
-        Interlocked.Exchange(ref _trackedTopicCountBacking, 0);
+        _trieStore.Clear();
 
         TrackedTopicCount = 0;
         TotalReceivedMessages = 0;
@@ -360,110 +320,75 @@ public sealed partial class TopicExplorerPageViewModel : BasePageViewModel
         ApplyFilterAndMute();
     }
 
-    public void ApplyFilterNow()
-    {
-        ApplyFilterAndMute();
-    }
+    public void ApplyFilterNow() => ApplyFilterAndMute();
 
-    public void CollapseAll()
-    {
-        _treeSource?.CollapseAll();
-    }
+    public void CollapseAll() => _treeGridAdapter.CollapseAll();
 
     public void IncreaseTopicLimit()
     {
-        MaxTrackedTopics = MaxTrackedTopics <= 0 ? DefaultMaxTrackedTopics * 2 : Math.Min(100000, MaxTrackedTopics + 5000);
+        MaxTrackedTopics = MaxTrackedTopics <= 0
+            ? DefaultMaxTrackedTopics * 2
+            : Math.Min(100000, MaxTrackedTopics + 5000);
     }
 
     public void MuteSubtree(string fullPath)
     {
-        if (string.IsNullOrWhiteSpace(fullPath))
+        if (!_filterController.MuteSubtree(fullPath, out _))
         {
             return;
         }
 
-        var normalized = fullPath.Trim();
-        if (!_mutedPrefixSet.Add(normalized))
-        {
-            return;
-        }
-
-        MutedPrefixes.Add(normalized);
-        UpdateMutedSnapshot();
-
-        if (SelectedNode is not null && IsTopicMuted(SelectedNode.FullPath, _mutedPrefixesSnapshot))
+        if (SelectedNode is not null &&
+            TopicExplorerFilterController.IsTopicMuted(SelectedNode.FullPath, _filterController.MutedPrefixesSnapshot))
         {
             SelectedNode = null;
         }
 
-        this.RaisePropertyChanged(nameof(HasMutedSubtrees));
-        this.RaisePropertyChanged(nameof(MutedSummaryText));
-
+        RaiseMutedPropertiesChanged();
         ApplyFilterAndMute();
     }
 
     public void UnmuteSubtree(string fullPath)
     {
-        if (string.IsNullOrWhiteSpace(fullPath))
+        if (!_filterController.UnmuteSubtree(fullPath))
         {
             return;
         }
 
-        if (!_mutedPrefixSet.Remove(fullPath))
-        {
-            return;
-        }
-
-        MutedPrefixes.Remove(fullPath);
-        UpdateMutedSnapshot();
-
-        this.RaisePropertyChanged(nameof(HasMutedSubtrees));
-        this.RaisePropertyChanged(nameof(MutedSummaryText));
-
+        RaiseMutedPropertiesChanged();
         ApplyFilterAndMute();
     }
 
     public void UnmuteAll()
     {
-        if (_mutedPrefixSet.Count == 0)
+        if (!_filterController.UnmuteAll())
         {
             return;
         }
 
-        _mutedPrefixSet.Clear();
-        MutedPrefixes.Clear();
-        UpdateMutedSnapshot();
-
-        this.RaisePropertyChanged(nameof(HasMutedSubtrees));
-        this.RaisePropertyChanged(nameof(MutedSummaryText));
-
+        RaiseMutedPropertiesChanged();
         ApplyFilterAndMute();
     }
 
     public void QuickPublish(string topic, string? payload = null)
     {
-        if (string.IsNullOrWhiteSpace(topic))
+        if (!string.IsNullOrWhiteSpace(topic))
         {
-            return;
+            QuickPublishRequested?.Invoke(topic, payload);
         }
-
-        QuickPublishRequested?.Invoke(topic, payload);
     }
 
     public void QuickPublishSelectedNode()
     {
-        if (SelectedNode is null)
+        if (SelectedNode is not null)
         {
-            return;
+            QuickPublish(SelectedNode.FullPath, SelectedNode.Item.LatestPayloadText);
         }
-
-        QuickPublish(SelectedNode.FullPath, SelectedNode.Item.LatestPayloadText);
     }
 
     public void DeleteRetainedMessage(InflightPageItemViewModel item)
     {
         ArgumentNullException.ThrowIfNull(item);
-
         DeleteRetainedTopic(item.Topic, item.QualityOfServiceLevel);
     }
 
@@ -486,8 +411,12 @@ public sealed partial class TopicExplorerPageViewModel : BasePageViewModel
 
         try
         {
-            await PublishEmptyRetainedAsync(topic, qos, cancellationToken).ConfigureAwait(true);
-            ClearRetainedIndicatorForTopic(topic);
+            await _retainedService.PublishEmptyRetainedAsync(topic, qos, cancellationToken).ConfigureAwait(true);
+            var node = _trieStore.FindNodeByTopic(topic);
+            if (node is not null)
+            {
+                DecrementRetainedIfCleared(node);
+            }
         }
         catch (Exception exception)
         {
@@ -507,20 +436,18 @@ public sealed partial class TopicExplorerPageViewModel : BasePageViewModel
             return;
         }
 
-        var candidates = CollectRetainedCandidates(_rootNodes.Items);
-        if (candidates.Count == 0)
+        var candidates = TopicExplorerRetainedService.CollectRetainedCandidates(_trieStore.RootNodes.Items);
+        if (candidates.Count > 0)
         {
-            return;
+            OpenRecursiveDeleteDialog("#", candidates);
         }
-
-        OpenRecursiveDeleteDialog("#", candidates);
     }
 
     public void RequestDeleteRetainedForNode(TopicExplorerTreeNodeViewModel node)
     {
         ArgumentNullException.ThrowIfNull(node);
 
-        var candidates = CollectRetainedCandidates([node]);
+        var candidates = TopicExplorerRetainedService.CollectRetainedCandidates([node]);
         if (candidates.Count == 0)
         {
             return;
@@ -532,45 +459,23 @@ public sealed partial class TopicExplorerPageViewModel : BasePageViewModel
 
     public void ExpandSelectedTree()
     {
-        if (SelectedNode is null)
+        if (SelectedNode is not null)
         {
-            return;
+            _treeGridAdapter.ExpandSubtree(SelectedNode);
         }
-
-        ExpandSubtree(SelectedNode);
     }
 
     public void ExpandNodeSubtree(TopicExplorerTreeNodeViewModel node)
     {
         ArgumentNullException.ThrowIfNull(node);
-        ExpandSubtree(node);
+        _treeGridAdapter.ExpandSubtree(node);
     }
 
-    public void ToggleNodeExpanded(TopicExplorerTreeNodeViewModel node)
-    {
-        ArgumentNullException.ThrowIfNull(node);
-
-        if (_treeSource is null || node.Nodes.Count == 0)
-        {
-            return;
-        }
-
-        for (var i = 0; i < _treeSource.Rows.Count; i++)
-        {
-            if (_treeSource.Rows[i] is HierarchicalRow<TopicExplorerTreeNodeViewModel> row
-                && row.Model == node)
-            {
-                row.IsExpanded = !row.IsExpanded;
-                node.IsExpanded = row.IsExpanded;
-                return;
-            }
-        }
-    }
+    public void ToggleNodeExpanded(TopicExplorerTreeNodeViewModel node) => _treeGridAdapter.ToggleNodeExpanded(node);
 
     public void RepeatMessage(InflightPageItemViewModel item)
     {
         ArgumentNullException.ThrowIfNull(item);
-
         RepeatMessageRequested?.Invoke(item);
     }
 
@@ -579,29 +484,17 @@ public sealed partial class TopicExplorerPageViewModel : BasePageViewModel
         IsRecordingEnabled = !IsRecordingEnabled;
     }
 
-    internal void RefreshRelativeAges(DateTime now)
+    internal void RefreshRelativeAges(DateTime now) => _trieStore.RefreshAllRelativeAges(now);
+
+    void RaiseMutedPropertiesChanged()
     {
-        foreach (var root in _rootNodes.Items)
-        {
-            RefreshRelativeAgesRecursive(root, now);
-        }
+        this.RaisePropertyChanged(nameof(HasMutedSubtrees));
+        this.RaisePropertyChanged(nameof(MutedSummaryText));
     }
 
     void OpenRecursiveDeleteDialog(string branchDisplay, IReadOnlyList<RetainedTopicCandidate> candidates)
     {
-        var dialog = new RecursiveDeleteRetainedViewModel(
-            branchDisplay,
-            candidates,
-            (candidate, token) => PublishEmptyRetainedAsync(candidate.Topic, candidate.QualityOfServiceLevel, token),
-            node =>
-            {
-                if (node.MarkRetainedCleared())
-                {
-                    TotalRetainedTopics = Math.Max(0, TotalRetainedTopics - 1);
-                    this.RaisePropertyChanged(nameof(CanDeleteRetainedForSelection));
-                }
-            });
-
+        var dialog = _retainedService.CreateRecursiveDeleteDialog(branchDisplay, candidates, DecrementRetainedIfCleared);
         dialog.CloseRequested += (_, _) =>
         {
             if (ReferenceEquals(OverlayContent, dialog))
@@ -613,450 +506,53 @@ public sealed partial class TopicExplorerPageViewModel : BasePageViewModel
         OverlayContent = dialog;
     }
 
-    Task PublishEmptyRetainedAsync(string topic, MqttQualityOfServiceLevel qos, CancellationToken cancellationToken)
+    void DecrementRetainedIfCleared(TopicExplorerTreeNodeViewModel node)
     {
-        var message = new MqttApplicationMessageBuilder()
-            .WithTopic(topic)
-            .WithQualityOfServiceLevel(qos)
-            .WithRetainFlag(true)
-            .WithPayload(ArraySegment<byte>.Empty)
-            .Build();
-
-        return _mqttClientService.Publish(message, cancellationToken);
-    }
-
-    void ClearRetainedIndicatorForTopic(string topic)
-    {
-        var node = FindNodeByTopic(topic);
-        if (node is not null && node.MarkRetainedCleared())
+        if (node.MarkRetainedCleared())
         {
             TotalRetainedTopics = Math.Max(0, TotalRetainedTopics - 1);
             this.RaisePropertyChanged(nameof(CanDeleteRetainedForSelection));
         }
     }
 
-    TopicExplorerTreeNodeViewModel? FindNodeByTopic(string topic)
-    {
-        var segments = topic.Split('/');
-        TopicExplorerTreeNodeViewModel? current = null;
-
-        foreach (var segment in segments)
-        {
-            var lookup = current?.ChildLookup ?? _rootLookup;
-            if (!lookup.TryGetValue(segment, out var child))
-            {
-                return null;
-            }
-
-            current = child;
-        }
-
-        return current;
-    }
-
-    static List<RetainedTopicCandidate> CollectRetainedCandidates(IEnumerable<TopicExplorerTreeNodeViewModel> roots)
-    {
-        var now = DateTime.Now;
-        var results = new List<RetainedTopicCandidate>();
-
-        void Walk(TopicExplorerTreeNodeViewModel node)
-        {
-            if (node.Item.IsRetained)
-            {
-                var updated = node.Item.LastUpdateTimestamp ?? now;
-                results.Add(new RetainedTopicCandidate(
-                    node,
-                    node.FullPath,
-                    node.Item.CurrentPayloadPreview ?? string.Empty,
-                    updated,
-                    RelativeAgeFormatter.Format(updated, now),
-                    node.Item.LatestApplicationMessage?.QualityOfServiceLevel ?? MqttQualityOfServiceLevel.AtMostOnce,
-                    node.Item.LatestApplicationMessage));
-            }
-
-            foreach (var child in node.NodesSource.Items)
-            {
-                Walk(child);
-            }
-        }
-
-        foreach (var root in roots)
-        {
-            Walk(root);
-        }
-
-        results.Sort((a, b) => string.Compare(a.Topic, b.Topic, StringComparison.Ordinal));
-        return results;
-    }
-
     void ApplyFilterAndMute()
     {
-        if (!TopicExplorerFilterMatcher.TryCreate(SearchText, FilterMode, SearchPayload, out var matcher, out var error))
+        if (!_filterController.TryApplyFilterAndMute(
+                _trieStore.RootNodes.Items,
+                SearchText,
+                FilterMode,
+                SearchPayload,
+                ShowRetainedOnly,
+                out var error))
         {
-            _activeMatcher = null;
             FilterError = error;
             return;
         }
 
         FilterError = null;
-        _activeMatcher = matcher;
-
-        var muted = Volatile.Read(ref _mutedPrefixesSnapshot);
-
-        foreach (var root in _rootNodes.Items)
-        {
-            EvaluateVisibilityRecursive(root, matcher, ShowRetainedOnly, muted, parentMuted: false);
-        }
-
         this.RaisePropertyChanged(nameof(HasVisibleNodes));
         this.RaisePropertyChanged(nameof(ShowNoMatchesOverlay));
 
         if (IsFilterActive)
         {
-            ExpandMatchingPaths();
+            _treeGridAdapter.ExpandMatchingPaths();
         }
     }
 
-    static bool EvaluateVisibilityRecursive(
-        TopicExplorerTreeNodeViewModel node,
-        TopicExplorerFilterMatcher? matcher,
-        bool retainedOnly,
-        string[] mutedPrefixes,
-        bool parentMuted)
+    void FlushBatchInserts(TopicExplorerBatchInsertResult result)
     {
-        var isMuted = parentMuted || IsPrefixExactMatch(node.FullPath, mutedPrefixes);
-        node.IsMuted = isMuted;
-
-        if (isMuted)
-        {
-            node.IsDirectMatch = false;
-            node.IsVisibleInTree = false;
-            foreach (var child in node.NodesSource.Items)
-            {
-                EvaluateVisibilityRecursive(child, matcher, retainedOnly, mutedPrefixes, parentMuted: true);
-            }
-
-            return false;
-        }
-
-        var anyChildVisible = false;
-        foreach (var child in node.NodesSource.Items)
-        {
-            if (EvaluateVisibilityRecursive(child, matcher, retainedOnly, mutedPrefixes, parentMuted: false))
-            {
-                anyChildVisible = true;
-            }
-        }
-
-        if (matcher is null && !retainedOnly)
-        {
-            node.IsDirectMatch = false;
-            node.IsVisibleInTree = true;
-            return true;
-        }
-
-        var matchesRetained = !retainedOnly || node.Item.IsRetained;
-        var matchesQuery = matcher is null || matcher.IsMatch(node.FullPath, node.Item.LatestPayloadText);
-        var isDirectMatch = matchesRetained && matchesQuery && (node.HasReceivedOwnMessage || (!retainedOnly && matcher is not null));
-
-        node.IsDirectMatch = isDirectMatch;
-        node.IsVisibleInTree = isDirectMatch || anyChildVisible;
-        return node.IsVisibleInTree;
-    }
-
-    void UpdateNodeVisibilityOnInsert(TopicExplorerTreeNodeViewModel leaf)
-    {
-        var muted = Volatile.Read(ref _mutedPrefixesSnapshot);
-        if (IsTopicMuted(leaf.FullPath, muted))
-        {
-            leaf.IsMuted = true;
-            leaf.IsDirectMatch = false;
-            leaf.IsVisibleInTree = false;
-            return;
-        }
-
-        if (_activeMatcher is null && !ShowRetainedOnly)
-        {
-            var current = leaf;
-            while (current is not null)
-            {
-                current.IsMuted = false;
-                current.IsDirectMatch = false;
-                current.IsVisibleInTree = true;
-                current = current.Parent;
-            }
-
-            return;
-        }
-
-        var matchesRetained = !ShowRetainedOnly || leaf.Item.IsRetained;
-        var matchesQuery = _activeMatcher is null || _activeMatcher.IsMatch(leaf.FullPath, leaf.Item.LatestPayloadText);
-        var isDirectMatch = matchesRetained && matchesQuery;
-
-        leaf.IsDirectMatch = isDirectMatch;
-
-        var hasVisibleChild = false;
-        foreach (var child in leaf.NodesSource.Items)
-        {
-            if (child.IsVisibleInTree)
-            {
-                hasVisibleChild = true;
-                break;
-            }
-        }
-
-        leaf.IsVisibleInTree = isDirectMatch || hasVisibleChild;
-
-        if (leaf.IsVisibleInTree)
-        {
-            var ancestor = leaf.Parent;
-            while (ancestor is not null)
-            {
-                ancestor.IsVisibleInTree = true;
-                ancestor = ancestor.Parent;
-            }
-        }
-    }
-
-    void ExpandMatchingPaths()
-    {
-        if (_treeSource is null)
-        {
-            return;
-        }
-
-        // Expand visible parent rows that have visible children so matching leaf topics are shown in context.
-        for (var i = 0; i < _treeSource.Rows.Count; i++)
-        {
-            if (_treeSource.Rows[i] is HierarchicalRow<TopicExplorerTreeNodeViewModel> row
-                && row.Model.Nodes.Count > 0
-                && !row.IsExpanded)
-            {
-                row.IsExpanded = true;
-            }
-        }
-    }
-
-    void EnforceHistoryLimitOnAllNodes(int limit)
-    {
-        void Walk(TopicExplorerTreeNodeViewModel node)
-        {
-            node.Item.EnforceHistoryLimit(limit);
-            foreach (var child in node.NodesSource.Items)
-            {
-                Walk(child);
-            }
-        }
-
-        foreach (var root in _rootNodes.Items)
-        {
-            Walk(root);
-        }
-    }
-
-    void UpdateMutedSnapshot()
-    {
-        var snapshot = _mutedPrefixSet.Count == 0 ? [] : _mutedPrefixSet.ToArray();
-        Volatile.Write(ref _mutedPrefixesSnapshot, snapshot);
-    }
-
-    static bool IsPrefixExactMatch(string fullPath, string[] mutedPrefixes)
-    {
-        for (var i = 0; i < mutedPrefixes.Length; i++)
-        {
-            if (string.Equals(fullPath, mutedPrefixes[i], StringComparison.Ordinal))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    static bool IsTopicMuted(string fullTopic, string[] mutedPrefixes)
-    {
-        for (var i = 0; i < mutedPrefixes.Length; i++)
-        {
-            var prefix = mutedPrefixes[i];
-            if (string.Equals(fullTopic, prefix, StringComparison.Ordinal))
-            {
-                return true;
-            }
-
-            if (fullTopic.Length > prefix.Length
-                && fullTopic[prefix.Length] == '/'
-                && fullTopic.StartsWith(prefix, StringComparison.Ordinal))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /// <summary>
-    /// Walks the topic path through the trie (root lookup → child lookups)
-    /// creating missing nodes on the fly. New nodes are staged in
-    /// <paramref name="pendingAdds"/> for deferred <c>Edit()</c> on the UI thread.
-    /// Returns null if the maximum tracked topic cap has been reached for a new topic.
-    /// </summary>
-    TopicExplorerTreeNodeViewModel? ResolveOrCreateLeaf(
-        string[] segments,
-        Dictionary<SourceList<TopicExplorerTreeNodeViewModel>, List<TopicExplorerTreeNodeViewModel>> pendingAdds,
-        HashSet<TopicExplorerTreeNodeViewModel> newlyCountedInBatch,
-        int maxTrackedTopics,
-        ref bool limitReached)
-    {
-        // Fast check: if a topic cap is active, check whether this topic already exists before creating nodes.
-        if (maxTrackedTopics > 0 && Volatile.Read(ref _trackedTopicCountBacking) >= maxTrackedTopics)
-        {
-            TopicExplorerTreeNodeViewModel? existing = null;
-            var foundAll = true;
-            for (var i = 0; i < segments.Length; i++)
-            {
-                var lookup = existing?.ChildLookup ?? _rootLookup;
-                if (!lookup.TryGetValue(segments[i], out var next))
-                {
-                    foundAll = false;
-                    break;
-                }
-
-                existing = next;
-            }
-
-            if (!foundAll || existing is null || (!existing.HasReceivedOwnMessage && !newlyCountedInBatch.Contains(existing)))
-            {
-                limitReached = true;
-                return null;
-            }
-
-            return existing;
-        }
-
-        TopicExplorerTreeNodeViewModel? current = null;
-
-        for (var i = 0; i < segments.Length; i++)
-        {
-            var segment = segments[i];
-            var lookup = current?.ChildLookup ?? _rootLookup;
-
-            if (!lookup.TryGetValue(segment, out var child))
-            {
-                child = new TopicExplorerTreeNodeViewModel(segment, current, this);
-                lookup[segment] = child;
-
-                var target = current?.NodesSource ?? _rootNodes;
-                if (!pendingAdds.TryGetValue(target, out var list))
-                {
-                    list = [];
-                    pendingAdds[target] = list;
-                }
-
-                list.Add(child);
-            }
-
-            current = child;
-        }
-
-        if (current is not null && !current.HasReceivedOwnMessage && newlyCountedInBatch.Add(current))
-        {
-            var newCount = Interlocked.Increment(ref _trackedTopicCountBacking);
-            if (maxTrackedTopics > 0 && newCount > maxTrackedTopics)
-            {
-                Interlocked.Decrement(ref _trackedTopicCountBacking);
-                newlyCountedInBatch.Remove(current);
-                limitReached = true;
-                return null;
-            }
-        }
-
-        return current;
-    }
-
-    /// <summary>
-    /// Phase 1 — runs on the stream thread.
-    /// Groups messages by first topic segment for cache-friendly trie traversal,
-    /// then resolves / creates nodes via <see cref="ResolveOrCreateLeaf"/>.
-    /// </summary>
-    BatchInsertResult PrepareBatchInserts(IList<MqttApplicationMessage> batch)
-    {
-        var pendingAdds = new Dictionary<SourceList<TopicExplorerTreeNodeViewModel>, List<TopicExplorerTreeNodeViewModel>>();
-        var messageUpdates = new List<(TopicExplorerTreeNodeViewModel, MqttApplicationMessage)>(batch.Count);
-        var newlyCountedInBatch = new HashSet<TopicExplorerTreeNodeViewModel>();
-        var limitReached = false;
-
-        if (!IsRecordingEnabled)
-        {
-            return new(pendingAdds, messageUpdates, false);
-        }
-
-        var mutedPrefixes = Volatile.Read(ref _mutedPrefixesSnapshot);
-        var maxTrackedTopics = MaxTrackedTopics;
-
-        // Group by first segment so all topics under the same root are
-        // processed together, maximising trie-walk cache locality.
-        var grouped = batch
-            .GroupBy(m =>
-            {
-                var sep = m.Topic.IndexOf('/');
-                return sep < 0 ? m.Topic : m.Topic[..sep];
-            });
-
-        foreach (var group in grouped)
-        {
-            foreach (var message in group)
-            {
-                try
-                {
-                    if (mutedPrefixes.Length > 0 && IsTopicMuted(message.Topic, mutedPrefixes))
-                    {
-                        continue;
-                    }
-
-                    var segments = message.Topic.Split('/');
-                    var leaf = ResolveOrCreateLeaf(segments, pendingAdds, newlyCountedInBatch, maxTrackedTopics, ref limitReached);
-                    if (leaf is not null)
-                    {
-                        messageUpdates.Add((leaf, message));
-                    }
-                }
-                catch (Exception exception)
-                {
-                    _logger.LogInsertMessageException(exception);
-                }
-            }
-        }
-
-        return new(pendingAdds, messageUpdates, limitReached);
-    }
-
-    /// <summary>
-    /// Phase 2 — runs on the UI thread.
-    /// Flushes deferred SourceList adds via <c>Edit()</c> and applies
-    /// message data to target nodes.
-    /// </summary>
-    void FlushBatchInserts(BatchInsertResult result)
-    {
-        // Flush all pending adds with a single changeset per SourceList.
         foreach (var (sourceList, newNodes) in result.PendingAdds)
         {
             sourceList.Edit(inner => inner.AddRange(newNodes));
         }
 
-        var trackLatest = TrackLatestMessageOnly;
-        var maxHistory = trackLatest ? 1 : MaxMessagesPerTopic;
+        var maxHistory = TrackLatestMessageOnly ? 1 : MaxMessagesPerTopic;
         var newTopicsCount = 0;
         var retainedDelta = 0;
 
         foreach (var (node, message) in result.MessageUpdates)
         {
             var wasRetained = node.Item.IsRetained;
-
-            if (trackLatest)
-            {
-                node.Clear();
-            }
-
             if (node.AddMessage(message, maxHistory))
             {
                 newTopicsCount++;
@@ -1065,7 +561,7 @@ public sealed partial class TopicExplorerPageViewModel : BasePageViewModel
             var isNowRetained = node.Item.IsRetained;
             retainedDelta += (isNowRetained ? 1 : 0) - (wasRetained ? 1 : 0);
 
-            UpdateNodeVisibilityOnInsert(node);
+            _filterController.UpdateNodeVisibilityOnInsert(node, ShowRetainedOnly);
         }
 
         if (result.MessageUpdates.Count > 0)
@@ -1098,32 +594,8 @@ public sealed partial class TopicExplorerPageViewModel : BasePageViewModel
 
         if (IsFilterActive && result.MessageUpdates.Count > 0)
         {
-            ExpandMatchingPaths();
+            _treeGridAdapter.ExpandMatchingPaths();
         }
-    }
-
-    HierarchicalTreeDataGridSource<TopicExplorerTreeNodeViewModel> BuildTreeSource()
-    {
-        var source = new HierarchicalTreeDataGridSource<TopicExplorerTreeNodeViewModel>(Nodes)
-        {
-            Columns =
-            {
-                new HierarchicalExpanderColumn<TopicExplorerTreeNodeViewModel>(
-                    new TemplateColumn<TopicExplorerTreeNodeViewModel>(
-                        "Topic",
-                        "TopicExplorerNodeCell",
-                        width: new GridLength(1, GridUnitType.Star)),
-                    node => node.Nodes),
-            },
-        };
-
-        source.RowSelection!.SelectionChanged += OnTreeSelectionChanged;
-        return source;
-    }
-
-    void OnTreeSelectionChanged(object? sender, TreeSelectionModelSelectionChangedEventArgs<TopicExplorerTreeNodeViewModel> e)
-    {
-        SelectedNode = _treeSource?.RowSelection?.SelectedItem;
     }
 
     void OnMessageStreamConnected(StreamConnectedEventArgs<MqttApplicationMessageReceivedEventArgs> args)
@@ -1133,20 +605,23 @@ public sealed partial class TopicExplorerPageViewModel : BasePageViewModel
 
         StartRelativeAgeTimer();
 
-        // Buffer messages on the stream thread, run Phase 1 (tree walk + node
-        // creation) on the stream thread, then Phase 2 (SourceList commits +
-        // message application) on the UI thread.
         var subscription = ReactiveUI.Primitives.LinqExtensions.ObserveOn(
                 args.Stream
                     .Select(e => e.ApplicationMessage)
-                    .Where(m => !_mqttClientService.IsSysTopicIsolationEnabled
-                                || !m.Topic.StartsWith("$SYS/", StringComparison.Ordinal))
+                    .Where(m => !_mqttClientService.IsSysTopicIsolationEnabled ||
+                                !m.Topic.StartsWith("$SYS/", StringComparison.Ordinal))
                     .Buffer(TimeSpan.FromMilliseconds(args.BufferMs))
                     .Where(batch => batch.Count > 0)
-                    .Select(PrepareBatchInserts),               // Phase 1: stream thread
+                    .Select(batch => _trieStore.PrepareBatchInserts(
+                        batch,
+                        this,
+                        IsRecordingEnabled,
+                        MaxTrackedTopics,
+                        _filterController.MutedPrefixesSnapshot,
+                        _logger)),
                 RxSchedulers.MainThreadScheduler)
             .Subscribe(
-                FlushBatchInserts,                              // Phase 2: UI thread
+                FlushBatchInserts,
                 ex => _logger.LogInsertMessageException(ex));
 
         _streamCleanup.Add(subscription);
@@ -1188,58 +663,15 @@ public sealed partial class TopicExplorerPageViewModel : BasePageViewModel
 
     void OnRelativeAgeTimerTick(object? sender, EventArgs e)
     {
-        if (HasNodes)
-        {
-            RefreshRelativeAges(DateTime.Now);
-        }
-    }
-
-    static void RefreshRelativeAgesRecursive(TopicExplorerTreeNodeViewModel node, DateTime now)
-    {
-        node.RefreshRelativeAge(now);
-        foreach (var child in node.NodesSource.Items)
-        {
-            RefreshRelativeAgesRecursive(child, now);
-        }
-    }
-
-    /// <summary>
-    /// Recursively expands a node's <see cref="HierarchicalRow{TModel}"/> and all
-    /// descendant rows via the TreeDataGrid source API. Depth-first traversal
-    /// ensures each parent row is expanded (making its children visible in
-    /// <see cref="HierarchicalTreeDataGridSource{TModel}.Rows"/>) before we
-    /// attempt to expand the children.
-    /// </summary>
-    void ExpandSubtree(TopicExplorerTreeNodeViewModel node)
-    {
-        if (_treeSource is null)
+        if (!HasNodes)
         {
             return;
         }
 
-        for (var i = 0; i < TreeSource.Rows.Count; i++)
+        var now = DateTime.Now;
+        if (!_treeGridAdapter.RefreshVisibleRowsRelativeAge(now, SelectedNode))
         {
-            if (TreeSource.Rows[i] is HierarchicalRow<TopicExplorerTreeNodeViewModel> row
-                && row.Model == node)
-            {
-                if (!row.IsExpanded && node.Nodes.Count > 0)
-                {
-                    row.IsExpanded = true;
-                }
-
-                break;
-            }
-        }
-
-        foreach (var child in node.Nodes)
-        {
-            ExpandSubtree(child);
+            RefreshRelativeAges(now);
         }
     }
-}
-
-internal static partial class TopicExplorerPageViewModelLogExpressions
-{
-    [LoggerMessage(EventId = 0, Level = LogLevel.Error, Message = "Error while inserting MQTT message into topic explorer tree.")]
-    public static partial void LogInsertMessageException(this ILogger<TopicExplorerPageViewModel> logger, Exception exception);
 }
