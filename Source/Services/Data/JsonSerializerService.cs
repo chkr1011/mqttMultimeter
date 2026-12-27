@@ -23,12 +23,17 @@ public sealed class JsonSerializerService
         Instance = this;
     }
 
-    // This instance is used within control where DI is not possible.
+    // This instance is used within controls where DI is not possible.
     public static JsonSerializerService? Instance { get; private set; }
 
     public TGraph? Deserialize<TGraph>(string json)
     {
         return JsonSerializer.Deserialize<TGraph>(json, _deserializationOptions);
+    }
+
+    public TGraph? Deserialize<TGraph>(JsonNode? node)
+    {
+        return node is null ? default : node.Deserialize<TGraph>(_deserializationOptions);
     }
 
     public string Format(string json)
