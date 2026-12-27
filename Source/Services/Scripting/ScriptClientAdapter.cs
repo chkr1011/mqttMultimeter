@@ -1,7 +1,4 @@
-using System.Collections.Concurrent;
-using System.Text;
-using Avalonia;
-using Avalonia.Threading;
+using mqttMultimeter.Common;
 using mqttMultimeter.Controls;
 using mqttMultimeter.Pages.Connection;
 using mqttMultimeter.Pages.Publish;
@@ -18,7 +15,7 @@ public sealed class ScriptClientAdapter : IScriptClientAdapter, IDisposable
     readonly ConnectionPageViewModel _connectionPage;
     readonly PublishPageViewModel _publishPage;
     readonly SubscriptionsPageViewModel _subscriptionsPage;
-    readonly ConcurrentDictionary<Guid, PendingMessageWaiter> _waiters = new();
+    readonly ScriptMessageWaiterRegistry _waiterRegistry = new();
 
     IDisposable? _messageStreamSubscription;
     string? _activeConnectionName;
@@ -43,29 +40,23 @@ public sealed class ScriptClientAdapter : IScriptClientAdapter, IDisposable
 
     public string? ActiveConnectionName =>
         _mqttClientService.IsConnected
-            ? _activeConnectionName ?? ReadOnUiThread(() => _connectionPage.Items.SelectedItem?.Name)
+            ? _activeConnectionName ?? UiThreadDispatcher.Read(() => _connectionPage.Items.SelectedItem?.Name)
             : null;
 
-    public string[] GetConnectionNames()
-    {
-        return ReadOnUiThread(() => _connectionPage.Items.Collection.Select(c => c.Name).ToArray());
-    }
+    public string[] GetConnectionNames() =>
+        UiThreadDispatcher.Read(() => _connectionPage.Items.Collection.Select(c => c.Name).ToArray());
 
-    public string[] GetPublishItemNames()
-    {
-        return ReadOnUiThread(() => _publishPage.Items.Collection.Select(p => p.Name).ToArray());
-    }
+    public string[] GetPublishItemNames() =>
+        UiThreadDispatcher.Read(() => _publishPage.Items.Collection.Select(p => p.Name).ToArray());
 
-    public string[] GetSubscriptionItemNames()
-    {
-        return ReadOnUiThread(() => _subscriptionsPage.Items.Collection.Select(s => s.Name).ToArray());
-    }
+    public string[] GetSubscriptionItemNames() =>
+        UiThreadDispatcher.Read(() => _subscriptionsPage.Items.Collection.Select(s => s.Name).ToArray());
 
     public async Task<ScriptConnectResult> ConnectAsync(string? connectionName = null, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        var item = await RunOnUiThreadAsync(() =>
+        var item = await UiThreadDispatcher.RunAsync(() =>
         {
             ConnectionItemViewModel? resolved;
             if (string.IsNullOrWhiteSpace(connectionName))
@@ -95,12 +86,12 @@ public sealed class ScriptClientAdapter : IScriptClientAdapter, IDisposable
         var response = await _mqttClientService.Connect(item).ConfigureAwait(false);
         _activeConnectionName = item.Name;
 
-        await RunOnUiThreadAsync(() =>
+        await UiThreadDispatcher.RunAsync(() =>
         {
             item.Response.ApplyResponse(response);
             _connectionPage.IsConnected = _mqttClientService.IsConnected;
             _connectionPage.DisconnectedReason.Clear();
-            return Task.FromResult(true);
+            return Task.CompletedTask;
         }).ConfigureAwait(false);
 
         var isSuccess = response.ResultCode == MqttClientConnectResultCode.Success;
@@ -123,10 +114,10 @@ public sealed class ScriptClientAdapter : IScriptClientAdapter, IDisposable
         await _mqttClientService.Disconnect().ConfigureAwait(false);
         _activeConnectionName = null;
 
-        await RunOnUiThreadAsync(() =>
+        await UiThreadDispatcher.RunAsync(() =>
         {
             _connectionPage.IsConnected = false;
-            return Task.FromResult(true);
+            return Task.CompletedTask;
         }).ConfigureAwait(false);
     }
 
@@ -136,22 +127,7 @@ public sealed class ScriptClientAdapter : IScriptClientAdapter, IDisposable
         ArgumentException.ThrowIfNullOrWhiteSpace(request.Topic);
         cancellationToken.ThrowIfCancellationRequested();
 
-        var scriptMessage = new ScriptMqttMessage
-        {
-            Topic = request.Topic,
-            PayloadBytes = request.PayloadBytes,
-            Qos = request.Qos,
-            Retain = request.Retain,
-            ContentType = request.ContentType,
-            ResponseTopic = request.ResponseTopic,
-            CorrelationData = request.CorrelationData,
-            MessageExpiryInterval = request.MessageExpiryInterval,
-            PayloadFormatIndicator = request.PayloadFormatIndicator,
-            UserProperties = request.UserProperties is not null
-                ? new Dictionary<string, string>(request.UserProperties, StringComparer.Ordinal)
-                : new Dictionary<string, string>(StringComparer.Ordinal)
-        };
-
+        var scriptMessage = ToScriptMessage(request);
         var message = scriptMessage.ToApplicationMessage(request.MarkAsAutoResponder);
         var result = await _mqttClientService.Publish(message, cancellationToken).ConfigureAwait(false);
 
@@ -170,7 +146,7 @@ public sealed class ScriptClientAdapter : IScriptClientAdapter, IDisposable
         ArgumentException.ThrowIfNullOrWhiteSpace(itemName);
         cancellationToken.ThrowIfCancellationRequested();
 
-        var item = ReadOnUiThread(() =>
+        var item = UiThreadDispatcher.Read(() =>
         {
             var resolved = FindByName(_publishPage.Items.Collection, itemName, p => p.Name);
             if (resolved is null)
@@ -190,30 +166,15 @@ public sealed class ScriptClientAdapter : IScriptClientAdapter, IDisposable
         }
         else
         {
-            var request = await BuildRequestFromPublishItemAsync(item, overrides).ConfigureAwait(false);
-            var message = new ScriptMqttMessage
-            {
-                Topic = request.Topic,
-                PayloadBytes = request.PayloadBytes,
-                Qos = request.Qos,
-                Retain = request.Retain,
-                ContentType = request.ContentType,
-                ResponseTopic = request.ResponseTopic,
-                CorrelationData = request.CorrelationData,
-                MessageExpiryInterval = request.MessageExpiryInterval,
-                PayloadFormatIndicator = request.PayloadFormatIndicator,
-                UserProperties = request.UserProperties is not null
-                    ? new Dictionary<string, string>(request.UserProperties, StringComparer.Ordinal)
-                    : new Dictionary<string, string>(StringComparer.Ordinal)
-            }.ToApplicationMessage();
-
+            var request = await BuildRequestFromPublishItemAsync(item, overrides, cancellationToken).ConfigureAwait(false);
+            var message = ToScriptMessage(request).ToApplicationMessage();
             result = await _mqttClientService.Publish(message, cancellationToken).ConfigureAwait(false);
         }
 
-        await RunOnUiThreadAsync(() =>
+        await UiThreadDispatcher.RunAsync(() =>
         {
             item.Response.ApplyResponse(result);
-            return Task.FromResult(true);
+            return Task.CompletedTask;
         }).ConfigureAwait(false);
 
         return new ScriptPublishResult(
@@ -250,7 +211,7 @@ public sealed class ScriptClientAdapter : IScriptClientAdapter, IDisposable
         ArgumentException.ThrowIfNullOrWhiteSpace(itemName);
         cancellationToken.ThrowIfCancellationRequested();
 
-        var item = ReadOnUiThread(() =>
+        var item = UiThreadDispatcher.Read(() =>
         {
             var resolved = FindByName(_subscriptionsPage.Items.Collection, itemName, s => s.Name);
             if (resolved is null)
@@ -265,10 +226,10 @@ public sealed class ScriptClientAdapter : IScriptClientAdapter, IDisposable
 
         var result = await _mqttClientService.Subscribe(item).ConfigureAwait(false);
 
-        await RunOnUiThreadAsync(() =>
+        await UiThreadDispatcher.RunAsync(() =>
         {
             item.Response.ApplyResponse(result);
-            return Task.FromResult(true);
+            return Task.CompletedTask;
         }).ConfigureAwait(false);
 
         var firstItem = result.Items.FirstOrDefault();
@@ -291,7 +252,7 @@ public sealed class ScriptClientAdapter : IScriptClientAdapter, IDisposable
         ArgumentException.ThrowIfNullOrWhiteSpace(itemName);
         cancellationToken.ThrowIfCancellationRequested();
 
-        var item = ReadOnUiThread(() =>
+        var item = UiThreadDispatcher.Read(() =>
         {
             var resolved = FindByName(_subscriptionsPage.Items.Collection, itemName, s => s.Name);
             if (resolved is null)
@@ -304,55 +265,19 @@ public sealed class ScriptClientAdapter : IScriptClientAdapter, IDisposable
 
         var result = await _mqttClientService.Unsubscribe(item).ConfigureAwait(false);
 
-        await RunOnUiThreadAsync(() =>
+        await UiThreadDispatcher.RunAsync(() =>
         {
             item.Response.ApplyResponse(result);
-            return Task.FromResult(true);
+            return Task.CompletedTask;
         }).ConfigureAwait(false);
     }
 
-    public async Task<ScriptMqttMessage> WaitForMessageAsync(
+    public Task<ScriptMqttMessage> WaitForMessageAsync(
         string topicFilter = "#",
         int timeoutMs = 10_000,
         Func<ScriptMqttMessage, bool>? predicate = null,
-        CancellationToken cancellationToken = default)
-    {
-        if (timeoutMs <= 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(timeoutMs), "Timeout must be greater than zero milliseconds.");
-        }
-
-        var normalizedFilter = string.IsNullOrWhiteSpace(topicFilter) ? "#" : topicFilter.Trim();
-        var waiterId = Guid.NewGuid();
-        var tcs = new TaskCompletionSource<ScriptMqttMessage>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var waiter = new PendingMessageWaiter(normalizedFilter, predicate, tcs);
-
-        _waiters[waiterId] = waiter;
-        try
-        {
-            using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            timeoutCts.CancelAfter(timeoutMs);
-
-            await using var registration = timeoutCts.Token.Register(() =>
-            {
-                if (cancellationToken.IsCancellationRequested)
-                {
-                    tcs.TrySetCanceled(cancellationToken);
-                }
-                else
-                {
-                    tcs.TrySetException(new TimeoutException(
-                        $"Timed out after {timeoutMs} ms waiting for an MQTT message matching '{normalizedFilter}'."));
-                }
-            });
-
-            return await tcs.Task.ConfigureAwait(false);
-        }
-        finally
-        {
-            _waiters.TryRemove(waiterId, out _);
-        }
-    }
+        CancellationToken cancellationToken = default) =>
+        _waiterRegistry.WaitForMessageAsync(topicFilter, timeoutMs, predicate, cancellationToken);
 
     public void Dispose()
     {
@@ -366,7 +291,7 @@ public sealed class ScriptClientAdapter : IScriptClientAdapter, IDisposable
     void OnMessageStreamConnected(StreamConnectedEventArgs<MqttApplicationMessageReceivedEventArgs> args)
     {
         _messageStreamSubscription?.Dispose();
-        _messageStreamSubscription = args.Stream.Subscribe(OnMessageReceived);
+        _messageStreamSubscription = args.Stream.Subscribe(_waiterRegistry.NotifyMessageReceived);
     }
 
     void OnMessageStreamDisconnected()
@@ -380,44 +305,31 @@ public sealed class ScriptClientAdapter : IScriptClientAdapter, IDisposable
         _activeConnectionName = null;
     }
 
-    void OnMessageReceived(MqttApplicationMessageReceivedEventArgs eventArgs)
+    static ScriptMqttMessage ToScriptMessage(ScriptPublishRequest request)
     {
-        if (_waiters.IsEmpty)
+        return new ScriptMqttMessage
         {
-            return;
-        }
-
-        var message = ScriptMqttMessage.FromApplicationMessage(eventArgs.ApplicationMessage);
-        foreach (var kvp in _waiters)
-        {
-            var waiter = kvp.Value;
-            if (!ScriptTopicMatcher.IsMatch(message.Topic, waiter.TopicFilter))
-            {
-                continue;
-            }
-
-            if (waiter.Predicate is not null)
-            {
-                try
-                {
-                    if (!waiter.Predicate(message))
-                    {
-                        continue;
-                    }
-                }
-                catch
-                {
-                    continue;
-                }
-            }
-
-            waiter.CompletionSource.TrySetResult(message);
-        }
+            Topic = request.Topic,
+            PayloadBytes = request.PayloadBytes,
+            Qos = request.Qos,
+            Retain = request.Retain,
+            ContentType = request.ContentType,
+            ResponseTopic = request.ResponseTopic,
+            CorrelationData = request.CorrelationData,
+            MessageExpiryInterval = request.MessageExpiryInterval,
+            PayloadFormatIndicator = request.PayloadFormatIndicator,
+            UserProperties = request.UserProperties is not null
+                ? new Dictionary<string, string>(request.UserProperties, StringComparer.Ordinal)
+                : new Dictionary<string, string>(StringComparer.Ordinal)
+        };
     }
 
-    static async Task<ScriptPublishRequest> BuildRequestFromPublishItemAsync(PublishItemViewModel item, ScriptPublishOverrides overrides)
+    static async Task<ScriptPublishRequest> BuildRequestFromPublishItemAsync(
+        PublishItemViewModel item,
+        ScriptPublishOverrides overrides,
+        CancellationToken cancellationToken)
     {
-        var snapshot = ReadOnUiThread(() =>
+        var snapshot = UiThreadDispatcher.Read(() =>
         {
             var props = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (var prop in item.UserProperties.Items)
@@ -441,21 +353,9 @@ public sealed class ScriptClientAdapter : IScriptClientAdapter, IDisposable
                 UserProperties: props);
         });
 
-        byte[] payloadBytes;
-        if (overrides.PayloadBytes is not null)
-        {
-            payloadBytes = overrides.PayloadBytes;
-        }
-        else
-        {
-            payloadBytes = snapshot.PayloadFormat switch
-            {
-                BufferFormat.Plain => Encoding.UTF8.GetBytes(snapshot.Payload),
-                BufferFormat.Base64 => Convert.FromBase64String(snapshot.Payload),
-                BufferFormat.Path => await File.ReadAllBytesAsync(snapshot.Payload).ConfigureAwait(false),
-                _ => throw new NotSupportedException("Unsupported buffer format.")
-            };
-        }
+        var payloadBytes = overrides.PayloadBytes
+            ?? await BufferPayloadReader.ReadBytesAsync(snapshot.Payload, snapshot.PayloadFormat, cancellationToken)
+                .ConfigureAwait(false);
 
         if (overrides.UserProperties is not null)
         {
@@ -486,29 +386,4 @@ public sealed class ScriptClientAdapter : IScriptClientAdapter, IDisposable
         return list.FirstOrDefault(x => string.Equals(nameSelector(x), name, StringComparison.Ordinal))
             ?? list.FirstOrDefault(x => string.Equals(nameSelector(x), name, StringComparison.OrdinalIgnoreCase));
     }
-
-    static T ReadOnUiThread<T>(Func<T> func)
-    {
-        if (Application.Current is null || Dispatcher.UIThread.CheckAccess())
-        {
-            return func();
-        }
-
-        return Dispatcher.UIThread.Invoke(func);
-    }
-
-    static async Task<T> RunOnUiThreadAsync<T>(Func<Task<T>> action)
-    {
-        if (Application.Current is null || Dispatcher.UIThread.CheckAccess())
-        {
-            return await action().ConfigureAwait(false);
-        }
-
-        return await Dispatcher.UIThread.InvokeAsync(action).ConfigureAwait(false);
-    }
-
-    sealed record PendingMessageWaiter(
-        string TopicFilter,
-        Func<ScriptMqttMessage, bool>? Predicate,
-        TaskCompletionSource<ScriptMqttMessage> CompletionSource);
 }

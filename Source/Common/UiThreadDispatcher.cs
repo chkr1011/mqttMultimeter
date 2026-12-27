@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Threading;
 
 namespace mqttMultimeter.Common;
@@ -8,19 +9,19 @@ internal static class UiThreadDispatcher
     {
         ArgumentNullException.ThrowIfNull(getter);
 
-        if (Dispatcher.UIThread.CheckAccess())
+        if (Application.Current is null || Dispatcher.UIThread.CheckAccess())
         {
             return getter();
         }
 
-        return Dispatcher.UIThread.InvokeAsync(getter).GetAwaiter().GetResult();
+        return Dispatcher.UIThread.Invoke(getter);
     }
 
     public static Task RunAsync(Func<Task> action)
     {
         ArgumentNullException.ThrowIfNull(action);
 
-        if (Dispatcher.UIThread.CheckAccess())
+        if (Application.Current is null || Dispatcher.UIThread.CheckAccess())
         {
             return action();
         }
@@ -32,7 +33,7 @@ internal static class UiThreadDispatcher
     {
         ArgumentNullException.ThrowIfNull(action);
 
-        if (Dispatcher.UIThread.CheckAccess())
+        if (Application.Current is null || Dispatcher.UIThread.CheckAccess())
         {
             return action();
         }
