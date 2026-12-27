@@ -15,16 +15,21 @@ public sealed class TrafficProfilerViewModel : BaseViewModel
 {
     const int LargePayloadThresholdBytes = 64 * 1024;
     const int MaxLeaderboardTopics = 50;
-    const int MaxTrackedTopics = 2_000;
+    public const int DefaultMaxTrackedTopics = 2_000;
+    const int MinMaxTrackedTopics = 100;
+    const int MaxMaxTrackedTopics = 50_000;
+    const int TopicLimitIncrement = 2_000;
 
     readonly IMqttClientService _mqttClientService;
     readonly ILogger _logger;
-    readonly TrafficBucketAccumulator _accumulator = new(MaxTrackedTopics, LargePayloadThresholdBytes);
+    readonly TrafficBucketAccumulator _accumulator = new(DefaultMaxTrackedTopics, LargePayloadThresholdBytes);
     readonly Dictionary<string, TrafficProfilerTopicViewModel> _topics = new(StringComparer.Ordinal);
 
     CompositeDisposable _streamCleanup = new();
     DispatcherTimer? _tickTimer;
     DateTimeOffset _lastTickTime = DateTimeOffset.UtcNow;
+    string? _lastBrokerKey;
+    long _tickNumber;
 
     long _totalBytes;
     long _totalQos0;
@@ -70,6 +75,7 @@ public sealed class TrafficProfilerViewModel : BaseViewModel
 
         TogglePauseCommand = ReactiveCommand.Create(() => { IsPaused = !IsPaused; });
         ResetCommand = ReactiveCommand.Create(Reset);
+        IncreaseTopicLimitCommand = ReactiveCommand.Create(IncreaseTopicLimit);
 
         _mqttClientService.MessageStreamConnected += OnMessageStreamConnected;
         _mqttClientService.MessageStreamDisconnected += OnMessageStreamDisconnected;
@@ -80,6 +86,8 @@ public sealed class TrafficProfilerViewModel : BaseViewModel
     public ReactiveCommand<ReactiveUI.Primitives.RxVoid, ReactiveUI.Primitives.RxVoid> TogglePauseCommand { get; }
 
     public ReactiveCommand<ReactiveUI.Primitives.RxVoid, ReactiveUI.Primitives.RxVoid> ResetCommand { get; }
+
+    public ReactiveCommand<ReactiveUI.Primitives.RxVoid, ReactiveUI.Primitives.RxVoid> IncreaseTopicLimitCommand { get; }
 
     public event EventHandler? TickCompleted;
 
@@ -115,6 +123,70 @@ public sealed class TrafficProfilerViewModel : BaseViewModel
     {
         get;
         set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    public int MaxTrackedTopics
+    {
+        get;
+        set
+        {
+            var clamped = Math.Clamp(value, MinMaxTrackedTopics, MaxMaxTrackedTopics);
+            if (field == clamped)
+            {
+                return;
+            }
+
+            this.RaiseAndSetIfChanged(ref field, clamped);
+            _accumulator.SetMaxTrackedTopics(clamped);
+            if (_topics.Count < clamped)
+            {
+                IsTopicLimitReached = false;
+            }
+
+            this.RaisePropertyChanged(nameof(CanIncreaseTopicLimit));
+            this.RaisePropertyChanged(nameof(TopicLimitWarningText));
+        }
+    } = DefaultMaxTrackedTopics;
+
+    public bool CanIncreaseTopicLimit => MaxTrackedTopics < MaxMaxTrackedTopics;
+
+    public bool IsTopicLimitReached
+    {
+        get;
+        private set
+        {
+            if (field == value)
+            {
+                return;
+            }
+
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(TopicLimitWarningText));
+        }
+    }
+
+    public long EvictedTopicsCount
+    {
+        get;
+        private set
+        {
+            if (field == value)
+            {
+                return;
+            }
+
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(TopicLimitWarningText));
+        }
+    }
+
+    public string TopicLimitWarningText => EvictedTopicsCount > 0
+        ? $"Tracking cap reached ({MaxTrackedTopics:N0} topics; {EvictedTopicsCount:N0} lower-volume topics evicted). Busier topics still enter the leaderboard."
+        : $"Tracking cap reached ({MaxTrackedTopics:N0} topics). Lower-volume topics are evicted so busier topics still enter the leaderboard.";
+
+    public void IncreaseTopicLimit()
+    {
+        MaxTrackedTopics = Math.Min(MaxMaxTrackedTopics, MaxTrackedTopics + TopicLimitIncrement);
     }
 
     public long TotalMessages
@@ -206,8 +278,12 @@ public sealed class TrafficProfilerViewModel : BaseViewModel
         DupFlagCount = 0;
         LargePayloadCount = 0;
         TopicSmellCount = 0;
+        IsTopicLimitReached = false;
+        EvictedTopicsCount = 0;
+        _tickNumber = 0;
         PayloadDistributionSummary = "Min — · P95 — · Max —";
         UpdateDistributionBars();
+        TickCompleted?.Invoke(this, EventArgs.Empty);
     }
 
     internal void FlushTick(DateTimeOffset? nowOverride = null, double? elapsedSecondsOverride = null)
@@ -243,22 +319,33 @@ public sealed class TrafficProfilerViewModel : BaseViewModel
         MessagesRateCard.AddSample(bucket.Messages / elapsed, now);
         BandwidthRateCard.AddSample(bucket.Bytes / elapsed, now);
 
+        _tickNumber++;
+
+        if (bucket.TopicLimitHit)
+        {
+            IsTopicLimitReached = true;
+        }
+
         if (bucket.TopicStats is not null)
         {
+            List<(string Topic, long Messages, long Bytes)>? newCandidates = null;
+
             foreach (var (topic, stats) in bucket.TopicStats)
             {
-                if (!_topics.TryGetValue(topic, out var vm))
+                if (_topics.TryGetValue(topic, out var vm))
                 {
-                    if (_topics.Count >= MaxTrackedTopics)
-                    {
-                        continue;
-                    }
-
-                    vm = new TrafficProfilerTopicViewModel(topic);
-                    _topics[topic] = vm;
+                    vm.RecordBatch(stats.Messages, stats.Bytes, _tickNumber);
                 }
+                else
+                {
+                    newCandidates ??= [];
+                    newCandidates.Add((topic, stats.Messages, stats.Bytes));
+                }
+            }
 
-                vm.RecordBatch(stats.Messages, stats.Bytes);
+            if (newCandidates is not null)
+            {
+                MergeNewTopicCandidates(newCandidates);
             }
         }
 
@@ -284,6 +371,17 @@ public sealed class TrafficProfilerViewModel : BaseViewModel
 
     void OnMessageStreamConnected(StreamConnectedEventArgs<MqttApplicationMessageReceivedEventArgs> args)
     {
+        if (!string.IsNullOrEmpty(args.BrokerKey))
+        {
+            if (_lastBrokerKey is not null
+                && !string.Equals(_lastBrokerKey, args.BrokerKey, StringComparison.OrdinalIgnoreCase))
+            {
+                Reset();
+            }
+
+            _lastBrokerKey = args.BrokerKey;
+        }
+
         _streamCleanup.Dispose();
         _streamCleanup = new CompositeDisposable();
         _lastTickTime = DateTimeOffset.UtcNow;
@@ -344,6 +442,82 @@ public sealed class TrafficProfilerViewModel : BaseViewModel
             new SegmentedBarSegment($"Live ({SysMetricParser.FormatNumber(_totalNonRetained)})", _totalNonRetained, ResourceKey: "ChartSeries5Brush"),
             new SegmentedBarSegment($"Retained ({SysMetricParser.FormatNumber(_totalRetained)})", _totalRetained, ResourceKey: "ChartSeries6Brush")
         ];
+    }
+
+    void MergeNewTopicCandidates(List<(string Topic, long Messages, long Bytes)> candidates)
+    {
+        if (_topics.Count + candidates.Count <= MaxTrackedTopics)
+        {
+            foreach (var (topic, messages, bytes) in candidates)
+            {
+                var vm = new TrafficProfilerTopicViewModel(topic);
+                vm.RecordBatch(messages, bytes, _tickNumber);
+                _topics[topic] = vm;
+            }
+
+            return;
+        }
+
+        IsTopicLimitReached = true;
+
+        candidates.Sort((a, b) =>
+        {
+            var msgCmp = b.Messages.CompareTo(a.Messages);
+            return msgCmp != 0 ? msgCmp : b.Bytes.CompareTo(a.Bytes);
+        });
+
+        var candidateIndex = 0;
+        while (candidateIndex < candidates.Count && _topics.Count < MaxTrackedTopics)
+        {
+            var (topic, messages, bytes) = candidates[candidateIndex++];
+            var vm = new TrafficProfilerTopicViewModel(topic);
+            vm.RecordBatch(messages, bytes, _tickNumber);
+            _topics[topic] = vm;
+        }
+
+        if (candidateIndex >= candidates.Count)
+        {
+            return;
+        }
+
+        var victims = _topics.Values
+            .Where(t => !ReferenceEquals(t, SelectedTopic))
+            .OrderBy(t => t.MessageCount)
+            .ThenBy(t => t.LastUpdatedTick)
+            .ThenBy(t => t.TotalBytes)
+            .ToList();
+
+        var victimIndex = 0;
+        long evictedInTick = 0;
+
+        for (; candidateIndex < candidates.Count && victimIndex < victims.Count; candidateIndex++)
+        {
+            var (topic, messages, bytes) = candidates[candidateIndex];
+            var victim = victims[victimIndex];
+
+            var shouldEvict = messages > victim.MessageCount
+                || (messages == victim.MessageCount && victim.LastUpdatedTick < _tickNumber)
+                || (messages == victim.MessageCount && victim.LastUpdatedTick == _tickNumber && bytes > victim.TotalBytes);
+
+            if (!shouldEvict)
+            {
+                break;
+            }
+
+            _topics.Remove(victim.Topic);
+
+            var replacement = new TrafficProfilerTopicViewModel(topic);
+            replacement.RecordBatch(messages, bytes, _tickNumber);
+            _topics[topic] = replacement;
+
+            evictedInTick++;
+            victimIndex++;
+        }
+
+        if (evictedInTick > 0)
+        {
+            EvictedTopicsCount += evictedInTick;
+        }
     }
 
     void RebuildLeaderboard()

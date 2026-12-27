@@ -193,21 +193,32 @@ public sealed class SysMetricCardViewModel : BaseViewModel
 
     public void Clear()
     {
-        _buffer.Clear();
-        _secondaryBuffer.Clear();
-        _fiveMinValue = null;
+        ClearPrimarySeries();
+        ClearFiveMinSeries();
         _fifteenMinValue = null;
+        ComparisonSummary = null;
+    }
+
+    internal void ClearPrimarySeries()
+    {
+        _buffer.Clear();
 
         HasData = false;
         LatestValue = 0;
         FormattedValue = "—";
         MinMaxSummary = "Waiting for data…";
-        ComparisonSummary = null;
         DeltaText = null;
         IsDeltaPositive = false;
         IsDeltaNegative = false;
         Points = [];
+    }
+
+    internal void ClearFiveMinSeries()
+    {
+        _secondaryBuffer.Clear();
+        _fiveMinValue = null;
         SecondaryPoints = [];
+        UpdateComparisonSummary();
     }
 
     string BuildMinMaxSummary(TimeSeriesSnapshot snapshot)

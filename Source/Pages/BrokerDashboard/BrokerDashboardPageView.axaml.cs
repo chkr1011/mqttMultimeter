@@ -61,12 +61,36 @@ public sealed partial class BrokerDashboardPageView : UserControl
 
     void OnDetachDetailWindowRequested(SysMetricDetailViewModel detail)
     {
+        var viewModel = _attachedViewModel;
+        var hostWindow = TopLevel.GetTopLevel(this) as Window;
         var window = new SysMetricDetailWindow
         {
             DataContext = detail
         };
 
-        window.Closed += (_, _) => _attachedViewModel?.RemoveDetachedDetail(detail);
+        void OnHostClosing(object? sender, WindowClosingEventArgs e)
+        {
+            if (!e.Cancel)
+            {
+                window.Close();
+            }
+        }
+
+        if (hostWindow is not null)
+        {
+            hostWindow.Closing += OnHostClosing;
+        }
+
+        window.Closed += (_, _) =>
+        {
+            if (hostWindow is not null)
+            {
+                hostWindow.Closing -= OnHostClosing;
+            }
+
+            viewModel?.RemoveDetachedDetail(detail);
+        };
+
         window.Show();
     }
 

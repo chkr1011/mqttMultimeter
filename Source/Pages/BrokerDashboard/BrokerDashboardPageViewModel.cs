@@ -25,6 +25,11 @@ public sealed class BrokerDashboardPageViewModel : BasePageViewModel
     readonly Dictionary<string, SysRawMetricViewModel> _rawMetricsByTopic = new(StringComparer.Ordinal);
 
     CompositeDisposable _streamCleanup = new();
+    string? _lastBrokerKey;
+    string? _lastClientId;
+    bool _wasSysSubscribedBeforeDisconnect;
+    string? _sysSubscribedBrokerKey;
+    string? _sysSubscribedClientId;
 
     public BrokerDashboardPageViewModel(
         IMqttClientService mqttClientService,
@@ -60,6 +65,7 @@ public sealed class BrokerDashboardPageViewModel : BasePageViewModel
 
         _mqttClientService.MessageStreamConnected += OnMessageStreamConnected;
         _mqttClientService.MessageStreamDisconnected += OnMessageStreamDisconnected;
+        _mqttClientService.Disconnecting += OnDisconnectingAsync;
 
         IsConnected = _mqttClientService.IsConnected;
         RebuildVisibleKpiCards();
@@ -203,6 +209,7 @@ public sealed class BrokerDashboardPageViewModel : BasePageViewModel
         if (!_mqttClientService.IsConnected)
         {
             StatusMessage = "Connect to an MQTT broker first to subscribe to $SYS/#.";
+            this.RaisePropertyChanged(nameof(IsSysSubscribed));
             return;
         }
 
@@ -218,10 +225,31 @@ public sealed class BrokerDashboardPageViewModel : BasePageViewModel
             else
             {
                 _mqttClientService.IsSysTopicIsolationEnabled = IsolateSysTopics;
-                await _mqttClientService.Subscribe(
+                var result = await _mqttClientService.Subscribe(
                     SysMetricParser.SysTopicFilter,
                     MqttQualityOfServiceLevel.AtMostOnce,
                     cancellationToken).ConfigureAwait(true);
+
+                var firstItem = result?.Items?.FirstOrDefault();
+                var isGranted = firstItem is not null
+                    && firstItem.ResultCode is MqttClientSubscribeResultCode.GrantedQoS0
+                        or MqttClientSubscribeResultCode.GrantedQoS1
+                        or MqttClientSubscribeResultCode.GrantedQoS2;
+
+                if (!isGranted)
+                {
+                    IsSysSubscribed = false;
+                    SyncIsolationFlag();
+                    this.RaisePropertyChanged(nameof(IsSysSubscribed));
+
+                    var code = firstItem?.ResultCode.ToString() ?? "Unknown";
+                    var reason = string.IsNullOrWhiteSpace(result?.ReasonString)
+                        ? string.Empty
+                        : $" ({result.ReasonString})";
+                    StatusMessage = $"Broker refused {SysMetricParser.SysTopicFilter} subscription: {code}{reason}.";
+                    return;
+                }
+
                 IsSysSubscribed = true;
             }
         }
@@ -230,6 +258,7 @@ public sealed class BrokerDashboardPageViewModel : BasePageViewModel
             _logger.LogError(ex, "Failed to toggle $SYS/# subscription.");
             StatusMessage = ex.Message;
             SyncIsolationFlag();
+            this.RaisePropertyChanged(nameof(IsSysSubscribed));
         }
     }
 
@@ -285,6 +314,7 @@ public sealed class BrokerDashboardPageViewModel : BasePageViewModel
         this.RaisePropertyChanged(nameof(BrokerUptime));
         RebuildVisibleKpiCards();
         UpdateDistributionBars();
+        _detailCoordinator.RefreshOpenDetails();
     }
 
     void RebuildVisibleKpiCards() => _metricsStore.SyncVisibleCards(VisibleKpiCards, HideEmptyCards);
@@ -302,11 +332,68 @@ public sealed class BrokerDashboardPageViewModel : BasePageViewModel
         _mqttClientService.IsSysTopicIsolationEnabled = IsSysSubscribed && IsolateSysTopics;
     }
 
+    async Task OnDisconnectingAsync(CancellationToken cancellationToken)
+    {
+        if (!IsSysSubscribed || !_mqttClientService.IsConnected)
+        {
+            return;
+        }
+
+        try
+        {
+            await _mqttClientService.Unsubscribe(SysMetricParser.SysTopicFilter, cancellationToken).ConfigureAwait(false);
+            await UiThreadDispatcher.InvokeAsync(() =>
+            {
+                _wasSysSubscribedBeforeDisconnect = false;
+                _sysSubscribedBrokerKey = null;
+                _sysSubscribedClientId = null;
+                IsSysSubscribed = false;
+            }).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to unsubscribe from $SYS/# before disconnecting.");
+        }
+    }
+
     void OnMessageStreamConnected(StreamConnectedEventArgs<MqttApplicationMessageReceivedEventArgs> args)
     {
+        var isDifferentBroker = !string.IsNullOrEmpty(args.BrokerKey)
+            && _lastBrokerKey is not null
+            && !string.Equals(_lastBrokerKey, args.BrokerKey, StringComparison.OrdinalIgnoreCase);
+
+        if (isDifferentBroker)
+        {
+            Clear();
+            _wasSysSubscribedBeforeDisconnect = false;
+            _sysSubscribedBrokerKey = null;
+            _sysSubscribedClientId = null;
+        }
+
+        if (!string.IsNullOrEmpty(args.BrokerKey))
+        {
+            _lastBrokerKey = args.BrokerKey;
+        }
+
+        _lastClientId = args.ClientId;
+
+        var shouldRestoreSysSubscription = args.IsSessionPresent
+            && _wasSysSubscribedBeforeDisconnect
+            && string.Equals(_sysSubscribedBrokerKey, args.BrokerKey, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(_sysSubscribedClientId, args.ClientId, StringComparison.Ordinal);
+
+        _wasSysSubscribedBeforeDisconnect = false;
+        _sysSubscribedBrokerKey = null;
+        _sysSubscribedClientId = null;
+
         _streamCleanup.Dispose();
         _streamCleanup = new CompositeDisposable();
         IsConnected = true;
+
+        if (shouldRestoreSysSubscription)
+        {
+            IsSysSubscribed = true;
+        }
 
         var subscription = ReactiveUI.Primitives.LinqExtensions.ObserveOn(
                 args.Stream
@@ -325,6 +412,10 @@ public sealed class BrokerDashboardPageViewModel : BasePageViewModel
 
     void OnMessageStreamDisconnected()
     {
+        _wasSysSubscribedBeforeDisconnect = IsSysSubscribed;
+        _sysSubscribedBrokerKey = IsSysSubscribed ? _lastBrokerKey : null;
+        _sysSubscribedClientId = IsSysSubscribed ? _lastClientId : null;
+
         _streamCleanup.Dispose();
         _streamCleanup = new CompositeDisposable();
         IsConnected = false;
@@ -339,8 +430,26 @@ public sealed class BrokerDashboardPageViewModel : BasePageViewModel
         var distributionChanged = false;
         var cardVisibilityMayHaveChanged = false;
 
-        foreach (var (topic, payload, timestamp) in batch)
+        var classifications = new (SysMetricKind Kind, bool IsFallback)[batch.Count];
+        for (var i = 0; i < batch.Count; i++)
         {
+            var (topic, payload, _) = batch[i];
+            var classified = SysMetricParser.ClassifyTopicWithPriority(topic);
+            classifications[i] = classified;
+
+            if (!classified.IsFallback
+                && classified.Kind != SysMetricKind.Unknown
+                && (classified.Kind is SysMetricKind.BrokerVersion or SysMetricKind.BrokerUptime
+                    ? !string.IsNullOrWhiteSpace(payload)
+                    : SysMetricParser.TryParseNumericPayload(payload, out _)))
+            {
+                _metricsStore.RegisterPrimaryKind(classified.Kind);
+            }
+        }
+
+        for (var i = 0; i < batch.Count; i++)
+        {
+            var (topic, payload, timestamp) = batch[i];
             TotalSysMessagesReceived++;
 
             if (!_rawMetricsByTopic.TryGetValue(topic, out var rawMetric))
@@ -356,8 +465,8 @@ public sealed class BrokerDashboardPageViewModel : BasePageViewModel
             rawMetric.Update(payload, timestamp);
             _metricsStore.UpdatePinnedSample(topic, payload, timestamp);
 
-            var kind = SysMetricParser.ClassifyTopic(topic);
-            var (metaChanged, distChanged, cardActivated) = _metricsStore.ApplyMetric(kind, payload, timestamp);
+            var (kind, isFallback) = classifications[i];
+            var (metaChanged, distChanged, cardActivated) = _metricsStore.ApplyMetric(kind, payload, timestamp, isFallback);
             metadataChanged |= metaChanged;
             distributionChanged |= distChanged;
             cardVisibilityMayHaveChanged |= cardActivated;

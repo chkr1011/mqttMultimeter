@@ -27,6 +27,8 @@ public interface IMqttClientService
 
     event EventHandler<MqttClientDisconnectedEventArgs>? Disconnected;
 
+    event Func<CancellationToken, Task>? Disconnecting;
+
     bool IsConnected { get; }
 
     long ReceivedMessagesCount { get; }

@@ -30,6 +30,26 @@ public sealed class SysMetricParserTests
     }
 
     [TestMethod]
+    [DataRow("$SYS/broker/clients/connected", SysMetricKind.ClientsConnected, false)]
+    [DataRow("$SYS/broker/clients/active", SysMetricKind.ClientsConnected, true)]
+    [DataRow("$SYS/broker/clients/disconnected", SysMetricKind.ClientsDisconnected, false)]
+    [DataRow("$SYS/broker/clients/inactive", SysMetricKind.ClientsDisconnected, true)]
+    [DataRow("$SYS/broker/load/messages/received/1min", SysMetricKind.MessagesReceived1Min, false)]
+    [DataRow("$SYS/broker/load/publish/received/1min", SysMetricKind.MessagesReceived1Min, true)]
+    [DataRow("$SYS/broker/load/messages/sent/5min", SysMetricKind.MessagesSent5Min, false)]
+    [DataRow("$SYS/broker/load/publish/sent/5min", SysMetricKind.MessagesSent5Min, true)]
+    public void ClassifyTopicWithPriority_DistinguishesPrimaryAndFallbackAliases(
+        string topic,
+        SysMetricKind expectedKind,
+        bool expectedFallback)
+    {
+        var (kind, isFallback) = SysMetricParser.ClassifyTopicWithPriority(topic);
+
+        Assert.AreEqual(expectedKind, kind);
+        Assert.AreEqual(expectedFallback, isFallback);
+    }
+
+    [TestMethod]
     [DataRow("42", true, 42.0)]
     [DataRow("12.75", true, 12.75)]
     [DataRow("45210 seconds", true, 45210.0)]

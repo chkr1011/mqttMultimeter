@@ -42,6 +42,15 @@
                                         VerticalAlignment="Center"
                                         PlaceholderText="Filter $SYS topics or values…"
                                         Text="{CompiledBinding FilterText, Mode=TwoWay}" />
+
+                <Separator Classes="tool_bar_separator" />
+
+                <CheckBox Margin="6,0"
+                          VerticalAlignment="Center"
+                          FontSize="12"
+                          IsChecked="{CompiledBinding HideEmptyCards, Mode=TwoWay}"
+                          Content="Hide empty cards"
+                          ToolTip.Tip="Hide default KPI cards that have not received data from this broker" />
             </StackPanel>
         </Border>
 
