@@ -100,9 +100,9 @@ connection (or pause Topic Explorer recording during extreme bursts).
 
 Drops are not logged one by one: under load that would be thousands of entries per
 second. `DropReporter` counts them and logs one warning per second for dropped
-messages and one for dropped packet inspections, each with the number of drops since
-the previous one. A second without drops logs nothing. Disconnecting logs what is
-still unreported.
+messages, one for dropped packet inspections and one for messages skipped by the rate
+limit of the auto-responder scripts, each with the number of drops since the previous
+one. A second without drops logs nothing. Disconnecting logs what is still unreported.
 
 ## Packet inspection and keep-alive
 

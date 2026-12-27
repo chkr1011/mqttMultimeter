@@ -3,7 +3,8 @@ using Microsoft.Extensions.Logging;
 namespace mqttMultimeter.Logging;
 
 /// <summary>
-/// Counts dropped messages and packet inspections and logs one line per kind and interval.
+/// Counts dropped messages, dropped packet inspections and messages skipped by the auto-responder,
+/// and logs one line per kind and interval.
 /// A flood must not turn into one log entry per drop, so counting is a single atomic increment.
 /// </summary>
 public sealed class DropReporter : IAsyncDisposable
@@ -16,6 +17,7 @@ public sealed class DropReporter : IAsyncDisposable
     Timer? _timer;
     long _droppedMessagesCount;
     long _droppedPacketsCount;
+    long _skippedAutoResponderMessagesCount;
 
     public DropReporter(ILogger<DropReporter> logger, TimeSpan interval)
     {
@@ -35,6 +37,11 @@ public sealed class DropReporter : IAsyncDisposable
         Interlocked.Increment(ref _droppedPacketsCount);
     }
 
+    public void CountSkippedAutoResponderMessage()
+    {
+        Interlocked.Increment(ref _skippedAutoResponderMessagesCount);
+    }
+
     /// <summary>
     /// Logs the drops counted since the last call. Kinds without drops are not logged.
     /// </summary>
@@ -50,6 +57,12 @@ public sealed class DropReporter : IAsyncDisposable
         if (droppedPacketsCount > 0)
         {
             _logger.LogPacketInspectionsDropped(droppedPacketsCount);
+        }
+
+        var skippedAutoResponderMessagesCount = Interlocked.Exchange(ref _skippedAutoResponderMessagesCount, 0);
+        if (skippedAutoResponderMessagesCount > 0)
+        {
+            _logger.LogAutoResponderMessagesSkipped(skippedAutoResponderMessagesCount);
         }
     }
 
@@ -86,4 +99,7 @@ internal static partial class DropReporterExtensions
 
     [LoggerMessage(EventId = 1, Level = LogLevel.Warning, Message = "Dropped {Count} packet inspections because the packet inspection channel was full.")]
     public static partial void LogPacketInspectionsDropped(this ILogger<DropReporter> logger, long count);
+
+    [LoggerMessage(EventId = 2, Level = LogLevel.Warning, Message = "Skipped {Count} messages for the auto-responder scripts because their rate limit was reached.")]
+    public static partial void LogAutoResponderMessagesSkipped(this ILogger<DropReporter> logger, long count);
 }
