@@ -8,6 +8,7 @@ using mqttMultimeter.Pages.Inflight.Export;
 using mqttMultimeter.Pages.TopicExplorer;
 using mqttMultimeter.Tests.TestInfrastructure;
 using MQTTnet;
+using MQTTnet.Packets;
 
 namespace mqttMultimeter.Tests.Pages.BrokerDashboard;
 
@@ -296,5 +297,39 @@ public sealed class BrokerDashboardPageViewModelTests
         Assert.AreEqual("3", dashboard.ClientsConnectedCard.FormattedValue);
         Assert.HasCount(1, dashboard.ClientsConnectedCard.Points);
         Assert.IsNull(dashboard.ClientsConnectedCard.DeltaText);
+    }
+
+    [TestMethod]
+    public async Task ToggleSysSubscriptionAsync_WhenBrokerRefusesSubscription_KeepsSubscriptionOffAndShowsStatusMessage()
+    {
+        var mqtt = new FakeMqttClientService
+        {
+            IsConnected = true,
+            SubscribeTopicFilterResultFactory = topic => new MqttClientSubscribeResult(
+                1,
+                [new MqttClientSubscribeResultItem(new MqttTopicFilter { Topic = topic }, MqttClientSubscribeResultCode.NotAuthorized)],
+                "ACL denied $SYS/#",
+                [])
+        };
+        var dashboard = new BrokerDashboardPageViewModel(mqtt, NullLogger<BrokerDashboardPageViewModel>.Instance);
+
+        var isSysSubscribedNotifications = 0;
+        dashboard.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(BrokerDashboardPageViewModel.IsSysSubscribed))
+            {
+                isSysSubscribedNotifications++;
+            }
+        };
+
+        await dashboard.ToggleSysSubscriptionAsync();
+
+        Assert.IsFalse(dashboard.IsSysSubscribed);
+        Assert.IsFalse(mqtt.IsSysTopicIsolationEnabled);
+        Assert.AreEqual("Subscribe $SYS/#", dashboard.SubscribeButtonText);
+        Assert.IsNotNull(dashboard.StatusMessage);
+        StringAssert.Contains(dashboard.StatusMessage, "NotAuthorized");
+        StringAssert.Contains(dashboard.StatusMessage, "ACL denied $SYS/#");
+        Assert.AreEqual(1, isSysSubscribedNotifications);
     }
 }

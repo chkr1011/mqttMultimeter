@@ -75,6 +75,8 @@ public sealed class FakeMqttClientService : IMqttClientService
 
     public Func<SubscriptionItemViewModel, MqttClientSubscribeResult>? SubscribeResultFactory { get; set; }
 
+    public Func<string, MqttClientSubscribeResult>? SubscribeTopicFilterResultFactory { get; set; }
+
     public Func<SubscriptionItemViewModel, MqttClientUnsubscribeResult>? UnsubscribeResultFactory { get; set; }
 
     public Task<MqttClientConnectResult> Connect(ConnectionItemViewModel item)
@@ -125,11 +127,12 @@ public sealed class FakeMqttClientService : IMqttClientService
         CancellationToken cancellationToken = default)
     {
         SubscribedTopicFilters.Add(topicFilter);
-        var result = new MqttClientSubscribeResult(
-            1,
-            [new MqttClientSubscribeResultItem(new MqttTopicFilter { Topic = topicFilter, QualityOfServiceLevel = qualityOfServiceLevel }, MqttClientSubscribeResultCode.GrantedQoS0)],
-            null,
-            []);
+        var result = SubscribeTopicFilterResultFactory?.Invoke(topicFilter)
+            ?? new MqttClientSubscribeResult(
+                1,
+                [new MqttClientSubscribeResultItem(new MqttTopicFilter { Topic = topicFilter, QualityOfServiceLevel = qualityOfServiceLevel }, MqttClientSubscribeResultCode.GrantedQoS0)],
+                null,
+                []);
         return Task.FromResult(result);
     }
 

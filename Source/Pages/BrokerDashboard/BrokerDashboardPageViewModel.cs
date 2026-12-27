@@ -204,6 +204,7 @@ public sealed class BrokerDashboardPageViewModel : BasePageViewModel
         if (!_mqttClientService.IsConnected)
         {
             StatusMessage = "Connect to an MQTT broker first to subscribe to $SYS/#.";
+            this.RaisePropertyChanged(nameof(IsSysSubscribed));
             return;
         }
 
@@ -219,10 +220,31 @@ public sealed class BrokerDashboardPageViewModel : BasePageViewModel
             else
             {
                 _mqttClientService.IsSysTopicIsolationEnabled = IsolateSysTopics;
-                await _mqttClientService.Subscribe(
+                var result = await _mqttClientService.Subscribe(
                     SysMetricParser.SysTopicFilter,
                     MqttQualityOfServiceLevel.AtMostOnce,
                     cancellationToken).ConfigureAwait(true);
+
+                var firstItem = result?.Items?.FirstOrDefault();
+                var isGranted = firstItem is not null
+                    && firstItem.ResultCode is MqttClientSubscribeResultCode.GrantedQoS0
+                        or MqttClientSubscribeResultCode.GrantedQoS1
+                        or MqttClientSubscribeResultCode.GrantedQoS2;
+
+                if (!isGranted)
+                {
+                    IsSysSubscribed = false;
+                    SyncIsolationFlag();
+                    this.RaisePropertyChanged(nameof(IsSysSubscribed));
+
+                    var code = firstItem?.ResultCode.ToString() ?? "Unknown";
+                    var reason = string.IsNullOrWhiteSpace(result?.ReasonString)
+                        ? string.Empty
+                        : $" ({result.ReasonString})";
+                    StatusMessage = $"Broker refused {SysMetricParser.SysTopicFilter} subscription: {code}{reason}.";
+                    return;
+                }
+
                 IsSysSubscribed = true;
             }
         }
@@ -231,6 +253,7 @@ public sealed class BrokerDashboardPageViewModel : BasePageViewModel
             _logger.LogError(ex, "Failed to toggle $SYS/# subscription.");
             StatusMessage = ex.Message;
             SyncIsolationFlag();
+            this.RaisePropertyChanged(nameof(IsSysSubscribed));
         }
     }
 
