@@ -1,0 +1,144 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:topicExplorer="clr-namespace:mqttMultimeter.Pages.TopicExplorer"
+             x:Class="mqttMultimeter.Pages.TopicExplorer.TopicExplorerToolbarView"
+             x:DataType="topicExplorer:TopicExplorerPageViewModel">
+
+    <Border Classes="tool_bar_container">
+        <Grid ColumnDefinitions="Auto,*,Auto"
+              Height="36">
+
+            <StackPanel Grid.Column="0"
+                        Classes="tool_bar">
+
+                <ToggleButton Classes="tool_bar_button"
+                              IsChecked="{CompiledBinding IsRecordingEnabled, Mode=OneWay}"
+                              Command="{CompiledBinding StartStopRecording, Mode=OneTime}"
+                              ToolTip.Tip="Enable or disable recording">
+                    <PathIcon Data="{StaticResource record_regular}" />
+                </ToggleButton>
+
+                <Button ToolTip.Tip="Remove all topic nodes"
+                        Classes="tool_bar_button"
+                        Command="{CompiledBinding Clear, Mode=OneTime}">
+                    <PathIcon Data="{StaticResource delete_regular}" />
+                </Button>
+
+                <Separator Classes="tool_bar_separator" />
+
+                <ToggleButton Classes="tool_bar_button"
+                              IsChecked="{CompiledBinding HighlightChanges, Mode=TwoWay}"
+                              ToolTip.Tip="Highlight tree rows when new messages arrive">
+                    <PathIcon Data="{StaticResource highlight_regular}" />
+                </ToggleButton>
+
+                <Button ToolTip.Tip="Expand selected subtree"
+                        Classes="tool_bar_button"
+                        IsEnabled="{CompiledBinding HasSelectedNode, Mode=OneWay}"
+                        Command="{CompiledBinding ExpandSelectedTree, Mode=OneTime}">
+                    <PathIcon Data="{StaticResource arrow_maximize_regular}" />
+                </Button>
+
+                <Button ToolTip.Tip="Collapse all nodes"
+                        Classes="tool_bar_button"
+                        Command="{CompiledBinding CollapseAll, Mode=OneTime}">
+                    <PathIcon Data="{StaticResource arrow_minimize_vertical_regular}" />
+                </Button>
+
+                <Separator Classes="tool_bar_separator" />
+
+                <ToggleButton Classes="tool_bar_button"
+                              IsChecked="{CompiledBinding TrackLatestMessageOnly, Mode=TwoWay}"
+                              ToolTip.Tip="Track latest message only (keeps only 1 message per topic)">
+                    <PathIcon Data="{StaticResource arrow_next_regular}" />
+                </ToggleButton>
+
+                <Button ToolTip.Tip="Quick Publish to selected topic"
+                        Classes="tool_bar_button"
+                        IsEnabled="{CompiledBinding HasSelectedNode, Mode=OneWay}"
+                        Command="{CompiledBinding QuickPublishSelectedNode, Mode=OneTime}">
+                    <PathIcon Data="{StaticResource send_regular}" />
+                </Button>
+
+                <Button ToolTip.Tip="Recursively delete retained messages in selected branch (or entire tree)"
+                        Classes="tool_bar_button"
+                        IsEnabled="{CompiledBinding CanDeleteRetainedForSelection, Mode=OneWay}"
+                        Command="{CompiledBinding RequestDeleteRetainedForSelection, Mode=OneTime}">
+                    <PathIcon Data="{StaticResource warning_regular}" />
+                </Button>
+
+                <Separator Classes="tool_bar_separator" />
+
+                <!-- Memory & History Limits Flyout -->
+                <Button ToolTip.Tip="Configure memory &amp; history limits"
+                        Classes="tool_bar_button">
+                    <PathIcon Data="{StaticResource options_regular}" />
+                    <Button.Flyout>
+                        <Flyout Placement="BottomEdgeAlignedLeft">
+                            <StackPanel Width="290"
+                                        Spacing="12"
+                                        Margin="4">
+                                <TextBlock Text="Memory &amp; History Limits"
+                                           FontSize="14"
+                                           FontWeight="SemiBold" />
+
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="Max messages per topic"
+                                               FontSize="12"
+                                               FontWeight="Medium" />
+                                    <NumericUpDown Minimum="1"
+                                                   Maximum="10000"
+                                                   Increment="50"
+                                                   FormatString="0"
+                                                   Value="{CompiledBinding MaxMessagesPerTopic, Mode=TwoWay}" />
+                                    <TextBlock Text="Older messages beyond this limit are evicted per topic."
+                                               FontSize="11"
+                                               TextWrapping="Wrap"
+                                               Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+                                </StackPanel>
+
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="Max tracked topics (0 = unlimited)"
+                                               FontSize="12"
+                                               FontWeight="Medium" />
+                                    <NumericUpDown Minimum="0"
+                                                   Maximum="100000"
+                                                   Increment="1000"
+                                                   FormatString="0"
+                                                   Value="{CompiledBinding MaxTrackedTopics, Mode=TwoWay}" />
+                                    <TextBlock Text="Caps total distinct topics tracked to keep memory flat on busy brokers."
+                                               FontSize="11"
+                                               TextWrapping="Wrap"
+                                               Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Flyout>
+                    </Button.Flyout>
+                </Button>
+            </StackPanel>
+
+            <!-- Compact live stats summary on the right -->
+            <StackPanel Grid.Column="2"
+                        Orientation="Horizontal"
+                        Spacing="6"
+                        VerticalAlignment="Center"
+                        IsVisible="{CompiledBinding HasNodes, Mode=OneWay}">
+                <Border Classes="badge"
+                        ToolTip.Tip="Total distinct topics tracked">
+                    <TextBlock Text="{CompiledBinding TrackedTopicCount, StringFormat={}{0:N0} topics, Mode=OneWay}" />
+                </Border>
+
+                <Border Classes="badge"
+                        ToolTip.Tip="Total messages received">
+                    <TextBlock Text="{CompiledBinding TotalReceivedMessages, StringFormat={}{0:N0} msgs, Mode=OneWay}" />
+                </Border>
+
+                <Border Classes="badge badge_retain_pill"
+                        IsVisible="{CompiledBinding HasAnyRetainedTopics, Mode=OneWay}"
+                        ToolTip.Tip="Total retained topics">
+                    <TextBlock Text="{CompiledBinding TotalRetainedTopics, StringFormat=R {0:N0}, Mode=OneWay}" />
+                </Border>
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>
