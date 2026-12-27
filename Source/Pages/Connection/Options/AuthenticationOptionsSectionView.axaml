@@ -9,7 +9,8 @@
     <Expander Header="AUTHENTICATION">
         <StackPanel Spacing="12">
             <!-- Standard Credentials -->
-            <controls:AutoGrid ColumnDefinitions="Auto,*,16,Auto,*">
+            <controls:AutoGrid ColumnDefinitions="Auto,*,16,Auto,*"
+                               HorizontalAlignment="Stretch">
                 <Label Grid.Column="0"
                        controls:AutoGrid.IsNextRow="True"
                        Classes="caption"
@@ -32,10 +33,10 @@
                 <CheckBox Grid.Column="4"
                           controls:AutoGrid.IsNextRow="True"
                           Margin="0,2,0,4"
-                          Content="Save password"
+                          Content="Save password in OS key store"
                           IsEnabled="{CompiledBinding OwnerPage.IsSecretStoreAvailable, Mode=OneWay}"
                           IsChecked="{CompiledBinding AuthenticationOptions.SavePassword, Mode=TwoWay}"
-                          ToolTip.Tip="Stores the password securely in your operating system credential store." />
+                          ToolTip.Tip="Stores the password securely in your operating system key store." />
             </controls:AutoGrid>
 
             <!-- MQTT 5.0 Enhanced Authentication -->
@@ -57,7 +58,8 @@
                         </Button>
                     </Grid>
 
-                    <controls:AutoGrid ColumnDefinitions="Auto,*,16,Auto,*">
+                    <controls:AutoGrid ColumnDefinitions="Auto,*,16,Auto,*"
+                                       HorizontalAlignment="Stretch">
                         <Label Grid.Column="0"
                                controls:AutoGrid.IsNextRow="True"
                                Classes="caption"
@@ -95,6 +97,29 @@
                                  PlaceholderText="Optional act-as identity"
                                  Text="{CompiledBinding AuthenticationOptions.AuthorizationId, Mode=TwoWay}" />
 
+                        <!-- Kerberos (GS2-KRB5 / GSSAPI) inputs aligned in the same grid -->
+                        <Label Grid.Column="0"
+                               controls:AutoGrid.IsNextRow="True"
+                               Classes="caption"
+                               IsVisible="{CompiledBinding AuthenticationOptions.IsKerberosAuth, Mode=OneWay}"
+                               Content="Service Principal (SPN)" />
+                        <TextBox Grid.Column="1"
+                                 Classes="value code_text"
+                                 IsVisible="{CompiledBinding AuthenticationOptions.IsKerberosAuth, Mode=OneWay}"
+                                 PlaceholderText="Default: mqtt/&lt;host&gt;"
+                                 ToolTip.Tip="Kerberos Service Principal Name, e.g. mqtt/broker.example.com"
+                                 Text="{CompiledBinding AuthenticationOptions.KerberosServicePrincipalName, Mode=TwoWay}" />
+
+                        <Label Grid.Column="3"
+                               Classes="caption"
+                               IsVisible="{CompiledBinding AuthenticationOptions.IsKerberosAuth, Mode=OneWay}"
+                               Content="Kerberos Realm / Domain" />
+                        <TextBox Grid.Column="4"
+                                 Classes="value"
+                                 IsVisible="{CompiledBinding AuthenticationOptions.IsKerberosAuth, Mode=OneWay}"
+                                 PlaceholderText="Optional (uses OS ticket cache if empty)"
+                                 Text="{CompiledBinding AuthenticationOptions.KerberosDomain, Mode=TwoWay}" />
+
                         <!-- Custom Authentication Data -->
                         <Label Grid.Column="0"
                                controls:AutoGrid.IsNextRow="True"
@@ -111,38 +136,19 @@
                                  Text="{CompiledBinding AuthenticationOptions.AuthenticationData, Mode=TwoWay}" />
 
                         <CheckBox Grid.Column="1"
+                                  Grid.ColumnSpan="4"
                                   controls:AutoGrid.IsNextRow="True"
                                   Margin="0,2,0,2"
-                                  Content="Save authentication data"
+                                  Content="Save authentication data in OS key store"
                                   IsVisible="{CompiledBinding AuthenticationOptions.IsCustomEnhancedAuth, Mode=OneWay}"
                                   IsEnabled="{CompiledBinding OwnerPage.IsSecretStoreAvailable, Mode=OneWay}"
                                   IsChecked="{CompiledBinding AuthenticationOptions.SaveAuthenticationData, Mode=TwoWay}"
-                                  ToolTip.Tip="Stores the authentication data securely in your operating system credential store." />
+                                  ToolTip.Tip="Stores the authentication data securely in your operating system key store." />
                     </controls:AutoGrid>
 
-                    <!-- Kerberos (GS2-KRB5 / GSSAPI) options -->
+                    <!-- Kerberos flags & hint -->
                     <StackPanel Spacing="6"
                                 IsVisible="{CompiledBinding AuthenticationOptions.IsKerberosAuth, Mode=OneWay}">
-                        <controls:AutoGrid ColumnDefinitions="Auto,*,16,Auto,*">
-                            <Label Grid.Column="0"
-                                   controls:AutoGrid.IsNextRow="True"
-                                   Classes="caption"
-                                   Content="Service Principal (SPN)" />
-                            <TextBox Grid.Column="1"
-                                     Classes="value code_text"
-                                     PlaceholderText="Default: mqtt/&lt;host&gt;"
-                                     ToolTip.Tip="Kerberos Service Principal Name, e.g. mqtt/broker.example.com"
-                                     Text="{CompiledBinding AuthenticationOptions.KerberosServicePrincipalName, Mode=TwoWay}" />
-
-                            <Label Grid.Column="3"
-                                   Classes="caption"
-                                   Content="Kerberos Realm / Domain" />
-                            <TextBox Grid.Column="4"
-                                     Classes="value"
-                                     PlaceholderText="Optional (uses OS ticket cache if empty)"
-                                     Text="{CompiledBinding AuthenticationOptions.KerberosDomain, Mode=TwoWay}" />
-                        </controls:AutoGrid>
-
                         <WrapPanel Orientation="Horizontal"
                                    ItemSpacing="16"
                                    LineSpacing="4">
@@ -189,7 +195,8 @@
                         </StackPanel>
                     </Grid>
 
-                    <controls:AutoGrid ColumnDefinitions="Auto,*,16,Auto,*">
+                    <controls:AutoGrid ColumnDefinitions="Auto,*,16,Auto,*"
+                                       HorizontalAlignment="Stretch">
                         <Label Grid.Column="0"
                                controls:AutoGrid.IsNextRow="True"
                                Classes="caption"
@@ -258,10 +265,11 @@
                         <CheckBox Grid.Column="4"
                                   controls:AutoGrid.IsNextRow="True"
                                   Margin="0,2,0,4"
-                                  Content="Save client secret"
+                                  Content="Save client secret in OS key store"
                                   IsVisible="{CompiledBinding AuthenticationOptions.OAuth2.IsTokenEndpointVisible, Mode=OneWay}"
                                   IsEnabled="{CompiledBinding OwnerPage.IsSecretStoreAvailable, Mode=OneWay}"
-                                  IsChecked="{CompiledBinding AuthenticationOptions.OAuth2.SaveClientSecret, Mode=TwoWay}" />
+                                  IsChecked="{CompiledBinding AuthenticationOptions.OAuth2.SaveClientSecret, Mode=TwoWay}"
+                                  ToolTip.Tip="Stores the client secret securely in your operating system key store." />
 
                         <Label Grid.Column="0"
                                controls:AutoGrid.IsNextRow="True"
@@ -327,12 +335,14 @@
                                  Text="{CompiledBinding AuthenticationOptions.OAuth2.StaticToken, Mode=TwoWay}" />
 
                         <CheckBox Grid.Column="1"
+                                  Grid.ColumnSpan="4"
                                   controls:AutoGrid.IsNextRow="True"
                                   Margin="0,2,0,0"
-                                  Content="Save static token"
+                                  Content="Save static token in OS key store"
                                   IsVisible="{CompiledBinding AuthenticationOptions.OAuth2.IsStaticTokenVisible, Mode=OneWay}"
                                   IsEnabled="{CompiledBinding OwnerPage.IsSecretStoreAvailable, Mode=OneWay}"
-                                  IsChecked="{CompiledBinding AuthenticationOptions.OAuth2.SaveStaticToken, Mode=TwoWay}" />
+                                  IsChecked="{CompiledBinding AuthenticationOptions.OAuth2.SaveStaticToken, Mode=TwoWay}"
+                                  ToolTip.Tip="Stores the static token securely in your operating system key store." />
                     </controls:AutoGrid>
 
                     <CheckBox IsVisible="{CompiledBinding AuthenticationOptions.OAuth2.IsProactiveReAuthVisible, Mode=OneWay}"
@@ -348,7 +358,7 @@
             </Border>
 
             <TextBlock Classes="form_hint"
-                       Text="Tip: Passwords, secrets, and tokens support environment variables (e.g. ${MQTT_PASSWORD}), resolved on connect. Saved secrets are stored in your OS credential store; acquired OAuth2 tokens are cached in memory only." />
+                       Text="Tip: Passwords, secrets, tokens, and user properties support environment variables (e.g. ${MQTT_PASSWORD}), resolved on send/connect. Saved secrets are stored in your OS key store; acquired OAuth2 tokens are cached in memory only." />
 
             <TextBlock IsVisible="{CompiledBinding !OwnerPage.IsSecretStoreAvailable, Mode=OneWay}"
                        Foreground="{DynamicResource AppWarningForegroundBrush}"

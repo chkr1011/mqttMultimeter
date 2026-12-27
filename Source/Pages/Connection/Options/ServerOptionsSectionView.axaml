@@ -30,8 +30,9 @@
                             </DataTemplate>
                         </ComboBox.ItemTemplate>
                     </ComboBox>
-                    <ComboBox Margin="0,5"
+                    <ComboBox Margin="0,3"
                               Classes="value"
+                              HorizontalAlignment="Left"
                               ItemsSource="{CompiledBinding TlsVersions, Mode=OneWay}"
                               SelectedItem="{CompiledBinding SelectedTlsVersion, Mode=TwoWay}">
                         <ComboBox.ItemTemplate>
@@ -119,7 +120,8 @@
                         </Button>
                     </Grid>
 
-                    <controls:AutoGrid ColumnDefinitions="Auto,*">
+                    <controls:AutoGrid ColumnDefinitions="Auto,*"
+                                       HorizontalAlignment="Stretch">
                         <Label Grid.Column="0"
                                controls:AutoGrid.IsNextRow="True"
                                Classes="caption"
@@ -134,34 +136,44 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="connection:WebSocketHeaderItemViewModel">
                                 <Grid ColumnDefinitions="180,*,Auto,Auto,Auto"
-                                      Margin="0,2">
+                                      Margin="0,3">
                                     <TextBox Grid.Column="0"
-                                             Classes="value code_text"
+                                             Classes="code_text"
+                                             Height="32"
+                                             VerticalAlignment="Center"
                                              Margin="0,0,6,0"
                                              PlaceholderText="Header (e.g. Authorization)"
                                              Text="{CompiledBinding Name, Mode=TwoWay}" />
                                     <TextBox Grid.Column="1"
-                                             Classes="value code_text"
+                                             Classes="code_text"
+                                             Height="32"
+                                             VerticalAlignment="Center"
                                              Margin="0,0,6,0"
                                              PlaceholderText="Value or ${ENV_VAR}"
                                              Text="{CompiledBinding Value, Mode=TwoWay}" />
                                     <CheckBox Grid.Column="2"
                                               Margin="0,0,6,0"
+                                              VerticalAlignment="Center"
                                               Content="Secret"
                                               ToolTip.Tip="Never writes value to plaintext JSON; excluded from export"
                                               IsChecked="{CompiledBinding IsSecret, Mode=TwoWay}" />
                                     <CheckBox Grid.Column="3"
                                               Margin="0,0,6,0"
-                                              Content="Save"
+                                              VerticalAlignment="Center"
+                                              Content="Save in OS key store"
                                               IsVisible="{CompiledBinding IsSecret, Mode=OneWay}"
-                                              ToolTip.Tip="Save secret header value in OS credential store"
+                                              ToolTip.Tip="Save secret header value in OS key store"
                                               IsChecked="{CompiledBinding SaveSecretValue, Mode=TwoWay}" />
                                     <Button Grid.Column="4"
-                                            Padding="8,5"
-                                            MinWidth="0"
+                                            Height="32"
+                                            MinHeight="32"
+                                            Width="32"
+                                            MinWidth="32"
+                                            Padding="0"
+                                            VerticalAlignment="Center"
                                             Click="OnRemoveWebSocketHeader"
                                             ToolTip.Tip="Remove header">
-                                        <PathIcon Data="{StaticResource delete_regular}" Width="13" Height="13" />
+                                        <PathIcon Data="{StaticResource delete_regular}" Width="14" Height="14" />
                                     </Button>
                                 </Grid>
                             </DataTemplate>

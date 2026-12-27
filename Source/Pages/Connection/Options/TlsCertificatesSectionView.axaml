@@ -10,7 +10,8 @@
     <Expander Header="TLS &amp; CERTIFICATES">
         <StackPanel Spacing="12">
             <!-- TLS Overrides & Certificate Pinning -->
-            <controls:AutoGrid ColumnDefinitions="Auto,*,16,Auto,*">
+            <controls:AutoGrid ColumnDefinitions="Auto,*,16,Auto,*"
+                               HorizontalAlignment="Stretch">
                 <Label Grid.Column="0"
                        controls:AutoGrid.IsNextRow="True"
                        Classes="caption"
@@ -34,19 +35,26 @@
                        Content="SHA-256 Certificate Pin" />
                 <Grid Grid.Column="1"
                       Grid.ColumnSpan="4"
+                      Classes="value"
                       ColumnDefinitions="*,Auto">
                     <TextBox Grid.Column="0"
-                             Classes="value code_text"
+                             Classes="code_text"
+                             Height="32"
+                             VerticalAlignment="Center"
                              PlaceholderText="Optional SHA-256 fingerprint (AA:BB:CC:...) to pin broker leaf certificate"
                              Text="{CompiledBinding ServerOptions.PinnedCertificateSha256, Mode=TwoWay}" />
                     <Button Grid.Column="1"
                             Margin="8,0,0,0"
-                            Padding="10,5"
+                            Padding="10,0"
                             MinWidth="0"
+                            Height="32"
+                            MinHeight="32"
+                            VerticalAlignment="Center"
                             Command="{CompiledBinding InspectTls, Mode=OneTime}"
                             ToolTip.Tip="Connect over TLS and inspect the broker's certificate chain, negotiated TLS version, cipher suite, and validation status">
                         <StackPanel Orientation="Horizontal"
-                                    Spacing="6">
+                                    Spacing="6"
+                                    VerticalAlignment="Center">
                             <PathIcon Data="{StaticResource stethoscope_regular}"
                                       Width="14"
                                       Height="14" />
@@ -105,7 +113,7 @@
                     </Grid>
 
                     <Grid ColumnDefinitions="Auto,*,16,Auto,*"
-                          RowDefinitions="Auto,Auto">
+                          RowDefinitions="Auto">
                         <TextBlock Grid.Row="0" Grid.Column="0" Text="Endpoint" Classes="response_field_label" />
                         <SelectableTextBlock Grid.Row="0" Grid.Column="1" Text="{CompiledBinding TlsInspection.EndpointDisplay, Mode=OneWay}" Classes="response_field_value" />
                         <TextBlock Grid.Row="0" Grid.Column="3" Text="SNI / ALPN" Classes="response_field_label" />
@@ -223,18 +231,22 @@
                                         BorderBrush="{DynamicResource AppDividerBrush}"
                                         Background="{DynamicResource AppBackgroundBrush}">
                                     <StackPanel Spacing="8">
+                                        <!-- Card Header: uniformly 32px tall controls -->
                                         <Grid ColumnDefinitions="Auto,*,Auto,Auto">
                                             <CheckBox Grid.Column="0"
                                                       IsChecked="{CompiledBinding IsEnabled, Mode=TwoWay}"
+                                                      VerticalAlignment="Center"
                                                       Margin="0,0,8,0"
                                                       ToolTip.Tip="Enable or disable this client certificate" />
                                             <TextBox Grid.Column="1"
-                                                     Classes="value"
+                                                     Height="32"
+                                                     VerticalAlignment="Center"
                                                      Margin="0,0,8,0"
                                                      PlaceholderText="Certificate label"
                                                      Text="{CompiledBinding DisplayName, Mode=TwoWay}" />
                                             <ComboBox Grid.Column="2"
-                                                      Classes="value"
+                                                      Height="32"
+                                                      VerticalAlignment="Center"
                                                       Margin="0,0,8,0"
                                                       ItemsSource="{CompiledBinding SourceTypes, Mode=OneWay}"
                                                       SelectedItem="{CompiledBinding SelectedSourceType, Mode=TwoWay}">
@@ -245,38 +257,19 @@
                                                 </ComboBox.ItemTemplate>
                                             </ComboBox>
                                             <Button Grid.Column="3"
-                                                    Padding="8,5"
-                                                    MinWidth="0"
+                                                    Height="32"
+                                                    MinHeight="32"
+                                                    Width="32"
+                                                    MinWidth="32"
+                                                    Padding="0"
+                                                    VerticalAlignment="Center"
                                                     Click="OnRemoveClientCertificate"
                                                     ToolTip.Tip="Remove client certificate">
-                                                <PathIcon Data="{StaticResource delete_regular}" Width="13" Height="13" />
+                                                <PathIcon Data="{StaticResource delete_regular}" Width="14" Height="14" />
                                             </Button>
                                         </Grid>
 
-                                        <!-- PKCS#12 File Mode -->
-                                        <controls:AutoGrid ColumnDefinitions="Auto,*"
-                                                           IsVisible="{CompiledBinding IsPkcs12Mode, Mode=OneWay}">
-                                            <Label Grid.Column="0" controls:AutoGrid.IsNextRow="True" Classes="caption" Content="PKCS#12 Bundle" />
-                                            <controls:CertificatePicker Grid.Column="1"
-                                                                        PlaceholderText="Select .pfx / .p12 certificate bundle"
-                                                                        Path="{CompiledBinding CertificatePath, Mode=TwoWay}" />
-                                        </controls:AutoGrid>
-
-                                        <!-- PEM Files Mode -->
-                                        <controls:AutoGrid ColumnDefinitions="Auto,*"
-                                                           IsVisible="{CompiledBinding IsPemFileMode, Mode=OneWay}">
-                                            <Label Grid.Column="0" controls:AutoGrid.IsNextRow="True" Classes="caption" Content="Certificate / Chain" />
-                                            <controls:CertificatePicker Grid.Column="1"
-                                                                        PlaceholderText="Select .pem / .crt leaf or full chain file"
-                                                                        Path="{CompiledBinding CertificatePath, Mode=TwoWay}" />
-
-                                            <Label Grid.Column="0" controls:AutoGrid.IsNextRow="True" Classes="caption" Content="Private Key" />
-                                            <controls:CertificatePicker Grid.Column="1"
-                                                                        PlaceholderText="Select .key / .pem private key (optional if bundled)"
-                                                                        Path="{CompiledBinding PrivateKeyPath, Mode=TwoWay}" />
-                                        </controls:AutoGrid>
-
-                                        <!-- Inline PEM Mode -->
+                                        <!-- Inline PEM text areas (when Inline PEM mode is selected) -->
                                         <StackPanel Spacing="6"
                                                     IsVisible="{CompiledBinding IsPemInlineMode, Mode=OneWay}">
                                             <TextBlock Text="Certificate / Full Chain PEM (paste one or more -----BEGIN CERTIFICATE----- blocks)"
@@ -289,7 +282,7 @@
                                                      PlaceholderText="-----BEGIN CERTIFICATE-----&#x0a;...&#x0a;-----END CERTIFICATE-----"
                                                      Text="{CompiledBinding CertificatePem, Mode=TwoWay}" />
 
-                                            <TextBlock Text="Private Key PEM (never written to plaintext JSON; stored only in OS credential store if Save is checked)"
+                                            <TextBlock Text="Private Key PEM (never written to plaintext JSON; stored only in OS key store if Save is checked)"
                                                        Classes="form_hint" />
                                             <TextBox Classes="code_text"
                                                      AcceptsReturn="True"
@@ -300,12 +293,57 @@
                                                      Text="{CompiledBinding PrivateKeyPem, Mode=TwoWay}" />
                                         </StackPanel>
 
-                                        <!-- OS Certificate Store Mode -->
-                                        <StackPanel Spacing="6"
-                                                    IsVisible="{CompiledBinding IsOsStoreMode, Mode=OneWay}">
-                                            <Grid ColumnDefinitions="Auto,Auto,*,Auto">
+                                        <!-- Single unified AutoGrid so all labels and inputs share identical columns, heights, and row spacing -->
+                                        <controls:AutoGrid ColumnDefinitions="Auto,*"
+                                                           HorizontalAlignment="Stretch">
+                                            <!-- PKCS#12 File Mode -->
+                                            <Label Grid.Column="0"
+                                                   controls:AutoGrid.IsNextRow="True"
+                                                   Classes="caption"
+                                                   IsVisible="{CompiledBinding IsPkcs12Mode, Mode=OneWay}"
+                                                   Content="PKCS#12 Bundle" />
+                                            <controls:CertificatePicker Grid.Column="1"
+                                                                        Classes="value"
+                                                                        IsVisible="{CompiledBinding IsPkcs12Mode, Mode=OneWay}"
+                                                                        PlaceholderText="Select .pfx / .p12 certificate bundle"
+                                                                        Path="{CompiledBinding CertificatePath, Mode=TwoWay}" />
+
+                                            <!-- PEM Files Mode -->
+                                            <Label Grid.Column="0"
+                                                   controls:AutoGrid.IsNextRow="True"
+                                                   Classes="caption"
+                                                   IsVisible="{CompiledBinding IsPemFileMode, Mode=OneWay}"
+                                                   Content="Certificate / Chain" />
+                                            <controls:CertificatePicker Grid.Column="1"
+                                                                        Classes="value"
+                                                                        IsVisible="{CompiledBinding IsPemFileMode, Mode=OneWay}"
+                                                                        PlaceholderText="Select .pem / .crt leaf or full chain file"
+                                                                        Path="{CompiledBinding CertificatePath, Mode=TwoWay}" />
+
+                                            <Label Grid.Column="0"
+                                                   controls:AutoGrid.IsNextRow="True"
+                                                   Classes="caption"
+                                                   IsVisible="{CompiledBinding IsPemFileMode, Mode=OneWay}"
+                                                   Content="Private Key" />
+                                            <controls:CertificatePicker Grid.Column="1"
+                                                                        Classes="value"
+                                                                        IsVisible="{CompiledBinding IsPemFileMode, Mode=OneWay}"
+                                                                        PlaceholderText="Select .key / .pem private key (optional if bundled)"
+                                                                        Path="{CompiledBinding PrivateKeyPath, Mode=TwoWay}" />
+
+                                            <!-- OS Certificate Store Mode -->
+                                            <Label Grid.Column="0"
+                                                   controls:AutoGrid.IsNextRow="True"
+                                                   Classes="caption"
+                                                   IsVisible="{CompiledBinding IsOsStoreMode, Mode=OneWay}"
+                                                   Content="OS Certificate Store" />
+                                            <Grid Grid.Column="1"
+                                                  Classes="value"
+                                                  IsVisible="{CompiledBinding IsOsStoreMode, Mode=OneWay}"
+                                                  ColumnDefinitions="Auto,Auto,*">
                                                 <ComboBox Grid.Column="0"
-                                                          Classes="value"
+                                                          Height="32"
+                                                          VerticalAlignment="Center"
                                                           Margin="0,0,8,0"
                                                           ItemsSource="{CompiledBinding StoreLocations, Mode=OneWay}"
                                                           SelectedItem="{CompiledBinding SelectedStoreLocation, Mode=TwoWay}">
@@ -317,13 +355,18 @@
                                                 </ComboBox>
                                                 <Button Grid.Column="1"
                                                         Margin="0,0,8,0"
-                                                        Padding="10,5"
+                                                        Padding="10,0"
                                                         MinWidth="0"
+                                                        Height="32"
+                                                        MinHeight="32"
+                                                        VerticalAlignment="Center"
                                                         Click="OnRefreshOsStoreCertificates">
                                                     <TextBlock Text="Load Store" FontSize="12" />
                                                 </Button>
                                                 <ComboBox Grid.Column="2"
-                                                          Classes="value"
+                                                          Height="32"
+                                                          HorizontalAlignment="Stretch"
+                                                          VerticalAlignment="Center"
                                                           PlaceholderText="Select installed client certificate…"
                                                           ItemsSource="{CompiledBinding AvailableStoreCertificates, Mode=OneWay}"
                                                           SelectedItem="{CompiledBinding SelectedStoreCertificate, Mode=TwoWay}">
@@ -335,42 +378,46 @@
                                                 </ComboBox>
                                             </Grid>
 
-                                            <controls:AutoGrid ColumnDefinitions="Auto,*">
-                                                <Label Grid.Column="0" controls:AutoGrid.IsNextRow="True" Classes="caption" Content="Thumbprint" />
-                                                <TextBox Grid.Column="1"
-                                                         Classes="value code_text"
-                                                         PlaceholderText="SHA-1 or SHA-256 thumbprint"
-                                                         Text="{CompiledBinding StoreThumbprint, Mode=TwoWay}" />
-                                            </controls:AutoGrid>
-                                        </StackPanel>
+                                            <Label Grid.Column="0"
+                                                   controls:AutoGrid.IsNextRow="True"
+                                                   Classes="caption"
+                                                   IsVisible="{CompiledBinding IsOsStoreMode, Mode=OneWay}"
+                                                   Content="Thumbprint" />
+                                            <TextBox Grid.Column="1"
+                                                     Classes="value code_text"
+                                                     IsVisible="{CompiledBinding IsOsStoreMode, Mode=OneWay}"
+                                                     PlaceholderText="SHA-1 or SHA-256 thumbprint"
+                                                     Text="{CompiledBinding StoreThumbprint, Mode=TwoWay}" />
 
-                                        <!-- Optional Extra Intermediate Chain File & Passphrase -->
-                                        <controls:AutoGrid ColumnDefinitions="Auto,*,16,Auto,*">
+                                            <!-- Optional Extra Intermediate Chain File -->
                                             <Label Grid.Column="0"
                                                    controls:AutoGrid.IsNextRow="True"
                                                    Classes="caption"
                                                    IsVisible="{CompiledBinding IsChainFileVisible, Mode=OneWay}"
                                                    Content="Extra Chain File" />
                                             <controls:CertificatePicker Grid.Column="1"
+                                                                        Classes="value"
                                                                         IsVisible="{CompiledBinding IsChainFileVisible, Mode=OneWay}"
                                                                         PlaceholderText="Optional intermediate CA chain (.pem)"
                                                                         Path="{CompiledBinding ChainPath, Mode=TwoWay}" />
 
-                                            <Label Grid.Column="3"
+                                            <!-- Passphrase & Save in OS key store -->
+                                            <Label Grid.Column="0"
+                                                   controls:AutoGrid.IsNextRow="True"
                                                    Classes="caption"
                                                    IsVisible="{CompiledBinding IsPasswordVisible, Mode=OneWay}"
                                                    Content="Passphrase" />
-                                            <TextBox Grid.Column="4"
+                                            <TextBox Grid.Column="1"
                                                      Classes="value revealPasswordButton"
                                                      PasswordChar="•"
                                                      IsVisible="{CompiledBinding IsPasswordVisible, Mode=OneWay}"
                                                      PlaceholderText="Optional password or ${ENV_VAR}"
                                                      Text="{CompiledBinding Password, Mode=TwoWay}" />
 
-                                            <CheckBox Grid.Column="4"
+                                            <CheckBox Grid.Column="1"
                                                       controls:AutoGrid.IsNextRow="True"
                                                       Margin="0,2,0,0"
-                                                      Content="Save passphrase / inline key in OS store"
+                                                      Content="Save passphrase / inline key in OS key store"
                                                       IsVisible="{CompiledBinding IsPasswordVisible, Mode=OneWay}"
                                                       IsChecked="{CompiledBinding SavePassword, Mode=TwoWay}" />
                                         </controls:AutoGrid>
@@ -420,17 +467,21 @@
                                         BorderBrush="{DynamicResource AppDividerBrush}"
                                         Background="{DynamicResource AppBackgroundBrush}">
                                     <StackPanel Spacing="8">
+                                        <!-- Card Header: uniformly 32px tall controls -->
                                         <Grid ColumnDefinitions="Auto,*,Auto,Auto">
                                             <CheckBox Grid.Column="0"
                                                       IsChecked="{CompiledBinding IsEnabled, Mode=TwoWay}"
+                                                      VerticalAlignment="Center"
                                                       Margin="0,0,8,0" />
                                             <TextBox Grid.Column="1"
-                                                     Classes="value"
+                                                     Height="32"
+                                                     VerticalAlignment="Center"
                                                      Margin="0,0,8,0"
                                                      PlaceholderText="CA chain label"
                                                      Text="{CompiledBinding DisplayName, Mode=TwoWay}" />
                                             <ComboBox Grid.Column="2"
-                                                      Classes="value"
+                                                      Height="32"
+                                                      VerticalAlignment="Center"
                                                       Margin="0,0,8,0"
                                                       ItemsSource="{CompiledBinding SourceTypes, Mode=OneWay}"
                                                       SelectedItem="{CompiledBinding SelectedSourceType, Mode=TwoWay}">
@@ -441,15 +492,20 @@
                                                 </ComboBox.ItemTemplate>
                                             </ComboBox>
                                             <Button Grid.Column="3"
-                                                    Padding="8,5"
-                                                    MinWidth="0"
+                                                    Height="32"
+                                                    MinHeight="32"
+                                                    Width="32"
+                                                    MinWidth="32"
+                                                    Padding="0"
+                                                    VerticalAlignment="Center"
                                                     Click="OnRemoveCaCertificate"
                                                     ToolTip.Tip="Remove CA certificate">
-                                                <PathIcon Data="{StaticResource delete_regular}" Width="13" Height="13" />
+                                                <PathIcon Data="{StaticResource delete_regular}" Width="14" Height="14" />
                                             </Button>
                                         </Grid>
 
-                                        <controls:CertificatePicker IsVisible="{CompiledBinding IsFileMode, Mode=OneWay}"
+                                        <controls:CertificatePicker Classes="value"
+                                                                    IsVisible="{CompiledBinding IsFileMode, Mode=OneWay}"
                                                                     PlaceholderText="Select CA certificate or full CA chain (.pem / .crt / .cer)"
                                                                     Path="{CompiledBinding FilePath, Mode=TwoWay}" />
 
