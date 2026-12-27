@@ -99,7 +99,7 @@ public sealed class SegmentedBarControl : Control
         }
 
         var barRect = new Rect(0, 0, width, BarHeight);
-        var trackBrush = ResolveThemeBrush("ChartTrackBackgroundBrush", Brushes.DimGray);
+        var trackBrush = ChartThemeHelper.ResolveBrush(this, "ChartTrackBackgroundBrush", Brushes.DimGray);
         var radius = Math.Min(CornerRadius, BarHeight * 0.5);
         context.DrawRectangle(trackBrush, null, new RoundedRect(barRect, radius));
 
@@ -147,8 +147,7 @@ public sealed class SegmentedBarControl : Control
 
     void DrawLegend(DrawingContext context, IReadOnlyList<SegmentedBarSegment> segments, double total, double width)
     {
-        var subtleBrush = ResolveThemeBrush("AppSubtleForegroundBrush", Brushes.Gray);
-        var typeface = new Typeface("Inter", FontStyle.Normal, FontWeight.Normal);
+        var subtleBrush = ChartThemeHelper.ResolveBrush(this, "AppSubtleForegroundBrush", Brushes.Gray);
         double x = 0;
         var y = BarHeight + 5;
 
@@ -165,7 +164,7 @@ public sealed class SegmentedBarControl : Control
                 text,
                 CultureInfo.InvariantCulture,
                 FlowDirection.LeftToRight,
-                typeface,
+                ChartThemeHelper.NormalTypeface,
                 11,
                 subtleBrush);
 
@@ -181,10 +180,7 @@ public sealed class SegmentedBarControl : Control
         }
     }
 
-    void OnActualThemeVariantChanged(object? sender, EventArgs e)
-    {
-        InvalidateVisual();
-    }
+    void OnActualThemeVariantChanged(object? sender, EventArgs e) => InvalidateVisual();
 
     IBrush ResolveSegmentBrush(SegmentedBarSegment segment, int index)
     {
@@ -194,16 +190,6 @@ public sealed class SegmentedBarControl : Control
         }
 
         var key = segment.ResourceKey ?? DefaultPaletteKeys[index % DefaultPaletteKeys.Length];
-        return ResolveThemeBrush(key, Brushes.DodgerBlue);
-    }
-
-    IBrush ResolveThemeBrush(string resourceKey, IBrush fallback)
-    {
-        if (this.TryFindResource(resourceKey, ActualThemeVariant, out var value) && value is IBrush brush)
-        {
-            return brush;
-        }
-
-        return fallback;
+        return ChartThemeHelper.ResolveBrush(this, key, Brushes.DodgerBlue);
     }
 }
