@@ -23,7 +23,7 @@
                     <ToggleButton Classes="tool_bar_button"
                                   Command="{CompiledBinding StartStopRecording, Mode=OneTime}"
                                   IsChecked="{CompiledBinding IsRecordingEnabled, Mode=OneWay}"
-                                  ToolTip.Tip="Enable/Disable packets recording">
+                                  ToolTip.Tip="Enable/Disable packet recording (can be armed before connecting to capture CONNECT and AUTH handshakes)">
                         <PathIcon Data="{StaticResource record_regular}" />
                     </ToggleButton>
 
@@ -32,6 +32,12 @@
                             Command="{CompiledBinding ClearItems, Mode=OneTime}">
                         <PathIcon Data="{StaticResource delete_regular}" />
                     </Button>
+
+                    <CheckBox Margin="10,0,0,0"
+                              VerticalAlignment="Center"
+                              Content="Mask credentials"
+                              IsChecked="{CompiledBinding MaskSensitiveCredentials, Mode=TwoWay}"
+                              ToolTip.Tip="Mask passwords and sensitive PLAIN / OAUTHBEARER / JWT auth tokens in captured CONNECT and AUTH packets" />
                 </StackPanel>
 
                 <Border Grid.Column="2"
@@ -82,11 +88,21 @@
                                                 Width="*">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate x:DataType="packetInspector:PacketViewModel">
-                                    <Border Classes="badge"
-                                            Margin="8,2"
-                                            HorizontalAlignment="Left">
-                                        <TextBlock Text="{CompiledBinding Type, Mode=OneWay}" />
-                                    </Border>
+                                    <StackPanel Orientation="Horizontal"
+                                                Spacing="6"
+                                                Margin="8,2"
+                                                VerticalAlignment="Center">
+                                        <Border Classes="badge"
+                                                HorizontalAlignment="Left">
+                                            <TextBlock Text="{CompiledBinding Type, Mode=OneWay}" />
+                                        </Border>
+                                        <TextBlock Text="{CompiledBinding AuthSummary, Mode=OneWay}"
+                                                   IsVisible="{CompiledBinding HasAuthSummary, Mode=OneWay}"
+                                                   Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                                                   FontSize="11.5"
+                                                   VerticalAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
@@ -107,7 +123,7 @@
 
                 <controls:EmptyStateCard IconData="{StaticResource arrow_swap_regular}"
                                          Title="No packets captured"
-                                         Description="Enable packet recording in the toolbar above and connect or publish to inspect raw MQTT packets."
+                                         Description="Enable packet recording in the toolbar above (before or after connecting) to inspect CONNECT, AUTH, and all other raw MQTT packets."
                                          IsVisible="{CompiledBinding !HasPackets, Mode=OneWay}" />
             </Grid>
 

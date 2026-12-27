@@ -16,12 +16,14 @@
                 <controls:FilterTextBox Grid.Column="0"
                                         Margin="0,0,6,0"
                                         MinHeight="28"
+                                        Height="28"
                                         Text="{CompiledBinding SearchText, Mode=TwoWay}"
                                         PlaceholderText="{CompiledBinding SearchPlaceholder, Mode=OneWay}" />
 
                 <ComboBox Grid.Column="1"
                           SelectedIndex="{CompiledBinding FilterModeIndex, Mode=TwoWay}"
                           MinHeight="28"
+                          Height="28"
                           MinWidth="104"
                           Margin="0,0,6,0"
                           FontSize="12"

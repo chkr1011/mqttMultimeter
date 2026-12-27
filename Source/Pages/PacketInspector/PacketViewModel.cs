@@ -11,4 +11,10 @@ public sealed class PacketViewModel
     public int Number { get; init; }
 
     public string? Type { get; init; }
+
+    public string? AuthSummary { get; init; }
+
+    public bool HasAuthSummary => !string.IsNullOrEmpty(AuthSummary);
+
+    public bool WasMasked { get; init; }
 }

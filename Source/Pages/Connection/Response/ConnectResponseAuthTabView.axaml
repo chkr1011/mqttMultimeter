@@ -1,45 +1,115 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:auth="clr-namespace:mqttMultimeter.Services.Mqtt.Auth"
              xmlns:connection="clr-namespace:mqttMultimeter.Pages.Connection"
              xmlns:controls="clr-namespace:mqttMultimeter.Controls"
              x:Class="mqttMultimeter.Pages.Connection.ConnectResponseAuthTabView"
              x:DataType="connection:ConnectResponseViewModel">
 
-    <Grid RowDefinitions="Auto,*"
-          Margin="12,8,12,12">
-        <Border Grid.Row="0"
-                Classes="response_section"
-                Margin="0,0,0,8">
-            <Grid ColumnDefinitions="Auto,*"
-                  RowDefinitions="Auto,Auto">
-                <TextBlock Grid.Row="0"
-                           Grid.Column="0"
-                           Text="Authentication method"
-                           Classes="response_field_label" />
-                <SelectableTextBlock Grid.Row="0"
-                                     Grid.Column="1"
-                                     Text="{CompiledBinding AuthenticationMethodDisplay, Mode=OneWay}"
-                                     Classes="response_field_value" />
+    <ScrollViewer>
+        <StackPanel Spacing="10"
+                    Margin="12,8,12,12">
+            <!-- CONNACK Enhanced Authentication Details -->
+            <Border Classes="response_section">
+                <Grid ColumnDefinitions="Auto,*"
+                      RowDefinitions="Auto,Auto">
+                    <TextBlock Grid.Row="0"
+                               Grid.Column="0"
+                               Text="Authentication method"
+                               Classes="response_field_label" />
+                    <SelectableTextBlock Grid.Row="0"
+                                         Grid.Column="1"
+                                         Text="{CompiledBinding AuthenticationMethodDisplay, Mode=OneWay}"
+                                         Classes="response_field_value" />
 
-                <TextBlock Grid.Row="1"
-                           Grid.Column="0"
-                           Text="Authentication data"
-                           Classes="response_field_label" />
-                <SelectableTextBlock Grid.Row="1"
-                                     Grid.Column="1"
-                                     Text="{CompiledBinding AuthenticationDataSizeDisplay, Mode=OneWay}"
-                                     Classes="response_field_value" />
-            </Grid>
-        </Border>
+                    <TextBlock Grid.Row="1"
+                               Grid.Column="0"
+                               Text="Authentication data"
+                               Classes="response_field_label" />
+                    <SelectableTextBlock Grid.Row="1"
+                                         Grid.Column="1"
+                                         Text="{CompiledBinding AuthenticationDataSizeDisplay, Mode=OneWay}"
+                                         Classes="response_field_value" />
+                </Grid>
+            </Border>
 
-        <controls:BufferInspectorView Grid.Row="1"
-                                      IsVisible="{CompiledBinding HasAuthenticationData, Mode=OneWay}"
-                                      Buffer="{CompiledBinding AuthenticationData, Mode=OneWay}" />
+            <controls:BufferInspectorView MinHeight="120"
+                                          MaxHeight="220"
+                                          IsVisible="{CompiledBinding HasAuthenticationData, Mode=OneWay}"
+                                          Buffer="{CompiledBinding AuthenticationData, Mode=OneWay}" />
 
-        <TextBlock Grid.Row="1"
-                   IsVisible="{CompiledBinding !HasAuthenticationData, Mode=OneWay}"
-                   Text="No enhanced authentication data returned by the broker."
-                   Classes="response_empty_text"
-                   Margin="2,4" />
-    </Grid>
+            <TextBlock IsVisible="{CompiledBinding !HasAuthenticationData, Mode=OneWay}"
+                       Text="No enhanced authentication data returned by the broker."
+                       Classes="response_empty_text"
+                       Margin="2,0" />
+
+            <!-- Read-Only JWT Claims Inspector -->
+            <Border Classes="response_section"
+                    IsVisible="{CompiledBinding HasJwtInspection, Mode=OneWay}">
+                <StackPanel Spacing="8">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Grid.Column="0"
+                                   Text="JWT CLAIMS INSPECTOR (READ-ONLY)"
+                                   Classes="section_title"
+                                   Margin="0" />
+                        <Border Grid.Column="1"
+                                Classes="badge"
+                                Classes.badge_success="{CompiledBinding IsJwtValid, Mode=OneWay}"
+                                Classes.badge_warning="{CompiledBinding IsJwtWarning, Mode=OneWay}"
+                                Classes.badge_error="{CompiledBinding IsJwtError, Mode=OneWay}">
+                            <TextBlock Text="{CompiledBinding JwtCountdownText, Mode=OneWay}" />
+                        </Border>
+                    </Grid>
+
+                    <Grid ColumnDefinitions="Auto,*,16,Auto,*"
+                          RowDefinitions="Auto,Auto,Auto,Auto">
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Algorithm" Classes="response_field_label" />
+                        <SelectableTextBlock Grid.Row="0" Grid.Column="1" Text="{CompiledBinding JwtAlgorithmDisplay, Mode=OneWay}" Classes="response_field_value" />
+
+                        <TextBlock Grid.Row="0" Grid.Column="3" Text="Expires (exp)" Classes="response_field_label" />
+                        <SelectableTextBlock Grid.Row="0" Grid.Column="4" Text="{CompiledBinding JwtExpiryDisplay, Mode=OneWay}" Classes="response_field_value" />
+
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Issuer (iss)" Classes="response_field_label" />
+                        <SelectableTextBlock Grid.Row="1" Grid.Column="1" Text="{CompiledBinding JwtIssuerDisplay, Mode=OneWay}" Classes="response_field_value" />
+
+                        <TextBlock Grid.Row="1" Grid.Column="3" Text="Subject (sub)" Classes="response_field_label" />
+                        <SelectableTextBlock Grid.Row="1" Grid.Column="4" Text="{CompiledBinding JwtSubjectDisplay, Mode=OneWay}" Classes="response_field_value" />
+
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Audience (aud)" Classes="response_field_label" />
+                        <SelectableTextBlock Grid.Row="2" Grid.Column="1" Text="{CompiledBinding JwtAudiencesDisplay, Mode=OneWay}" Classes="response_field_value" />
+
+                        <TextBlock Grid.Row="2" Grid.Column="3" Text="Scopes" Classes="response_field_label" />
+                        <SelectableTextBlock Grid.Row="2" Grid.Column="4" Text="{CompiledBinding JwtScopesDisplay, Mode=OneWay}" Classes="response_field_value" />
+
+                        <TextBlock Grid.Row="3" Grid.Column="0" Text="Roles / Groups" Classes="response_field_label" />
+                        <SelectableTextBlock Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="4" Text="{CompiledBinding JwtRolesDisplay, Mode=OneWay}" Classes="response_field_value" />
+                    </Grid>
+
+                    <DataGrid ItemsSource="{CompiledBinding JwtClaims, Mode=OneWay}"
+                              IsReadOnly="True"
+                              MaxHeight="220"
+                              HeadersVisibility="Column"
+                              GridLinesVisibility="Horizontal">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Section"
+                                                Width="80"
+                                                Binding="{CompiledBinding Section, Mode=OneWay}"
+                                                x:DataType="auth:JwtClaimEntry" />
+                            <DataGridTextColumn Header="Claim"
+                                                Width="140"
+                                                Binding="{CompiledBinding Name, Mode=OneWay}"
+                                                x:DataType="auth:JwtClaimEntry" />
+                            <DataGridTextColumn Header="Value"
+                                                Width="*"
+                                                Binding="{CompiledBinding Value, Mode=OneWay}"
+                                                x:DataType="auth:JwtClaimEntry" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <TextBlock Classes="form_hint"
+                               Text="Read-only decoded JWT header and payload claims. Raw signatures and signing secrets are never displayed or logged." />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
 </UserControl>

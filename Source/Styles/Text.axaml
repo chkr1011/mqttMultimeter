@@ -5,7 +5,7 @@
     </Design.PreviewWith>
 
     <Styles.Resources>
-        <x:Double x:Key="TextControlThemeMinHeight">28</x:Double>
+        <x:Double x:Key="TextControlThemeMinHeight">32</x:Double>
     </Styles.Resources>
 
     <Style Selector="TextBlock">
@@ -19,13 +19,26 @@
     </Style>
 
     <Style Selector="TextBox">
+        <Setter Property="MinHeight"
+                Value="32" />
         <Setter Property="VerticalContentAlignment"
                 Value="Center" />
         <Setter Property="Padding"
                 Value="8,5" />
     </Style>
 
+    <Style Selector="TextBox.value">
+        <Setter Property="Height"
+                Value="32" />
+        <Setter Property="VerticalAlignment"
+                Value="Center" />
+    </Style>
+
     <Style Selector="TextBox[AcceptsReturn=True]">
+        <Setter Property="Height"
+                Value="NaN" />
+        <Setter Property="VerticalAlignment"
+                Value="Stretch" />
         <Setter Property="VerticalContentAlignment"
                 Value="Top" />
     </Style>

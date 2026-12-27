@@ -47,6 +47,8 @@ public interface IMqttClientService
 
     Task<MqttClientConnectResult> Connect(ConnectionItemViewModel item);
 
+    Task ReAuthenticateAsync(ConnectionItemViewModel item, CancellationToken cancellationToken = default);
+
     Task Disconnect();
 
     Task<MqttClientPublishResult> Publish(MqttApplicationMessage message, CancellationToken cancellationToken);

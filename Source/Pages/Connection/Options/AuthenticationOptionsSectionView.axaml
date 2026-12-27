@@ -1,20 +1,22 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:common="clr-namespace:mqttMultimeter.Common"
              xmlns:connection="clr-namespace:mqttMultimeter.Pages.Connection"
              xmlns:controls="clr-namespace:mqttMultimeter.Controls"
              x:Class="mqttMultimeter.Pages.Connection.AuthenticationOptionsSectionView"
              x:DataType="connection:ConnectionItemViewModel">
 
     <Expander Header="AUTHENTICATION">
-        <StackPanel Spacing="8">
-            <controls:AutoGrid ColumnDefinitions="Auto,*,16,Auto,*">
-
-                <!-- Credentials -->
+        <StackPanel Spacing="12">
+            <!-- Standard Credentials -->
+            <controls:AutoGrid ColumnDefinitions="Auto,*,16,Auto,*"
+                               HorizontalAlignment="Stretch">
                 <Label Grid.Column="0"
                        controls:AutoGrid.IsNextRow="True"
                        Classes="caption"
                        Content="Username" />
                 <TextBox Text="{CompiledBinding AuthenticationOptions.UserName, Mode=TwoWay}"
+                         PlaceholderText="Username (optional for Kerberos SSO)"
                          Grid.Column="1"
                          Classes="value" />
 
@@ -30,68 +32,333 @@
 
                 <CheckBox Grid.Column="4"
                           controls:AutoGrid.IsNextRow="True"
-                          Margin="0,2,0,6"
-                          Content="Save password"
+                          Margin="0,2,0,4"
+                          Content="Save password in OS key store"
                           IsEnabled="{CompiledBinding OwnerPage.IsSecretStoreAvailable, Mode=OneWay}"
                           IsChecked="{CompiledBinding AuthenticationOptions.SavePassword, Mode=TwoWay}"
-                          ToolTip.Tip="Stores the password securely in your operating system credential store." />
-
-                <!-- Extended Authentication -->
-                <Label Grid.Column="0"
-                       controls:AutoGrid.IsNextRow="True"
-                       Classes="caption"
-                       Content="Authentication Method" />
-                <TextBox Text="{CompiledBinding AuthenticationOptions.AuthenticationMethod, Mode=TwoWay}"
-                         Grid.Column="1"
-                         Classes="value" />
-
-                <Label Grid.Column="3"
-                       Classes="caption"
-                       Content="Authentication Data (Base64)" />
-                <TextBox Classes="value revealPasswordButton"
-                         PasswordChar="•"
-                         PlaceholderText="Base64 data or ${ENV_VAR}"
-                         ToolTip.Tip="Enter Base64-encoded MQTT 5 authentication data or an environment variable reference such as ${MQTT_AUTH_DATA}."
-                         Text="{CompiledBinding AuthenticationOptions.AuthenticationData, Mode=TwoWay}"
-                         Grid.Column="4" />
-
-                <CheckBox Grid.Column="4"
-                          controls:AutoGrid.IsNextRow="True"
-                          Margin="0,2,0,6"
-                          Content="Save authentication data"
-                          IsEnabled="{CompiledBinding OwnerPage.IsSecretStoreAvailable, Mode=OneWay}"
-                          IsChecked="{CompiledBinding AuthenticationOptions.SaveAuthenticationData, Mode=TwoWay}"
-                          ToolTip.Tip="Stores the authentication data securely in your operating system credential store." />
-
-                <!-- Certificate -->
-                <Label Grid.Column="0"
-                       controls:AutoGrid.IsNextRow="True"
-                       Classes="caption"
-                       Content="Certificate" />
-                <controls:CertificatePicker Grid.Column="1"
-                                            Path="{CompiledBinding AuthenticationOptions.CertificatePath, Mode=TwoWay}" />
-
-                <Label Grid.Column="3"
-                       Classes="caption"
-                       Content="Certificate Password" />
-                <TextBox Classes="value revealPasswordButton"
-                         PasswordChar="•"
-                         PlaceholderText="Password or ${ENV_VAR}"
-                         ToolTip.Tip="Enter the certificate password or an environment variable reference such as ${MQTT_CERT_PASSWORD}."
-                         Grid.Column="4"
-                         Text="{CompiledBinding AuthenticationOptions.CertificatePassword, Mode=TwoWay}" />
-
-                <CheckBox Grid.Column="4"
-                          controls:AutoGrid.IsNextRow="True"
-                          Margin="0,2,0,0"
-                          Content="Save certificate password"
-                          IsEnabled="{CompiledBinding OwnerPage.IsSecretStoreAvailable, Mode=OneWay}"
-                          IsChecked="{CompiledBinding AuthenticationOptions.SaveCertificatePassword, Mode=TwoWay}"
-                          ToolTip.Tip="Stores the certificate password securely in your operating system credential store." />
+                          ToolTip.Tip="Stores the password securely in your operating system key store." />
             </controls:AutoGrid>
 
+            <!-- MQTT 5.0 Enhanced Authentication -->
+            <Border Classes="section_card">
+                <StackPanel Spacing="8">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Grid.Column="0"
+                                   Text="MQTT 5.0 ENHANCED AUTHENTICATION"
+                                   Classes="section_title"
+                                   Margin="0" />
+                        <Button Grid.Column="1"
+                                Padding="10,4"
+                                MinWidth="0"
+                                IsVisible="{CompiledBinding OwnerPage.CanDisconnect, Mode=OneWay}"
+                                Command="{CompiledBinding ReAuthenticate, Mode=OneTime}"
+                                ToolTip.Tip="Send MQTT 5.0 AUTH (ReAuthenticate 0x19) packet on the active connection">
+                            <TextBlock Text="Re-Authenticate Now"
+                                       FontSize="11.5" />
+                        </Button>
+                    </Grid>
+
+                    <controls:AutoGrid ColumnDefinitions="Auto,*,16,Auto,*"
+                                       HorizontalAlignment="Stretch">
+                        <Label Grid.Column="0"
+                               controls:AutoGrid.IsNextRow="True"
+                               Classes="caption"
+                               Content="Enhanced Auth Mode" />
+                        <ComboBox Grid.Column="1"
+                                  Classes="value"
+                                  ItemsSource="{CompiledBinding AuthenticationOptions.EnhancedAuthenticationModes, Mode=OneWay}"
+                                  SelectedItem="{CompiledBinding AuthenticationOptions.SelectedEnhancedAuthenticationMode, Mode=TwoWay}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="common:EnumViewModel">
+                                    <TextBlock Text="{CompiledBinding DisplayValue, Mode=OneWay}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+
+                        <Label Grid.Column="3"
+                               Classes="caption"
+                               IsVisible="{CompiledBinding AuthenticationOptions.IsMethodNameVisible, Mode=OneWay}"
+                               Content="Method Name" />
+                        <TextBox Grid.Column="4"
+                                 Classes="value code_text"
+                                 IsVisible="{CompiledBinding AuthenticationOptions.IsMethodNameVisible, Mode=OneWay}"
+                                 PlaceholderText="{CompiledBinding AuthenticationOptions.DefaultMethodNamePlaceholder, Mode=OneWay}"
+                                 Text="{CompiledBinding AuthenticationOptions.AuthenticationMethod, Mode=TwoWay}" />
+
+                        <!-- Authorization Identity (authzid) -->
+                        <Label Grid.Column="0"
+                               controls:AutoGrid.IsNextRow="True"
+                               Classes="caption"
+                               IsVisible="{CompiledBinding AuthenticationOptions.IsAuthorizationIdVisible, Mode=OneWay}"
+                               Content="Authorization ID (authzid)" />
+                        <TextBox Grid.Column="1"
+                                 Classes="value"
+                                 IsVisible="{CompiledBinding AuthenticationOptions.IsAuthorizationIdVisible, Mode=OneWay}"
+                                 PlaceholderText="Optional act-as identity"
+                                 Text="{CompiledBinding AuthenticationOptions.AuthorizationId, Mode=TwoWay}" />
+
+                        <!-- Kerberos (GS2-KRB5 / GSSAPI) inputs aligned in the same grid -->
+                        <Label Grid.Column="0"
+                               controls:AutoGrid.IsNextRow="True"
+                               Classes="caption"
+                               IsVisible="{CompiledBinding AuthenticationOptions.IsKerberosAuth, Mode=OneWay}"
+                               Content="Service Principal (SPN)" />
+                        <TextBox Grid.Column="1"
+                                 Classes="value code_text"
+                                 IsVisible="{CompiledBinding AuthenticationOptions.IsKerberosAuth, Mode=OneWay}"
+                                 PlaceholderText="Default: mqtt/&lt;host&gt;"
+                                 ToolTip.Tip="Kerberos Service Principal Name, e.g. mqtt/broker.example.com"
+                                 Text="{CompiledBinding AuthenticationOptions.KerberosServicePrincipalName, Mode=TwoWay}" />
+
+                        <Label Grid.Column="3"
+                               Classes="caption"
+                               IsVisible="{CompiledBinding AuthenticationOptions.IsKerberosAuth, Mode=OneWay}"
+                               Content="Kerberos Realm / Domain" />
+                        <TextBox Grid.Column="4"
+                                 Classes="value"
+                                 IsVisible="{CompiledBinding AuthenticationOptions.IsKerberosAuth, Mode=OneWay}"
+                                 PlaceholderText="Optional (uses OS ticket cache if empty)"
+                                 Text="{CompiledBinding AuthenticationOptions.KerberosDomain, Mode=TwoWay}" />
+
+                        <!-- Custom Authentication Data -->
+                        <Label Grid.Column="0"
+                               controls:AutoGrid.IsNextRow="True"
+                               Classes="caption"
+                               IsVisible="{CompiledBinding AuthenticationOptions.IsCustomEnhancedAuth, Mode=OneWay}"
+                               Content="Authentication Data (Base64)" />
+                        <TextBox Grid.Column="1"
+                                 Grid.ColumnSpan="4"
+                                 Classes="value revealPasswordButton"
+                                 PasswordChar="•"
+                                 IsVisible="{CompiledBinding AuthenticationOptions.IsCustomEnhancedAuth, Mode=OneWay}"
+                                 PlaceholderText="Base64 data or ${ENV_VAR}"
+                                 ToolTip.Tip="Enter Base64-encoded MQTT 5 authentication data or an environment variable reference such as ${MQTT_AUTH_DATA}."
+                                 Text="{CompiledBinding AuthenticationOptions.AuthenticationData, Mode=TwoWay}" />
+
+                        <CheckBox Grid.Column="1"
+                                  Grid.ColumnSpan="4"
+                                  controls:AutoGrid.IsNextRow="True"
+                                  Margin="0,2,0,2"
+                                  Content="Save authentication data in OS key store"
+                                  IsVisible="{CompiledBinding AuthenticationOptions.IsCustomEnhancedAuth, Mode=OneWay}"
+                                  IsEnabled="{CompiledBinding OwnerPage.IsSecretStoreAvailable, Mode=OneWay}"
+                                  IsChecked="{CompiledBinding AuthenticationOptions.SaveAuthenticationData, Mode=TwoWay}"
+                                  ToolTip.Tip="Stores the authentication data securely in your operating system key store." />
+                    </controls:AutoGrid>
+
+                    <!-- Kerberos flags & hint -->
+                    <StackPanel Spacing="6"
+                                IsVisible="{CompiledBinding AuthenticationOptions.IsKerberosAuth, Mode=OneWay}">
+                        <WrapPanel Orientation="Horizontal"
+                                   ItemSpacing="16"
+                                   LineSpacing="4">
+                            <CheckBox Content="Require mutual authentication"
+                                      IsChecked="{CompiledBinding AuthenticationOptions.KerberosRequireMutualAuthentication, Mode=TwoWay}" />
+                            <CheckBox Content="Send initial Kerberos token in CONNECT packet"
+                                      ToolTip.Tip="Unchecked matches the MQTT 5.0 spec §4.12 example (server initiates with AUTH 0x18)."
+                                      IsChecked="{CompiledBinding AuthenticationOptions.KerberosSendInitialTokenInConnect, Mode=TwoWay}" />
+                        </WrapPanel>
+
+                        <TextBlock Classes="form_hint"
+                                   Text="Uses OS Kerberos SSO ticket cache (SSPI on Windows, GSSAPI/libgssapi_krb5 on Linux/macOS) when Username is blank, or explicit domain credentials when Username/Password are provided." />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- OAuth2 / JWT Token Helper -->
+            <Border Classes="section_card">
+                <StackPanel Spacing="8">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Grid.Column="0"
+                                   Text="OAUTH2 / JWT TOKEN HELPER (MEMORY-ONLY CACHE)"
+                                   Classes="section_title"
+                                   Margin="0" />
+                        <StackPanel Grid.Column="1"
+                                    Orientation="Horizontal"
+                                    Spacing="6"
+                                    IsVisible="{CompiledBinding AuthenticationOptions.OAuth2.IsEnabled, Mode=OneWay}">
+                            <Border Classes="badge"
+                                    Classes.badge_success="{CompiledBinding AuthenticationOptions.OAuth2.IsTokenValid, Mode=OneWay}"
+                                    Classes.badge_warning="{CompiledBinding AuthenticationOptions.OAuth2.IsTokenWarning, Mode=OneWay}"
+                                    Classes.badge_error="{CompiledBinding AuthenticationOptions.OAuth2.IsTokenError, Mode=OneWay}"
+                                    Classes.badge_muted="{CompiledBinding !AuthenticationOptions.OAuth2.HasActiveToken, Mode=OneWay}"
+                                    VerticalAlignment="Center">
+                                <TextBlock Text="{CompiledBinding AuthenticationOptions.OAuth2.TokenStatusText, Mode=OneWay}" />
+                            </Border>
+                            <Button Padding="10,4"
+                                    MinWidth="0"
+                                    Command="{CompiledBinding AcquireOAuth2Token, Mode=OneTime}"
+                                    ToolTip.Tip="Acquire or refresh token and inspect JWT claims">
+                                <TextBlock Text="Fetch / Inspect Token"
+                                           FontSize="11.5" />
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+
+                    <controls:AutoGrid ColumnDefinitions="Auto,*,16,Auto,*"
+                                       HorizontalAlignment="Stretch">
+                        <Label Grid.Column="0"
+                               controls:AutoGrid.IsNextRow="True"
+                               Classes="caption"
+                               Content="OAuth2 / JWT Flow" />
+                        <ComboBox Grid.Column="1"
+                                  Classes="value"
+                                  ItemsSource="{CompiledBinding AuthenticationOptions.OAuth2.GrantTypes, Mode=OneWay}"
+                                  SelectedItem="{CompiledBinding AuthenticationOptions.OAuth2.SelectedGrantType, Mode=TwoWay}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="common:EnumViewModel">
+                                    <TextBlock Text="{CompiledBinding DisplayValue, Mode=OneWay}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+
+                        <Label Grid.Column="3"
+                               Classes="caption"
+                               IsVisible="{CompiledBinding AuthenticationOptions.OAuth2.IsEnabled, Mode=OneWay}"
+                               Content="Inject Token Into" />
+                        <ComboBox Grid.Column="4"
+                                  Classes="value"
+                                  IsVisible="{CompiledBinding AuthenticationOptions.OAuth2.IsEnabled, Mode=OneWay}"
+                                  ItemsSource="{CompiledBinding AuthenticationOptions.OAuth2.TokenTargets, Mode=OneWay}"
+                                  SelectedItem="{CompiledBinding AuthenticationOptions.OAuth2.SelectedTokenTarget, Mode=TwoWay}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="common:EnumViewModel">
+                                    <TextBlock Text="{CompiledBinding DisplayValue, Mode=OneWay}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+
+                        <!-- Token Endpoint Options -->
+                        <Label Grid.Column="0"
+                               controls:AutoGrid.IsNextRow="True"
+                               Classes="caption"
+                               IsVisible="{CompiledBinding AuthenticationOptions.OAuth2.IsTokenEndpointVisible, Mode=OneWay}"
+                               Content="Token Endpoint URL" />
+                        <TextBox Grid.Column="1"
+                                 Grid.ColumnSpan="4"
+                                 Classes="value code_text"
+                                 IsVisible="{CompiledBinding AuthenticationOptions.OAuth2.IsTokenEndpointVisible, Mode=OneWay}"
+                                 PlaceholderText="https://auth.example.com/oauth2/token"
+                                 Text="{CompiledBinding AuthenticationOptions.OAuth2.TokenEndpoint, Mode=TwoWay}" />
+
+                        <Label Grid.Column="0"
+                               controls:AutoGrid.IsNextRow="True"
+                               Classes="caption"
+                               IsVisible="{CompiledBinding AuthenticationOptions.OAuth2.IsTokenEndpointVisible, Mode=OneWay}"
+                               Content="Client ID" />
+                        <TextBox Grid.Column="1"
+                                 Classes="value"
+                                 IsVisible="{CompiledBinding AuthenticationOptions.OAuth2.IsTokenEndpointVisible, Mode=OneWay}"
+                                 Text="{CompiledBinding AuthenticationOptions.OAuth2.ClientId, Mode=TwoWay}" />
+
+                        <Label Grid.Column="3"
+                               Classes="caption"
+                               IsVisible="{CompiledBinding AuthenticationOptions.OAuth2.IsTokenEndpointVisible, Mode=OneWay}"
+                               Content="Client Secret" />
+                        <TextBox Grid.Column="4"
+                                 Classes="value revealPasswordButton"
+                                 PasswordChar="•"
+                                 IsVisible="{CompiledBinding AuthenticationOptions.OAuth2.IsTokenEndpointVisible, Mode=OneWay}"
+                                 PlaceholderText="Client secret or ${ENV_VAR}"
+                                 Text="{CompiledBinding AuthenticationOptions.OAuth2.ClientSecret, Mode=TwoWay}" />
+
+                        <CheckBox Grid.Column="4"
+                                  controls:AutoGrid.IsNextRow="True"
+                                  Margin="0,2,0,4"
+                                  Content="Save client secret in OS key store"
+                                  IsVisible="{CompiledBinding AuthenticationOptions.OAuth2.IsTokenEndpointVisible, Mode=OneWay}"
+                                  IsEnabled="{CompiledBinding OwnerPage.IsSecretStoreAvailable, Mode=OneWay}"
+                                  IsChecked="{CompiledBinding AuthenticationOptions.OAuth2.SaveClientSecret, Mode=TwoWay}"
+                                  ToolTip.Tip="Stores the client secret securely in your operating system key store." />
+
+                        <Label Grid.Column="0"
+                               controls:AutoGrid.IsNextRow="True"
+                               Classes="caption"
+                               IsVisible="{CompiledBinding AuthenticationOptions.OAuth2.IsTokenEndpointVisible, Mode=OneWay}"
+                               Content="Scope" />
+                        <TextBox Grid.Column="1"
+                                 Classes="value"
+                                 IsVisible="{CompiledBinding AuthenticationOptions.OAuth2.IsTokenEndpointVisible, Mode=OneWay}"
+                                 PlaceholderText="e.g. mqtt:publish mqtt:subscribe"
+                                 Text="{CompiledBinding AuthenticationOptions.OAuth2.Scope, Mode=TwoWay}" />
+
+                        <Label Grid.Column="3"
+                               Classes="caption"
+                               IsVisible="{CompiledBinding AuthenticationOptions.OAuth2.IsTokenEndpointVisible, Mode=OneWay}"
+                               Content="Audience" />
+                        <TextBox Grid.Column="4"
+                                 Classes="value"
+                                 IsVisible="{CompiledBinding AuthenticationOptions.OAuth2.IsTokenEndpointVisible, Mode=OneWay}"
+                                 PlaceholderText="Optional audience claim"
+                                 Text="{CompiledBinding AuthenticationOptions.OAuth2.Audience, Mode=TwoWay}" />
+
+                        <Label Grid.Column="0"
+                               controls:AutoGrid.IsNextRow="True"
+                               Classes="caption"
+                               IsVisible="{CompiledBinding AuthenticationOptions.OAuth2.IsTokenEndpointVisible, Mode=OneWay}"
+                               Content="Client Auth Method" />
+                        <ComboBox Grid.Column="1"
+                                  Classes="value"
+                                  IsVisible="{CompiledBinding AuthenticationOptions.OAuth2.IsTokenEndpointVisible, Mode=OneWay}"
+                                  ItemsSource="{CompiledBinding AuthenticationOptions.OAuth2.ClientAuthMethods, Mode=OneWay}"
+                                  SelectedItem="{CompiledBinding AuthenticationOptions.OAuth2.SelectedClientAuthMethod, Mode=TwoWay}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="common:EnumViewModel">
+                                    <TextBlock Text="{CompiledBinding DisplayValue, Mode=OneWay}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+
+                        <Label Grid.Column="3"
+                               Classes="caption"
+                               IsVisible="{CompiledBinding AuthenticationOptions.OAuth2.IsProactiveReAuthVisible, Mode=OneWay}"
+                               Content="Refresh Lead (s)" />
+                        <NumericUpDown Grid.Column="4"
+                                       Classes="value"
+                                       Minimum="5"
+                                       Maximum="3600"
+                                       IsVisible="{CompiledBinding AuthenticationOptions.OAuth2.IsProactiveReAuthVisible, Mode=OneWay}"
+                                       Value="{CompiledBinding AuthenticationOptions.OAuth2.RefreshLeadSeconds, Mode=TwoWay}" />
+
+                        <!-- Static JWT input -->
+                        <Label Grid.Column="0"
+                               controls:AutoGrid.IsNextRow="True"
+                               Classes="caption"
+                               IsVisible="{CompiledBinding AuthenticationOptions.OAuth2.IsStaticTokenVisible, Mode=OneWay}"
+                               Content="JWT / Bearer Token" />
+                        <TextBox Grid.Column="1"
+                                 Grid.ColumnSpan="4"
+                                 Classes="value revealPasswordButton"
+                                 PasswordChar="•"
+                                 IsVisible="{CompiledBinding AuthenticationOptions.OAuth2.IsStaticTokenVisible, Mode=OneWay}"
+                                 PlaceholderText="eyJhbGciOi... or ${MQTT_JWT_TOKEN}"
+                                 Text="{CompiledBinding AuthenticationOptions.OAuth2.StaticToken, Mode=TwoWay}" />
+
+                        <CheckBox Grid.Column="1"
+                                  Grid.ColumnSpan="4"
+                                  controls:AutoGrid.IsNextRow="True"
+                                  Margin="0,2,0,0"
+                                  Content="Save static token in OS key store"
+                                  IsVisible="{CompiledBinding AuthenticationOptions.OAuth2.IsStaticTokenVisible, Mode=OneWay}"
+                                  IsEnabled="{CompiledBinding OwnerPage.IsSecretStoreAvailable, Mode=OneWay}"
+                                  IsChecked="{CompiledBinding AuthenticationOptions.OAuth2.SaveStaticToken, Mode=TwoWay}"
+                                  ToolTip.Tip="Stores the static token securely in your operating system key store." />
+                    </controls:AutoGrid>
+
+                    <CheckBox IsVisible="{CompiledBinding AuthenticationOptions.OAuth2.IsProactiveReAuthVisible, Mode=OneWay}"
+                              Content="Proactively re-authenticate via MQTT 5.0 AUTH (0x19) before token expiry"
+                              IsChecked="{CompiledBinding AuthenticationOptions.OAuth2.ProactiveReAuthenticate, Mode=TwoWay}" />
+
+                    <TextBlock IsVisible="{CompiledBinding AuthenticationOptions.OAuth2.HasLastError, Mode=OneWay}"
+                               Foreground="{DynamicResource AppErrorForegroundBrush}"
+                               FontSize="11.5"
+                               TextWrapping="Wrap"
+                               Text="{CompiledBinding AuthenticationOptions.OAuth2.LastError, Mode=OneWay}" />
+                </StackPanel>
+            </Border>
+
             <TextBlock Classes="form_hint"
-                       Text="Tip: Password, Authentication Data, and Certificate Password support environment variables (e.g. ${MQTT_PASSWORD}), resolved on connect. Saved secrets are stored in your OS credential store." />
+                       Text="Tip: Passwords, secrets, tokens, and user properties support environment variables (e.g. ${MQTT_PASSWORD}), resolved on send/connect. Saved secrets are stored in your OS key store; acquired OAuth2 tokens are cached in memory only." />
 
             <TextBlock IsVisible="{CompiledBinding !OwnerPage.IsSecretStoreAvailable, Mode=OneWay}"
                        Foreground="{DynamicResource AppWarningForegroundBrush}"

@@ -46,6 +46,11 @@ public sealed class ServerOptionsViewModel : BaseViewModel
 
         // 3.1.1 is the mostly used version so we preselect it.
         _selectedProtocolVersion = ProtocolVersions[1];
+
+        WebSocketHeaders.CollectionChanged += (_, _) =>
+        {
+            this.RaisePropertyChanged(nameof(HasWebSocketHeaders));
+        };
     }
 
     public int CommunicationTimeout
@@ -65,6 +70,34 @@ public sealed class ServerOptionsViewModel : BaseViewModel
         get;
         set => this.RaiseAndSetIfChanged(ref field, value);
     }
+
+    public string SniTargetHost
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
+
+    public string AlpnProtocols
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
+
+    public string PinnedCertificateSha256
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
+
+    public string WebSocketSubProtocols
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
+
+    public ObservableCollection<WebSocketHeaderItemViewModel> WebSocketHeaders { get; } = [];
+
+    public bool HasWebSocketHeaders => WebSocketHeaders.Count > 0;
 
     public int Port
     {
@@ -89,16 +122,82 @@ public sealed class ServerOptionsViewModel : BaseViewModel
     public EnumViewModel<SslProtocols> SelectedTlsVersion
     {
         get => _selectedTlsVersion;
-        set => this.RaiseAndSetIfChanged(ref _selectedTlsVersion, value);
+        set
+        {
+            if (this.RaiseAndSetIfChanged(ref _selectedTlsVersion, value) != value)
+            {
+                return;
+            }
+
+            this.RaisePropertyChanged(nameof(IsTlsEnabled));
+        }
     }
+
+    public bool IsTlsEnabled => SelectedTlsVersion.Value != SslProtocols.None;
 
     public TransportViewModel SelectedTransport
     {
         get => _selectedTransport;
-        set => this.RaiseAndSetIfChanged(ref _selectedTransport, value);
+        set
+        {
+            if (this.RaiseAndSetIfChanged(ref _selectedTransport, value) != value)
+            {
+                return;
+            }
+
+            this.RaisePropertyChanged(nameof(IsWebSocketTransport));
+        }
     }
+
+    public bool IsWebSocketTransport => SelectedTransport.Value == Transport.WebSocket;
 
     public ObservableCollection<EnumViewModel<SslProtocols>> TlsVersions { get; } = [];
 
     public ObservableCollection<TransportViewModel> Transports { get; } = [];
+
+    public WebSocketHeaderItemViewModel AddWebSocketHeader(string name = "", string value = "", bool isSecret = false)
+    {
+        var item = new WebSocketHeaderItemViewModel
+        {
+            Name = name,
+            Value = value,
+            IsSecret = isSecret
+        };
+        WebSocketHeaders.Add(item);
+        return item;
+    }
+
+    public void RemoveWebSocketHeader(WebSocketHeaderItemViewModel? item)
+    {
+        if (item is not null)
+        {
+            WebSocketHeaders.Remove(item);
+        }
+    }
+
+    public IReadOnlyList<string> ParseAlpnProtocols()
+    {
+        if (string.IsNullOrWhiteSpace(AlpnProtocols))
+        {
+            return [];
+        }
+
+        return AlpnProtocols
+            .Split([',', ';', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+    }
+
+    public IReadOnlyList<string> ParseWebSocketSubProtocols()
+    {
+        if (string.IsNullOrWhiteSpace(WebSocketSubProtocols))
+        {
+            return [];
+        }
+
+        return WebSocketSubProtocols
+            .Split([',', ';', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+    }
 }

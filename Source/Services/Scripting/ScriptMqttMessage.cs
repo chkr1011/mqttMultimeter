@@ -1,5 +1,6 @@
 using System.Buffers;
 using System.Text;
+using mqttMultimeter.Services.Secrets;
 using MQTTnet;
 using MQTTnet.Packets;
 using MQTTnet.Protocol;
@@ -112,7 +113,8 @@ public sealed class ScriptMqttMessage
         {
             if (!string.IsNullOrEmpty(kvp.Key))
             {
-                builder.WithUserProperty(kvp.Key, Encoding.UTF8.GetBytes(kvp.Value ?? string.Empty));
+                var resolvedValue = EnvironmentVariableResolver.Resolve(kvp.Value ?? string.Empty);
+                builder.WithUserProperty(kvp.Key, Encoding.UTF8.GetBytes(resolvedValue));
             }
         }
 

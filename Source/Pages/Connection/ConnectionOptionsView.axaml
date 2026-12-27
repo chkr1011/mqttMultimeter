@@ -14,6 +14,7 @@
             <connection:ServerOptionsSectionView DataContext="{CompiledBinding ServerOptions, Mode=OneWay}" />
             <connection:SessionOptionsSectionView DataContext="{CompiledBinding SessionOptions, Mode=OneWay}" />
             <connection:AuthenticationOptionsSectionView />
+            <connection:TlsCertificatesSectionView />
             <connection:ConnectionUserPropertiesSectionView DataContext="{CompiledBinding SessionOptions.UserProperties, Mode=OneWay}" />
             <connection:MessageProcessingOptionsSectionView />
         </StackPanel>

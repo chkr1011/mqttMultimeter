@@ -1,5 +1,7 @@
+using System.Collections.ObjectModel;
 using System.Globalization;
 using mqttMultimeter.Controls;
+using mqttMultimeter.Services.Mqtt.Auth;
 using mqttMultimeter.Text;
 using MQTTnet;
 using MQTTnet.Protocol;
@@ -9,6 +11,8 @@ namespace mqttMultimeter.Pages.Connection;
 
 public sealed class ConnectResponseViewModel() : MqttResponseViewModelBase("CONNACK")
 {
+    JwtInspectionResult? _jwtInspection;
+
     public bool? IsSessionPresent
     {
         get;
@@ -201,6 +205,93 @@ public sealed class ConnectResponseViewModel() : MqttResponseViewModelBase("CONN
         private set => this.RaiseAndSetIfChanged(ref field, value);
     } = "Authentication";
 
+    // Read-only JWT Claims Inspector state (never stores raw signature or secret).
+    public bool HasJwtInspection
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    public string JwtAlgorithmDisplay
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = EmptyPlaceholder;
+
+    public string JwtIssuerDisplay
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = EmptyPlaceholder;
+
+    public string JwtSubjectDisplay
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = EmptyPlaceholder;
+
+    public string JwtAudiencesDisplay
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = EmptyPlaceholder;
+
+    public string JwtScopesDisplay
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = EmptyPlaceholder;
+
+    public string JwtRolesDisplay
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = EmptyPlaceholder;
+
+    public string JwtExpiryDisplay
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = EmptyPlaceholder;
+
+    public string JwtCountdownText
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
+
+    public bool IsJwtValid
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    public bool IsJwtWarning
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    public bool IsJwtError
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    public string JwtHeaderJson
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
+
+    public string JwtPayloadJson
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
+
+    public ObservableCollection<JwtClaimEntry> JwtClaims { get; } = [];
+
     public void ApplyResponse(MqttClientConnectResult response)
     {
         ArgumentNullException.ThrowIfNull(response);
@@ -268,7 +359,81 @@ public sealed class ConnectResponseViewModel() : MqttResponseViewModelBase("CONN
 
         AuthenticationData = response.AuthenticationData ?? [];
         HasAuthenticationData = AuthenticationData.Length > 0;
-        HasAuthentication = !string.IsNullOrEmpty(AuthenticationMethod) || HasAuthenticationData;
+        UpdateAuthenticationTabHeader();
+    }
+
+    public void ApplyJwtInspection(JwtInspectionResult? inspection)
+    {
+        _jwtInspection = inspection;
+        JwtClaims.Clear();
+
+        if (inspection is null)
+        {
+            HasJwtInspection = false;
+            JwtAlgorithmDisplay = EmptyPlaceholder;
+            JwtIssuerDisplay = EmptyPlaceholder;
+            JwtSubjectDisplay = EmptyPlaceholder;
+            JwtAudiencesDisplay = EmptyPlaceholder;
+            JwtScopesDisplay = EmptyPlaceholder;
+            JwtRolesDisplay = EmptyPlaceholder;
+            JwtExpiryDisplay = EmptyPlaceholder;
+            JwtCountdownText = string.Empty;
+            IsJwtValid = false;
+            IsJwtWarning = false;
+            IsJwtError = false;
+            JwtHeaderJson = string.Empty;
+            JwtPayloadJson = string.Empty;
+            UpdateAuthenticationTabHeader();
+            return;
+        }
+
+        HasJwtInspection = true;
+        JwtAlgorithmDisplay = inspection.KeyId != "—"
+            ? $"{inspection.Algorithm} ({inspection.TokenType}, kid={inspection.KeyId})"
+            : $"{inspection.Algorithm} ({inspection.TokenType})";
+        JwtIssuerDisplay = inspection.Issuer;
+        JwtSubjectDisplay = inspection.Subject;
+        JwtAudiencesDisplay = inspection.AudiencesDisplay;
+        JwtScopesDisplay = inspection.ScopesDisplay;
+        JwtRolesDisplay = inspection.RolesDisplay;
+        JwtExpiryDisplay = inspection.ExpiresAtUtc.HasValue
+            ? $"{inspection.ExpiresAtUtc.Value:yyyy-MM-dd HH:mm:ss 'UTC'}"
+            : "No expiry (exp)";
+        JwtHeaderJson = inspection.FormattedHeaderJson;
+        JwtPayloadJson = inspection.FormattedPayloadJson;
+
+        foreach (var claim in inspection.HeaderClaims)
+        {
+            JwtClaims.Add(claim);
+        }
+
+        foreach (var claim in inspection.PayloadClaims)
+        {
+            JwtClaims.Add(claim);
+        }
+
+        RefreshJwtCountdown();
+        UpdateAuthenticationTabHeader();
+    }
+
+    public void RefreshJwtCountdown(DateTimeOffset? nowUtc = null)
+    {
+        if (_jwtInspection is null)
+        {
+            return;
+        }
+
+        var now = nowUtc ?? DateTimeOffset.UtcNow;
+        var status = _jwtInspection.GetValidityStatus(now);
+        JwtCountdownText = _jwtInspection.FormatExpiryCountdown(now);
+        IsJwtValid = status is JwtValidityStatus.Valid or JwtValidityStatus.NoExpiry;
+        IsJwtWarning = status is JwtValidityStatus.ExpiringSoon or JwtValidityStatus.NotYetValid;
+        IsJwtError = status == JwtValidityStatus.Expired;
+    }
+
+    void UpdateAuthenticationTabHeader()
+    {
+        HasAuthentication = !string.IsNullOrEmpty(AuthenticationMethod) || HasAuthenticationData || HasJwtInspection;
         AuthenticationDataSizeDisplay = HasAuthenticationData
             ? ByteSizeFormatter.FormatExactBytes(AuthenticationData.Length)
             : EmptyPlaceholder;
