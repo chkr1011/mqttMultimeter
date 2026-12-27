@@ -179,6 +179,7 @@ public sealed class CertificateAndTlsTests
         using var serverCts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         var serverTask = Task.Run(async () =>
         {
+            var drainBuffer = new byte[1];
             for (var i = 0; i < 2; i++)
             {
                 using var client = await listener.AcceptTcpClientAsync(serverCts.Token);
@@ -189,6 +190,15 @@ public sealed class CertificateAndTlsTests
                     EnabledSslProtocols = SslProtocols.Tls12 | SslProtocols.Tls13,
                     ClientCertificateRequired = false
                 }, serverCts.Token);
+
+                // Wait for the client to finish inspecting and close the connection to avoid TLS 1.3 EOF races.
+                try
+                {
+                    _ = await ssl.ReadAsync(drainBuffer, serverCts.Token);
+                }
+                catch (IOException)
+                {
+                }
             }
         }, serverCts.Token);
 
@@ -280,6 +290,17 @@ public sealed class CertificateAndTlsTests
         var now = DateTimeOffset.UtcNow;
         var serial = RandomNumberGenerator.GetBytes(12);
         using var signed = req.Create(issuer, now.AddDays(-1), now.AddDays(20), serial);
-        return signed.CopyWithPrivateKey(rsa);
+        if (!OperatingSystem.IsWindows())
+        {
+            return signed.CopyWithPrivateKey(rsa);
+        }
+
+        // Windows SChannel requires a persisted CNG key rather than an ephemeral CopyWithPrivateKey instance.
+        using var ephemeral = signed.CopyWithPrivateKey(rsa);
+        var pkcs12 = ephemeral.Export(X509ContentType.Pkcs12);
+        return X509CertificateLoader.LoadPkcs12(
+            pkcs12,
+            password: null,
+            X509KeyStorageFlags.UserKeySet | X509KeyStorageFlags.Exportable);
     }
 }
