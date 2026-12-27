@@ -10,7 +10,7 @@
 
     <Style Selector="controls|GroupBox">
         <Setter Property="Template">
-            <ControlTemplate>
+            <ControlTemplate TargetType="{x:Type controls:GroupBox}">
                 <Grid ColumnDefinitions="Auto,*"
                       RowDefinitions="Auto,*">
 

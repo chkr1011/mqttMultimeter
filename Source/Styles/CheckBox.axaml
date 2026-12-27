@@ -1,17 +1,10 @@
 ﻿<Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Design.PreviewWith>
-        <Border Padding="20">
-            <!-- Add Controls for Previewer Here -->
-        </Border>
+        <Border Padding="20" />
     </Design.PreviewWith>
 
     <Style Selector="CheckBox">
-        <Setter Property="MinHeight"
-                Value="26" />
-    </Style>
-
-    <Style Selector="RadioButton">
         <Setter Property="MinHeight"
                 Value="26" />
     </Style>
@@ -93,5 +86,4 @@
         <Setter Property="Opacity"
                 Value="0.6" />
     </Style>
-    
 </Styles>

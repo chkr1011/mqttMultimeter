@@ -10,7 +10,7 @@
         <inflight:InflightPageViewModel />
     </Design.DataContext>
 
-    <controls:Overlay IsOverlayVisible="{CompiledBinding Path=OverlayContent, Converter={x:Static ObjectConverters.IsNotNull}, Mode=OneWay}"
+    <controls:Overlay IsOverlayVisible="{CompiledBinding OverlayContent, Converter={x:Static ObjectConverters.IsNotNull}, Mode=OneWay}"
                       OverlayContent="{CompiledBinding OverlayContent, Mode=OneWay}">
 
         <Grid RowDefinitions="Auto,*">
@@ -23,7 +23,6 @@
                     <StackPanel Grid.Column="0"
                                 Classes="tool_bar">
 
-                        <!-- The Enable/Disable button -->
                         <ToggleButton Classes="tool_bar_button"
                                       IsChecked="{CompiledBinding IsRecordingEnabled, Mode=OneWay}"
                                       Command="{CompiledBinding StartStopRecording, Mode=OneTime}"
@@ -31,7 +30,6 @@
                             <PathIcon Data="{StaticResource record_regular}" />
                         </ToggleButton>
 
-                        <!-- The clear items button -->
                         <Button Classes="tool_bar_button"
                                 ToolTip.Tip="Remove all items"
                                 Command="{CompiledBinding ClearItems, Mode=OneTime}">
@@ -40,7 +38,6 @@
 
                         <Separator Classes="tool_bar_separator" />
 
-                        <!-- The export/import buttons -->
                         <Button Classes="tool_bar_button"
                                 ToolTip.Tip="Export all items to a file"
                                 Click="OnExportItems">
@@ -55,28 +52,11 @@
 
                         <Separator Classes="tool_bar_separator" />
 
-                        <!-- The topic filter text -->
-                        <Grid Width="240"
-                              VerticalAlignment="Center">
-                            <TextBox Classes="tool_bar_text_box"
-                                     Padding="8,0,26,0"
-                                     PlaceholderText="Filter by topic…"
-                                     Text="{CompiledBinding FilterText, Mode=TwoWay}" />
-
-                            <Button IsVisible="{CompiledBinding HasFilterText, Mode=OneWay}"
-                                    Command="{CompiledBinding ClearFilter, Mode=OneTime}"
-                                    HorizontalAlignment="Right"
-                                    VerticalAlignment="Center"
-                                    Margin="0,0,8,0"
-                                    Padding="4,1"
-                                    MinWidth="20"
-                                    MinHeight="20"
-                                    Background="Transparent"
-                                    BorderThickness="0"
-                                    Content="✕"
-                                    FontSize="11"
-                                    ToolTip.Tip="Clear filter" />
-                        </Grid>
+                        <controls:FilterTextBox Width="240"
+                                                Margin="4,0"
+                                                VerticalAlignment="Center"
+                                                PlaceholderText="Filter by topic…"
+                                                Text="{CompiledBinding FilterText, Mode=TwoWay}" />
                     </StackPanel>
 
                     <Border Grid.Column="2"
@@ -100,7 +80,6 @@
                               SelectedItem="{CompiledBinding SelectedItem, Mode=TwoWay}"
                               ItemsSource="{CompiledBinding Items, Mode=OneTime}">
                         <DataGrid.Columns>
-                            <!-- The number column -->
                             <DataGridTemplateColumn Header="#"
                                                     Width="Auto">
                                 <DataGridTemplateColumn.CellTemplate>
@@ -114,7 +93,6 @@
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
 
-                            <!-- The topic column -->
                             <DataGridTemplateColumn Header="Topic"
                                                     Width="*">
                                 <DataGridTemplateColumn.CellTemplate>
@@ -127,7 +105,6 @@
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
 
-                            <!-- The flags column -->
                             <DataGridTemplateColumn Header="Flags"
                                                     Width="Auto">
                                 <DataGridTemplateColumn.CellTemplate>
@@ -148,7 +125,6 @@
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
 
-                            <!-- The size column -->
                             <DataGridTemplateColumn Header="Size"
                                                     Width="Auto">
                                 <DataGridTemplateColumn.CellTemplate>
@@ -163,30 +139,10 @@
                         </DataGrid.Columns>
                     </DataGrid>
 
-                    <!-- Empty state -->
-                    <Border Classes="empty_state_card"
-                            Background="{DynamicResource AppBackgroundBrush}"
-                            HorizontalAlignment="Center"
-                            VerticalAlignment="Center"
-                            Margin="24"
-                            IsVisible="{CompiledBinding !HasItems, Mode=OneWay}">
-                        <StackPanel Spacing="8"
-                                    HorizontalAlignment="Center">
-                            <PathIcon Data="{StaticResource apps_list_regular}"
-                                      Width="24"
-                                      Height="24"
-                                      Foreground="{DynamicResource AppSubtleForegroundBrush}"
-                                      HorizontalAlignment="Center" />
-                            <TextBlock Text="No inflight messages"
-                                       FontSize="16"
-                                       FontWeight="SemiBold"
-                                       HorizontalAlignment="Center" />
-                            <TextBlock Text="Ensure recording is enabled, connect to a broker, and subscribe to topics to capture messages."
-                                       Classes="form_hint"
-                                       FontSize="12.5"
-                                       TextAlignment="Center" />
-                        </StackPanel>
-                    </Border>
+                    <controls:EmptyStateCard IconData="{StaticResource apps_list_regular}"
+                                             Title="No inflight messages"
+                                             Description="Ensure recording is enabled, connect to a broker, and subscribe to topics to capture messages."
+                                             IsVisible="{CompiledBinding !HasItems, Mode=OneWay}" />
                 </Grid>
 
                 <!-- The splitter -->
@@ -195,28 +151,10 @@
                 <!-- The details of the selected item -->
                 <Grid Grid.Column="2"
                       Background="{DynamicResource AppBackgroundBrush}">
-                    <Border Classes="empty_state_card"
-                            HorizontalAlignment="Center"
-                            VerticalAlignment="Center"
-                            Margin="24"
-                            IsVisible="{CompiledBinding SelectedItem, Converter={x:Static ObjectConverters.IsNull}, Mode=OneWay}">
-                        <StackPanel Spacing="8"
-                                    HorizontalAlignment="Center">
-                            <PathIcon Data="{StaticResource mail_regular}"
-                                      Width="24"
-                                      Height="24"
-                                      Foreground="{DynamicResource AppSubtleForegroundBrush}"
-                                      HorizontalAlignment="Center" />
-                            <TextBlock Text="No message selected"
-                                       FontSize="16"
-                                       FontWeight="SemiBold"
-                                       HorizontalAlignment="Center" />
-                            <TextBlock Text="Select a message on the left to inspect its payload, properties, correlation data, and user properties."
-                                       Classes="form_hint"
-                                       FontSize="12.5"
-                                       TextAlignment="Center" />
-                        </StackPanel>
-                    </Border>
+                    <controls:EmptyStateCard IconData="{StaticResource mail_regular}"
+                                             Title="No message selected"
+                                             Description="Select a message on the left to inspect its payload, properties, correlation data, and user properties."
+                                             IsVisible="{CompiledBinding SelectedItem, Converter={x:Static ObjectConverters.IsNull}, Mode=OneWay}" />
 
                     <Border IsVisible="{CompiledBinding SelectedItem, Converter={x:Static ObjectConverters.IsNotNull}, Mode=OneWay}">
                         <inflight:InflightPageItemView DataContext="{CompiledBinding SelectedItem, Mode=OneWay}" />

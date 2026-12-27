@@ -1,0 +1,24 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:mqttMultimeter.Controls">
+
+    <Style Selector="controls|KeyValueBadge">
+        <Setter Property="Margin"
+                Value="0,0,8,4" />
+        <Setter Property="ValueForeground"
+                Value="{DynamicResource AppBadgeForegroundBrush}" />
+        <Setter Property="Template">
+            <ControlTemplate TargetType="{x:Type controls:KeyValueBadge}">
+                <Border Classes="badge">
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="4">
+                        <TextBlock Text="{TemplateBinding Label}"
+                                   Opacity="0.7" />
+                        <TextBlock Text="{TemplateBinding Value}"
+                                   Foreground="{TemplateBinding ValueForeground}" />
+                    </StackPanel>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+</Styles>

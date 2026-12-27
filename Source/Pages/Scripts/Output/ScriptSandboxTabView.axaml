@@ -1,0 +1,99 @@
+<UserControl x:Class="mqttMultimeter.Pages.Scripts.Output.ScriptSandboxTabView"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:scripts="clr-namespace:mqttMultimeter.Pages.Scripts"
+             x:DataType="scripts:ScriptItemViewModel">
+
+    <Grid ColumnDefinitions="*,10,*">
+        <!-- Sample Input (for testing hooks offline) -->
+        <Grid Grid.Column="0"
+              RowDefinitions="Auto,Auto,Auto,*">
+            <Grid Grid.Row="0"
+                  ColumnDefinitions="Auto,*"
+                  Margin="0,0,0,6">
+                <Label Grid.Column="0"
+                       Classes="caption"
+                       Content="Sample topic"
+                       Margin="0,0,8,0" />
+                <TextBox Grid.Column="1"
+                         Classes="code_text"
+                         PlaceholderText="sensors/demo/raw"
+                         Text="{CompiledBinding SampleTopic, Mode=TwoWay}" />
+            </Grid>
+
+            <Grid Grid.Row="1"
+                  ColumnDefinitions="Auto,*"
+                  Margin="0,0,0,6"
+                  IsVisible="{CompiledBinding IsAutoResponder, Mode=OneWay}">
+                <Label Grid.Column="0"
+                       Classes="caption"
+                       Content="Response topic"
+                       Margin="0,0,8,0" />
+                <TextBox Grid.Column="1"
+                         Classes="code_text"
+                         PlaceholderText="Optional MQTT 5.0 response topic"
+                         Text="{CompiledBinding SampleResponseTopic, Mode=TwoWay}" />
+            </Grid>
+
+            <StackPanel Grid.Row="2"
+                        Orientation="Horizontal"
+                        Spacing="12"
+                        Margin="0,0,0,6">
+                <TextBlock Text="Sample payload:"
+                           Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                           VerticalAlignment="Center"
+                           FontSize="12" />
+                <CheckBox Classes="radio-button"
+                          Content="Text / JSON"
+                          IsChecked="{CompiledBinding SampleIsText, Mode=TwoWay}" />
+                <CheckBox Classes="radio-button"
+                          Content="HEX bytes"
+                          IsChecked="{CompiledBinding SampleIsHex, Mode=TwoWay}" />
+            </StackPanel>
+
+            <TextBox Grid.Row="3"
+                     Classes="code_text"
+                     AcceptsReturn="True"
+                     VerticalAlignment="Stretch"
+                     ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                     ScrollViewer.VerticalScrollBarVisibility="Auto"
+                     PlaceholderText="Sample input payload for testing decoders, pre-processors, or auto-responders"
+                     Text="{CompiledBinding SamplePayload, Mode=TwoWay}" />
+        </Grid>
+
+        <!-- Output / Preview -->
+        <Grid Grid.Column="2"
+              RowDefinitions="Auto,*">
+            <Grid Grid.Row="0"
+                  ColumnDefinitions="*,Auto"
+                  Margin="0,0,0,6">
+                <TextBlock Grid.Column="0"
+                           Text="Result / Decoded Preview"
+                           FontWeight="SemiBold"
+                           VerticalAlignment="Center" />
+                <StackPanel Grid.Column="1"
+                            Orientation="Horizontal"
+                            Spacing="6"
+                            IsVisible="{CompiledBinding HasExecutionStatus, Mode=OneWay}">
+                    <Border Classes="badge">
+                        <TextBlock Text="{CompiledBinding LastExecutionStatusText, Mode=OneWay}" />
+                    </Border>
+                    <Border Classes="badge"
+                            IsVisible="{CompiledBinding LastExecutionDurationText, Converter={x:Static StringConverters.IsNotNullOrEmpty}, Mode=OneWay}">
+                        <TextBlock Text="{CompiledBinding LastExecutionDurationText, Mode=OneWay}" />
+                    </Border>
+                </StackPanel>
+            </Grid>
+
+            <TextBox Grid.Row="1"
+                     Classes="code_text"
+                     IsReadOnly="True"
+                     AcceptsReturn="True"
+                     VerticalAlignment="Stretch"
+                     ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                     ScrollViewer.VerticalScrollBarVisibility="Auto"
+                     PlaceholderText="Click 'Run' or 'Test Hook' to inspect the return value, decoded payload, transformed message, or mock replies."
+                     Text="{CompiledBinding TestPreviewOutput, Mode=OneWay}" />
+        </Grid>
+    </Grid>
+</UserControl>

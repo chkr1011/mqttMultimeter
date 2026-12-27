@@ -130,10 +130,13 @@ public static class ConnectionPageStateLoader
             },
             SessionOptions =
             {
+                KeepAliveInterval = state.KeepAliveInterval
+            },
+            AuthenticationOptions =
+            {
                 UserName = state.UserName ?? string.Empty,
                 Password = password,
                 SavePassword = savePassword,
-                KeepAliveInterval = state.KeepAliveInterval,
                 AuthenticationMethod = state.AuthenticationMethod ?? string.Empty,
                 AuthenticationData = authenticationData,
                 SaveAuthenticationData = saveAuthenticationData,

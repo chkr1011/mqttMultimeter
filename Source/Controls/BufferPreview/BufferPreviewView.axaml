@@ -83,8 +83,8 @@
                                           ItemsSource="{CompiledBinding Path=Formats, RelativeSource={RelativeSource TemplatedParent}, Mode=OneTime}"
                                           SelectedItem="{CompiledBinding Path=SelectedFormat, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
                                     <ComboBox.ItemTemplate>
-                                        <DataTemplate DataType="{x:Type controls:BufferConverter}">
-                                            <TextBlock Text="{Binding Name, Mode=OneWay}" />
+                                        <DataTemplate x:DataType="controls:BufferConverter">
+                                            <TextBlock Text="{CompiledBinding Name, Mode=OneWay}" />
                                         </DataTemplate>
                                     </ComboBox.ItemTemplate>
                                 </ComboBox>

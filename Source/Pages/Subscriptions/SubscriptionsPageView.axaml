@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:subscriptions="clr-namespace:mqttMultimeter.Pages.Subscriptions"
+             xmlns:controls="clr-namespace:mqttMultimeter.Controls"
              Design.Width="800"
              Design.Height="450"
              x:Class="mqttMultimeter.Pages.Subscriptions.SubscriptionsPageView"
@@ -51,31 +52,13 @@
         <!-- The selected item -->
         <Grid Grid.Column="2"
               Background="{DynamicResource AppBackgroundBrush}">
-            <Border Classes="empty_state_card"
-                    HorizontalAlignment="Center"
-                    VerticalAlignment="Center"
-                    Margin="24"
-                    IsVisible="{Binding ElementName=PART_Items, Path=SelectedItem, Converter={x:Static ObjectConverters.IsNull}, Mode=OneWay}">
-                <StackPanel Spacing="8"
-                            HorizontalAlignment="Center">
-                    <PathIcon Data="{StaticResource add_square_regular}"
-                              Width="24"
-                              Height="24"
-                              Foreground="{DynamicResource AppSubtleForegroundBrush}"
-                              HorizontalAlignment="Center" />
-                    <TextBlock Text="No subscription selected"
-                               FontSize="16"
-                               FontWeight="SemiBold"
-                               HorizontalAlignment="Center" />
-                    <TextBlock Text="Select a subscription on the left or create a new one to subscribe to MQTT topic filters."
-                               Classes="form_hint"
-                               FontSize="12.5"
-                               TextAlignment="Center" />
-                </StackPanel>
-            </Border>
+            <controls:EmptyStateCard IconData="{StaticResource add_square_regular}"
+                                     Title="No subscription selected"
+                                     Description="Select a subscription on the left or create a new one to subscribe to MQTT topic filters."
+                                     IsVisible="{CompiledBinding Items.SelectedItem, Converter={x:Static ObjectConverters.IsNull}, Mode=OneWay}" />
 
-            <ContentPresenter Margin="10"
-                              Content="{Binding ElementName=PART_Items, Path=SelectedItem, Mode=OneWay}" />
+            <ContentControl Margin="10"
+                            Content="{CompiledBinding Items.SelectedItem, Mode=OneWay}" />
         </Grid>
     </Grid>
 

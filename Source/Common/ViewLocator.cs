@@ -42,7 +42,6 @@ sealed class ViewLocator : IDataTemplate
             BrokerDashboardPageViewModel => new BrokerDashboardPageView(),
             SysMetricDetailViewModel => new SysMetricDetailView(),
             TopicExplorerItemViewModel => new TopicExplorerItemView(),
-            TopicExplorerItemMessageViewModel => new TopicExplorerItemMessageView(),
             TopicExplorerTreeNodeViewModel => new TopicExplorerTreeNodeView(),
             RecursiveDeleteRetainedViewModel => new RecursiveDeleteRetainedView(),
             InfoPageViewModel => new InfoPageView(),

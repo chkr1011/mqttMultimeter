@@ -12,21 +12,13 @@
         <controls:UpdateAvailableViewModel />
     </Design.DataContext>
 
-    <Border Background="{DynamicResource AppSurfaceBrush}"
-            CornerRadius="10"
-            BoxShadow="0 12 32 0 #40000000"
-            BorderThickness="1"
-            BorderBrush="{DynamicResource AppDividerBrush}"
-            ClipToBounds="True">
+    <Border Classes="modal_card">
 
         <Grid RowDefinitions="Auto,Auto,*,Auto">
 
             <!-- Header -->
             <Border Grid.Row="0"
-                    Background="{DynamicResource AppHeaderSurfaceBrush}"
-                    BorderBrush="{DynamicResource AppDividerBrush}"
-                    BorderThickness="0,0,0,1"
-                    Padding="20,16">
+                    Classes="modal_header">
                 <Grid ColumnDefinitions="Auto,*">
                     <Image Grid.Column="0"
                            Source="/Assets/App128.png"
@@ -144,10 +136,8 @@
 
             <!-- Footer buttons -->
             <Border Grid.Row="3"
-                    Margin="0,12,0,0"
-                    Padding="20,14"
-                    BorderBrush="{DynamicResource AppDividerBrush}"
-                    BorderThickness="0,1,0,0">
+                    Classes="modal_footer"
+                    Margin="0,12,0,0">
                 <StackPanel HorizontalAlignment="Right"
                             Orientation="Horizontal"
                             Spacing="10">

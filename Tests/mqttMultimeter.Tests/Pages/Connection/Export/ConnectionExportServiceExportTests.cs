@@ -24,7 +24,7 @@ public sealed class ConnectionExportServiceExportTests
         {
             Name = name,
             ServerOptions = { Host = host, Port = 8883 },
-            SessionOptions =
+            AuthenticationOptions =
             {
                 UserName = "alice",
                 Password = "broker-password-secret",

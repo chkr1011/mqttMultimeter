@@ -1,9 +1,10 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:controls="clr-namespace:mqttMultimeter.Controls"
                     xmlns:scripts="clr-namespace:mqttMultimeter.Pages.Scripts">
 
     <DataTemplate x:Key="ScriptItemViewModelListItem"
-                  DataType="{x:Type scripts:ScriptItemViewModel}">
+                  x:DataType="scripts:ScriptItemViewModel">
 
         <Grid ColumnDefinitions="Auto,*,Auto"
               MinHeight="40"
@@ -11,8 +12,8 @@
 
             <!-- Quick enable/disable toggle for hook scripts -->
             <CheckBox Grid.Column="0"
-                      IsVisible="{Binding IsHook, Mode=OneWay}"
-                      IsChecked="{Binding IsEnabled, Mode=TwoWay}"
+                      IsVisible="{CompiledBinding IsHook, Mode=OneWay}"
+                      IsChecked="{CompiledBinding IsEnabled, Mode=TwoWay}"
                       VerticalAlignment="Center"
                       Margin="0,0,8,0"
                       ToolTip.Tip="Enable or disable this script hook" />
@@ -21,7 +22,7 @@
                         VerticalAlignment="Center">
                 <Grid ColumnDefinitions="*,Auto">
                     <TextBlock Grid.Column="0"
-                               Text="{Binding Name, Mode=OneWay}"
+                               Text="{CompiledBinding Name, Mode=OneWay}"
                                FontWeight="SemiBold"
                                TextTrimming="CharacterEllipsis"
                                VerticalAlignment="Center" />
@@ -30,46 +31,21 @@
                             Classes="badge"
                             Margin="6,0,0,0"
                             VerticalAlignment="Center">
-                        <TextBlock Text="{Binding BadgeText, Mode=OneWay}" />
+                        <TextBlock Text="{CompiledBinding BadgeText, Mode=OneWay}" />
                     </Border>
                 </Grid>
 
                 <TextBlock Margin="0,3,0,0"
                            FontSize="11.5"
                            TextTrimming="CharacterEllipsis"
-                           ToolTip.Tip="{Binding SubtitleText, Mode=OneWay}"
+                           ToolTip.Tip="{CompiledBinding SubtitleText, Mode=OneWay}"
                            Classes="code_text list_item_subtitle"
-                           Text="{Binding SubtitleText, Mode=OneWay}" />
+                           Text="{CompiledBinding SubtitleText, Mode=OneWay}" />
             </StackPanel>
 
-            <!-- Action buttons -->
-            <StackPanel Grid.Column="2"
-                        Orientation="Horizontal"
-                        Margin="6,0,0,0"
-                        IsVisible="{Binding Path=IsPointerOver, RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}, Mode=OneWay}">
-
-                <Button Classes="tool_bar_button"
-                        ToolTip.Tip="Move item up"
-                        Command="{Binding OwnerPage.Items.MoveItemUp, Mode=OneWay}"
-                        CommandParameter="{Binding ., Mode=OneWay}">
-                    <PathIcon Data="{StaticResource arrow_up_regular}" />
-                </Button>
-
-                <Button Classes="tool_bar_button"
-                        ToolTip.Tip="Move item down"
-                        Command="{Binding OwnerPage.Items.MoveItemDown, Mode=OneWay}"
-                        CommandParameter="{Binding ., Mode=OneWay}">
-                    <PathIcon Data="{StaticResource arrow_down_regular}" />
-                </Button>
-
-                <Button Classes="tool_bar_button"
-                        ToolTip.Tip="Delete item"
-                        Command="{Binding OwnerPage.Items.RemoveItem, Mode=OneWay}"
-                        CommandParameter="{Binding ., Mode=OneWay}">
-                    <PathIcon Data="{StaticResource delete_regular}" />
-                </Button>
-
-            </StackPanel>
+            <controls:PageListItemActionButtons Grid.Column="2"
+                                                ItemsList="{CompiledBinding OwnerPage.Items, Mode=OneTime}"
+                                                Item="{CompiledBinding}" />
         </Grid>
     </DataTemplate>
 

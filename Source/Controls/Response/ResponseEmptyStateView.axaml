@@ -1,0 +1,21 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:mqttMultimeter.Controls"
+             x:Class="mqttMultimeter.Controls.ResponseEmptyStateView"
+             x:Name="Root"
+             x:DataType="controls:MqttResponseViewModelBase">
+
+    <StackPanel IsVisible="{CompiledBinding !HasResponse, Mode=OneWay}"
+                Orientation="Horizontal"
+                Spacing="8"
+                Margin="14,14"
+                VerticalAlignment="Center">
+        <PathIcon Data="{StaticResource info_regular}"
+                  Width="15"
+                  Height="15"
+                  Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+        <TextBlock Text="{CompiledBinding #Root.Message, Mode=OneWay}"
+                   Classes="response_empty_text"
+                   TextWrapping="Wrap" />
+    </StackPanel>
+</UserControl>

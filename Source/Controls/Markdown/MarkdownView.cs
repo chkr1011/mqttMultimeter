@@ -1,8 +1,6 @@
-using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
-using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 
@@ -12,9 +10,6 @@ public sealed class MarkdownView : UserControl
 {
     public static readonly StyledProperty<string?> MarkdownProperty =
         AvaloniaProperty.Register<MarkdownView, string?>(nameof(Markdown));
-
-    static readonly Cursor HandCursor = new(StandardCursorType.Hand);
-    static readonly Cursor TextCursor = new(StandardCursorType.Ibeam);
 
     readonly StackPanel _rootPanel = new()
     {
@@ -168,16 +163,16 @@ public sealed class MarkdownView : UserControl
         var linkRanges = AppendInlines(textBlock.Inlines!, inlines);
         if (linkRanges.Count > 0)
         {
-            AttachLinkInteraction(textBlock, linkRanges);
+            MarkdownLinkInteraction.Attach(textBlock, linkRanges);
         }
 
         return textBlock;
     }
 
-    List<LinkRange> AppendInlines(InlineCollection target, IReadOnlyList<MarkdownInline> inlines)
+    List<MarkdownLinkRange> AppendInlines(InlineCollection target, IReadOnlyList<MarkdownInline> inlines)
     {
         var monospaceFont = TryFindMonospaceFont();
-        var linkRanges = new List<LinkRange>();
+        var linkRanges = new List<MarkdownLinkRange>();
         var currentOffset = 0;
 
         foreach (var inline in inlines)
@@ -221,106 +216,13 @@ public sealed class MarkdownView : UserControl
                     linkRun.Bind(TextElement.ForegroundProperty, this.GetResourceObservable("AppSidebarSelectedIconBrush"));
                     target.Add(linkRun);
 
-                    linkRanges.Add(new LinkRange(currentOffset, linkInline.Label.Length, linkInline.Url));
+                    linkRanges.Add(new MarkdownLinkRange(currentOffset, linkInline.Label.Length, linkInline.Url));
                     currentOffset += linkInline.Label.Length;
                     break;
             }
         }
 
         return linkRanges;
-    }
-
-    static void AttachLinkInteraction(SelectableTextBlock textBlock, List<LinkRange> linkRanges)
-    {
-        Point? pressedPoint = null;
-        string? pressedUrl = null;
-
-        textBlock.PointerMoved += (_, e) =>
-        {
-            var url = HitTestLinkUrl(textBlock, e.GetPosition(textBlock), linkRanges);
-            if (url is not null)
-            {
-                textBlock.Cursor = HandCursor;
-                ToolTip.SetTip(textBlock, url);
-            }
-            else
-            {
-                textBlock.Cursor = TextCursor;
-                ToolTip.SetTip(textBlock, null);
-            }
-        };
-
-        textBlock.PointerExited += (_, _) =>
-        {
-            textBlock.Cursor = TextCursor;
-            ToolTip.SetTip(textBlock, null);
-        };
-
-        textBlock.PointerPressed += (_, e) =>
-        {
-            if (!e.GetCurrentPoint(textBlock).Properties.IsLeftButtonPressed)
-            {
-                return;
-            }
-
-            var position = e.GetPosition(textBlock);
-            var url = HitTestLinkUrl(textBlock, position, linkRanges);
-            if (url is not null)
-            {
-                pressedPoint = position;
-                pressedUrl = url;
-            }
-            else
-            {
-                pressedPoint = null;
-                pressedUrl = null;
-            }
-        };
-
-        textBlock.PointerReleased += (_, e) =>
-        {
-            if (pressedUrl is null || pressedPoint is null)
-            {
-                return;
-            }
-
-            var releasePosition = e.GetPosition(textBlock);
-            var dx = releasePosition.X - pressedPoint.Value.X;
-            var dy = releasePosition.Y - pressedPoint.Value.Y;
-            var isClick = (dx * dx) + (dy * dy) <= 16;
-
-            var urlToOpen = pressedUrl;
-            pressedPoint = null;
-            pressedUrl = null;
-
-            if (isClick && string.IsNullOrEmpty(textBlock.SelectedText))
-            {
-                OpenUrl(urlToOpen);
-            }
-        };
-    }
-
-    static string? HitTestLinkUrl(TextBlock textBlock, Point point, List<LinkRange> linkRanges)
-    {
-        var adjusted = new Point(
-            point.X - textBlock.Padding.Left,
-            point.Y - textBlock.Padding.Top);
-
-        var hit = textBlock.TextLayout.HitTestPoint(adjusted);
-        if (!hit.IsInside)
-        {
-            return null;
-        }
-
-        foreach (var range in linkRanges)
-        {
-            if (hit.TextPosition >= range.Start && hit.TextPosition < range.Start + range.Length)
-            {
-                return range.Url;
-            }
-        }
-
-        return null;
     }
 
     FontFamily TryFindMonospaceFont()
@@ -333,22 +235,4 @@ public sealed class MarkdownView : UserControl
 
         return FontFamily.Default;
     }
-
-    static void OpenUrl(string url)
-    {
-        try
-        {
-            Process.Start(new ProcessStartInfo
-            {
-                FileName = url,
-                UseShellExecute = true
-            });
-        }
-        catch
-        {
-            // Ignore browser launch failures.
-        }
-    }
-
-    readonly record struct LinkRange(int Start, int Length, string Url);
 }

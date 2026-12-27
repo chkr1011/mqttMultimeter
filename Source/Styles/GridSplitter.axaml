@@ -28,7 +28,7 @@
                 Value="{DynamicResource AppSidebarSelectedIconBrush}" />
     </Style>
 
-    <Style Selector="GridSplitter.grid_splitter_vertical">
+    <Style Selector="GridSplitter.grid_splitter_vertical, GridSplitter.response_splitter">
         <Setter Property="Height"
                 Value="5" />
         <Setter Property="MinHeight"
@@ -53,9 +53,10 @@
                 Value="0" />
     </Style>
 
-    <Style Selector="GridSplitter.grid_splitter_vertical:pointerover">
-        <Setter Property="Background"
-                Value="{DynamicResource AppSidebarSelectedIconBrush}" />
+    <Style Selector="GridSplitter.response_splitter">
+        <Setter Property="Margin"
+                Value="0,5" />
+        <Setter Property="CornerRadius"
+                Value="2" />
     </Style>
-
 </Styles>

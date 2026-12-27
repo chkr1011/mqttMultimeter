@@ -10,20 +10,13 @@
     <Design.DataContext>
         <controls:ErrorBoxViewModel />
     </Design.DataContext>
-    <Border Background="{DynamicResource AppSurfaceBrush}"
-            CornerRadius="10"
-            BoxShadow="0 12 32 0 #40000000"
-            BorderThickness="1"
-            BorderBrush="{DynamicResource AppDividerBrush}"
-            ClipToBounds="True">
+    <Border Classes="modal_card">
 
         <Grid RowDefinitions="Auto,*,Auto">
 
             <!-- Header -->
             <Border Grid.Row="0"
-                    Background="{DynamicResource AppHeaderSurfaceBrush}"
-                    BorderBrush="{DynamicResource AppDividerBrush}"
-                    BorderThickness="0,0,0,1"
+                    Classes="modal_header"
                     Padding="20,14">
                 <Grid ColumnDefinitions="Auto,*">
                     <Border Grid.Column="0"
@@ -82,10 +75,9 @@
 
             <!-- Footer -->
             <Border Grid.Row="2"
+                    Classes="modal_footer"
                     Margin="0,12,0,0"
-                    Padding="20,12"
-                    BorderBrush="{DynamicResource AppDividerBrush}"
-                    BorderThickness="0,1,0,0">
+                    Padding="20,12">
                 <StackPanel HorizontalAlignment="Right"
                             Orientation="Horizontal"
                             Spacing="10">

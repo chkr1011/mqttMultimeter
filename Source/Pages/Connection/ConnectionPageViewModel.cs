@@ -14,8 +14,7 @@ public class ConnectionPageViewModel : BasePageViewModel
 {
     readonly ConnectionExportService _exportService;
     readonly IMqttClientService _mqttClientService;
-    readonly ISecretStore _secretStore;
-    readonly HashSet<Guid> _trackedConnectionIds = [];
+    readonly ConnectionSecretPersistence _secretPersistence;
 
     public ConnectionPageViewModel(
         IMqttClientService mqttClientService,
@@ -25,7 +24,7 @@ public class ConnectionPageViewModel : BasePageViewModel
     {
         _mqttClientService = mqttClientService ?? throw new ArgumentNullException(nameof(mqttClientService));
         _exportService = exportService ?? throw new ArgumentNullException(nameof(exportService));
-        _secretStore = secretStore ?? NullSecretStore.Instance;
+        _secretPersistence = new ConnectionSecretPersistence(secretStore ?? NullSecretStore.Instance);
 
         ArgumentNullException.ThrowIfNull(stateService);
 
@@ -56,6 +55,7 @@ public class ConnectionPageViewModel : BasePageViewModel
             {
                 return;
             }
+
             this.RaisePropertyChanged(nameof(CanConnect));
             this.RaisePropertyChanged(nameof(CanDisconnect));
         }
@@ -70,6 +70,7 @@ public class ConnectionPageViewModel : BasePageViewModel
             {
                 return;
             }
+
             this.RaisePropertyChanged(nameof(CanConnect));
             this.RaisePropertyChanged(nameof(CanDisconnect));
         }
@@ -79,9 +80,9 @@ public class ConnectionPageViewModel : BasePageViewModel
 
     public bool CanDisconnect => !IsConnecting && IsConnected;
 
-    public bool IsSecretStoreAvailable => _secretStore.IsAvailable;
+    public bool IsSecretStoreAvailable => _secretPersistence.IsAvailable;
 
-    public string? SecretStoreUnavailableReason => _secretStore.UnavailableReason;
+    public string? SecretStoreUnavailableReason => _secretPersistence.UnavailableReason;
 
     public PageItemsViewModel<ConnectionItemViewModel> Items { get; } = new();
 
@@ -131,21 +132,16 @@ public class ConnectionPageViewModel : BasePageViewModel
         try
         {
             IsConnecting = true;
-
             OverlayContent = ProgressIndicatorViewModel.Create($"Connecting with '{item.ServerOptions.Host}'...");
 
             var response = await _mqttClientService.Connect(item);
-            
             item.Response.ApplyResponse(response);
 
-            // Immediately update connection state
             IsConnected = _mqttClientService.IsConnected;
-
             DisconnectedReason.Clear();
         }
         catch (Exception exception)
         {
-            // Ensure proper UI state before showing the exception.
             IsConnecting = false;
             IsConnected = false;
 
@@ -168,7 +164,6 @@ public class ConnectionPageViewModel : BasePageViewModel
         try
         {
             await _mqttClientService.Disconnect();
-            // Immediately update connection state
             IsConnected = false;
         }
         catch (Exception exception)
@@ -185,71 +180,16 @@ public class ConnectionPageViewModel : BasePageViewModel
     void LoadState(IStateService stateService)
     {
         stateService.TryGet(ConnectionPageState.Key, out ConnectionPageState? state);
-        ConnectionPageStateLoader.Apply(this, state, _secretStore);
-
-        _trackedConnectionIds.Clear();
-        foreach (var item in Items.Collection)
-        {
-            _trackedConnectionIds.Add(item.Id);
-        }
-
+        ConnectionPageStateLoader.Apply(this, state, _secretPersistence.SecretStore);
+        _secretPersistence.TrackConnections(Items.Collection);
         Items.SelectedItem = Items.Collection.FirstOrDefault();
     }
 
     void SaveState(object? sender, SavingStateEventArgs eventArgs)
     {
-        PersistSecrets();
+        _secretPersistence.Persist(Items.Collection);
 
         var state = ConnectionPageStateFactory.Create(this);
         eventArgs.StateService.Set(ConnectionPageState.Key, state);
-    }
-
-    void PersistSecrets()
-    {
-        if (!_secretStore.IsAvailable)
-        {
-            return;
-        }
-
-        var currentIds = new HashSet<Guid>();
-
-        foreach (var item in Items.Collection)
-        {
-            currentIds.Add(item.Id);
-
-            PersistSecret(ConnectionSecretKeys.Password(item.Id), item.SessionOptions.SavePassword, item.SessionOptions.Password);
-            PersistSecret(ConnectionSecretKeys.AuthenticationData(item.Id), item.SessionOptions.SaveAuthenticationData, item.SessionOptions.AuthenticationData);
-            PersistSecret(ConnectionSecretKeys.CertificatePassword(item.Id), item.SessionOptions.SaveCertificatePassword, item.SessionOptions.CertificatePassword);
-        }
-
-        foreach (var removedId in _trackedConnectionIds)
-        {
-            if (currentIds.Contains(removedId))
-            {
-                continue;
-            }
-
-            _secretStore.DeleteSecret(ConnectionSecretKeys.Password(removedId));
-            _secretStore.DeleteSecret(ConnectionSecretKeys.AuthenticationData(removedId));
-            _secretStore.DeleteSecret(ConnectionSecretKeys.CertificatePassword(removedId));
-        }
-
-        _trackedConnectionIds.Clear();
-        foreach (var id in currentIds)
-        {
-            _trackedConnectionIds.Add(id);
-        }
-    }
-
-    void PersistSecret(string key, bool shouldSave, string value)
-    {
-        if (shouldSave && !string.IsNullOrEmpty(value))
-        {
-            _secretStore.SetSecret(key, value);
-        }
-        else
-        {
-            _secretStore.DeleteSecret(key);
-        }
     }
 }

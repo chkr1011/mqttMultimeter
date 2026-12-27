@@ -2,6 +2,7 @@ using System.Buffers;
 using System.Text;
 using mqttMultimeter.Common;
 using mqttMultimeter.Pages.Inflight;
+using mqttMultimeter.Text;
 using MQTTnet;
 
 namespace mqttMultimeter.Pages.TopicExplorer;
@@ -16,7 +17,6 @@ public sealed class TopicExplorerItemMessageViewModel : BaseViewModel
         PayloadPreview = GeneratePayloadPreview(applicationMessage.Payload);
         PayloadLength = applicationMessage.Payload.Length;
         Retain = applicationMessage.Retain;
-
         Delay = delay;
         InflightItem = InflightPageItemViewModelFactory.Create(applicationMessage, 0, timestamp);
     }
@@ -40,46 +40,40 @@ public sealed class TopicExplorerItemMessageViewModel : BaseViewModel
             return string.Empty;
         }
 
-        // TODO: To settings.
         const int maxPreviewLength = 100;
-        // Upper bound in UTF-8 bytes for 100 characters (max 4 bytes/char) plus margin for stripped CRs.
         const int maxBytesToDecode = 512;
 
-        try
+        var isByteTruncated = payload.Length > maxBytesToDecode;
+        var text = Utf8PayloadDecoder.DecodeStrictOrNull(payload, maxBytesToDecode);
+        if (text is null)
         {
-            var isByteTruncated = payload.Length > maxBytesToDecode;
-            var slice = isByteTruncated ? payload.Slice(0, maxBytesToDecode) : payload;
-            var text = Encoding.UTF8.GetString(slice);
+            return Utf8PayloadDecoder.InvalidUtf8Marker;
+        }
 
-            var preview = new StringBuilder(Math.Min(text.Length, maxPreviewLength + 4));
-            var truncated = isByteTruncated;
+        var preview = new StringBuilder(Math.Min(text.Length, maxPreviewLength + 4));
+        var truncated = isByteTruncated;
 
-            foreach (var ch in text)
+        foreach (var ch in text)
+        {
+            if (ch == '\r')
             {
-                if (ch == '\r')
-                {
-                    continue;
-                }
-
-                if (preview.Length >= maxPreviewLength)
-                {
-                    truncated = true;
-                    break;
-                }
-
-                preview.Append(ch == '\n' ? ' ' : ch);
+                continue;
             }
 
-            if (truncated)
+            if (preview.Length >= maxPreviewLength)
             {
-                preview.Append(" ...");
+                truncated = true;
+                break;
             }
 
-            return preview.ToString();
+            preview.Append(ch == '\n' ? ' ' : ch);
         }
-        catch
+
+        if (truncated)
         {
-            return "[mqttMultimeter:INVALID_UTF8]";
+            preview.Append(" ...");
         }
+
+        return preview.ToString();
     }
 }

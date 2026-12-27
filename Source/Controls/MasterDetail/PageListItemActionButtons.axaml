@@ -1,0 +1,39 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:mqttMultimeter.Controls">
+
+    <Style Selector="controls|PageListItemActionButtons">
+        <Setter Property="IsVisible"
+                Value="False" />
+        <Setter Property="Margin"
+                Value="6,0,0,0" />
+        <Setter Property="VerticalAlignment"
+                Value="Center" />
+        <Setter Property="Template">
+            <ControlTemplate TargetType="{x:Type controls:PageListItemActionButtons}">
+                <StackPanel Orientation="Horizontal">
+                    <Button x:Name="PART_MoveUpButton"
+                            Classes="tool_bar_button"
+                            ToolTip.Tip="Move item up">
+                        <PathIcon Data="{StaticResource arrow_up_regular}" />
+                    </Button>
+                    <Button x:Name="PART_MoveDownButton"
+                            Classes="tool_bar_button"
+                            ToolTip.Tip="Move item down">
+                        <PathIcon Data="{StaticResource arrow_down_regular}" />
+                    </Button>
+                    <Button x:Name="PART_DeleteButton"
+                            Classes="tool_bar_button"
+                            ToolTip.Tip="Delete item">
+                        <PathIcon Data="{StaticResource delete_regular}" />
+                    </Button>
+                </StackPanel>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <Style Selector="ListBoxItem:pointerover controls|PageListItemActionButtons">
+        <Setter Property="IsVisible"
+                Value="True" />
+    </Style>
+</Styles>

@@ -4,6 +4,7 @@ using System.Collections.Specialized;
 using DynamicData;
 using DynamicData.Binding;
 using mqttMultimeter.Common;
+using mqttMultimeter.Text;
 using MQTTnet;
 using ReactiveUI;
 
@@ -11,8 +12,6 @@ namespace mqttMultimeter.Pages.TopicExplorer;
 
 public sealed class TopicExplorerTreeNodeViewModel : BaseViewModel
 {
-    bool _hasReceivedOwnMessage;
-
     public TopicExplorerTreeNodeViewModel(string name, TopicExplorerTreeNodeViewModel? parent, TopicExplorerPageViewModel ownerPage)
     {
         OwnerPage = ownerPage ?? throw new ArgumentNullException(nameof(ownerPage));
@@ -35,13 +34,7 @@ public sealed class TopicExplorerTreeNodeViewModel : BaseViewModel
 
     public event EventHandler? MessagesChanged;
 
-    /// <summary>
-    /// O(1) child lookup by segment name. Used by the stream-thread trie walk
-    /// to resolve / create child nodes without accessing SourceList.Items.
-    /// Thread-safe because it may be read from the stream thread while the UI
-    /// thread commits changes.
-    /// </summary>
-    public ConcurrentDictionary<string, TopicExplorerTreeNodeViewModel> ChildLookup { get; } = new();
+    public ConcurrentDictionary<string, TopicExplorerTreeNodeViewModel> ChildLookup { get; } = new(StringComparer.Ordinal);
 
     public string FullPath { get; }
 
@@ -101,7 +94,7 @@ public sealed class TopicExplorerTreeNodeViewModel : BaseViewModel
 
     public bool HasSubtreeMessages => SubtreeMessageCount > 0;
 
-    public string SubtreeMessageCountText => FormatCompactCount(SubtreeMessageCount);
+    public string SubtreeMessageCountText => MetricNumberFormatter.FormatCompactCount(SubtreeMessageCount);
 
     public string SubtreeMessageCountTooltip =>
         SubtreeMessageCount == 1
@@ -162,20 +155,16 @@ public sealed class TopicExplorerTreeNodeViewModel : BaseViewModel
 
     public TopicExplorerTreeNodeViewModel? Parent { get; }
 
-    public bool HasReceivedOwnMessage => _hasReceivedOwnMessage;
+    public bool HasReceivedOwnMessage { get; private set; }
 
-    /// <summary>
-    /// Adds a message to this node and propagates metadata counters up the ancestor chain.
-    /// Returns true if this was the first message ever recorded for this topic node.
-    /// </summary>
     public bool AddMessage(MqttApplicationMessage message, int maxMessagesPerTopic = 0)
     {
-        var wasTopic = _hasReceivedOwnMessage;
+        var wasTopic = HasReceivedOwnMessage;
         var wasRetained = Item.IsRetained;
 
         Item.AddMessage(message, maxMessagesPerTopic);
 
-        _hasReceivedOwnMessage = true;
+        HasReceivedOwnMessage = true;
         var isNowRetained = Item.IsRetained;
 
         var topicDelta = wasTopic ? 0 : 1;
@@ -216,30 +205,15 @@ public sealed class TopicExplorerTreeNodeViewModel : BaseViewModel
         Item.RefreshRelativeAge(now);
     }
 
-    public void Clear()
-    {
-        Item.Clear();
-    }
+    public void Clear() => Item.Clear();
 
-    public void QuickPublish()
-    {
-        OwnerPage.QuickPublish(FullPath, Item.LatestPayloadText);
-    }
+    public void QuickPublish() => OwnerPage.QuickPublish(FullPath, Item.LatestPayloadText);
 
-    public void MuteSubtree()
-    {
-        OwnerPage.MuteSubtree(FullPath);
-    }
+    public void MuteSubtree() => OwnerPage.MuteSubtree(FullPath);
 
-    public void ExpandSubtree()
-    {
-        OwnerPage.ExpandNodeSubtree(this);
-    }
+    public void ExpandSubtree() => OwnerPage.ExpandNodeSubtree(this);
 
-    public void DeleteRetainedInSubtree()
-    {
-        OwnerPage.RequestDeleteRetainedForNode(this);
-    }
+    public void DeleteRetainedInSubtree() => OwnerPage.RequestDeleteRetainedForNode(this);
 
     void ApplyActivityDelta(int descendantTopicDelta, long messageDelta, int retainedDelta, DateTime? timestamp)
     {
@@ -275,20 +249,5 @@ public sealed class TopicExplorerTreeNodeViewModel : BaseViewModel
     {
         Parent?.OnMessagesChanged(sender, e);
         MessagesChanged?.Invoke(sender, e);
-    }
-
-    static string FormatCompactCount(long count)
-    {
-        if (count >= 1_000_000)
-        {
-            return $"{count / 1_000_000.0:0.#}M";
-        }
-
-        if (count >= 10_000)
-        {
-            return $"{count / 1_000.0:0.#}k";
-        }
-
-        return count.ToString("N0");
     }
 }

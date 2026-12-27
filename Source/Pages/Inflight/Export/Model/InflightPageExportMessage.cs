@@ -1,3 +1,5 @@
+using System.Buffers;
+using MQTTnet;
 using MQTTnet.Packets;
 using MQTTnet.Protocol;
 
@@ -32,4 +34,47 @@ public sealed class InflightPageExportMessage
     public ushort TopicAlias { get; set; }
 
     public List<MqttUserProperty>? UserProperties { get; set; }
+
+    public static InflightPageExportMessage FromApplicationMessage(MqttApplicationMessage message, DateTime? timestamp = null)
+    {
+        ArgumentNullException.ThrowIfNull(message);
+
+        return new InflightPageExportMessage
+        {
+            Topic = message.Topic,
+            ResponseTopic = message.ResponseTopic,
+            QualityOfServiceLevel = message.QualityOfServiceLevel,
+            Retain = message.Retain,
+            Dup = message.Dup,
+            ContentType = message.ContentType,
+            CorrelationData = message.CorrelationData,
+            SubscriptionIdentifiers = message.SubscriptionIdentifiers,
+            TopicAlias = message.TopicAlias,
+            MessageExpiryInterval = message.MessageExpiryInterval,
+            PayloadFormatIndicator = message.PayloadFormatIndicator,
+            UserProperties = message.UserProperties,
+            Timestamp = timestamp,
+            Payload = message.Payload.Length > 0 ? message.Payload.ToArray() : []
+        };
+    }
+
+    public MqttApplicationMessage ToApplicationMessage()
+    {
+        return new MqttApplicationMessage
+        {
+            Topic = Topic,
+            ResponseTopic = ResponseTopic,
+            QualityOfServiceLevel = QualityOfServiceLevel,
+            Retain = Retain,
+            Dup = Dup,
+            ContentType = ContentType,
+            CorrelationData = CorrelationData,
+            SubscriptionIdentifiers = SubscriptionIdentifiers,
+            TopicAlias = TopicAlias,
+            MessageExpiryInterval = MessageExpiryInterval,
+            PayloadFormatIndicator = PayloadFormatIndicator,
+            UserProperties = UserProperties,
+            PayloadSegment = new ArraySegment<byte>(Payload ?? [])
+        };
+    }
 }

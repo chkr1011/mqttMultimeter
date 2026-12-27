@@ -1,0 +1,39 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:packetInspector="clr-namespace:mqttMultimeter.Pages.PacketInspector"
+             xmlns:controls="clr-namespace:mqttMultimeter.Controls"
+             x:Class="mqttMultimeter.Pages.PacketInspector.PacketDetailView"
+             x:DataType="packetInspector:PacketInspectorPageViewModel">
+
+    <Grid RowDefinitions="Auto,*">
+        <Border Grid.Row="0"
+                Classes="detail_header">
+            <WrapPanel Orientation="Horizontal"
+                       ItemSpacing="8"
+                       LineSpacing="4"
+                       VerticalAlignment="Center">
+                <TextBlock Text="Packet"
+                           Classes="response_title" />
+
+                <Border Classes="badge badge_muted">
+                    <TextBlock Text="{CompiledBinding SelectedPacket.Number, FallbackValue='', StringFormat=#{0}, Mode=OneWay}" />
+                </Border>
+
+                <controls:PacketDirectionBadge IsInbound="{CompiledBinding SelectedPacket.IsInbound, FallbackValue=False, Mode=OneWay}" />
+
+                <Border Classes="badge">
+                    <TextBlock Text="{CompiledBinding SelectedPacket.Type, FallbackValue='', Mode=OneWay}" />
+                </Border>
+
+                <Border Classes="badge badge_muted">
+                    <TextBlock Text="{CompiledBinding SelectedPacket.Length, FallbackValue=0, StringFormat={}{0} bytes, Mode=OneWay}" />
+                </Border>
+            </WrapPanel>
+        </Border>
+
+        <controls:BufferInspectorView Grid.Row="1"
+                                      Margin="10"
+                                      SelectedFormatName="RAW"
+                                      Buffer="{CompiledBinding SelectedPacketData, Mode=OneWay}" />
+    </Grid>
+</UserControl>

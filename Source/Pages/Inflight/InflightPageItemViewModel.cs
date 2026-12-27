@@ -2,6 +2,7 @@
 using System.Globalization;
 using mqttMultimeter.Controls;
 using MQTTnet;
+using MQTTnet.Packets;
 using MQTTnet.Protocol;
 
 namespace mqttMultimeter.Pages.Inflight;
@@ -11,11 +12,8 @@ public sealed class InflightPageItemViewModel
     public InflightPageItemViewModel(MqttApplicationMessage message)
     {
         Message = message ?? throw new ArgumentNullException(nameof(message));
-
         Payload = message.Payload.Length > 0 ? message.Payload.ToArray() : [];
-
         Length = Payload.Length;
-        UserProperties.IsReadOnly = true;
     }
 
     public event EventHandler? DeleteRetainedMessageRequested;
@@ -73,7 +71,7 @@ public sealed class InflightPageItemViewModel
 
     public string Topic => Message.Topic;
 
-    public UserPropertiesViewModel UserProperties { get; } = new();
+    public UserPropertiesViewModel UserProperties => field ??= CreateReadOnlyUserProperties(Message.UserProperties);
 
     public string UserPropertiesTabHeader =>
         Message.UserProperties is { Count: > 0 } ? $"User Properties ({Message.UserProperties.Count})" : "User Properties";
@@ -86,5 +84,15 @@ public sealed class InflightPageItemViewModel
     public void RepeatMessage()
     {
         RepeatMessageRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    static UserPropertiesViewModel CreateReadOnlyUserProperties(IReadOnlyCollection<MqttUserProperty>? properties)
+    {
+        var vm = new UserPropertiesViewModel
+        {
+            IsReadOnly = true
+        };
+        vm.Load(properties);
+        return vm;
     }
 }

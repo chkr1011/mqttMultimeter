@@ -5,13 +5,11 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
-using Avalonia.Styling;
 using Avalonia.Threading;
 using AvaloniaEdit;
 using AvaloniaEdit.TextMate;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using TextMateSharp.Grammars;
 
 namespace mqttMultimeter.Controls;
 
@@ -51,8 +49,6 @@ public sealed class BufferEditor : TemplatedControl
 
     public static readonly StyledProperty<BufferFormat> BufferFormatProperty = AvaloniaProperty.Register<BufferEditor, BufferFormat>(nameof(BufferFormat));
 
-    readonly RegistryOptions _textEditorRegistryOptions = new(ThemeName.Dark);
-
     Button? _copyToClipboardButton;
     Button? _decreaseFontSizeButton;
     Button? _increaseFontSizeButton;
@@ -60,7 +56,6 @@ public sealed class BufferEditor : TemplatedControl
     Button? _loadFromFileButton;
     Button? _reformatButton;
     Button? _saveToFileButton;
-
     TextEditor? _textEditor;
     TextMate.Installation? _textMateInstallation;
 
@@ -152,7 +147,7 @@ public sealed class BufferEditor : TemplatedControl
 
         _textEditor = e.NameScope.Get<TextEditor>("TextEditor");
         _textEditor.TextChanged += OnTextEditorTextChanged;
-        _textMateInstallation = _textEditor.InstallTextMate(_textEditorRegistryOptions);
+        _textMateInstallation = TextMateEditorHelper.Install(_textEditor);
         SyncTheme();
 
         _copyToClipboardButton = e.NameScope.Get<Button>("CopyToClipboardButton");
@@ -178,26 +173,15 @@ public sealed class BufferEditor : TemplatedControl
         SyncBufferFormat();
     }
 
-    void OnIncreaseFontSize(object? sender, RoutedEventArgs e)
-    {
-        if (_textEditor is not null)
-        {
-            _textEditor.FontSize += 0.5;
-        }
-    }
+    void OnIncreaseFontSize(object? sender, RoutedEventArgs e) =>
+        TextMateEditorHelper.AdjustFontSize(_textEditor, TextMateEditorHelper.FontSizeStep);
 
-    void OnDecreaseFontSize(object? sender, RoutedEventArgs e)
-    {
-        if (_textEditor is not null)
-        {
-            _textEditor.FontSize -= 0.5;
-        }
-    }
+    void OnDecreaseFontSize(object? sender, RoutedEventArgs e) =>
+        TextMateEditorHelper.AdjustFontSize(_textEditor, -TextMateEditorHelper.FontSizeStep);
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
-
         ActualThemeVariantChanged += OnActualThemeVariantChanged;
         SyncTheme();
     }
@@ -205,25 +189,12 @@ public sealed class BufferEditor : TemplatedControl
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         ActualThemeVariantChanged -= OnActualThemeVariantChanged;
-
         base.OnDetachedFromVisualTree(e);
     }
 
-    void OnActualThemeVariantChanged(object? sender, EventArgs e)
-    {
-        SyncTheme();
-    }
+    void OnActualThemeVariantChanged(object? sender, EventArgs e) => SyncTheme();
 
-    void SyncTheme()
-    {
-        if (_textMateInstallation == null)
-        {
-            return;
-        }
-
-        var themeName = ActualThemeVariant == ThemeVariant.Light ? ThemeName.LightPlus : ThemeName.DarkPlus;
-        _textMateInstallation.SetTheme(_textEditorRegistryOptions.LoadTheme(themeName));
-    }
+    void SyncTheme() => TextMateEditorHelper.ApplyTheme(_textMateInstallation, ActualThemeVariant);
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
@@ -263,12 +234,17 @@ public sealed class BufferEditor : TemplatedControl
     {
         Dispatcher.UIThread.InvokeAsync(async () =>
         {
-            var filePickerOptions = new FilePickerOpenOptions
+            var topLevel = TopLevel.GetTopLevel(this);
+            if (topLevel is null)
+            {
+                return;
+            }
+
+            var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
             {
                 FileTypeFilter = FileDialogFilters
-            };
+            });
 
-            var files = await TopLevel.GetTopLevel(this)!.StorageProvider.OpenFilePickerAsync(filePickerOptions);
             if (files.Count == 0)
             {
                 return;
@@ -281,7 +257,7 @@ public sealed class BufferEditor : TemplatedControl
             }
             catch (FileNotFoundException)
             {
-                // Ignore this case!
+                // Ignore missing file.
             }
             catch (Exception exception)
             {
@@ -312,7 +288,7 @@ public sealed class BufferEditor : TemplatedControl
         }
         catch
         {
-            // Ignore all errors when trying to reformat.
+            // Ignore formatting errors when input is not valid JSON/XML.
         }
     }
 
@@ -322,27 +298,20 @@ public sealed class BufferEditor : TemplatedControl
         {
             try
             {
-                var filePickerOptions = new FilePickerSaveOptions
+                var topLevel = TopLevel.GetTopLevel(this);
+                if (topLevel is null)
                 {
-                    FileTypeChoices = FileDialogFilters
-                };
-
-                // TODO: Not working!
-                if (IsJson)
-                {
-                    filePickerOptions.DefaultExtension = ".json";
-                }
-                else if (IsXml)
-                {
-                    filePickerOptions.DefaultExtension = ".xml";
-                }
-                else
-                {
-                    filePickerOptions.DefaultExtension = ".txt";
+                    return;
                 }
 
-                var file = await TopLevel.GetTopLevel(this)!.StorageProvider.SaveFilePickerAsync(filePickerOptions);
-                if (file == null)
+                var defaultExtension = IsJson ? ".json" : (IsXml ? ".xml" : ".txt");
+                var file = await topLevel.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+                {
+                    FileTypeChoices = FileDialogFilters,
+                    DefaultExtension = defaultExtension
+                });
+
+                if (file is null)
                 {
                     return;
                 }
@@ -352,7 +321,7 @@ public sealed class BufferEditor : TemplatedControl
             }
             catch (FileNotFoundException)
             {
-                // Ignore this case!
+                // Ignore missing file.
             }
             catch (Exception exception)
             {
@@ -390,13 +359,11 @@ public sealed class BufferEditor : TemplatedControl
         {
             BufferFormat = BufferFormat.Path;
         }
-
-        // It may happen that noting is selected while the selection is changed!
     }
 
     void SyncGrammar()
     {
-        if (_textMateInstallation == null)
+        if (_textMateInstallation is null)
         {
             return;
         }
@@ -417,11 +384,9 @@ public sealed class BufferEditor : TemplatedControl
 
     void SyncText()
     {
-        if (_textEditor == null)
+        if (_textEditor is not null)
         {
-            return;
+            _textEditor.Text = Buffer;
         }
-
-        _textEditor.Text = Buffer;
     }
 }

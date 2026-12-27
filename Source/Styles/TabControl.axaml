@@ -30,7 +30,7 @@
         <Setter Property="CornerRadius"
                 Value="6" />
         <Setter Property="Template">
-            <ControlTemplate>
+            <ControlTemplate TargetType="TabControl">
                 <Border BorderBrush="{TemplateBinding BorderBrush}"
                         BorderThickness="{TemplateBinding BorderThickness}"
                         CornerRadius="{TemplateBinding CornerRadius}"
@@ -82,7 +82,7 @@
         <Setter Property="VerticalContentAlignment"
                 Value="Center" />
         <Setter Property="Template">
-            <ControlTemplate>
+            <ControlTemplate TargetType="TabItem">
                 <Panel Background="Transparent">
                     <Border Name="PART_HoverBorder"
                             Margin="6,2,6,4"

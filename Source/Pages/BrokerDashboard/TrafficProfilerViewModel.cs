@@ -1,22 +1,16 @@
 using System.Collections.ObjectModel;
 using System.Reactive.Disposables;
-using System.Reactive.Linq;
 using Avalonia.Threading;
 using Microsoft.Extensions.Logging;
 using mqttMultimeter.Common;
 using mqttMultimeter.Controls.Charts;
+using mqttMultimeter.Extensions;
 using mqttMultimeter.Services.Mqtt;
 using MQTTnet;
-using MQTTnet.Protocol;
 using ReactiveUI;
 
 namespace mqttMultimeter.Pages.BrokerDashboard;
 
-/// <summary>
-/// Client-side live traffic profiler (Issue #143): measures message rate, byte throughput,
-/// QoS breakdown, payload size distribution, anomaly indicators, and Top Topics with sparklines.
-/// Works with any broker even when <c>$SYS/#</c> is disabled.
-/// </summary>
 public sealed class TrafficProfilerViewModel : BaseViewModel
 {
     const int LargePayloadThresholdBytes = 64 * 1024;
@@ -25,26 +19,14 @@ public sealed class TrafficProfilerViewModel : BaseViewModel
 
     readonly IMqttClientService _mqttClientService;
     readonly ILogger _logger;
-    readonly object _bucketGate = new();
-    readonly Dictionary<string, (long Messages, long Bytes)> _pendingByTopic = new(StringComparer.Ordinal);
+    readonly TrafficBucketAccumulator _accumulator = new(MaxTrackedTopics, LargePayloadThresholdBytes);
     readonly Dictionary<string, TrafficProfilerTopicViewModel> _topics = new(StringComparer.Ordinal);
-    readonly TimeSeriesRingBuffer _payloadSizesBuffer = new(500);
 
     CompositeDisposable _streamCleanup = new();
     DispatcherTimer? _tickTimer;
     DateTimeOffset _lastTickTime = DateTimeOffset.UtcNow;
 
-    long _bucketMessages;
-    long _bucketBytes;
-    long _bucketQos0;
-    long _bucketQos1;
-    long _bucketQos2;
-    long _bucketRetained;
-    long _bucketNonRetained;
-    long _bucketDup;
-    long _bucketLargePayloads;
-    long _bucketTopicSmells;
-
+    long _totalBytes;
     long _totalQos0;
     long _totalQos1;
     long _totalQos2;
@@ -86,11 +68,7 @@ public sealed class TrafficProfilerViewModel : BaseViewModel
             mode: SparklineMode.Area,
             accentIndex: 4);
 
-        TogglePauseCommand = ReactiveCommand.Create(() =>
-        {
-            IsPaused = !IsPaused;
-        });
-
+        TogglePauseCommand = ReactiveCommand.Create(() => { IsPaused = !IsPaused; });
         ResetCommand = ReactiveCommand.Create(Reset);
 
         _mqttClientService.MessageStreamConnected += OnMessageStreamConnected;
@@ -157,9 +135,12 @@ public sealed class TrafficProfilerViewModel : BaseViewModel
         private set
         {
             this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(HasDupFlags));
             this.RaisePropertyChanged(nameof(HasAnomalies));
         }
     }
+
+    public bool HasDupFlags => DupFlagCount > 0;
 
     public long LargePayloadCount
     {
@@ -201,29 +182,12 @@ public sealed class TrafficProfilerViewModel : BaseViewModel
         private set => this.RaiseAndSetIfChanged(ref field, value);
     } = [];
 
-    long _totalBytes;
-
     public void Reset()
     {
-        lock (_bucketGate)
-        {
-            _pendingByTopic.Clear();
-            _bucketMessages = 0;
-            _bucketBytes = 0;
-            _bucketQos0 = 0;
-            _bucketQos1 = 0;
-            _bucketQos2 = 0;
-            _bucketRetained = 0;
-            _bucketNonRetained = 0;
-            _bucketDup = 0;
-            _bucketLargePayloads = 0;
-            _bucketTopicSmells = 0;
-        }
-
+        _accumulator.Clear();
         _topics.Clear();
         SelectedTopic = null;
         TopTopics.Clear();
-        _payloadSizesBuffer.Clear();
 
         MessagesRateCard.Clear();
         BandwidthRateCard.Clear();
@@ -246,10 +210,6 @@ public sealed class TrafficProfilerViewModel : BaseViewModel
         UpdateDistributionBars();
     }
 
-    /// <summary>
-    /// Flushes accumulated per-second counters into charts and leaderboard.
-    /// Exposed internally for deterministic unit testing.
-    /// </summary>
     internal void FlushTick(DateTimeOffset? nowOverride = null, double? elapsedSecondsOverride = null)
     {
         var now = nowOverride ?? DateTimeOffset.UtcNow;
@@ -261,73 +221,31 @@ public sealed class TrafficProfilerViewModel : BaseViewModel
             return;
         }
 
-        long msgs;
-        long bytes;
-        long qos0;
-        long qos1;
-        long qos2;
-        long retained;
-        long nonRetained;
-        long dup;
-        long large;
-        long smells;
-        Dictionary<string, (long Messages, long Bytes)>? topicSnapshot = null;
-
-        lock (_bucketGate)
-        {
-            msgs = _bucketMessages;
-            bytes = _bucketBytes;
-            qos0 = _bucketQos0;
-            qos1 = _bucketQos1;
-            qos2 = _bucketQos2;
-            retained = _bucketRetained;
-            nonRetained = _bucketNonRetained;
-            dup = _bucketDup;
-            large = _bucketLargePayloads;
-            smells = _bucketTopicSmells;
-
-            _bucketMessages = 0;
-            _bucketBytes = 0;
-            _bucketQos0 = 0;
-            _bucketQos1 = 0;
-            _bucketQos2 = 0;
-            _bucketRetained = 0;
-            _bucketNonRetained = 0;
-            _bucketDup = 0;
-            _bucketLargePayloads = 0;
-            _bucketTopicSmells = 0;
-
-            if (_pendingByTopic.Count > 0)
-            {
-                topicSnapshot = new Dictionary<string, (long Messages, long Bytes)>(_pendingByTopic, StringComparer.Ordinal);
-                _pendingByTopic.Clear();
-            }
-        }
-
-        if (msgs == 0 && TotalMessages == 0)
+        var bucket = _accumulator.Drain();
+        if (bucket.Messages == 0 && TotalMessages == 0)
         {
             return;
         }
 
-        TotalMessages += msgs;
-        _totalBytes += bytes;
+        TotalMessages += bucket.Messages;
+        _totalBytes += bucket.Bytes;
         TotalBytesFormatted = SysMetricParser.FormatBytes(_totalBytes);
-        _totalQos0 += qos0;
-        _totalQos1 += qos1;
-        _totalQos2 += qos2;
-        _totalRetained += retained;
-        _totalNonRetained += nonRetained;
+        _totalQos0 += bucket.Qos0;
+        _totalQos1 += bucket.Qos1;
+        _totalQos2 += bucket.Qos2;
+        _totalRetained += bucket.Retained;
+        _totalNonRetained += bucket.NonRetained;
 
-        DupFlagCount += dup;
-        LargePayloadCount += large;
-        TopicSmellCount += smells;
+        DupFlagCount += bucket.Dup;
+        LargePayloadCount += bucket.LargePayloads;
+        TopicSmellCount += bucket.TopicSmells;
 
-        MessagesRateCard.AddSample(msgs / elapsed, now);
-        BandwidthRateCard.AddSample(bytes / elapsed, now);
+        MessagesRateCard.AddSample(bucket.Messages / elapsed, now);
+        BandwidthRateCard.AddSample(bucket.Bytes / elapsed, now);
 
-        if (topicSnapshot is not null)
+        if (bucket.TopicStats is not null)
         {
-            foreach (var (topic, stats) in topicSnapshot)
+            foreach (var (topic, stats) in bucket.TopicStats)
             {
                 if (!_topics.TryGetValue(topic, out var vm))
                 {
@@ -340,13 +258,7 @@ public sealed class TrafficProfilerViewModel : BaseViewModel
                     _topics[topic] = vm;
                 }
 
-                // Record aggregated count/bytes cleanly into the topic ViewModel.
-                var avgBytes = stats.Messages > 0 ? (int)(stats.Bytes / stats.Messages) : 0;
-                var remainder = stats.Messages > 0 ? (int)(stats.Bytes % stats.Messages) : 0;
-                for (var i = 0; i < stats.Messages; i++)
-                {
-                    vm.RecordMessage(avgBytes + (i == 0 ? remainder : 0));
-                }
+                vm.RecordBatch(stats.Messages, stats.Bytes);
             }
         }
 
@@ -357,7 +269,7 @@ public sealed class TrafficProfilerViewModel : BaseViewModel
 
         UniqueTopicsCard.AddSample(_topics.Count, now);
 
-        var payloadSnapshot = _payloadSizesBuffer.GetSnapshot();
+        var payloadSnapshot = _accumulator.GetPayloadSizesSnapshot();
         if (payloadSnapshot.HasData)
         {
             PayloadSizeCard.AddSample(payloadSnapshot.Average, now);
@@ -376,7 +288,6 @@ public sealed class TrafficProfilerViewModel : BaseViewModel
         _streamCleanup = new CompositeDisposable();
         _lastTickTime = DateTimeOffset.UtcNow;
 
-        // Aggregate directly on the stream thread so high throughput never stalls the UI thread.
         var sub = args.Stream.Subscribe(
             OnMessageReceivedOffThread,
             ex => _logger.LogError(ex, "Error in traffic profiler stream."));
@@ -413,71 +324,9 @@ public sealed class TrafficProfilerViewModel : BaseViewModel
 
     void OnMessageReceivedOffThread(MqttApplicationMessageReceivedEventArgs eventArgs)
     {
-        if (IsPaused)
+        if (!IsPaused)
         {
-            return;
-        }
-
-        var message = eventArgs.ApplicationMessage;
-        var topic = message.Topic ?? string.Empty;
-        if (!IncludeSysTopics && SysMetricParser.IsSysTopic(topic))
-        {
-            return;
-        }
-
-        var payloadBytes = (int)message.Payload.Length;
-        _payloadSizesBuffer.Add(payloadBytes);
-
-        lock (_bucketGate)
-        {
-            _bucketMessages++;
-            _bucketBytes += payloadBytes;
-
-            switch (message.QualityOfServiceLevel)
-            {
-                case MqttQualityOfServiceLevel.AtMostOnce:
-                    _bucketQos0++;
-                    break;
-                case MqttQualityOfServiceLevel.AtLeastOnce:
-                    _bucketQos1++;
-                    break;
-                case MqttQualityOfServiceLevel.ExactlyOnce:
-                    _bucketQos2++;
-                    break;
-            }
-
-            if (message.Retain)
-            {
-                _bucketRetained++;
-            }
-            else
-            {
-                _bucketNonRetained++;
-            }
-
-            if (message.Dup)
-            {
-                _bucketDup++;
-            }
-
-            if (payloadBytes > LargePayloadThresholdBytes)
-            {
-                _bucketLargePayloads++;
-            }
-
-            if (TrafficProfilerTopicViewModel.DetectTopicSmell(topic))
-            {
-                _bucketTopicSmells++;
-            }
-
-            if (_pendingByTopic.TryGetValue(topic, out var current))
-            {
-                _pendingByTopic[topic] = (current.Messages + 1, current.Bytes + payloadBytes);
-            }
-            else if (_pendingByTopic.Count < MaxTrackedTopics)
-            {
-                _pendingByTopic[topic] = (1, payloadBytes);
-            }
+            _accumulator.Record(eventArgs.ApplicationMessage, IncludeSysTopics);
         }
     }
 
@@ -505,39 +354,15 @@ public sealed class TrafficProfilerViewModel : BaseViewModel
             .Take(MaxLeaderboardTopics)
             .ToList();
 
+        foreach (var topTopic in ranked)
+        {
+            topTopic.RefreshSparklinePoints();
+        }
+
         var previousSelection = SelectedTopic;
-        var rankedSet = new HashSet<TrafficProfilerTopicViewModel>(ranked);
+        TopTopics.SyncOrderInPlace(ranked);
 
-        // Remove items no longer in the top N without clearing the collection.
-        for (var i = TopTopics.Count - 1; i >= 0; i--)
-        {
-            if (!rankedSet.Contains(TopTopics[i]))
-            {
-                TopTopics.RemoveAt(i);
-            }
-        }
-
-        // Synchronize order in-place so the DataGrid preserves row selection across live ticks.
-        for (var targetIndex = 0; targetIndex < ranked.Count; targetIndex++)
-        {
-            var item = ranked[targetIndex];
-            if (targetIndex < TopTopics.Count && ReferenceEquals(TopTopics[targetIndex], item))
-            {
-                continue;
-            }
-
-            var existingIndex = TopTopics.IndexOf(item);
-            if (existingIndex >= 0)
-            {
-                TopTopics.Move(existingIndex, targetIndex);
-            }
-            else
-            {
-                TopTopics.Insert(targetIndex, item);
-            }
-        }
-
-        if (previousSelection is not null && rankedSet.Contains(previousSelection))
+        if (previousSelection is not null && TopTopics.Contains(previousSelection))
         {
             SelectedTopic = previousSelection;
         }

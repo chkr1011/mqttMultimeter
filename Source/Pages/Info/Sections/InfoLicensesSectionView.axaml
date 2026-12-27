@@ -1,0 +1,21 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:info="clr-namespace:mqttMultimeter.Pages.Info"
+             xmlns:markdown="clr-namespace:mqttMultimeter.Controls.Markdown"
+             x:Class="mqttMultimeter.Pages.Info.InfoLicensesSectionView"
+             x:DataType="info:InfoPageViewModel">
+
+    <StackPanel Spacing="18"
+                Width="680">
+        <StackPanel Spacing="4">
+            <TextBlock Text="Licenses"
+                       Classes="category_section_title" />
+            <TextBlock Text="Third-party open-source licenses used by mqttMultimeter."
+                       Classes="category_section_subtitle" />
+        </StackPanel>
+
+        <Border Classes="category_card">
+            <markdown:MarkdownView x:Name="Licenses" />
+        </Border>
+    </StackPanel>
+</UserControl>

@@ -1,13 +1,11 @@
-﻿using Avalonia;
-using Avalonia.Controls;
+﻿using Avalonia.Controls;
+using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 
 namespace mqttMultimeter.Controls;
 
 public sealed partial class ErrorBox : UserControl
 {
-    public static readonly StyledProperty<string> MessageProperty = AvaloniaProperty.Register<ErrorBox, string>(nameof(Message));
-
     public ErrorBox()
     {
         InitializeComponent();
@@ -15,19 +13,35 @@ public sealed partial class ErrorBox : UserControl
 
     public event EventHandler? Closed;
 
-    public string Message
-    {
-        get => GetValue(MessageProperty);
-        set => SetValue(MessageProperty, value);
-    }
-
     void OnButtonCloseClicked(object? sender, RoutedEventArgs e)
     {
         Closed?.Invoke(this, EventArgs.Empty);
     }
 
-    void OnButtonCopyClicked(object? sender, RoutedEventArgs e)
+    async void OnButtonCopyClicked(object? sender, RoutedEventArgs e)
     {
-        //_ = Application.Current?.Clipboard?.SetTextAsync(Message);
+        try
+        {
+            if (DataContext is not ErrorBoxViewModel viewModel)
+            {
+                return;
+            }
+
+            var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
+            if (clipboard is null)
+            {
+                return;
+            }
+
+            var text = string.IsNullOrWhiteSpace(viewModel.Exception)
+                ? viewModel.Message ?? string.Empty
+                : $"{viewModel.Message}\n\n{viewModel.Exception}";
+
+            await clipboard.SetTextAsync(text);
+        }
+        catch
+        {
+            // Clipboard failures should not trigger a secondary error box.
+        }
     }
 }

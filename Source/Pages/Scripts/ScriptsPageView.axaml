@@ -14,8 +14,8 @@
         </ResourceDictionary>
     </UserControl.Resources>
 
-    <controls:Overlay IsOverlayVisible="{Binding Path=OverlayContent, Converter={x:Static ObjectConverters.IsNotNull}, Mode=OneWay}"
-                      OverlayContent="{Binding OverlayContent, Mode=OneWay}">
+    <controls:Overlay IsOverlayVisible="{CompiledBinding OverlayContent, Converter={x:Static ObjectConverters.IsNotNull}, Mode=OneWay}"
+                      OverlayContent="{CompiledBinding OverlayContent, Mode=OneWay}">
 
         <Grid ColumnDefinitions="*,Auto,3*">
 
@@ -35,9 +35,7 @@
 
                         <Button x:Name="TemplatesButton"
                                 ToolTip.Tip="Create script from starter template"
-                                Classes="tool_bar_button"
-                                Width="NaN"
-                                Padding="6,4">
+                                Classes="tool_bar_button tool_bar_button_labeled">
                             <StackPanel Orientation="Horizontal"
                                         Spacing="4">
                                 <PathIcon Data="{StaticResource code_regular}" />
@@ -94,31 +92,16 @@
             <!-- Selected script editor -->
             <Grid Grid.Column="2"
                   Background="{DynamicResource AppBackgroundBrush}">
-                <Border Classes="empty_state_card"
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Center"
-                        Margin="24"
-                        IsVisible="{Binding ElementName=PART_Items, Path=SelectedItem, Converter={x:Static ObjectConverters.IsNull}, Mode=OneWay}">
-                    <StackPanel Spacing="8"
-                                HorizontalAlignment="Center">
-                        <PathIcon Data="{StaticResource code_regular}"
-                                  Width="24"
-                                  Height="24"
-                                  Foreground="{DynamicResource AppSubtleForegroundBrush}"
-                                  HorizontalAlignment="Center" />
-                        <TextBlock Text="No script selected"
-                                   FontSize="16"
-                                   FontWeight="SemiBold"
-                                   HorizontalAlignment="Center" />
-                        <TextBlock Text="Select a script on the left or create one from a template to automate MQTT workflows or decode payloads."
-                                   Classes="form_hint"
-                                   FontSize="12.5"
-                                   TextAlignment="Center" />
-                    </StackPanel>
-                </Border>
+                <controls:EmptyStateCard HorizontalAlignment="Center"
+                                         VerticalAlignment="Center"
+                                         Margin="24"
+                                         IconData="{StaticResource code_regular}"
+                                         Title="No script selected"
+                                         Description="Select a script on the left or create one from a template to automate MQTT workflows or decode payloads."
+                                         IsVisible="{CompiledBinding Items.SelectedItem, Converter={x:Static ObjectConverters.IsNull}, Mode=OneWay}" />
 
-                <ContentPresenter Margin="10"
-                                  Content="{Binding ElementName=PART_Items, Path=SelectedItem, Mode=OneWay}" />
+                <ContentControl Margin="10"
+                                Content="{CompiledBinding Items.SelectedItem, Mode=OneWay}" />
             </Grid>
         </Grid>
 

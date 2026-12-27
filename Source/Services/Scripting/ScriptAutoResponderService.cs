@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Threading.Channels;
 using Microsoft.Extensions.Logging;
 using mqttMultimeter.Services.Mqtt;
@@ -17,15 +16,12 @@ public sealed class ScriptAutoResponderService : IDisposable
     readonly IScriptEngineService _engineService;
     readonly IScriptClientAdapter _clientAdapter;
     readonly ILogger<ScriptAutoResponderService> _logger;
-    readonly ConcurrentDictionary<EchoFingerprint, long> _recentOutgoingEchoes = new();
+    readonly SelfEchoRateGuard _echoRateGuard = new(MaxTriggersPerSecond, SelfEchoWindow);
 
     IDisposable? _streamSubscription;
     CancellationTokenSource? _sessionCts;
     Channel<(ScriptDefinition Hook, ScriptMqttMessage Message)>? _triggerChannel;
     Task? _workerTask;
-
-    long _rateWindowSecond;
-    int _rateWindowCount;
 
     public ScriptAutoResponderService(
         IMqttClientService mqttClientService,
@@ -70,10 +66,7 @@ public sealed class ScriptAutoResponderService : IDisposable
         _streamSubscription = args.Stream.Subscribe(OnIncomingMessage);
     }
 
-    void OnMessageStreamDisconnected()
-    {
-        StopSession();
-    }
+    void OnMessageStreamDisconnected() => StopSession();
 
     void StopSession()
     {
@@ -91,12 +84,11 @@ public sealed class ScriptAutoResponderService : IDisposable
         }
 
         _workerTask = null;
-        _recentOutgoingEchoes.Clear();
+        _echoRateGuard.Clear();
     }
 
     void OnIncomingMessage(MqttApplicationMessageReceivedEventArgs eventArgs)
     {
-        // Fast O(1) exit when no auto-responder scripts are enabled.
         if (_hookService.GetEnabledHooks(ScriptHookType.AutoResponder).Count == 0)
         {
             return;
@@ -114,7 +106,6 @@ public sealed class ScriptAutoResponderService : IDisposable
             return;
         }
 
-        // Loop protection #1: MQTT 5.0 origin user property
         if (ScriptMqttMessage.IsAutoResponderMessage(appMessage))
         {
             return;
@@ -128,16 +119,17 @@ public sealed class ScriptAutoResponderService : IDisposable
 
         var scriptMessage = ScriptMqttMessage.FromApplicationMessage(appMessage);
 
-        // Loop protection #2: MQTT 3.1.1 recent outgoing echo fingerprint check
-        if (ConsumeIfRecentSelfEcho(scriptMessage.Topic, scriptMessage.PayloadBytes))
+        if (_echoRateGuard.ConsumeIfRecentSelfEcho(scriptMessage.Topic, scriptMessage.PayloadBytes))
         {
             return;
         }
 
-        // Loop protection #3: Sliding rate cap per second
-        if (!TryAcquireRateSlot())
+        if (!_echoRateGuard.TryAcquireRateSlot())
         {
-            _logger.LogWarning("Auto-responder rate limit ({MaxPerSec}/s) reached; skipping message on '{Topic}'.", MaxTriggersPerSecond, scriptMessage.Topic);
+            _logger.LogWarning(
+                "Auto-responder rate limit ({MaxPerSec}/s) reached; skipping message on '{Topic}'.",
+                MaxTriggersPerSecond,
+                scriptMessage.Topic);
             return;
         }
 
@@ -157,7 +149,7 @@ public sealed class ScriptAutoResponderService : IDisposable
         ChannelReader<(ScriptDefinition Hook, ScriptMqttMessage Message)> reader,
         CancellationToken cancellationToken)
     {
-        var guardedAdapter = new EchoTrackingClientAdapter(_clientAdapter, RecordOutgoingEcho);
+        var guardedAdapter = new EchoTrackingClientAdapter(_clientAdapter, _echoRateGuard.RecordOutgoingEcho);
 
         try
         {
@@ -184,7 +176,7 @@ public sealed class ScriptAutoResponderService : IDisposable
                         {
                             try
                             {
-                                RecordOutgoingEcho(reply.Topic, reply.PayloadBytes);
+                                _echoRateGuard.RecordOutgoingEcho(reply.Topic, reply.PayloadBytes);
                                 await _clientAdapter.PublishAsync(reply, cancellationToken).ConfigureAwait(false);
                                 sentCount++;
                             }
@@ -219,120 +211,5 @@ public sealed class ScriptAutoResponderService : IDisposable
         {
             _logger.LogError(ex, "Unexpected error in auto-responder background loop.");
         }
-    }
-
-    void RecordOutgoingEcho(string topic, byte[] payload)
-    {
-        PruneExpiredEchoes();
-        var fp = new EchoFingerprint(topic, ComputeFastHash(payload), payload.Length);
-        _recentOutgoingEchoes[fp] = Environment.TickCount64 + (long)SelfEchoWindow.TotalMilliseconds;
-    }
-
-    bool ConsumeIfRecentSelfEcho(string topic, byte[] payload)
-    {
-        if (_recentOutgoingEchoes.IsEmpty)
-        {
-            return false;
-        }
-
-        var fp = new EchoFingerprint(topic, ComputeFastHash(payload), payload.Length);
-        if (_recentOutgoingEchoes.TryRemove(fp, out var expiresAt))
-        {
-            return Environment.TickCount64 <= expiresAt;
-        }
-
-        return false;
-    }
-
-    void PruneExpiredEchoes()
-    {
-        if (_recentOutgoingEchoes.Count < 64)
-        {
-            return;
-        }
-
-        var now = Environment.TickCount64;
-        foreach (var kvp in _recentOutgoingEchoes)
-        {
-            if (kvp.Value < now)
-            {
-                _recentOutgoingEchoes.TryRemove(kvp.Key, out _);
-            }
-        }
-    }
-
-    bool TryAcquireRateSlot()
-    {
-        var currentSecond = Environment.TickCount64 / 1000;
-        var window = Interlocked.Read(ref _rateWindowSecond);
-        if (window != currentSecond)
-        {
-            Interlocked.Exchange(ref _rateWindowSecond, currentSecond);
-            Interlocked.Exchange(ref _rateWindowCount, 1);
-            return true;
-        }
-
-        return Interlocked.Increment(ref _rateWindowCount) <= MaxTriggersPerSecond;
-    }
-
-    static int ComputeFastHash(byte[] bytes)
-    {
-        var hash = new HashCode();
-        hash.AddBytes(bytes);
-        return hash.ToHashCode();
-    }
-
-    readonly record struct EchoFingerprint(string Topic, int PayloadHash, int Length);
-
-    sealed class EchoTrackingClientAdapter(
-        IScriptClientAdapter inner,
-        Action<string, byte[]> onOutgoingPublish) : IScriptClientAdapter
-    {
-        public bool IsConnected => inner.IsConnected;
-
-        public string? ActiveConnectionName => inner.ActiveConnectionName;
-
-        public string[] GetConnectionNames() => inner.GetConnectionNames();
-
-        public string[] GetPublishItemNames() => inner.GetPublishItemNames();
-
-        public string[] GetSubscriptionItemNames() => inner.GetSubscriptionItemNames();
-
-        public Task<ScriptConnectResult> ConnectAsync(string? connectionName = null, CancellationToken cancellationToken = default) =>
-            inner.ConnectAsync(connectionName, cancellationToken);
-
-        public Task DisconnectAsync(CancellationToken cancellationToken = default) =>
-            inner.DisconnectAsync(cancellationToken);
-
-        public Task<ScriptPublishResult> PublishAsync(ScriptPublishRequest request, CancellationToken cancellationToken = default)
-        {
-            onOutgoingPublish(request.Topic, request.PayloadBytes);
-            return inner.PublishAsync(request, cancellationToken);
-        }
-
-        public Task<ScriptPublishResult> PublishItemAsync(string itemName, ScriptPublishOverrides? overrides = null, CancellationToken cancellationToken = default)
-        {
-            if (overrides is { Topic: not null, PayloadBytes: not null })
-            {
-                onOutgoingPublish(overrides.Topic, overrides.PayloadBytes);
-            }
-
-            return inner.PublishItemAsync(itemName, overrides, cancellationToken);
-        }
-
-        public Task<ScriptSubscribeResult> SubscribeAsync(string topicFilter, int qos = 0, CancellationToken cancellationToken = default) =>
-            inner.SubscribeAsync(topicFilter, qos, cancellationToken);
-
-        public Task<ScriptSubscribeResult> SubscribeItemAsync(string itemName, CancellationToken cancellationToken = default) =>
-            inner.SubscribeItemAsync(itemName, cancellationToken);
-
-        public Task UnsubscribeAsync(string topicFilter, CancellationToken cancellationToken = default) =>
-            inner.UnsubscribeAsync(topicFilter, cancellationToken);
-
-        public Task UnsubscribeItemAsync(string itemName, CancellationToken cancellationToken = default) =>
-            inner.UnsubscribeItemAsync(itemName, cancellationToken);
-
-        public Task<ScriptMqttMessage> WaitForMessageAsync(string topicFilter = "#", int timeoutMs = 10000, Func<ScriptMqttMessage, bool>? predicate = null, CancellationToken cancellationToken = default) =>
-            inner.WaitForMessageAsync(topicFilter, timeoutMs, predicate, cancellationToken);
     }
 }

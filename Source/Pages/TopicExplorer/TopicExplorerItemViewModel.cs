@@ -1,8 +1,7 @@
-﻿using System.Buffers;
-using System.Collections.Specialized;
-using System.Text;
+﻿using System.Collections.Specialized;
 using mqttMultimeter.Common;
 using mqttMultimeter.Pages.Inflight;
+using mqttMultimeter.Text;
 using MQTTnet;
 using MQTTnet.Protocol;
 using ReactiveUI;
@@ -14,6 +13,8 @@ public sealed class TopicExplorerItemViewModel : BaseViewModel
     const int MaxSearchablePayloadBytes = 64 * 1024;
 
     readonly TopicExplorerPageViewModel _ownerPage;
+    string? _cachedLatestPayloadText;
+    bool _isLatestPayloadDecoded;
 
     public TopicExplorerItemViewModel(TopicExplorerPageViewModel ownerPage, string topic = "")
     {
@@ -57,7 +58,21 @@ public sealed class TopicExplorerItemViewModel : BaseViewModel
 
     public MqttApplicationMessage? LatestApplicationMessage { get; private set; }
 
-    public string? LatestPayloadText { get; private set; }
+    public string? LatestPayloadText
+    {
+        get
+        {
+            if (!_isLatestPayloadDecoded)
+            {
+                _cachedLatestPayloadText = LatestApplicationMessage is { } message
+                    ? Utf8PayloadDecoder.DecodeStrictOrNull(message.Payload, MaxSearchablePayloadBytes)
+                    : null;
+                _isLatestPayloadDecoded = true;
+            }
+
+            return _cachedLatestPayloadText;
+        }
+    }
 
     public DateTime? LastUpdateTimestamp
     {
@@ -95,7 +110,7 @@ public sealed class TopicExplorerItemViewModel : BaseViewModel
         }
     }
 
-    public string FormattedTotalPayloadLength => FormatByteSize(TotalPayloadLength);
+    public string FormattedTotalPayloadLength => ByteSizeFormatter.FormatCompactBytes(TotalPayloadLength);
 
     public bool TrackLatestMessage
     {
@@ -103,8 +118,6 @@ public sealed class TopicExplorerItemViewModel : BaseViewModel
         set
         {
             this.RaiseAndSetIfChanged(ref field, value);
-
-            // Already jump to the latest message which is currently available.
             SelectedMessage = Messages.Count > 0 ? Messages[^1] : null;
         }
     }
@@ -120,14 +133,13 @@ public sealed class TopicExplorerItemViewModel : BaseViewModel
         LastUpdateTimestamp = timestamp;
         RelativeAgeText = RelativeAgeFormatter.Format(timestamp, timestamp);
         LatestApplicationMessage = message;
-        LatestPayloadText = ExtractSearchablePayloadText(message.Payload);
+        _isLatestPayloadDecoded = false;
+        _cachedLatestPayloadText = null;
         IsRetained = message.Retain && message.Payload.Length > 0;
 
-        var duration = TimeSpan.Zero;
-        if (Messages.Count > 0)
-        {
-            duration = timestamp - Messages[^1].Timestamp;
-        }
+        var duration = Messages.Count > 0
+            ? timestamp - Messages[^1].Timestamp
+            : TimeSpan.Zero;
 
         var viewModel = new TopicExplorerItemMessageViewModel(timestamp, message, duration);
         viewModel.InflightItem.RepeatMessageRequested += OnInflightItemOnRepeatMessageRequested;
@@ -184,12 +196,10 @@ public sealed class TopicExplorerItemViewModel : BaseViewModel
 
     public void RefreshRelativeAge(DateTime now)
     {
-        if (LastUpdateTimestamp is null)
+        if (LastUpdateTimestamp is not null)
         {
-            return;
+            RelativeAgeText = RelativeAgeFormatter.Format(LastUpdateTimestamp, now);
         }
-
-        RelativeAgeText = RelativeAgeFormatter.Format(LastUpdateTimestamp, now);
     }
 
     public void QuickPublish()
@@ -243,41 +253,5 @@ public sealed class TopicExplorerItemViewModel : BaseViewModel
         CurrentPayloadLength = lastMessage?.PayloadLength ?? 0;
         HasPayload = CurrentPayloadLength > 0;
         this.RaisePropertyChanged(nameof(HasMessages));
-    }
-
-    static string? ExtractSearchablePayloadText(ReadOnlySequence<byte> payload)
-    {
-        if (payload.Length == 0)
-        {
-            return string.Empty;
-        }
-
-        try
-        {
-            var slice = payload.Length > MaxSearchablePayloadBytes
-                ? payload.Slice(0, MaxSearchablePayloadBytes)
-                : payload;
-
-            return Encoding.UTF8.GetString(slice);
-        }
-        catch
-        {
-            return null;
-        }
-    }
-
-    static string FormatByteSize(long bytes)
-    {
-        if (bytes < 1024)
-        {
-            return $"{bytes} B";
-        }
-
-        if (bytes < 1024 * 1024)
-        {
-            return $"{bytes / 1024.0:0.0} KB";
-        }
-
-        return $"{bytes / (1024.0 * 1024.0):0.00} MB";
     }
 }

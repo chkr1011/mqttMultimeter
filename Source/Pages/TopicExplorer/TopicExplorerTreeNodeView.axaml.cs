@@ -10,11 +10,12 @@ namespace mqttMultimeter.Pages.TopicExplorer;
 public sealed partial class TopicExplorerTreeNodeView : UserControl
 {
     TopicExplorerTreeNodeViewModel? _previousViewModel;
+    CancellationTokenSource? _highlightCts;
+    Control? _highlightedRow;
 
     public TopicExplorerTreeNodeView()
     {
         InitializeComponent();
-
         DataContextChanged += OnDataContextChanged;
     }
 
@@ -34,8 +35,8 @@ public sealed partial class TopicExplorerTreeNodeView : UserControl
 
     void OnDataContextChanged(object? sender, EventArgs e)
     {
-        // Unsubscribe from the previous view model to avoid leaks during
-        // virtualization recycling.
+        ClearActiveHighlight();
+
         if (_previousViewModel is not null)
         {
             _previousViewModel.MessagesChanged -= OnMessagesChanged;
@@ -54,38 +55,51 @@ public sealed partial class TopicExplorerTreeNodeView : UserControl
 
     void OnMessagesChanged(object? sender, EventArgs eventArgs)
     {
-        if (DataContext is not TopicExplorerTreeNodeViewModel viewModel)
+        if (DataContext is not TopicExplorerTreeNodeViewModel viewModel || !viewModel.OwnerPage.HighlightChanges)
         {
             return;
         }
 
-        if (!viewModel.OwnerPage.HighlightChanges)
+        var row = this.FindAncestorOfType<TreeDataGridRow>();
+        if (row is null)
         {
             return;
         }
 
-        // Walk up the visual tree to find the TreeDataGridRow ancestor
-        // (replaces the previous TreeViewItem lookup after the TreeDataGrid migration).
-        Control? row = this;
-        while (row is not TreeDataGridRow)
+        _highlightCts?.Cancel();
+        _highlightCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        _highlightCts = cts;
+        _highlightedRow = row;
+
+        row.Classes.Remove("highlight");
+        row.Classes.Add("highlight");
+
+        var token = cts.Token;
+        Dispatcher.UIThread.InvokeAsync(async () =>
         {
-            row = row.GetVisualParent<Control>();
-            if (row == null)
+            try
             {
-                break;
-            }
-        }
-
-        if (row != null)
-        {
-            row.Classes.Add("highlight");
-
-            Dispatcher.UIThread.InvokeAsync(async () =>
-            {
-                await Task.Delay(TimeSpan.FromSeconds(1.5));
-
+                await Task.Delay(TimeSpan.FromSeconds(1.5), token);
                 row.Classes.Remove("highlight");
-            });
+            }
+            catch (OperationCanceledException)
+            {
+                // Superseded by a newer message flash or virtualization row recycle.
+            }
+        });
+    }
+
+    void ClearActiveHighlight()
+    {
+        _highlightCts?.Cancel();
+        _highlightCts?.Dispose();
+        _highlightCts = null;
+
+        if (_highlightedRow is not null)
+        {
+            _highlightedRow.Classes.Remove("highlight");
+            _highlightedRow = null;
         }
     }
 }

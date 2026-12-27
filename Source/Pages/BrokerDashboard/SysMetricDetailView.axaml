@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:dashboard="clr-namespace:mqttMultimeter.Pages.BrokerDashboard"
              xmlns:charts="clr-namespace:mqttMultimeter.Controls.Charts"
+             xmlns:controls="clr-namespace:mqttMultimeter.Controls"
              x:Class="mqttMultimeter.Pages.BrokerDashboard.SysMetricDetailView"
              x:DataType="dashboard:SysMetricDetailViewModel">
 
@@ -61,63 +62,21 @@
             <WrapPanel Grid.Row="1"
                        Orientation="Horizontal"
                        Margin="0,0,0,12">
-                <Border Classes="badge"
-                        Margin="0,0,8,4">
-                    <StackPanel Orientation="Horizontal"
-                                Spacing="4">
-                        <TextBlock Text="Latest:"
-                                   Opacity="0.7" />
-                        <TextBlock Text="{CompiledBinding LatestText, Mode=OneWay}" />
-                    </StackPanel>
-                </Border>
-                <Border Classes="badge"
-                        Margin="0,0,8,4">
-                    <StackPanel Orientation="Horizontal"
-                                Spacing="4">
-                        <TextBlock Text="Min:"
-                                   Opacity="0.7" />
-                        <TextBlock Text="{CompiledBinding MinText, Mode=OneWay}" />
-                    </StackPanel>
-                </Border>
-                <Border Classes="badge"
-                        Margin="0,0,8,4">
-                    <StackPanel Orientation="Horizontal"
-                                Spacing="4">
-                        <TextBlock Text="Avg:"
-                                   Opacity="0.7" />
-                        <TextBlock Text="{CompiledBinding AvgText, Mode=OneWay}" />
-                    </StackPanel>
-                </Border>
-                <Border Classes="badge"
-                        Margin="0,0,8,4">
-                    <StackPanel Orientation="Horizontal"
-                                Spacing="4">
-                        <TextBlock Text="P95:"
-                                   Opacity="0.7" />
-                        <TextBlock Text="{CompiledBinding P95Text, Mode=OneWay}" />
-                    </StackPanel>
-                </Border>
-                <Border Classes="badge"
-                        Margin="0,0,8,4">
-                    <StackPanel Orientation="Horizontal"
-                                Spacing="4">
-                        <TextBlock Text="Max:"
-                                   Opacity="0.7" />
-                        <TextBlock Text="{CompiledBinding MaxText, Mode=OneWay}" />
-                    </StackPanel>
-                </Border>
-                <Border Classes="badge"
-                        Margin="0,0,8,4">
-                    <StackPanel Orientation="Horizontal"
-                                Spacing="4">
-                        <TextBlock Text="Samples:"
-                                   Opacity="0.7" />
-                        <TextBlock Text="{CompiledBinding SampleCount, Mode=OneWay}" />
-                    </StackPanel>
-                </Border>
+                <controls:KeyValueBadge Label="Latest:"
+                                        Value="{CompiledBinding LatestText, Mode=OneWay}" />
+                <controls:KeyValueBadge Label="Min:"
+                                        Value="{CompiledBinding MinText, Mode=OneWay}" />
+                <controls:KeyValueBadge Label="Avg:"
+                                        Value="{CompiledBinding AvgText, Mode=OneWay}" />
+                <controls:KeyValueBadge Label="P95:"
+                                        Value="{CompiledBinding P95Text, Mode=OneWay}" />
+                <controls:KeyValueBadge Label="Max:"
+                                        Value="{CompiledBinding MaxText, Mode=OneWay}" />
+                <controls:KeyValueBadge Label="Samples:"
+                                        Value="{CompiledBinding SampleCount, StringFormat={}{0:N0}, Mode=OneWay}" />
             </WrapPanel>
 
-            <!-- Large Detail Chart (stretches smoothly when detached window is resized) -->
+            <!-- Large Detail Chart -->
             <Border Grid.Row="2"
                     Background="{DynamicResource AppBackgroundBrush}"
                     BorderBrush="{DynamicResource AppDividerBrush}"

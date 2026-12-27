@@ -2,7 +2,6 @@
              xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:main="clr-namespace:mqttMultimeter.Main"
-             xmlns:connection="clr-namespace:mqttMultimeter.Pages.Connection"
              xmlns:controls="clr-namespace:mqttMultimeter.Controls"
              Design.Height="450"
              Design.Width="800"
@@ -11,53 +10,9 @@
         <main:MainViewModel />
     </Design.DataContext>
 
-    <UserControl.Styles>
-        <Style Selector="Border.status_bar_connected">
-            <Setter Property="Background"
-                    Value="{DynamicResource StatusBarConnectedBackgroundBrush}" />
-            <Setter Property="BorderBrush"
-                    Value="{DynamicResource StatusBarConnectedBorderBrush}" />
-        </Style>
-
-        <Style Selector="Border.status_bar_not_connected">
-            <Setter Property="Background"
-                    Value="{DynamicResource StatusBarDisconnectedBackgroundBrush}" />
-            <Setter Property="BorderBrush"
-                    Value="{DynamicResource StatusBarDisconnectedBorderBrush}" />
-        </Style>
-
-        <Style Selector="Border.status_dot_connected">
-            <Setter Property="Background"
-                    Value="{DynamicResource StatusBarConnectedBorderBrush}" />
-        </Style>
-
-        <Style Selector="Border.status_dot_disconnected">
-            <Setter Property="Background"
-                    Value="{DynamicResource StatusBarDisconnectedBorderBrush}" />
-        </Style>
-
-        <Style Selector="Border.update_available">
-            <Setter Property="Background"
-                    Value="{DynamicResource StatusBarUpdateBackgroundBrush}" />
-            <Setter Property="CornerRadius"
-                    Value="4" />
-            <Setter Property="TextBlock.Foreground"
-                    Value="{DynamicResource StatusBarUpdateForegroundBrush}" />
-        </Style>
-
-        <Style Selector="TextBlock.status_warning">
-            <Setter Property="Background"
-                    Value="{DynamicResource StatusWarningBackgroundBrush}" />
-            <Setter Property="Foreground"
-                    Value="{DynamicResource StatusWarningForegroundBrush}" />
-            <Setter Property="Padding"
-                    Value="6,1" />
-        </Style>
-    </UserControl.Styles>
-
     <!-- The overlay with content like the error box etc. -->
-    <controls:Overlay IsOverlayVisible="{Binding OverlayContent, Converter={x:Static ObjectConverters.IsNotNull}, Mode=OneWay}"
-                      OverlayContent="{Binding OverlayContent, Mode=OneWay}">
+    <controls:Overlay IsOverlayVisible="{CompiledBinding OverlayContent, Converter={x:Static ObjectConverters.IsNotNull}, Mode=OneWay}"
+                      OverlayContent="{CompiledBinding OverlayContent, Mode=OneWay}">
 
         <Grid RowDefinitions="*,Auto">
 
@@ -65,8 +20,6 @@
             <TabControl x:Name="Sidebar"
                         Grid.Row="0"
                         Classes="sidebar">
-
-                <!-- Connect -->
                 <TabControl.Items>
                     <TabItem Content="{CompiledBinding ConnectionPage, Mode=OneTime}"
                              ToolTip.Tip="Connect">
@@ -75,7 +28,6 @@
                         </TabItem.Header>
                     </TabItem>
 
-                    <!-- Publish -->
                     <TabItem Content="{CompiledBinding PublishPage, Mode=OneTime}"
                              ToolTip.Tip="Publish">
                         <TabItem.Header>
@@ -83,7 +35,6 @@
                         </TabItem.Header>
                     </TabItem>
 
-                    <!-- Subscribe -->
                     <TabItem Content="{CompiledBinding SubscriptionsPage, Mode=OneTime}"
                              ToolTip.Tip="Subscribe">
                         <TabItem.Header>
@@ -91,7 +42,6 @@
                         </TabItem.Header>
                     </TabItem>
 
-                    <!-- Scripts -->
                     <TabItem Content="{CompiledBinding ScriptsPage, Mode=OneTime}"
                              ToolTip.Tip="Scripts">
                         <TabItem.Header>
@@ -99,7 +49,6 @@
                         </TabItem.Header>
                     </TabItem>
 
-                    <!-- Inflight -->
                     <TabItem Content="{CompiledBinding InflightPage, Mode=OneTime}"
                              ToolTip.Tip="Inflight">
                         <TabItem.Header>
@@ -107,7 +56,6 @@
                         </TabItem.Header>
                     </TabItem>
 
-                    <!-- Topic Explorer -->
                     <TabItem Content="{CompiledBinding TopicExplorerPage, Mode=OneTime}"
                              ToolTip.Tip="Topic Explorer">
                         <TabItem.Header>
@@ -115,7 +63,6 @@
                         </TabItem.Header>
                     </TabItem>
 
-                    <!-- Broker Dashboard ($SYS) -->
                     <TabItem Content="{CompiledBinding BrokerDashboardPage, Mode=OneTime}"
                              ToolTip.Tip="Broker Dashboard ($SYS)">
                         <TabItem.Header>
@@ -123,7 +70,6 @@
                         </TabItem.Header>
                     </TabItem>
 
-                    <!-- Packet Inspection -->
                     <TabItem Content="{CompiledBinding PacketInspectorPage, Mode=OneTime}"
                              ToolTip.Tip="Packet Inspection">
                         <TabItem.Header>
@@ -131,7 +77,6 @@
                         </TabItem.Header>
                     </TabItem>
 
-                    <!-- Log -->
                     <TabItem Content="{CompiledBinding LogPage, Mode=OneTime}"
                              ToolTip.Tip="Log">
                         <TabItem.Header>
@@ -139,7 +84,6 @@
                         </TabItem.Header>
                     </TabItem>
 
-                    <!-- Settings -->
                     <TabItem Content="{CompiledBinding SettingsPage, Mode=OneTime}"
                              ToolTip.Tip="Settings">
                         <TabItem.Header>
@@ -147,7 +91,6 @@
                         </TabItem.Header>
                     </TabItem>
 
-                    <!-- Info -->
                     <TabItem Content="{CompiledBinding InfoPage, Mode=OneTime}"
                              ToolTip.Tip="Info">
                         <TabItem.Header>
@@ -158,138 +101,7 @@
             </TabControl>
 
             <!-- The status bar -->
-            <Border Classes="status_bar"
-                    Classes.status_bar_connected="{Binding ConnectionPage.IsConnected, Mode=OneWay}"
-                    Classes.status_bar_not_connected="{Binding !ConnectionPage.IsConnected, Mode=OneWay}"
-                    Grid.Row="1">
-
-                <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto">
-                    <!-- The connection selector and actions -->
-                    <Border Grid.Column="0"
-                            Margin="10,0,10,0">
-                        <StackPanel Orientation="Horizontal"
-                                    VerticalAlignment="Stretch">
-                            <Border Width="8"
-                                    Height="8"
-                                    CornerRadius="4"
-                                    Margin="0,0,8,0"
-                                    VerticalAlignment="Center"
-                                    Classes.status_dot_connected="{Binding ConnectionPage.IsConnected, Mode=OneWay}"
-                                    Classes.status_dot_disconnected="{Binding !ConnectionPage.IsConnected, Mode=OneWay}" />
-                            <TextBlock Text="Connection:"
-                                       Margin="0,0,5,0"
-                                       VerticalAlignment="Center" />
-                            <ComboBox Width="220"
-                                      VerticalAlignment="Stretch"
-                                      Background="Transparent"
-                                      BorderThickness="0"
-                                      ItemsSource="{Binding ConnectionPage.Items.Collection, Mode=OneWay}"
-                                      SelectedItem="{Binding ConnectionPage.Items.SelectedItem, Mode=TwoWay}"
-                                      IsVisible="{Binding !ConnectionPage.IsConnected, Mode=OneWay}">
-                                <ComboBox.ItemTemplate>
-                                    <DataTemplate x:DataType="connection:ConnectionItemViewModel">
-                                        <TextBlock Text="{CompiledBinding Name, Mode=OneWay}" />
-                                    </DataTemplate>
-                                </ComboBox.ItemTemplate>
-                            </ComboBox>
-                            <TextBlock IsVisible="{Binding ConnectionPage.IsConnected, Mode=OneWay}"
-                                       Text="{Binding ConnectionPage.Items.SelectedItem.Name, Mode=OneWay}"
-                                       VerticalAlignment="Center"
-                                       FontWeight="SemiBold"
-                                       TextTrimming="CharacterEllipsis"
-                                       Width="220" />
-                            <ToggleButton x:Name="ConnectionToggle"
-                                          Margin="10,0,0,0"
-                                          Height="22"
-                                          MinHeight="22"
-                                          Padding="8,0"
-                                          CornerRadius="4"
-                                          FontSize="12"
-                                          VerticalAlignment="Center"
-                                          HorizontalContentAlignment="Center"
-                                          IsEnabled="{Binding !ConnectionPage.IsConnecting, Mode=OneWay}"
-                                          IsChecked="{Binding ConnectionPage.IsConnected, Mode=OneWay}"
-                                          Command="{Binding ToggleConnectionCommand, Mode=OneWay}">
-                                <Grid ColumnDefinitions="Auto,Auto"
-                                      HorizontalAlignment="Center">
-                                    <StackPanel Orientation="Horizontal"
-                                                IsVisible="{Binding ConnectionPage.IsConnected, Mode=OneWay}">
-                                        <PathIcon Data="{StaticResource plug_disconnected_regular}"
-                                                  Width="14"
-                                                  Height="14" />
-                                        <TextBlock Margin="6,0,0,0"
-                                                   Text="Disconnect" />
-                                    </StackPanel>
-                                    <StackPanel Orientation="Horizontal"
-                                                IsVisible="{Binding !ConnectionPage.IsConnected, Mode=OneWay}">
-                                        <PathIcon Data="{StaticResource checkmark_circle_regular}"
-                                                  Width="14"
-                                                  Height="14" />
-                                        <TextBlock Margin="6,0,0,0"
-                                                   Text="Connect" />
-                                    </StackPanel>
-                                </Grid>
-                            </ToggleButton>
-                            <!-- Disconnection reason -->
-                            <TextBlock Margin="10,0,0,0"
-                                       VerticalAlignment="Center"
-                                       Text="{CompiledBinding ConnectionPage.DisconnectedReason.Reason, Mode=OneWay}"
-                                       IsVisible="{CompiledBinding !ConnectionPage.IsConnected, Mode=OneWay}" />
-                            <TextBlock Margin="5,0,0,0"
-                                       VerticalAlignment="Center"
-                                       Text="{CompiledBinding ConnectionPage.DisconnectedReason.AdditionalInformation, Mode=OneWay}"
-                                       IsVisible="{CompiledBinding !ConnectionPage.IsConnected, Mode=OneWay}" />
-                        </StackPanel>
-                    </Border>
-
-                    <Separator Grid.Column="1" />
-
-                    <!-- The count of inflight items -->
-                    <Border Grid.Column="2">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="{CompiledBinding ReceivedCounter, StringFormat={}{0} messages received, Mode=OneWay}" />
-                            <TextBlock Margin="10,0,0,0"
-                                       Text="{CompiledBinding NotifiedCounter, StringFormat={}Notified {0}, Mode=OneWay}" />
-                            <TextBlock Margin="10,0,0,0"
-                                       Text="{CompiledBinding BufferedCounter, StringFormat={}Buffered {0}, Mode=OneWay}" />
-                            <TextBlock Margin="10,0,0,0"
-                                       IsVisible="{CompiledBinding ShowDroppedCounter, Mode=OneWay}"
-                                       Classes.status_warning="{CompiledBinding HasDroppedMessages, Mode=OneWay}"
-                                       Text="{CompiledBinding DroppedCounter, StringFormat={}Dropped {0}, Mode=OneWay}" />
-                        </StackPanel>
-                    </Border>
-
-                    <!-- The theme toggle button -->
-                    <Separator Grid.Column="3" />
-
-                    <Button Grid.Column="4"
-                            Classes="status_bar_button"
-                            Command="{CompiledBinding ToggleThemeCommand, Mode=OneWay}"
-                            ToolTip.Tip="{CompiledBinding ThemeToggleTooltip, Mode=OneWay}">
-                        <Panel>
-                            <PathIcon Data="{StaticResource weather_sunny_regular}"
-                                      IsVisible="{CompiledBinding IsDarkTheme, Mode=OneWay}" />
-                            <PathIcon Data="{StaticResource weather_moon_regular}"
-                                      IsVisible="{CompiledBinding !IsDarkTheme, Mode=OneWay}" />
-                        </Panel>
-                    </Button>
-
-                    <!-- The version string -->
-                    <Border Grid.Column="5"
-                            Classes.update_available="{CompiledBinding InfoPage.IsUpdateAvailable, Mode=OneWay}"
-                            Margin="10,0,-10,0"
-                            Padding="10,0">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="{CompiledBinding InfoPage.CurrentAppVersion, StringFormat={}v{0}, Mode=OneTime}" />
-                            <TextBlock Margin="10,0,0,0"
-                                       Cursor="Hand"
-                                       PointerPressed="OnUpdateAvailableNotificationPressed"
-                                       IsVisible="{CompiledBinding InfoPage.IsUpdateAvailable, Mode=OneWay}"
-                                       Text="Update available" />
-                        </StackPanel>
-                    </Border>
-                </Grid>
-            </Border>
+            <main:MainStatusBarView Grid.Row="1" />
         </Grid>
     </controls:Overlay>
 </UserControl>

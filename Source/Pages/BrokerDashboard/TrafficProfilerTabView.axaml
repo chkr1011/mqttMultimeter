@@ -1,0 +1,226 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:dashboard="clr-namespace:mqttMultimeter.Pages.BrokerDashboard"
+             xmlns:charts="clr-namespace:mqttMultimeter.Controls.Charts"
+             xmlns:controls="clr-namespace:mqttMultimeter.Controls"
+             x:Class="mqttMultimeter.Pages.BrokerDashboard.TrafficProfilerTabView"
+             x:DataType="dashboard:TrafficProfilerViewModel">
+
+    <Grid RowDefinitions="Auto,*">
+
+        <!-- Toolbar -->
+        <Border Grid.Row="0"
+                Classes="tool_bar_container">
+            <StackPanel Classes="tool_bar">
+
+                <ToggleButton Classes="tool_bar_button"
+                              Command="{CompiledBinding TogglePauseCommand, Mode=OneTime}"
+                              IsChecked="{CompiledBinding !IsPaused, Mode=OneWay}"
+                              ToolTip.Tip="{CompiledBinding PauseTooltip, Mode=OneWay}">
+                    <PathIcon Data="{StaticResource record_regular}" />
+                </ToggleButton>
+
+                <Button Classes="tool_bar_button"
+                        Command="{CompiledBinding ResetCommand, Mode=OneTime}"
+                        ToolTip.Tip="Reset live traffic profiler statistics">
+                    <PathIcon Data="{StaticResource delete_regular}" />
+                </Button>
+
+                <Separator Classes="tool_bar_separator" />
+
+                <CheckBox Margin="6,0"
+                          VerticalAlignment="Center"
+                          FontSize="12"
+                          IsChecked="{CompiledBinding IncludeSysTopics, Mode=TwoWay}"
+                          Content="Include $SYS/#"
+                          ToolTip.Tip="Include $SYS/# messages in client-side traffic profiling" />
+            </StackPanel>
+        </Border>
+
+        <Grid Grid.Row="1"
+              RowDefinitions="Auto,Auto,Auto,*"
+              Margin="12,10,12,12">
+
+            <!-- Summary & anomaly badges -->
+            <WrapPanel Grid.Row="0"
+                       Orientation="Horizontal"
+                       Margin="0,0,0,8">
+                <controls:KeyValueBadge Label="Messages:"
+                                        Value="{CompiledBinding TotalMessages, StringFormat={}{0:N0}, Mode=OneWay}" />
+
+                <controls:KeyValueBadge Label="Payload Total:"
+                                        Value="{CompiledBinding TotalBytesFormatted, Mode=OneWay}" />
+
+                <controls:KeyValueBadge Label="Sizes:"
+                                        Value="{CompiledBinding PayloadDistributionSummary, Mode=OneWay}" />
+
+                <controls:KeyValueBadge Label="DUP:"
+                                        Value="{CompiledBinding DupFlagCount, StringFormat={}{0:N0}, Mode=OneWay}"
+                                        ValueForeground="{DynamicResource AppWarningForegroundBrush}"
+                                        IsVisible="{CompiledBinding HasDupFlags, Mode=OneWay}"
+                                        ToolTip.Tip="Messages received with MQTT DUP (retransmission) flag set" />
+
+                <controls:KeyValueBadge Label="Large (&gt;64KB):"
+                                        Value="{CompiledBinding LargePayloadCount, StringFormat={}{0:N0}, Mode=OneWay}"
+                                        ToolTip.Tip="Payloads exceeding 64 KB" />
+
+                <controls:KeyValueBadge Label="Topic smells:"
+                                        Value="{CompiledBinding TopicSmellCount, StringFormat={}{0:N0}, Mode=OneWay}"
+                                        ToolTip.Tip="Topics with leading/trailing spaces or empty segments (//)" />
+            </WrapPanel>
+
+            <!-- Top resizable pane: 4 KPI cards + QoS/Retain distribution bars -->
+            <ScrollViewer Grid.Row="1"
+                          MinHeight="110"
+                          VerticalScrollBarVisibility="Auto">
+                <StackPanel Spacing="2">
+                    <UniformGrid Columns="4"
+                                 Margin="0,0,-10,0">
+                        <dashboard:SysMetricCardView DataContext="{CompiledBinding MessagesRateCard, Mode=OneWay}"
+                                                     CardPressed="OnKpiCardPressed" />
+                        <dashboard:SysMetricCardView DataContext="{CompiledBinding BandwidthRateCard, Mode=OneWay}"
+                                                     CardPressed="OnKpiCardPressed" />
+                        <dashboard:SysMetricCardView DataContext="{CompiledBinding UniqueTopicsCard, Mode=OneWay}"
+                                                     CardPressed="OnKpiCardPressed" />
+                        <dashboard:SysMetricCardView DataContext="{CompiledBinding PayloadSizeCard, Mode=OneWay}"
+                                                     CardPressed="OnKpiCardPressed" />
+                    </UniformGrid>
+
+                    <!-- QoS & Retain distribution bars -->
+                    <Grid ColumnDefinitions="*,10,*"
+                          Margin="0,0,0,6">
+                        <Border Grid.Column="0"
+                                Classes="section_card">
+                            <StackPanel Spacing="6">
+                                <TextBlock Classes="kpi_title"
+                                           Text="QoS Breakdown" />
+                                <charts:SegmentedBarControl Segments="{CompiledBinding QosDistributionSegments, Mode=OneWay}" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Grid.Column="2"
+                                Classes="section_card">
+                            <StackPanel Spacing="6">
+                                <TextBlock Classes="kpi_title"
+                                           Text="Retained vs. Live" />
+                                <charts:SegmentedBarControl Segments="{CompiledBinding RetainDistributionSegments, Mode=OneWay}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- Horizontal splitter between charts and leaderboard -->
+            <GridSplitter Grid.Row="2"
+                          Classes="grid_splitter_vertical"
+                          Margin="0,4" />
+
+            <!-- Top Topics Leaderboard -->
+            <Grid Grid.Row="3"
+                  RowDefinitions="Auto,*"
+                  MinHeight="120"
+                  Margin="0,2,0,0">
+                <TextBlock Grid.Row="0"
+                           Margin="0,0,0,6"
+                           FontWeight="SemiBold"
+                           Text="Top Topics Leaderboard" />
+
+                <DataGrid Grid.Row="1"
+                          Background="{DynamicResource AppSurfaceBrush}"
+                          ItemsSource="{CompiledBinding TopTopics, Mode=OneWay}"
+                          SelectedItem="{CompiledBinding SelectedTopic, Mode=TwoWay}"
+                          CanUserReorderColumns="True"
+                          DoubleTapped="OnTrafficTopicDoubleTapped">
+                    <DataGrid.Columns>
+                        <DataGridTemplateColumn Header="Topic"
+                                                Width="2*">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate x:DataType="dashboard:TrafficProfilerTopicViewModel">
+                                    <TextBlock Margin="6,0"
+                                               VerticalAlignment="Center"
+                                               Classes="code_text"
+                                               Text="{CompiledBinding Topic, Mode=OneWay}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
+                        <DataGridTemplateColumn Header="Rate"
+                                                Width="Auto"
+                                                MinWidth="82">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate x:DataType="dashboard:TrafficProfilerTopicViewModel">
+                                    <TextBlock Margin="8,0"
+                                               HorizontalAlignment="Right"
+                                               VerticalAlignment="Center"
+                                               Classes="code_text"
+                                               Text="{CompiledBinding MessagesPerSecondFormatted, Mode=OneWay}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
+                        <DataGridTemplateColumn Header="Activity"
+                                                Width="120">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate x:DataType="dashboard:TrafficProfilerTopicViewModel">
+                                    <charts:SparklineControl Margin="6,2"
+                                                             Width="104"
+                                                             Height="22"
+                                                             Cursor="Hand"
+                                                             Points="{CompiledBinding Points, Mode=OneWay}"
+                                                             Mode="Area"
+                                                             AccentIndex="2"
+                                                             StrokeThickness="1.5"
+                                                             ShowLastPointMarker="True"
+                                                             Unit="msg/s"
+                                                             PointerPressed="OnTrafficSparklinePointerPressed" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
+                        <DataGridTemplateColumn Header="Messages"
+                                                Width="Auto"
+                                                MinWidth="88">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate x:DataType="dashboard:TrafficProfilerTopicViewModel">
+                                    <TextBlock Margin="8,0"
+                                               HorizontalAlignment="Right"
+                                               VerticalAlignment="Center"
+                                               Classes="code_text"
+                                               Text="{CompiledBinding MessageCount, Mode=OneWay}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
+                        <DataGridTemplateColumn Header="Total Bytes"
+                                                Width="Auto"
+                                                MinWidth="96">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate x:DataType="dashboard:TrafficProfilerTopicViewModel">
+                                    <TextBlock Margin="8,0"
+                                               HorizontalAlignment="Right"
+                                               VerticalAlignment="Center"
+                                               Classes="code_text"
+                                               Text="{CompiledBinding TotalBytesFormatted, Mode=OneWay}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
+                        <DataGridTemplateColumn Header="Avg Size"
+                                                Width="Auto"
+                                                MinWidth="86">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate x:DataType="dashboard:TrafficProfilerTopicViewModel">
+                                    <TextBlock Margin="8,0"
+                                               HorizontalAlignment="Right"
+                                               VerticalAlignment="Center"
+                                               Classes="code_text"
+                                               Text="{CompiledBinding AveragePayloadFormatted, Mode=OneWay}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Grid>
+        </Grid>
+    </Grid>
+</UserControl>

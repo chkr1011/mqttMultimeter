@@ -1,4 +1,5 @@
 using System.Globalization;
+using mqttMultimeter.Text;
 
 namespace mqttMultimeter.Pages.BrokerDashboard;
 
@@ -12,6 +13,15 @@ public static class SysMetricParser
 
     public static bool IsSysTopic(string? topic) =>
         !string.IsNullOrEmpty(topic) && topic.StartsWith(SysTopicPrefix, StringComparison.Ordinal);
+
+    public static Func<double, string> GetSuggestedValueFormatter(string topic)
+    {
+        return topic.Contains("bytes", StringComparison.OrdinalIgnoreCase)
+               || topic.Contains("heap", StringComparison.OrdinalIgnoreCase)
+               || topic.Contains("memory", StringComparison.OrdinalIgnoreCase)
+            ? FormatBytes
+            : FormatNumber;
+    }
 
     public static SysMetricKind ClassifyTopic(string? topic)
     {
@@ -90,9 +100,6 @@ public static class SysMetricParser
         return SysMetricKind.Unknown;
     }
 
-    /// <summary>
-    /// Converts a raw <c>$SYS/broker/...</c> topic path into a compact human-readable card title.
-    /// </summary>
     public static string CreateDisplayTitle(string topic)
     {
         if (string.IsNullOrWhiteSpace(topic))
@@ -122,10 +129,6 @@ public static class SysMetricParser
         return parts.Length == 0 ? topic : string.Join(" · ", parts);
     }
 
-    /// <summary>
-    /// Extracts a numeric value from a <c>$SYS</c> payload string, tolerating trailing unit labels
-    /// such as <c>"12345 seconds"</c> or <c>"1048576 bytes"</c>.
-    /// </summary>
     public static bool TryParseNumericPayload(string? payload, out double value)
     {
         value = 0;
@@ -158,52 +161,9 @@ public static class SysMetricParser
         return false;
     }
 
-    public static string FormatNumber(double value)
-    {
-        var abs = Math.Abs(value);
-        if (abs >= 1_000_000_000)
-        {
-            return (value / 1_000_000_000d).ToString("0.##", CultureInfo.InvariantCulture) + "G";
-        }
+    public static string FormatNumber(double value) => MetricNumberFormatter.FormatNumber(value);
 
-        if (abs >= 1_000_000)
-        {
-            return (value / 1_000_000d).ToString("0.##", CultureInfo.InvariantCulture) + "M";
-        }
-
-        if (abs >= 10_000)
-        {
-            return (value / 1_000d).ToString("0.#", CultureInfo.InvariantCulture) + "k";
-        }
-
-        if (Math.Abs(value - Math.Round(value)) < 0.005)
-        {
-            return Math.Round(value).ToString("N0", CultureInfo.InvariantCulture);
-        }
-
-        return value.ToString("0.##", CultureInfo.InvariantCulture);
-    }
-
-    public static string FormatBytes(double bytes)
-    {
-        var abs = Math.Abs(bytes);
-        if (abs >= 1024d * 1024d * 1024d)
-        {
-            return (bytes / (1024d * 1024d * 1024d)).ToString("0.##", CultureInfo.InvariantCulture) + " GB";
-        }
-
-        if (abs >= 1024d * 1024d)
-        {
-            return (bytes / (1024d * 1024d)).ToString("0.##", CultureInfo.InvariantCulture) + " MB";
-        }
-
-        if (abs >= 1024d)
-        {
-            return (bytes / 1024d).ToString("0.#", CultureInfo.InvariantCulture) + " KB";
-        }
-
-        return Math.Round(bytes).ToString("0", CultureInfo.InvariantCulture) + " B";
-    }
+    public static string FormatBytes(double bytes) => ByteSizeFormatter.FormatBytes(bytes);
 
     public static string FormatUptime(string? rawPayload)
     {
@@ -214,18 +174,7 @@ public static class SysMetricParser
 
         if (TryParseNumericPayload(rawPayload, out var seconds) && seconds >= 0 && seconds < TimeSpan.MaxValue.TotalSeconds)
         {
-            var ts = TimeSpan.FromSeconds(seconds);
-            if (ts.TotalDays >= 1)
-            {
-                return $"{(int)ts.TotalDays}d {ts.Hours}h {ts.Minutes}m";
-            }
-
-            if (ts.TotalHours >= 1)
-            {
-                return $"{ts.Hours}h {ts.Minutes}m {ts.Seconds}s";
-            }
-
-            return $"{ts.Minutes}m {ts.Seconds}s";
+            return MetricNumberFormatter.FormatDuration(seconds);
         }
 
         return rawPayload.Trim();
