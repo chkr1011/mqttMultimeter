@@ -61,8 +61,8 @@
                                          Description="Select a publish template on the left or add a new item to compose an MQTT message."
                                          IsVisible="{CompiledBinding Items.SelectedItem, Converter={x:Static ObjectConverters.IsNull}, Mode=OneWay}" />
 
-                <ContentPresenter Margin="10"
-                                  Content="{CompiledBinding Items.SelectedItem, Mode=OneWay}" />
+                <ContentControl Margin="10"
+                                Content="{CompiledBinding Items.SelectedItem, Mode=OneWay}" />
             </Grid>
         </Grid>
 

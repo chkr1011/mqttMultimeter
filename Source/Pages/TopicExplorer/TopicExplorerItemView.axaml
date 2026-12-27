@@ -183,13 +183,13 @@
                       Classes="grid_splitter_vertical" />
 
         <!-- Message details -->
-        <ContentPresenter Grid.Row="3"
-                          Content="{CompiledBinding SelectedMessage.InflightItem, FallbackValue={x:Null}, Mode=OneWay}">
-            <ContentPresenter.ContentTemplate>
+        <ContentControl Grid.Row="3"
+                        Content="{CompiledBinding SelectedMessage.InflightItem, FallbackValue={x:Null}, Mode=OneWay}">
+            <ContentControl.ContentTemplate>
                 <DataTemplate x:DataType="inflight:InflightPageItemViewModel">
                     <inflight:InflightPageItemView />
                 </DataTemplate>
-            </ContentPresenter.ContentTemplate>
-        </ContentPresenter>
+            </ContentControl.ContentTemplate>
+        </ContentControl>
     </Grid>
 </UserControl>

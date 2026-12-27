@@ -10,7 +10,7 @@
     <UserControl.Resources>
         <DataTemplate x:Key="TopicExplorerNodeCell"
                       x:DataType="topicExplorer:TopicExplorerTreeNodeViewModel">
-            <ContentPresenter Content="{CompiledBinding Mode=OneWay}" />
+            <topicExplorer:TopicExplorerTreeNodeView />
         </DataTemplate>
     </UserControl.Resources>
 
@@ -71,8 +71,8 @@
                                          Description="Select a topic in the tree to inspect its message history, payload, and properties."
                                          IsVisible="{CompiledBinding SelectedItem, Converter={x:Static ObjectConverters.IsNull}, Mode=OneWay}" />
 
-                <ContentPresenter Content="{CompiledBinding SelectedItem, Mode=OneWay}"
-                                  IsVisible="{CompiledBinding SelectedItem, Converter={x:Static ObjectConverters.IsNotNull}, Mode=OneWay}" />
+                <ContentControl Content="{CompiledBinding SelectedItem, Mode=OneWay}"
+                                IsVisible="{CompiledBinding SelectedItem, Converter={x:Static ObjectConverters.IsNotNull}, Mode=OneWay}" />
             </Grid>
         </Grid>
 

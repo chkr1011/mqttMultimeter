@@ -72,8 +72,8 @@
                                          Description="Select a connection profile on the left or create a new one to configure broker settings."
                                          IsVisible="{CompiledBinding Items.SelectedItem, Converter={x:Static ObjectConverters.IsNull}, Mode=OneWay}" />
 
-                <ContentPresenter Margin="10"
-                                  Content="{CompiledBinding Items.SelectedItem, Mode=OneWay}" />
+                <ContentControl Margin="10"
+                                Content="{CompiledBinding Items.SelectedItem, Mode=OneWay}" />
             </Grid>
         </Grid>
 
