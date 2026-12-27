@@ -1,0 +1,172 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:publish="clr-namespace:mqttMultimeter.Pages.Publish"
+             xmlns:controls="clr-namespace:mqttMultimeter.Controls"
+             Design.Width="800"
+             Design.Height="220"
+             x:Class="mqttMultimeter.Pages.Publish.PublishResponseView"
+             x:DataType="publish:PublishResponseViewModel">
+    <Design.DataContext>
+        <publish:PublishResponseViewModel />
+    </Design.DataContext>
+
+    <Border Classes="response_card">
+        <Grid RowDefinitions="Auto,*">
+
+            <!-- Response header -->
+            <Border Grid.Row="0"
+                    Classes="response_header">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0"
+                                Orientation="Horizontal"
+                                Spacing="8"
+                                VerticalAlignment="Center">
+                        <TextBlock Text="Response"
+                                   Classes="response_title" />
+
+                        <Border Classes="badge badge_info"
+                                IsVisible="{CompiledBinding HasResponse, Mode=OneWay}">
+                            <TextBlock Text="{CompiledBinding PacketTypeBadgeText, Mode=OneWay}" />
+                        </Border>
+
+                        <!-- Success badge -->
+                        <Border Classes="badge badge_success"
+                                IsVisible="{CompiledBinding IsSuccess, Mode=OneWay}">
+                            <StackPanel Orientation="Horizontal"
+                                        Spacing="5"
+                                        VerticalAlignment="Center">
+                                <PathIcon Data="{StaticResource checkmark_circle_regular}"
+                                          Width="12"
+                                          Height="12" />
+                                <TextBlock Text="{CompiledBinding StatusBadgeText, Mode=OneWay}" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Warning badge (e.g. NoMatchingSubscribers) -->
+                        <Border Classes="badge badge_warning"
+                                IsVisible="{CompiledBinding IsWarning, Mode=OneWay}">
+                            <StackPanel Orientation="Horizontal"
+                                        Spacing="5"
+                                        VerticalAlignment="Center">
+                                <PathIcon Data="{StaticResource warning_regular}"
+                                          Width="12"
+                                          Height="12" />
+                                <TextBlock Text="{CompiledBinding StatusBadgeText, Mode=OneWay}" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Error badge -->
+                        <Border Classes="badge badge_error"
+                                IsVisible="{CompiledBinding IsError, Mode=OneWay}">
+                            <StackPanel Orientation="Horizontal"
+                                        Spacing="5"
+                                        VerticalAlignment="Center">
+                                <PathIcon Data="{StaticResource error_circle_regular}"
+                                          Width="12"
+                                          Height="12" />
+                                <TextBlock Text="{CompiledBinding StatusBadgeText, Mode=OneWay}" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Packet ID badge -->
+                        <Border Classes="badge badge_muted"
+                                IsVisible="{CompiledBinding HasPacketIdentifier, Mode=OneWay}"
+                                ToolTip.Tip="MQTT Packet Identifier">
+                            <TextBlock Text="{CompiledBinding PacketIdentifier, StringFormat=Packet ID {0}, Mode=OneWay}" />
+                        </Border>
+                    </StackPanel>
+
+                    <TextBlock Grid.Column="1"
+                               IsVisible="{CompiledBinding HasResponse, Mode=OneWay}"
+                               Text="{CompiledBinding Timestamp, StringFormat={}{0:HH:mm:ss.fff}, Mode=OneWay}"
+                               ToolTip.Tip="{CompiledBinding Timestamp, StringFormat={}{0:yyyy-MM-dd HH:mm:ss.fff}, Mode=OneWay}"
+                               Classes="code_text"
+                               FontSize="11.5"
+                               Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                               VerticalAlignment="Center" />
+                </Grid>
+            </Border>
+
+            <!-- Empty state -->
+            <StackPanel Grid.Row="1"
+                        IsVisible="{CompiledBinding !HasResponse, Mode=OneWay}"
+                        Orientation="Horizontal"
+                        Spacing="8"
+                        Margin="14,14"
+                        VerticalAlignment="Center">
+                <PathIcon Data="{StaticResource info_regular}"
+                          Width="15"
+                          Height="15"
+                          Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+                <TextBlock Text="No publish response received yet. Click Publish to send the message and inspect the broker acknowledgement."
+                           Classes="response_empty_text"
+                           TextWrapping="Wrap" />
+            </StackPanel>
+
+            <!-- Response details -->
+            <TabControl Grid.Row="1"
+                        Classes="response_tabs"
+                        IsVisible="{CompiledBinding HasResponse, Mode=OneWay}">
+
+                <TabItem Header="General">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled">
+                        <Border Classes="response_section"
+                                Margin="12,8,12,12">
+                            <Grid ColumnDefinitions="Auto,*"
+                                  RowDefinitions="Auto,Auto,Auto,Auto">
+                                <TextBlock Grid.Row="0"
+                                           Grid.Column="0"
+                                           Text="Status"
+                                           Classes="response_field_label" />
+                                <SelectableTextBlock Grid.Row="0"
+                                                     Grid.Column="1"
+                                                     Text="{CompiledBinding StatusDescription, Mode=OneWay}"
+                                                     Classes="response_field_value" />
+
+                                <TextBlock Grid.Row="1"
+                                           Grid.Column="0"
+                                           Text="Reason code"
+                                           Classes="response_field_label" />
+                                <SelectableTextBlock Grid.Row="1"
+                                                     Grid.Column="1"
+                                                     Text="{CompiledBinding ReasonCodeDisplay, Mode=OneWay}"
+                                                     Classes="response_field_value" />
+
+                                <TextBlock Grid.Row="2"
+                                           Grid.Column="0"
+                                           Text="Reason string"
+                                           Classes="response_field_label" />
+                                <SelectableTextBlock Grid.Row="2"
+                                                     Grid.Column="1"
+                                                     Text="{CompiledBinding ReasonStringDisplay, Mode=OneWay}"
+                                                     Classes="response_field_value" />
+
+                                <TextBlock Grid.Row="3"
+                                           Grid.Column="0"
+                                           Text="Packet identifier"
+                                           Classes="response_field_label" />
+                                <SelectableTextBlock Grid.Row="3"
+                                                     Grid.Column="1"
+                                                     Text="{CompiledBinding PacketIdentifierDisplay, Mode=OneWay}"
+                                                     Classes="response_field_value" />
+                            </Grid>
+                        </Border>
+                    </ScrollViewer>
+                </TabItem>
+
+                <TabItem Header="{CompiledBinding UserPropertiesTabHeader, Mode=OneWay}">
+                    <Grid Margin="12,8,12,12">
+                        <Panel IsVisible="{CompiledBinding HasUserProperties, Mode=OneWay}">
+                            <controls:UserPropertiesView DataContext="{CompiledBinding UserProperties, Mode=OneWay}" />
+                        </Panel>
+                        <TextBlock IsVisible="{CompiledBinding !HasUserProperties, Mode=OneWay}"
+                                   Text="No user properties returned by the broker."
+                                   Classes="response_empty_text"
+                                   Margin="2,4" />
+                    </Grid>
+                </TabItem>
+            </TabControl>
+        </Grid>
+    </Border>
+</UserControl>

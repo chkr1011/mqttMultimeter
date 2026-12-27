@@ -18,14 +18,9 @@
                            Padding="0"
                            Grid.Column="0"
                            FontWeight="SemiBold"
-                           FontSize="13"
-                           Content="{TemplateBinding Header}">
-                        <Label.Styles>
-                            <Style Selector="AccessText">
-                                <!-- <Setter Property="FontSize" Value="14"></Setter> -->
-                            </Style>
-                        </Label.Styles>
-                    </Label>
+                           FontSize="11.5"
+                           Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                           Content="{TemplateBinding Header}" />
 
                     <!-- The divider line -->
                     <Rectangle Grid.Row="0"

@@ -42,4 +42,69 @@
                 Value="{DynamicResource AppRetainBadgeForegroundBrush}" />
     </Style>
 
+    <Style Selector="Border.badge_success">
+        <Setter Property="Background"
+                Value="{DynamicResource AppSuccessBadgeBackgroundBrush}" />
+    </Style>
+
+    <Style Selector="Border.badge_success TextBlock">
+        <Setter Property="Foreground"
+                Value="{DynamicResource AppSuccessBadgeForegroundBrush}" />
+    </Style>
+
+    <Style Selector="Border.badge_success PathIcon">
+        <Setter Property="Foreground"
+                Value="{DynamicResource AppSuccessBadgeForegroundBrush}" />
+    </Style>
+
+    <Style Selector="Border.badge_warning">
+        <Setter Property="Background"
+                Value="{DynamicResource AppWarningBadgeBackgroundBrush}" />
+    </Style>
+
+    <Style Selector="Border.badge_warning TextBlock">
+        <Setter Property="Foreground"
+                Value="{DynamicResource AppWarningBadgeForegroundBrush}" />
+    </Style>
+
+    <Style Selector="Border.badge_warning PathIcon">
+        <Setter Property="Foreground"
+                Value="{DynamicResource AppWarningBadgeForegroundBrush}" />
+    </Style>
+
+    <Style Selector="Border.badge_error">
+        <Setter Property="Background"
+                Value="{DynamicResource AppErrorBadgeBackgroundBrush}" />
+    </Style>
+
+    <Style Selector="Border.badge_error TextBlock">
+        <Setter Property="Foreground"
+                Value="{DynamicResource AppErrorBadgeForegroundBrush}" />
+    </Style>
+
+    <Style Selector="Border.badge_error PathIcon">
+        <Setter Property="Foreground"
+                Value="{DynamicResource AppErrorBadgeForegroundBrush}" />
+    </Style>
+
+    <Style Selector="Border.badge_info">
+        <Setter Property="Background"
+                Value="{DynamicResource AppInfoBadgeBackgroundBrush}" />
+    </Style>
+
+    <Style Selector="Border.badge_info TextBlock">
+        <Setter Property="Foreground"
+                Value="{DynamicResource AppInfoBadgeForegroundBrush}" />
+    </Style>
+
+    <Style Selector="Border.badge_muted">
+        <Setter Property="Background"
+                Value="{DynamicResource AppBadgeBackgroundBrush}" />
+    </Style>
+
+    <Style Selector="Border.badge_muted TextBlock">
+        <Setter Property="Foreground"
+                Value="{DynamicResource AppSubtleForegroundBrush}" />
+    </Style>
+
 </Styles>

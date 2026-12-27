@@ -2,12 +2,14 @@ using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using mqttMultimeter.Controls;
 using mqttMultimeter.Main;
+using mqttMultimeter.Pages.BrokerDashboard;
 using mqttMultimeter.Pages.Connection;
 using mqttMultimeter.Pages.Inflight;
 using mqttMultimeter.Pages.Info;
 using mqttMultimeter.Pages.Log;
 using mqttMultimeter.Pages.PacketInspector;
 using mqttMultimeter.Pages.Publish;
+using mqttMultimeter.Pages.Scripts;
 using mqttMultimeter.Pages.Settings;
 using mqttMultimeter.Pages.Subscriptions;
 using mqttMultimeter.Pages.TopicExplorer;
@@ -32,12 +34,17 @@ sealed class ViewLocator : IDataTemplate
             PublishItemViewModel => new PublishItemView(),
             SubscriptionsPageViewModel => new SubscriptionsPageView(),
             SubscriptionItemViewModel => new SubscriptionItemView(),
+            ScriptsPageViewModel => new ScriptsPageView(),
+            ScriptItemViewModel => new ScriptItemView(),
             InflightPageViewModel => new InflightPageView(),
             PacketInspectorPageViewModel => new PacketInspectorPageView(),
             TopicExplorerPageViewModel => new TopicExplorerPageView(),
+            BrokerDashboardPageViewModel => new BrokerDashboardPageView(),
+            SysMetricDetailViewModel => new SysMetricDetailView(),
             TopicExplorerItemViewModel => new TopicExplorerItemView(),
             TopicExplorerItemMessageViewModel => new TopicExplorerItemMessageView(),
             TopicExplorerTreeNodeViewModel => new TopicExplorerTreeNodeView(),
+            RecursiveDeleteRetainedViewModel => new RecursiveDeleteRetainedView(),
             InfoPageViewModel => new InfoPageView(),
             LogPageViewModel => new LogPageView(),
             SettingsPageViewModel => new SettingsPageView(),

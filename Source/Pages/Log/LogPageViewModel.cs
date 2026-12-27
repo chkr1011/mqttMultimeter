@@ -1,4 +1,5 @@
 ﻿using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using System.Reactive.Disposables;
 using System.Reactive.Linq;
 using DynamicData;
@@ -37,6 +38,10 @@ public sealed class LogPageViewModel : BasePageViewModel
             .Bind(out _clientItems)
             .Subscribe();
 
+        // Both lists report their changes, as the page shows only one of them at a time.
+        ((INotifyCollectionChanged)_applicationItems).CollectionChanged += (_, _) => RaiseItemCountChanged();
+        ((INotifyCollectionChanged)_clientItems).CollectionChanged += (_, _) => RaiseItemCountChanged();
+
         RecordApplicationEntries(applicationLog);
 
         // Subscribe to session events for reactive stream lifecycle
@@ -61,6 +66,10 @@ public sealed class LogPageViewModel : BasePageViewModel
         private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
+    public bool HasItems => Items.Count > 0;
+
+    public int ItemCount => Items.Count;
+
     /// <summary>
     /// The entries of the selected list.
     /// </summary>
@@ -74,6 +83,7 @@ public sealed class LogPageViewModel : BasePageViewModel
             this.RaiseAndSetIfChanged(ref _selectedSource, value);
             this.RaisePropertyChanged(nameof(IsClientLogShown));
             this.RaisePropertyChanged(nameof(Items));
+            RaiseItemCountChanged();
         }
     }
 
@@ -145,6 +155,12 @@ public sealed class LogPageViewModel : BasePageViewModel
     {
         _streamCleanup.Dispose();
         _streamCleanup = new CompositeDisposable();
+    }
+
+    void RaiseItemCountChanged()
+    {
+        this.RaisePropertyChanged(nameof(HasItems));
+        this.RaisePropertyChanged(nameof(ItemCount));
     }
 
     /// <summary>

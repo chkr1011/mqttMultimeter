@@ -14,10 +14,11 @@
             BoxShadow="0 12 32 0 #40000000"
             BorderThickness="1"
             BorderBrush="{DynamicResource AppDividerBrush}">
-        <StackPanel Margin="25">
+        <StackPanel Margin="28,22">
             <PathIcon Data="{StaticResource spinner_ios_regular}"
-                      Width="32"
-                      Height="32">
+                      Width="28"
+                      Height="28"
+                      Foreground="{DynamicResource AppSidebarSelectedIconBrush}">
                 <PathIcon.Styles>
                     <Style Selector="PathIcon">
                         <Style.Animations>
@@ -38,11 +39,11 @@
             </PathIcon>
 
             <!-- The message -->
-            <TextBlock Margin="0,25,0,0"
-                       FontSize="16"
+            <TextBlock Margin="0,16,0,0"
+                       FontSize="13.5"
                        TextAlignment="Center"
-                       FontWeight="Light"
-                       Text="{Binding Message}" />
+                       FontWeight="Medium"
+                       Text="{CompiledBinding Message, Mode=OneWay}" />
         </StackPanel>
     </Border>
 </UserControl>

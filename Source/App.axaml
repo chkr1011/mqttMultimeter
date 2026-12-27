@@ -79,6 +79,7 @@
         <StyleInclude Source="/Styles/Text.axaml" />
 
         <StyleInclude Source="/Styles/Components.axaml" />
+        <StyleInclude Source="/Styles/Response.axaml" />
         <StyleInclude Source="/Styles/Sidebar.axaml" />
 
         <StyleInclude Source="/Controls/GroupBox.axaml" />
@@ -118,24 +119,34 @@
         </Style>
 
         <Style Selector="Label.caption">
+            <Setter Property="FontSize"
+                    Value="12" />
+            <Setter Property="Foreground"
+                    Value="{DynamicResource AppSubtleForegroundBrush}" />
+            <Setter Property="VerticalAlignment"
+                    Value="Center" />
+            <Setter Property="Padding"
+                    Value="0" />
             <Setter Property="Margin"
-                    Value="0,5,20,5" />
+                    Value="0,4,16,4" />
         </Style>
 
         <Style Selector=":is(Control).value">
             <Setter Property="Margin"
-                    Value="0,5,0,5" />
+                    Value="0,3,0,3" />
         </Style>
 
         <Style Selector="TextBlock.note">
             <Setter Property="FontWeight"
                     Value="Normal" />
             <Setter Property="FontSize"
-                    Value="12" />
+                    Value="11.5" />
             <Setter Property="Foreground"
                     Value="{DynamicResource AppSubtleForegroundBrush}" />
+            <Setter Property="VerticalAlignment"
+                    Value="Center" />
             <Setter Property="Margin"
-                    Value="10,5,0,5" />
+                    Value="10,3,0,3" />
         </Style>
 
         <Style Selector="TextBox[AcceptsReturn=True]">

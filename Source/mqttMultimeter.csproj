@@ -35,6 +35,7 @@
         <PackageReference Include="AvaloniaEdit.TextMate" />
         <PackageReference Include="DynamicData" />
         <PackageReference Include="Google.Protobuf" />
+        <PackageReference Include="Jint" />
         <PackageReference Include="MessagePack" />
         <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
         <PackageReference Include="Microsoft.Extensions.Logging" />
@@ -51,7 +52,8 @@
     </ItemGroup>
     <ItemGroup>
         <InternalsVisibleTo Include="mqttMultimeter.Tests" />
-        <None Remove="Pages\Info\Readme.md" />
-        <EmbeddedResource Include="Pages\Info\Readme.md" />
+        <EmbeddedResource Include="..\THIRD-PARTY-NOTICES.md" LogicalName="mqttMultimeter.THIRD-PARTY-NOTICES.md" />
+        <None Include="..\LICENSE" Link="LICENSE" CopyToPublishDirectory="PreserveNewest" />
+        <None Include="..\THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.md" CopyToPublishDirectory="PreserveNewest" />
     </ItemGroup>
 </Project>

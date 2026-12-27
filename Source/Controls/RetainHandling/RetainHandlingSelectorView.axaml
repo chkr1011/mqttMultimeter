@@ -9,18 +9,20 @@
         <controls:RetainHandlingSelectorViewModel />
     </Design.DataContext>
 
-    <StackPanel Orientation="Horizontal">
-        <CheckBox IsChecked="{Binding IsSendAtSubscribe, Mode=TwoWay}"
+    <WrapPanel Orientation="Horizontal"
+               ItemSpacing="14"
+               LineSpacing="4"
+               VerticalAlignment="Center">
+        <CheckBox IsChecked="{CompiledBinding IsSendAtSubscribe, Mode=TwoWay}"
                   Classes="radio-button"
                   Content="Send at subscribe (0)" />
 
-        <CheckBox Margin="10,0"
-                  IsChecked="{Binding IsSendAtSubscribeIfNewSubscriptionOnly, Mode=TwoWay}"
+        <CheckBox IsChecked="{CompiledBinding IsSendAtSubscribeIfNewSubscriptionOnly, Mode=TwoWay}"
                   Classes="radio-button"
                   Content="Send at subscribe if new subscription only (1)" />
 
         <CheckBox Classes="radio-button"
-                  IsChecked="{Binding IsDoNotSendOnSubscribe, Mode=TwoWay}"
+                  IsChecked="{CompiledBinding IsDoNotSendOnSubscribe, Mode=TwoWay}"
                   Content="Do not send on subscribe (2)" />
-    </StackPanel>
+    </WrapPanel>
 </UserControl>

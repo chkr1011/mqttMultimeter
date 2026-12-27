@@ -12,10 +12,13 @@ using mqttMultimeter.Logging;
 using mqttMultimeter.Pages.Connection;
 using mqttMultimeter.Pages.Publish;
 using mqttMultimeter.Pages.Subscriptions;
+using mqttMultimeter.Services.Scripting;
+using mqttMultimeter.Services.Secrets;
 using MQTTnet;
 using MQTTnet.Diagnostics.Logger;
 using MQTTnet.Diagnostics.PacketInspection;
 using MQTTnet.Exceptions;
+using MQTTnet.Protocol;
 
 namespace mqttMultimeter.Services.Mqtt;
 
@@ -31,6 +34,7 @@ public class MqttClientService : IMqttClientService
 
     readonly ILogger<MqttClientService> _logger;
     readonly DropReporter _dropReporter;
+    readonly IScriptHookService? _scriptHookService;
     readonly MqttNetEventLogger _mqttNetEventLogger = new();
 
     Channel<MqttApplicationMessageReceivedEventArgs>? _receivedMessagesChannel;
@@ -57,10 +61,11 @@ public class MqttClientService : IMqttClientService
     long _notifiedMessagesCount;
     long _droppedMessagesCount;
 
-    public MqttClientService(ILogger<MqttClientService> logger, DropReporter dropReporter)
+    public MqttClientService(ILogger<MqttClientService> logger, DropReporter dropReporter, IScriptHookService? scriptHookService = null)
     {
         _logger = logger;
         _dropReporter = dropReporter;
+        _scriptHookService = scriptHookService;
         _mqttNetEventLogger.LogMessagePublished += OnLogMessagePublished;
     }
 
@@ -120,6 +125,8 @@ public class MqttClientService : IMqttClientService
     /// </summary>
     public int MaxUiItems { get; private set; } = MessageProcessingOptionsViewModel.DefaultMaxUiItems;
 
+    public bool IsSysTopicIsolationEnabled { get; set; }
+
     public async Task<MqttClientConnectResult> Connect(ConnectionItemViewModel item)
     {
         ArgumentNullException.ThrowIfNull(item);
@@ -149,11 +156,13 @@ public class MqttClientService : IMqttClientService
         _mqttClient.DisconnectedAsync += OnDisconnected;
         _mqttClient.DisconnectedAsync += OnConnectionLost;
 
+        var resolvedPassword = EnvironmentVariableResolver.Resolve(item.SessionOptions.Password);
+
         var clientOptionsBuilder = new MqttClientOptionsBuilder().WithTimeout(TimeSpan.FromSeconds(item.ServerOptions.CommunicationTimeout))
             .WithProtocolVersion(item.ServerOptions.SelectedProtocolVersion.Value)
             .WithClientId(item.SessionOptions.ClientId)
             .WithCleanSession(item.SessionOptions.CleanSession)
-            .WithCredentials(item.SessionOptions.UserName, item.SessionOptions.Password)
+            .WithCredentials(item.SessionOptions.UserName, resolvedPassword)
             .WithRequestProblemInformation(item.SessionOptions.RequestProblemInformation)
             .WithRequestResponseInformation(item.SessionOptions.RequestResponseInformation)
             .WithKeepAlivePeriod(TimeSpan.FromSeconds(item.SessionOptions.KeepAliveInterval))
@@ -167,7 +176,8 @@ public class MqttClientService : IMqttClientService
 
         if (!string.IsNullOrEmpty(item.SessionOptions.AuthenticationMethod))
         {
-            clientOptionsBuilder.WithEnhancedAuthentication(item.SessionOptions.AuthenticationMethod, Convert.FromBase64String(item.SessionOptions.AuthenticationData));
+            var resolvedAuthenticationData = EnvironmentVariableResolver.Resolve(item.SessionOptions.AuthenticationData);
+            clientOptionsBuilder.WithEnhancedAuthentication(item.SessionOptions.AuthenticationMethod, Convert.FromBase64String(resolvedAuthenticationData));
         }
 
         if (item.ServerOptions.SelectedTransport.Value == Transport.Tcp)
@@ -332,7 +342,13 @@ public class MqttClientService : IMqttClientService
             }
         }
 
-        return await _mqttClient!.PublishAsync(applicationMessageBuilder.Build());
+        var applicationMessage = applicationMessageBuilder.Build();
+        if (_scriptHookService is not null)
+        {
+            applicationMessage = _scriptHookService.ApplyPublishPreProcessors(applicationMessage);
+        }
+
+        return await _mqttClient!.PublishAsync(applicationMessage);
     }
 
     public async Task<MqttClientSubscribeResult> Subscribe(SubscriptionItemViewModel subscriptionItem)
@@ -363,13 +379,43 @@ public class MqttClientService : IMqttClientService
         return await _mqttClient!.SubscribeAsync(subscribeOptions).ConfigureAwait(false);
     }
 
+    public async Task<MqttClientSubscribeResult> Subscribe(
+        string topicFilter,
+        MqttQualityOfServiceLevel qualityOfServiceLevel = MqttQualityOfServiceLevel.AtMostOnce,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(topicFilter);
+
+        ThrowIfNotConnected();
+
+        var filter = new MqttTopicFilterBuilder()
+            .WithTopic(topicFilter)
+            .WithQualityOfServiceLevel(qualityOfServiceLevel)
+            .Build();
+
+        var subscribeOptions = new MqttClientSubscribeOptionsBuilder()
+            .WithTopicFilter(filter)
+            .Build();
+
+        return await _mqttClient!.SubscribeAsync(subscribeOptions, cancellationToken).ConfigureAwait(false);
+    }
+
     public async Task<MqttClientUnsubscribeResult> Unsubscribe(SubscriptionItemViewModel subscriptionItem)
     {
         ArgumentNullException.ThrowIfNull(subscriptionItem);
 
         ThrowIfNotConnected();
 
-        return await _mqttClient.UnsubscribeAsync(subscriptionItem.Topic).ConfigureAwait(false);
+        return await _mqttClient!.UnsubscribeAsync(subscriptionItem.Topic).ConfigureAwait(false);
+    }
+
+    public async Task<MqttClientUnsubscribeResult> Unsubscribe(string topicFilter, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(topicFilter);
+
+        ThrowIfNotConnected();
+
+        return await _mqttClient!.UnsubscribeAsync(topicFilter, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -554,14 +600,15 @@ public class MqttClientService : IMqttClientService
                 if (!string.IsNullOrEmpty(source.SessionOptions.CertificatePath))
                 {
                     X509Certificate2Collection certificates = new();
+                    var resolvedCertificatePassword = EnvironmentVariableResolver.Resolve(source.SessionOptions.CertificatePassword);
 
-                    if (string.IsNullOrEmpty(source.SessionOptions.CertificatePassword))
+                    if (string.IsNullOrEmpty(resolvedCertificatePassword))
                     {
                         certificates.Add(X509CertificateLoader.LoadCertificateFromFile(source.SessionOptions.CertificatePath));
                     }
                     else
                     {
-                        certificates.Add(X509CertificateLoader.LoadPkcs12FromFile(source.SessionOptions.CertificatePath, source.SessionOptions.CertificatePassword));
+                        certificates.Add(X509CertificateLoader.LoadPkcs12FromFile(source.SessionOptions.CertificatePath, resolvedCertificatePassword));
                     }
 
                     o.WithClientCertificates(certificates);

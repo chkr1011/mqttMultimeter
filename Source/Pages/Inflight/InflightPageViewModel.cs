@@ -1,4 +1,5 @@
 ﻿using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using System.Reactive.Disposables;
 using System.Reactive.Linq;
 using Avalonia.Threading;
@@ -50,6 +51,12 @@ public sealed class InflightPageViewModel : BasePageViewModel
             .Bind(out _items)
             .Subscribe();
 
+        ((INotifyCollectionChanged)_items).CollectionChanged += (_, _) =>
+        {
+            this.RaisePropertyChanged(nameof(HasItems));
+            this.RaisePropertyChanged(nameof(ItemCount));
+        };
+
         // Subscribe to session events for reactive stream lifecycle
         _mqttClientService.MessageStreamConnected += OnMessageStreamConnected;
         _mqttClientService.MessageStreamDisconnected += OnMessageStreamDisconnected;
@@ -63,7 +70,22 @@ public sealed class InflightPageViewModel : BasePageViewModel
     public string? FilterText
     {
         get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
+        set
+        {
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(HasFilterText));
+        }
+    }
+
+    public bool HasFilterText => !string.IsNullOrEmpty(FilterText);
+
+    public bool HasItems => _items.Count > 0;
+
+    public int ItemCount => _items.Count;
+
+    public void ClearFilter()
+    {
+        FilterText = string.Empty;
     }
 
     public bool IsRecordingEnabled
@@ -162,7 +184,9 @@ public sealed class InflightPageViewModel : BasePageViewModel
 
         var subscription = ReactiveUI.Primitives.LinqExtensions.ObserveOn(
                 args.Stream
-                    .Where(e => IsRecordingEnabled)
+                    .Where(e => IsRecordingEnabled
+                                && (!_mqttClientService.IsSysTopicIsolationEnabled
+                                    || !e.ApplicationMessage.Topic.StartsWith("$SYS/", StringComparison.Ordinal)))
                     .Select(e => CreateItemViewModel(e.ApplicationMessage, DateTime.Now))  // transform on stream thread
                     .Buffer(TimeSpan.FromMilliseconds(args.BufferMs))
                     .Where(batch => batch.Count > 0),

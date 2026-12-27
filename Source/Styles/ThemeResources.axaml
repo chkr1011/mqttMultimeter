@@ -22,6 +22,14 @@
             <SolidColorBrush x:Key="AppBadgeForegroundBrush">#1B1F29</SolidColorBrush>
             <SolidColorBrush x:Key="AppRetainBadgeBackgroundBrush">#FCE7F3</SolidColorBrush>
             <SolidColorBrush x:Key="AppRetainBadgeForegroundBrush">#BE185D</SolidColorBrush>
+            <SolidColorBrush x:Key="AppSuccessBadgeBackgroundBrush">#DCFCE7</SolidColorBrush>
+            <SolidColorBrush x:Key="AppSuccessBadgeForegroundBrush">#15803D</SolidColorBrush>
+            <SolidColorBrush x:Key="AppWarningBadgeBackgroundBrush">#FEF3C7</SolidColorBrush>
+            <SolidColorBrush x:Key="AppWarningBadgeForegroundBrush">#B45309</SolidColorBrush>
+            <SolidColorBrush x:Key="AppErrorBadgeBackgroundBrush">#FEE2E2</SolidColorBrush>
+            <SolidColorBrush x:Key="AppErrorBadgeForegroundBrush">#B91C1C</SolidColorBrush>
+            <SolidColorBrush x:Key="AppInfoBadgeBackgroundBrush">#DBEAFE</SolidColorBrush>
+            <SolidColorBrush x:Key="AppInfoBadgeForegroundBrush">#1D4ED8</SolidColorBrush>
             <SolidColorBrush x:Key="AppSuccessForegroundBrush">#15803D</SolidColorBrush>
             <SolidColorBrush x:Key="AppWarningForegroundBrush">#B45309</SolidColorBrush>
             <SolidColorBrush x:Key="StatusBarBackgroundBrush">#ECEEF2</SolidColorBrush>
@@ -39,6 +47,19 @@
             <SolidColorBrush x:Key="LogWarningBrush">#B45309</SolidColorBrush>
             <SolidColorBrush x:Key="LogErrorBrush">#DC2626</SolidColorBrush>
             <SolidColorBrush x:Key="LogVerboseBrush">#687082</SolidColorBrush>
+
+            <SolidColorBrush x:Key="ChartSeries1Brush">#2563EB</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartSeries2Brush">#16A34A</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartSeries3Brush">#D97706</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartSeries4Brush">#7C3AED</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartSeries5Brush">#0891B2</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartSeries6Brush">#E11D48</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartGridLineBrush">#285F6778</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartHoverLineBrush">#885F6778</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartTooltipBackgroundBrush">#F2FFFFFF</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartTooltipBorderBrush">#C9CFD9</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartTooltipForegroundBrush">#1B1F29</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartTrackBackgroundBrush">#E6E9F0</SolidColorBrush>
 
             <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedDisabled">#8FA8D8</SolidColorBrush>
             <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeCheckedDisabled">#7A94C7</SolidColorBrush>
@@ -70,6 +91,13 @@
             <SolidColorBrush x:Key="ComboBoxBorderBrush">#C9CFD9</SolidColorBrush>
             <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver">#9AA3B5</SolidColorBrush>
             <SolidColorBrush x:Key="ComboBoxBorderBrushDisabled">#D8DCE4</SolidColorBrush>
+
+            <SolidColorBrush x:Key="AppTabStripBackgroundBrush">#F1F3F6</SolidColorBrush>
+            <SolidColorBrush x:Key="AppTabStripBorderBrush">#D8DCE5</SolidColorBrush>
+            <SolidColorBrush x:Key="AppTabItemHoverBackgroundBrush">#E5E8EF</SolidColorBrush>
+            <SolidColorBrush x:Key="AppTabItemSelectedBackgroundBrush">#FFFFFF</SolidColorBrush>
+            <SolidColorBrush x:Key="AppTabItemSelectedBorderBrush">#D8DCE5</SolidColorBrush>
+            <SolidColorBrush x:Key="AppTabItemSelectedForegroundBrush">#1B1F29</SolidColorBrush>
         </ResourceDictionary>
 
         <ResourceDictionary x:Key="Dark">
@@ -93,6 +121,14 @@
             <SolidColorBrush x:Key="AppBadgeForegroundBrush">#E6E9F0</SolidColorBrush>
             <SolidColorBrush x:Key="AppRetainBadgeBackgroundBrush">#4A1D35</SolidColorBrush>
             <SolidColorBrush x:Key="AppRetainBadgeForegroundBrush">#F472B6</SolidColorBrush>
+            <SolidColorBrush x:Key="AppSuccessBadgeBackgroundBrush">#143322</SolidColorBrush>
+            <SolidColorBrush x:Key="AppSuccessBadgeForegroundBrush">#4ADE80</SolidColorBrush>
+            <SolidColorBrush x:Key="AppWarningBadgeBackgroundBrush">#422B0A</SolidColorBrush>
+            <SolidColorBrush x:Key="AppWarningBadgeForegroundBrush">#FBBF24</SolidColorBrush>
+            <SolidColorBrush x:Key="AppErrorBadgeBackgroundBrush">#4C1619</SolidColorBrush>
+            <SolidColorBrush x:Key="AppErrorBadgeForegroundBrush">#FCA5A5</SolidColorBrush>
+            <SolidColorBrush x:Key="AppInfoBadgeBackgroundBrush">#1E3A5F</SolidColorBrush>
+            <SolidColorBrush x:Key="AppInfoBadgeForegroundBrush">#60A5FA</SolidColorBrush>
             <SolidColorBrush x:Key="AppSuccessForegroundBrush">#4ADE80</SolidColorBrush>
             <SolidColorBrush x:Key="AppWarningForegroundBrush">#FBBF24</SolidColorBrush>
             <SolidColorBrush x:Key="StatusBarBackgroundBrush">#14161B</SolidColorBrush>
@@ -110,6 +146,19 @@
             <SolidColorBrush x:Key="LogWarningBrush">#FBBF24</SolidColorBrush>
             <SolidColorBrush x:Key="LogErrorBrush">#F87171</SolidColorBrush>
             <SolidColorBrush x:Key="LogVerboseBrush">#8E96A8</SolidColorBrush>
+
+            <SolidColorBrush x:Key="ChartSeries1Brush">#60A5FA</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartSeries2Brush">#4ADE80</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartSeries3Brush">#FBBF24</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartSeries4Brush">#A78BFA</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartSeries5Brush">#22D3EE</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartSeries6Brush">#FB7185</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartGridLineBrush">#338E96A8</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartHoverLineBrush">#888E96A8</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartTooltipBackgroundBrush">#F21E2028</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartTooltipBorderBrush">#3E4455</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartTooltipForegroundBrush">#E6E9F0</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartTrackBackgroundBrush">#2A2E3A</SolidColorBrush>
 
             <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedDisabled">#2E4A7D</SolidColorBrush>
             <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeCheckedDisabled">#3D5E99</SolidColorBrush>
@@ -141,6 +190,13 @@
             <SolidColorBrush x:Key="ComboBoxBorderBrush">#323746</SolidColorBrush>
             <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver">#464D61</SolidColorBrush>
             <SolidColorBrush x:Key="ComboBoxBorderBrushDisabled">#282C38</SolidColorBrush>
+
+            <SolidColorBrush x:Key="AppTabStripBackgroundBrush">#13151B</SolidColorBrush>
+            <SolidColorBrush x:Key="AppTabStripBorderBrush">#2D3240</SolidColorBrush>
+            <SolidColorBrush x:Key="AppTabItemHoverBackgroundBrush">#1D202A</SolidColorBrush>
+            <SolidColorBrush x:Key="AppTabItemSelectedBackgroundBrush">#191B20</SolidColorBrush>
+            <SolidColorBrush x:Key="AppTabItemSelectedBorderBrush">#2D3240</SolidColorBrush>
+            <SolidColorBrush x:Key="AppTabItemSelectedForegroundBrush">#ECEFF5</SolidColorBrush>
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 </ResourceDictionary>

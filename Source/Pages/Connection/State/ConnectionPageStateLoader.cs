@@ -1,8 +1,10 @@
+using mqttMultimeter.Services.Secrets;
+
 namespace mqttMultimeter.Pages.Connection.State;
 
 public static class ConnectionPageStateLoader
 {
-    public static void Apply(ConnectionPageViewModel target, ConnectionPageState? state)
+    public static void Apply(ConnectionPageViewModel target, ConnectionPageState? state, ISecretStore? secretStore = null)
     {
         ArgumentNullException.ThrowIfNull(target);
 
@@ -12,10 +14,14 @@ public static class ConnectionPageStateLoader
             return;
         }
 
-        Append(target, state);
+        Append(target, state, secretStore, generateNewIds: false);
     }
 
-    public static IReadOnlyList<ConnectionItemViewModel> Append(ConnectionPageViewModel target, ConnectionPageState state)
+    public static IReadOnlyList<ConnectionItemViewModel> Append(
+        ConnectionPageViewModel target,
+        ConnectionPageState state,
+        ISecretStore? secretStore = null,
+        bool generateNewIds = false)
     {
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(state);
@@ -29,7 +35,7 @@ public static class ConnectionPageStateLoader
                 continue;
             }
 
-            var item = CreateItem(target, connectionState);
+            var item = CreateItem(target, connectionState, secretStore, generateNewIds);
             target.Items.Collection.Add(item);
             addedItems.Add(item);
         }
@@ -67,10 +73,54 @@ public static class ConnectionPageStateLoader
         });
     }
 
-    static ConnectionItemViewModel CreateItem(ConnectionPageViewModel ownerPage, ConnectionState state)
+    static ConnectionItemViewModel CreateItem(
+        ConnectionPageViewModel ownerPage,
+        ConnectionState state,
+        ISecretStore? secretStore,
+        bool generateNewIds)
     {
+        var id = !generateNewIds && state.Id is { } existingId && existingId != Guid.Empty
+            ? existingId
+            : Guid.NewGuid();
+
+        var hasLegacyCertificatePassword = !string.IsNullOrEmpty(state.CertificatePassword);
+        var savePassword = !generateNewIds && state.SavePassword;
+        var saveAuthenticationData = !generateNewIds && state.SaveAuthenticationData;
+        var saveCertificatePassword = !generateNewIds && (state.SaveCertificatePassword || hasLegacyCertificatePassword);
+
+        var password = string.Empty;
+        var authenticationData = string.Empty;
+        var certificatePassword = string.Empty;
+
+        if (!generateNewIds)
+        {
+            if (savePassword && secretStore is { IsAvailable: true })
+            {
+                password = secretStore.GetSecret(ConnectionSecretKeys.Password(id)) ?? string.Empty;
+            }
+
+            if (saveAuthenticationData && secretStore is { IsAvailable: true })
+            {
+                authenticationData = secretStore.GetSecret(ConnectionSecretKeys.AuthenticationData(id)) ?? string.Empty;
+            }
+
+            if (hasLegacyCertificatePassword)
+            {
+                certificatePassword = state.CertificatePassword!;
+                if (secretStore is { IsAvailable: true })
+                {
+                    secretStore.SetSecret(ConnectionSecretKeys.CertificatePassword(id), certificatePassword);
+                }
+            }
+            else if (saveCertificatePassword && secretStore is { IsAvailable: true })
+            {
+                certificatePassword = secretStore.GetSecret(ConnectionSecretKeys.CertificatePassword(id)) ?? string.Empty;
+            }
+        }
+
         var item = new ConnectionItemViewModel(ownerPage)
         {
+            Id = id,
             Name = state.Name ?? string.Empty,
             ServerOptions =
             {
@@ -81,13 +131,15 @@ public static class ConnectionPageStateLoader
             SessionOptions =
             {
                 UserName = state.UserName ?? string.Empty,
+                Password = password,
+                SavePassword = savePassword,
                 KeepAliveInterval = state.KeepAliveInterval,
                 AuthenticationMethod = state.AuthenticationMethod ?? string.Empty,
+                AuthenticationData = authenticationData,
+                SaveAuthenticationData = saveAuthenticationData,
                 CertificatePath = state.CertificatePath ?? string.Empty,
-                CertificatePassword = state.CertificatePassword ?? string.Empty,
-
-                // If there was a password saved in the state we assume that it should be saved (also in the future).
-                SaveCertificatePassword = !string.IsNullOrEmpty(state.CertificatePassword)
+                CertificatePassword = certificatePassword,
+                SaveCertificatePassword = saveCertificatePassword
             },
             MessageProcessingOptions =
             {

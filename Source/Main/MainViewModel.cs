@@ -2,12 +2,14 @@ using System.Reactive.Linq;
 using Avalonia.Threading;
 using mqttMultimeter.Common;
 using mqttMultimeter.Controls;
+using mqttMultimeter.Pages.BrokerDashboard;
 using mqttMultimeter.Pages.Connection;
 using mqttMultimeter.Pages.Inflight;
 using mqttMultimeter.Pages.Info;
 using mqttMultimeter.Pages.Log;
 using mqttMultimeter.Pages.PacketInspector;
 using mqttMultimeter.Pages.Publish;
+using mqttMultimeter.Pages.Scripts;
 using mqttMultimeter.Pages.Settings;
 using mqttMultimeter.Pages.Subscriptions;
 using mqttMultimeter.Pages.TopicExplorer;
@@ -35,8 +37,10 @@ public sealed class MainViewModel : BaseViewModel
     public MainViewModel(ConnectionPageViewModel connectionPage,
         PublishPageViewModel publishPage,
         SubscriptionsPageViewModel subscriptionsPage,
+        ScriptsPageViewModel scriptsPage,
         InflightPageViewModel inflightPage,
         TopicExplorerPageViewModel topicExplorerPage,
+        BrokerDashboardPageViewModel brokerDashboardPage,
         PacketInspectorPageViewModel packetInspectorPage,
         InfoPageViewModel infoPage,
         LogPageViewModel logPage,
@@ -52,8 +56,10 @@ public sealed class MainViewModel : BaseViewModel
         ConnectionPage = AttachEvents(connectionPage);
         PublishPage = AttachEvents(publishPage);
         SubscriptionsPage = AttachEvents(subscriptionsPage);
+        ScriptsPage = AttachEvents(scriptsPage);
         InflightPage = AttachEvents(inflightPage);
         TopicExplorerPage = AttachEvents(topicExplorerPage);
+        BrokerDashboardPage = AttachEvents(brokerDashboardPage);
         PacketInspectorPage = AttachEvents(packetInspectorPage);
         InfoPage = AttachEvents(infoPage);
         LogPage = AttachEvents(logPage);
@@ -61,6 +67,7 @@ public sealed class MainViewModel : BaseViewModel
 
         InflightPage.RepeatMessageRequested += item => PublishPage.RepeatMessage(item);
         topicExplorerPage.RepeatMessageRequested += item => PublishPage.RepeatMessage(item);
+        topicExplorerPage.QuickPublishRequested += (topic, payload) => PublishPage.QuickPublish(topic, payload);
 
         // Update counters at the same frequency as the message batch buffer.
         // The observable is created on connect and disposed on disconnect.
@@ -142,9 +149,13 @@ public sealed class MainViewModel : BaseViewModel
 
     public PublishPageViewModel PublishPage { get; }
 
+    public ScriptsPageViewModel ScriptsPage { get; }
+
     public SubscriptionsPageViewModel SubscriptionsPage { get; }
 
     public TopicExplorerPageViewModel TopicExplorerPage { get; }
+
+    public BrokerDashboardPageViewModel BrokerDashboardPage { get; }
 
     TPage AttachEvents<TPage>(TPage page) where TPage : BasePageViewModel
     {

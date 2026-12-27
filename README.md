@@ -5,7 +5,7 @@
 [![Downloads](https://img.shields.io/github/downloads/chkr1011/mqttMultimeter/total?color=green)](https://github.com/chkr1011/mqttMultimeter/releases)
 [![CI](https://github.com/chkr1011/mqttMultimeter/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/chkr1011/mqttMultimeter/actions/workflows/ci.yml)
 [![Join the chat at https://gitter.im/MQTTnet/community](https://badges.gitter.im/MQTTnet/community.svg)](https://gitter.im/MQTTnet/community?utm_source=badge&utm_medium=badge&utm_campaign=pr-badge&utm_content=badge)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://raw.githubusercontent.com/chkr1011/MQTTnetApp/main/LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://raw.githubusercontent.com/chkr1011/mqttMultimeter/main/LICENSE)
   
 **MQTT Multimeter** alias MQTTnetApp is a cross platform .NET application for MQTT communication testing and analysing.
 
@@ -21,6 +21,7 @@ The protocol implementation is based on the _MQTTnet_ project. The application u
 * Subscribing of messages.
 * MQTTv5 features like user properties etc.
 * Storage of application state (connections, subscriptions etc.).
+* Light and dark theme.
 
 ## Supported operating systems
 
@@ -56,7 +57,11 @@ The settings are saved in `State/Logging.json`, next to the `Logs` folder. The f
 
 ### Export
 
-The save button of the *Log* page writes the application log, with the versions of the app and its libraries, to a text file for a bug report. The entries of the MQTT client are only added with *Export MQTT client entries too*, as they contain topics and client data. The settings are never part of the export, but error texts may contain host names or file paths.
+The save button of the *Log* page writes the application log, with the versions of the app and its libraries, to a text file for a bug report. The entries of the MQTT client are only added with *Export MQTT client entries too*, as they contain topics and client data. The settings are never part of the export, but error texts may contain topics, host names or file paths.
+
+## Update checks
+
+On startup, mqttMultimeter checks the GitHub Releases API (`api.github.com`) for newer versions. This can be disabled in **Settings** or by setting the environment variable `MQTT_MULTIMETER_DISABLE_UPDATE_CHECK=1` (automatically disabled in Flatpak builds).
 
 ## Screenshots
 
@@ -70,6 +75,12 @@ The save button of the *Log* page writes the application log, with the versions 
 
 <p align="center">
 <img src="Images/Screenshots/TopicExplorerPage.png">
+</p>
+
+The same page in the light theme:
+
+<p align="center">
+<img src="Images/Screenshots/TopicExplorerPageLight.png">
 </p>
 
 ### Connect Page

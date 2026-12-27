@@ -1,0 +1,362 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:connection="clr-namespace:mqttMultimeter.Pages.Connection"
+             xmlns:controls="clr-namespace:mqttMultimeter.Controls"
+             Design.Width="800"
+             Design.Height="320"
+             x:Class="mqttMultimeter.Pages.Connection.ConnectResponseView"
+             x:DataType="connection:ConnectResponseViewModel">
+    <Design.DataContext>
+        <connection:ConnectResponseViewModel />
+    </Design.DataContext>
+
+    <Border Classes="response_card">
+        <Grid RowDefinitions="Auto,*">
+
+            <!-- Response header -->
+            <Border Grid.Row="0"
+                    Classes="response_header">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0"
+                                Orientation="Horizontal"
+                                Spacing="8"
+                                VerticalAlignment="Center">
+                        <TextBlock Text="Response"
+                                   Classes="response_title" />
+
+                        <Border Classes="badge badge_info"
+                                ToolTip.Tip="MQTT Connect Acknowledgement packet">
+                            <TextBlock Text="CONNACK" />
+                        </Border>
+
+                        <!-- Success status badge -->
+                        <Border Classes="badge badge_success"
+                                IsVisible="{CompiledBinding IsSuccess, Mode=OneWay}">
+                            <StackPanel Orientation="Horizontal"
+                                        Spacing="5"
+                                        VerticalAlignment="Center">
+                                <PathIcon Data="{StaticResource checkmark_circle_regular}"
+                                          Width="12"
+                                          Height="12" />
+                                <TextBlock Text="{CompiledBinding StatusBadgeText, Mode=OneWay}" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Error status badge -->
+                        <Border Classes="badge badge_error"
+                                IsVisible="{CompiledBinding IsError, Mode=OneWay}">
+                            <StackPanel Orientation="Horizontal"
+                                        Spacing="5"
+                                        VerticalAlignment="Center">
+                                <PathIcon Data="{StaticResource error_circle_regular}"
+                                          Width="12"
+                                          Height="12" />
+                                <TextBlock Text="{CompiledBinding StatusBadgeText, Mode=OneWay}" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Session present badge -->
+                        <Border Classes="badge"
+                                Classes.badge_info="{CompiledBinding IsSessionPresentFlag, Mode=OneWay}"
+                                Classes.badge_muted="{CompiledBinding !IsSessionPresentFlag, Mode=OneWay}"
+                                IsVisible="{CompiledBinding HasResponse, Mode=OneWay}"
+                                ToolTip.Tip="Indicates whether the broker resumed an existing session for this client">
+                            <TextBlock Text="{CompiledBinding SessionBadgeText, Mode=OneWay}" />
+                        </Border>
+                    </StackPanel>
+
+                    <TextBlock Grid.Column="1"
+                               IsVisible="{CompiledBinding HasResponse, Mode=OneWay}"
+                               Text="{CompiledBinding Timestamp, StringFormat={}{0:HH:mm:ss.fff}, Mode=OneWay}"
+                               ToolTip.Tip="{CompiledBinding Timestamp, StringFormat={}{0:yyyy-MM-dd HH:mm:ss.fff}, Mode=OneWay}"
+                               Classes="code_text"
+                               FontSize="11.5"
+                               Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                               VerticalAlignment="Center" />
+                </Grid>
+            </Border>
+
+            <!-- Empty state -->
+            <StackPanel Grid.Row="1"
+                        IsVisible="{CompiledBinding !HasResponse, Mode=OneWay}"
+                        Orientation="Horizontal"
+                        Spacing="8"
+                        Margin="14,14"
+                        VerticalAlignment="Center">
+                <PathIcon Data="{StaticResource info_regular}"
+                          Width="15"
+                          Height="15"
+                          Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+                <TextBlock Text="No CONNACK response received yet. Connect to a broker to inspect the response and MQTT 5.0 capabilities."
+                           Classes="response_empty_text"
+                           TextWrapping="Wrap" />
+            </StackPanel>
+
+            <!-- Response details -->
+            <TabControl Grid.Row="1"
+                        Classes="response_tabs"
+                        IsVisible="{CompiledBinding HasResponse, Mode=OneWay}">
+
+                <!-- Overview tab -->
+                <TabItem Header="Overview">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Spacing="10"
+                                    Margin="12,8,12,12">
+
+                            <!-- Broker capabilities strip (MQTT 5.0) -->
+                            <Border Classes="response_section">
+                                <StackPanel>
+                                    <TextBlock Text="BROKER CAPABILITIES (MQTT 5.0)"
+                                               Classes="response_section_title" />
+                                    <WrapPanel ItemSpacing="8"
+                                               LineSpacing="6">
+                                        <Border Classes="badge badge_info"
+                                                ToolTip.Tip="Maximum Quality of Service level supported by the broker">
+                                            <TextBlock Text="{CompiledBinding MaximumQoSBadgeText, Mode=OneWay}" />
+                                        </Border>
+
+                                        <Border Classes="badge"
+                                                Classes.badge_success="{CompiledBinding RetainAvailable, Mode=OneWay}"
+                                                Classes.badge_muted="{CompiledBinding !RetainAvailable, Mode=OneWay}"
+                                                ToolTip.Tip="Indicates whether retained messages are supported by the broker">
+                                            <StackPanel Orientation="Horizontal"
+                                                        Spacing="4">
+                                                <TextBlock Text="Retain" />
+                                                <TextBlock Text="✓"
+                                                           IsVisible="{CompiledBinding RetainAvailable, Mode=OneWay}" />
+                                                <TextBlock Text="✕"
+                                                           IsVisible="{CompiledBinding !RetainAvailable, Mode=OneWay}" />
+                                            </StackPanel>
+                                        </Border>
+
+                                        <Border Classes="badge"
+                                                Classes.badge_success="{CompiledBinding WildcardSubscriptionAvailable, Mode=OneWay}"
+                                                Classes.badge_muted="{CompiledBinding !WildcardSubscriptionAvailable, Mode=OneWay}"
+                                                ToolTip.Tip="Indicates whether wildcard subscriptions (+ and #) are supported">
+                                            <StackPanel Orientation="Horizontal"
+                                                        Spacing="4">
+                                                <TextBlock Text="Wildcard Subscriptions" />
+                                                <TextBlock Text="✓"
+                                                           IsVisible="{CompiledBinding WildcardSubscriptionAvailable, Mode=OneWay}" />
+                                                <TextBlock Text="✕"
+                                                           IsVisible="{CompiledBinding !WildcardSubscriptionAvailable, Mode=OneWay}" />
+                                            </StackPanel>
+                                        </Border>
+
+                                        <Border Classes="badge"
+                                                Classes.badge_success="{CompiledBinding SubscriptionIdentifiersAvailable, Mode=OneWay}"
+                                                Classes.badge_muted="{CompiledBinding !SubscriptionIdentifiersAvailable, Mode=OneWay}"
+                                                ToolTip.Tip="Indicates whether subscription identifiers are supported">
+                                            <StackPanel Orientation="Horizontal"
+                                                        Spacing="4">
+                                                <TextBlock Text="Subscription IDs" />
+                                                <TextBlock Text="✓"
+                                                           IsVisible="{CompiledBinding SubscriptionIdentifiersAvailable, Mode=OneWay}" />
+                                                <TextBlock Text="✕"
+                                                           IsVisible="{CompiledBinding !SubscriptionIdentifiersAvailable, Mode=OneWay}" />
+                                            </StackPanel>
+                                        </Border>
+
+                                        <Border Classes="badge"
+                                                Classes.badge_success="{CompiledBinding SharedSubscriptionAvailable, Mode=OneWay}"
+                                                Classes.badge_muted="{CompiledBinding !SharedSubscriptionAvailable, Mode=OneWay}"
+                                                ToolTip.Tip="Indicates whether shared subscriptions ($share/...) are supported">
+                                            <StackPanel Orientation="Horizontal"
+                                                        Spacing="4">
+                                                <TextBlock Text="Shared Subscriptions" />
+                                                <TextBlock Text="✓"
+                                                           IsVisible="{CompiledBinding SharedSubscriptionAvailable, Mode=OneWay}" />
+                                                <TextBlock Text="✕"
+                                                           IsVisible="{CompiledBinding !SharedSubscriptionAvailable, Mode=OneWay}" />
+                                            </StackPanel>
+                                        </Border>
+                                    </WrapPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Two-column details grid -->
+                            <Grid ColumnDefinitions="*,10,*">
+
+                                <!-- Status & Routing -->
+                                <Border Grid.Column="0"
+                                        Classes="response_section">
+                                    <StackPanel>
+                                        <TextBlock Text="STATUS &amp; ROUTING"
+                                                   Classes="response_section_title" />
+                                        <Grid ColumnDefinitions="Auto,*"
+                                              RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
+                                            <TextBlock Grid.Row="0"
+                                                       Grid.Column="0"
+                                                       Text="Reason code"
+                                                       Classes="response_field_label" />
+                                            <SelectableTextBlock Grid.Row="0"
+                                                                 Grid.Column="1"
+                                                                 Text="{CompiledBinding ReasonCodeDisplay, Mode=OneWay}"
+                                                                 Classes="response_field_value" />
+
+                                            <TextBlock Grid.Row="1"
+                                                       Grid.Column="0"
+                                                       Text="Reason string"
+                                                       Classes="response_field_label" />
+                                            <SelectableTextBlock Grid.Row="1"
+                                                                 Grid.Column="1"
+                                                                 Text="{CompiledBinding ReasonStringDisplay, Mode=OneWay}"
+                                                                 Classes="response_field_value" />
+
+                                            <TextBlock Grid.Row="2"
+                                                       Grid.Column="0"
+                                                       Text="Session present"
+                                                       Classes="response_field_label" />
+                                            <SelectableTextBlock Grid.Row="2"
+                                                                 Grid.Column="1"
+                                                                 Text="{CompiledBinding IsSessionPresent, Mode=OneWay}"
+                                                                 Classes="response_field_value" />
+
+                                            <TextBlock Grid.Row="3"
+                                                       Grid.Column="0"
+                                                       Text="Assigned client ID"
+                                                       Classes="response_field_label" />
+                                            <SelectableTextBlock Grid.Row="3"
+                                                                 Grid.Column="1"
+                                                                 Text="{CompiledBinding AssignedClientIdentifierDisplay, Mode=OneWay}"
+                                                                 Classes="response_field_value" />
+
+                                            <TextBlock Grid.Row="4"
+                                                       Grid.Column="0"
+                                                       Text="Response information"
+                                                       Classes="response_field_label" />
+                                            <SelectableTextBlock Grid.Row="4"
+                                                                 Grid.Column="1"
+                                                                 Text="{CompiledBinding ResponseInformationDisplay, Mode=OneWay}"
+                                                                 Classes="response_field_value" />
+
+                                            <TextBlock Grid.Row="5"
+                                                       Grid.Column="0"
+                                                       Text="Server reference"
+                                                       Classes="response_field_label" />
+                                            <SelectableTextBlock Grid.Row="5"
+                                                                 Grid.Column="1"
+                                                                 Text="{CompiledBinding ServerReferenceDisplay, Mode=OneWay}"
+                                                                 Classes="response_field_value" />
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Session & Negotiated Limits -->
+                                <Border Grid.Column="2"
+                                        Classes="response_section">
+                                    <StackPanel>
+                                        <TextBlock Text="SESSION &amp; NEGOTIATED LIMITS"
+                                                   Classes="response_section_title" />
+                                        <Grid ColumnDefinitions="Auto,*"
+                                              RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+                                            <TextBlock Grid.Row="0"
+                                                       Grid.Column="0"
+                                                       Text="Server keep alive"
+                                                       Classes="response_field_label" />
+                                            <SelectableTextBlock Grid.Row="0"
+                                                                 Grid.Column="1"
+                                                                 Text="{CompiledBinding ServerKeepAliveDisplay, Mode=OneWay}"
+                                                                 Classes="response_field_value" />
+
+                                            <TextBlock Grid.Row="1"
+                                                       Grid.Column="0"
+                                                       Text="Session expiry interval"
+                                                       Classes="response_field_label" />
+                                            <SelectableTextBlock Grid.Row="1"
+                                                                 Grid.Column="1"
+                                                                 Text="{CompiledBinding SessionExpiryIntervalDisplay, Mode=OneWay}"
+                                                                 Classes="response_field_value" />
+
+                                            <TextBlock Grid.Row="2"
+                                                       Grid.Column="0"
+                                                       Text="Receive maximum"
+                                                       Classes="response_field_label" />
+                                            <SelectableTextBlock Grid.Row="2"
+                                                                 Grid.Column="1"
+                                                                 Text="{CompiledBinding ReceiveMaximumDisplay, Mode=OneWay}"
+                                                                 Classes="response_field_value" />
+
+                                            <TextBlock Grid.Row="3"
+                                                       Grid.Column="0"
+                                                       Text="Maximum packet size"
+                                                       Classes="response_field_label" />
+                                            <SelectableTextBlock Grid.Row="3"
+                                                                 Grid.Column="1"
+                                                                 Text="{CompiledBinding MaximumPacketSizeDisplay, Mode=OneWay}"
+                                                                 Classes="response_field_value" />
+
+                                            <TextBlock Grid.Row="4"
+                                                       Grid.Column="0"
+                                                       Text="Topic alias maximum"
+                                                       Classes="response_field_label" />
+                                            <SelectableTextBlock Grid.Row="4"
+                                                                 Grid.Column="1"
+                                                                 Text="{CompiledBinding TopicAliasMaximumDisplay, Mode=OneWay}"
+                                                                 Classes="response_field_value" />
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+
+                <!-- Enhanced Authentication tab (MQTT 5.0) -->
+                <TabItem Header="{CompiledBinding AuthenticationTabHeader, Mode=OneWay}">
+                    <Grid RowDefinitions="Auto,*"
+                          Margin="12,8,12,12">
+                        <Border Grid.Row="0"
+                                Classes="response_section"
+                                Margin="0,0,0,8">
+                            <Grid ColumnDefinitions="Auto,*"
+                                  RowDefinitions="Auto,Auto">
+                                <TextBlock Grid.Row="0"
+                                           Grid.Column="0"
+                                           Text="Authentication method"
+                                           Classes="response_field_label" />
+                                <SelectableTextBlock Grid.Row="0"
+                                                     Grid.Column="1"
+                                                     Text="{CompiledBinding AuthenticationMethodDisplay, Mode=OneWay}"
+                                                     Classes="response_field_value" />
+
+                                <TextBlock Grid.Row="1"
+                                           Grid.Column="0"
+                                           Text="Authentication data"
+                                           Classes="response_field_label" />
+                                <SelectableTextBlock Grid.Row="1"
+                                                     Grid.Column="1"
+                                                     Text="{CompiledBinding AuthenticationDataSizeDisplay, Mode=OneWay}"
+                                                     Classes="response_field_value" />
+                            </Grid>
+                        </Border>
+
+                        <controls:BufferInspectorView Grid.Row="1"
+                                                      IsVisible="{CompiledBinding HasAuthenticationData, Mode=OneWay}"
+                                                      Buffer="{CompiledBinding AuthenticationData, Mode=OneWay}" />
+
+                        <TextBlock Grid.Row="1"
+                                   IsVisible="{CompiledBinding !HasAuthenticationData, Mode=OneWay}"
+                                   Text="No enhanced authentication data returned by the broker."
+                                   Classes="response_empty_text"
+                                   Margin="2,4" />
+                    </Grid>
+                </TabItem>
+
+                <!-- User Properties tab (MQTT 5.0) -->
+                <TabItem Header="{CompiledBinding UserPropertiesTabHeader, Mode=OneWay}">
+                    <Grid Margin="12,8,12,12">
+                        <Panel IsVisible="{CompiledBinding HasUserProperties, Mode=OneWay}">
+                            <controls:UserPropertiesView DataContext="{CompiledBinding UserProperties, Mode=OneWay}" />
+                        </Panel>
+                        <TextBlock IsVisible="{CompiledBinding !HasUserProperties, Mode=OneWay}"
+                                   Text="No user properties returned by the broker."
+                                   Classes="response_empty_text"
+                                   Margin="2,4" />
+                    </Grid>
+                </TabItem>
+            </TabControl>
+        </Grid>
+    </Border>
+</UserControl>

@@ -143,7 +143,7 @@
                   HorizontalAlignment="Left">
 
                 <!-- Appearance category -->
-                <StackPanel IsVisible="{CompiledBinding IsAppearanceSelected}"
+                <StackPanel IsVisible="{CompiledBinding IsAppearanceSelected, Mode=OneWay}"
                             Spacing="18"
                             Width="680">
                     <StackPanel Spacing="4">
@@ -180,7 +180,7 @@
                 </StackPanel>
 
                 <!-- Updates category -->
-                <StackPanel IsVisible="{CompiledBinding IsUpdatesSelected}"
+                <StackPanel IsVisible="{CompiledBinding IsUpdatesSelected, Mode=OneWay}"
                             Spacing="18"
                             Width="680">
                     <StackPanel Spacing="4">
@@ -191,7 +191,7 @@
                     </StackPanel>
 
                     <Border Classes="settings_card"
-                            IsVisible="{CompiledBinding IsAutomaticUpdateCheckVisible}">
+                            IsVisible="{CompiledBinding IsAutomaticUpdateCheckVisible, Mode=OneWay}">
                         <Grid ColumnDefinitions="*,Auto">
                             <StackPanel Grid.Column="0"
                                         Spacing="4"
@@ -221,13 +221,13 @@
                                             Spacing="8">
                                     <TextBlock Text="Installed:"
                                                Classes="settings_card_description" />
-                                    <TextBlock Text="{CompiledBinding CurrentAppVersion}"
+                                    <TextBlock Text="{CompiledBinding CurrentAppVersion, Mode=OneWay}"
                                                Classes="code_text"
                                                FontSize="12.5"
                                                FontWeight="SemiBold" />
                                 </StackPanel>
-                                <TextBlock Text="{CompiledBinding UpdateStatusText}"
-                                           IsVisible="{CompiledBinding HasUpdateStatus}"
+                                <TextBlock Text="{CompiledBinding UpdateStatusText, Mode=OneWay}"
+                                           IsVisible="{CompiledBinding HasUpdateStatus, Mode=OneWay}"
                                            Classes="settings_card_description" />
                             </StackPanel>
 
@@ -236,19 +236,19 @@
                                         Spacing="10"
                                         VerticalAlignment="Center">
                                 <Button Content="Check now"
-                                        IsEnabled="{CompiledBinding !IsCheckingForUpdates}"
-                                        Command="{CompiledBinding CheckForUpdatesCommand}" />
+                                        IsEnabled="{CompiledBinding !IsCheckingForUpdates, Mode=OneWay}"
+                                        Command="{CompiledBinding CheckForUpdatesCommand, Mode=OneWay}" />
                                 <Button Content="View update"
                                         Classes="accent"
-                                        IsVisible="{CompiledBinding IsUpdateAvailable}"
-                                        Command="{CompiledBinding OpenUpdateDialogCommand}" />
+                                        IsVisible="{CompiledBinding IsUpdateAvailable, Mode=OneWay}"
+                                        Command="{CompiledBinding OpenUpdateDialogCommand, Mode=OneWay}" />
                             </StackPanel>
                         </Grid>
                     </Border>
                 </StackPanel>
 
                 <!-- Log category -->
-                <StackPanel IsVisible="{CompiledBinding IsLogSelected}"
+                <StackPanel IsVisible="{CompiledBinding IsLogSelected, Mode=OneWay}"
                             Spacing="18"
                             Width="680">
                     <StackPanel Spacing="4">

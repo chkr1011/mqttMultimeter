@@ -45,9 +45,12 @@ public static class ConnectionPageStateFactory
             DropMessagesOnOverload = item.MessageProcessingOptions.DropMessagesOnOverload
         };
 
-        if (includeSecrets && item.SessionOptions.SaveCertificatePassword)
+        if (includeSecrets)
         {
-            itemState.CertificatePassword = item.SessionOptions.CertificatePassword;
+            itemState.Id = item.Id;
+            itemState.SavePassword = item.SessionOptions.SavePassword;
+            itemState.SaveAuthenticationData = item.SessionOptions.SaveAuthenticationData;
+            itemState.SaveCertificatePassword = item.SessionOptions.SaveCertificatePassword;
         }
 
         return itemState;

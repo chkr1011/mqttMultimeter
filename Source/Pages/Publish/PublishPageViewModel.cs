@@ -69,6 +69,25 @@ public sealed class PublishPageViewModel : BasePageViewModel
         RequestActivation();
     }
 
+    public void QuickPublish(string topic, string? payload = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(topic);
+
+        var publishItem = new PublishItemViewModel(this)
+        {
+            Name = $"Publish '{topic}'",
+            Topic = topic,
+            Payload = payload ?? string.Empty
+        };
+
+        publishItem.UserProperties.AddEmptyItem();
+
+        Items.Collection.Add(publishItem);
+        Items.SelectedItem = publishItem;
+
+        RequestActivation();
+    }
+
     void LoadState(IStateService stateService)
     {
         stateService.TryGet(PublishPageState.Key, out PublishPageState? state);

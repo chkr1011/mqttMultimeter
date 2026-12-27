@@ -2,18 +2,21 @@
 
 namespace mqttMultimeter.Common;
 
-public class EnumViewModel<TEnum>(object? displayValue, TEnum value) : BaseViewModel where TEnum : Enum
+public abstract class EnumViewModel(object? displayValue) : BaseViewModel
 {
-    public EnumViewModel(TEnum value)
-        : this(Convert.ToString(value) ?? string.Empty, value)
-    {
-    }
-
     public object? DisplayValue
     {
         get;
         set => this.RaiseAndSetIfChanged(ref field, value);
     } = displayValue;
+}
+
+public class EnumViewModel<TEnum>(object? displayValue, TEnum value) : EnumViewModel(displayValue) where TEnum : Enum
+{
+    public EnumViewModel(TEnum value)
+        : this(Convert.ToString(value) ?? string.Empty, value)
+    {
+    }
 
     public TEnum Value { get; } = value;
 }

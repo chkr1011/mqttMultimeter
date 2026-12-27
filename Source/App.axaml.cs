@@ -10,6 +10,7 @@ using mqttMultimeter.Common;
 using mqttMultimeter.Controls;
 using mqttMultimeter.Logging;
 using mqttMultimeter.Main;
+using mqttMultimeter.Pages.BrokerDashboard;
 using mqttMultimeter.Pages.Connection;
 using mqttMultimeter.Pages.Connection.Export;
 using mqttMultimeter.Pages.Inflight;
@@ -18,11 +19,14 @@ using mqttMultimeter.Pages.Info;
 using mqttMultimeter.Pages.Log;
 using mqttMultimeter.Pages.PacketInspector;
 using mqttMultimeter.Pages.Publish;
+using mqttMultimeter.Pages.Scripts;
 using mqttMultimeter.Pages.Settings;
 using mqttMultimeter.Pages.Subscriptions;
 using mqttMultimeter.Pages.TopicExplorer;
 using mqttMultimeter.Services.Data;
 using mqttMultimeter.Services.Mqtt;
+using mqttMultimeter.Services.Scripting;
+using mqttMultimeter.Services.Secrets;
 using mqttMultimeter.Services.State;
 using mqttMultimeter.Services.Theme;
 using mqttMultimeter.Services.Updates;
@@ -208,10 +212,16 @@ public sealed class App : Application, IAsyncDisposable
             // Services
             .AddSingleton(provider => new DropReporter(provider.GetRequiredService<ILogger<DropReporter>>(),
                 TimeSpan.FromMilliseconds(_applicationLog.Settings.DropSummaryMs)))
+            .AddSingleton<IScriptSessionStore, ScriptSessionStore>()
+            .AddSingleton<IScriptEngineService, JavaScriptEngineService>()
+            .AddSingleton<IScriptHookService, ScriptHookService>()
             .AddSingleton<IMqttClientService, MqttClientService>()
+            .AddSingleton<IScriptClientAdapter, ScriptClientAdapter>()
+            .AddSingleton<ScriptAutoResponderService>()
             .AddSingleton<AppUpdateService>()
             .AddSingleton(_jsonSerializerService)
             .AddSingleton<IStateService>(_stateService)
+            .AddSingleton<ISecretStore, OsSecretStore>()
             .AddSingleton<ThemeService>()
             .AddSingleton<ConnectionExportService>()
             .AddSingleton<InflightPageItemExportService>()
@@ -219,8 +229,10 @@ public sealed class App : Application, IAsyncDisposable
             .AddSingleton<ConnectionPageViewModel>()
             .AddSingleton<PublishPageViewModel>()
             .AddSingleton<SubscriptionsPageViewModel>()
+            .AddSingleton<ScriptsPageViewModel>()
             .AddSingleton<PacketInspectorPageViewModel>()
             .AddSingleton<TopicExplorerPageViewModel>()
+            .AddSingleton<BrokerDashboardPageViewModel>()
             .AddSingleton<InflightPageViewModel>()
             .AddSingleton<LogPageViewModel>()
             .AddSingleton<LogSettingsViewModel>()
@@ -233,6 +245,7 @@ public sealed class App : Application, IAsyncDisposable
             .BuildServiceProvider();
 
         _themeService = _serviceProvider.GetRequiredService<ThemeService>();
+        _ = _serviceProvider.GetRequiredService<ScriptAutoResponderService>();
         _mainViewModel = _serviceProvider.GetRequiredService<MainViewModel>();
         _serviceProvider.GetRequiredService<AppUpdateService>().StartUpdateCheck();
     }

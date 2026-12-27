@@ -56,7 +56,7 @@ public sealed partial class InfoPageView : UserControl
     static string ReadEmbeddedMarkdown()
     {
         var assembly = Assembly.GetExecutingAssembly();
-        using var stream = assembly.GetManifestResourceStream("mqttMultimeter.Pages.Info.Readme.md");
+        using var stream = assembly.GetManifestResourceStream("mqttMultimeter.THIRD-PARTY-NOTICES.md");
 
         if (stream == null)
         {

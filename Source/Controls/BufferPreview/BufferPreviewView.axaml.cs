@@ -17,7 +17,9 @@ using AvaloniaEdit;
 using AvaloniaEdit.TextMate;
 using MessagePack;
 using mqttMultimeter.Services.Data;
+using mqttMultimeter.Services.Scripting;
 using mqttMultimeter.Text;
+using MQTTnet;
 using TextMateSharp.Grammars;
 
 namespace mqttMultimeter.Controls;
@@ -32,6 +34,8 @@ public sealed class BufferInspectorView : TemplatedControl
 
     public static readonly StyledProperty<byte[]?> BufferProperty = AvaloniaProperty.Register<BufferInspectorView, byte[]?>(nameof(Buffer));
 
+    public static readonly StyledProperty<MqttApplicationMessage?> MessageProperty = AvaloniaProperty.Register<BufferInspectorView, MqttApplicationMessage?>(nameof(Message));
+
     public static readonly StyledProperty<BufferConverter?> SelectedFormatProperty = AvaloniaProperty.Register<BufferInspectorView, BufferConverter?>(nameof(SelectedFormat));
 
     public static readonly StyledProperty<IList<BufferConverter>> FormatsProperty = AvaloniaProperty.Register<BufferInspectorView, IList<BufferConverter>>(nameof(Formats));
@@ -44,7 +48,11 @@ public sealed class BufferInspectorView : TemplatedControl
 
     public static readonly StyledProperty<bool> UseBase64PreDecodingProperty = AvaloniaProperty.Register<BufferInspectorView, bool>(nameof(UseBase64PreDecoding));
 
-    public static readonly StyledProperty<string?> SelectedFormatNameProperty = AvaloniaProperty.Register<BufferInspectorView, string?>(nameof(SelectedFormatName), "UTF-8");
+    public static readonly StyledProperty<string?> SelectedFormatNameProperty = AvaloniaProperty.Register<BufferInspectorView, string?>(nameof(SelectedFormatName), "Auto");
+
+    public static readonly StyledProperty<string?> DetectedFormatNameProperty = AvaloniaProperty.Register<BufferInspectorView, string?>(nameof(DetectedFormatName));
+
+    public static readonly StyledProperty<bool> ShowDetectedFormatBadgeProperty = AvaloniaProperty.Register<BufferInspectorView, bool>(nameof(ShowDetectedFormatBadge));
 
     readonly RegistryOptions _textEditorRegistryOptions = new(ThemeName.Dark);
     Button? _copyToClipboardButton;
@@ -56,15 +64,24 @@ public sealed class BufferInspectorView : TemplatedControl
 
     public BufferInspectorView()
     {
-        Formats = SharedConverters;
+        Formats = _availableConverters;
+        RebuildFormats();
 
         SelectFormat();
     }
+
+    readonly ObservableCollection<BufferConverter> _availableConverters = [];
 
     public byte[]? Buffer
     {
         get => GetValue(BufferProperty);
         set => SetValue(BufferProperty, value);
+    }
+
+    public MqttApplicationMessage? Message
+    {
+        get => GetValue(MessageProperty);
+        set => SetValue(MessageProperty, value);
     }
 
     public IList<BufferConverter> Formats
@@ -85,8 +102,21 @@ public sealed class BufferInspectorView : TemplatedControl
         set => SetValue(SelectedFormatNameProperty, value);
     }
 
+    public string? DetectedFormatName
+    {
+        get => GetValue(DetectedFormatNameProperty);
+        private set => SetValue(DetectedFormatNameProperty, value);
+    }
+
+    public bool ShowDetectedFormatBadge
+    {
+        get => GetValue(ShowDetectedFormatBadgeProperty);
+        private set => SetValue(ShowDetectedFormatBadgeProperty, value);
+    }
+
     static ObservableCollection<BufferConverter> SharedConverters { get; } =
     [
+        new BufferConverter("Auto", null, _ => string.Empty), // Special case!
         new BufferConverter("ASCII", null, b => Encoding.ASCII.GetString(b)),
         new BufferConverter("Base64", null, Convert.ToBase64String),
         new BufferConverter("Binary", null, BinaryEncoder.GetString),
@@ -186,14 +216,70 @@ public sealed class BufferInspectorView : TemplatedControl
         base.OnAttachedToVisualTree(e);
 
         ActualThemeVariantChanged += OnActualThemeVariantChanged;
+        if (ScriptHookService.Current is not null)
+        {
+            ScriptHookService.Current.HooksChanged += OnScriptHooksChanged;
+        }
+
+        RebuildFormats();
         SyncTheme();
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         ActualThemeVariantChanged -= OnActualThemeVariantChanged;
+        if (ScriptHookService.Current is not null)
+        {
+            ScriptHookService.Current.HooksChanged -= OnScriptHooksChanged;
+        }
 
         base.OnDetachedFromVisualTree(e);
+    }
+
+    void OnScriptHooksChanged(object? sender, EventArgs e)
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            RebuildFormats();
+            Sync();
+        });
+    }
+
+    void RebuildFormats()
+    {
+        var previousName = SelectedFormat?.Name ?? SelectedFormatName;
+        var previousScriptId = SelectedFormat?.ScriptDecoderId;
+
+        _availableConverters.Clear();
+        foreach (var builtIn in SharedConverters)
+        {
+            _availableConverters.Add(builtIn);
+        }
+
+        var decoders = ScriptHookService.Current?.GetEnabledHooks(ScriptHookType.PayloadDecoder);
+        if (decoders is not null)
+        {
+            foreach (var decoder in decoders)
+            {
+                var decoderId = decoder.Id;
+                _availableConverters.Add(new BufferConverter(
+                    $"Script: {decoder.Name}",
+                    null,
+                    b => ScriptHookService.Current?.DecodeWithScript(decoderId, b, Message).FormattedText ?? string.Empty,
+                    decoderId));
+            }
+        }
+
+        if (previousScriptId.HasValue)
+        {
+            SelectedFormat = _availableConverters.FirstOrDefault(c => c.ScriptDecoderId == previousScriptId.Value)
+                ?? _availableConverters.FirstOrDefault(c => string.Equals(c.Name, "Auto", StringComparison.Ordinal));
+        }
+        else if (!string.IsNullOrEmpty(previousName))
+        {
+            SelectedFormat = _availableConverters.FirstOrDefault(c => string.Equals(c.Name, previousName, StringComparison.Ordinal))
+                ?? _availableConverters.FirstOrDefault(c => string.Equals(c.Name, "Auto", StringComparison.Ordinal));
+        }
     }
 
     void OnActualThemeVariantChanged(object? sender, EventArgs e)
@@ -216,29 +302,10 @@ public sealed class BufferInspectorView : TemplatedControl
     {
         base.OnPropertyChanged(change);
 
-        if (change.Property == SelectedFormatProperty)
-        {
-            if (string.Equals(SelectedFormat?.Name, "RAW"))
-            {
-                ShowRaw = true;
-                ShowText = false;
-                ShowPicture = false;
-            }
-            else if (string.Equals(SelectedFormat?.Name, "Picture"))
-            {
-                ShowPicture = true;
-                ShowText = false;
-                ShowRaw = false;
-            }
-            else
-            {
-                ShowText = true;
-                ShowPicture = false;
-                ShowRaw = false;
-            }
-        }
-
-        if (change.Property == UseBase64PreDecodingProperty || change.Property == SelectedFormatProperty || change.Property == BufferProperty)
+        if (change.Property == UseBase64PreDecodingProperty ||
+            change.Property == SelectedFormatProperty ||
+            change.Property == BufferProperty ||
+            change.Property == MessageProperty)
         {
             Sync();
         }
@@ -299,7 +366,7 @@ public sealed class BufferInspectorView : TemplatedControl
     {
         if (string.IsNullOrEmpty(SelectedFormatName))
         {
-            SelectedFormat = Formats.FirstOrDefault(i => i.Name.Equals("UTF-8"));
+            SelectedFormat = Formats.FirstOrDefault(i => i.Name.Equals("Auto"));
         }
         else
         {
@@ -314,11 +381,6 @@ public sealed class BufferInspectorView : TemplatedControl
 
     void Sync()
     {
-        if (_textEditor == null || _hexBox == null || _pictureBox == null)
-        {
-            return;
-        }
-
         if (SelectedFormat == null)
         {
             return;
@@ -337,12 +399,63 @@ public sealed class BufferInspectorView : TemplatedControl
             }
         }
 
-        if (SelectedFormat.Name == "RAW")
+        var effectiveFormat = SelectedFormat;
+        ScriptDecodeResult? autoScriptResult = null;
+        if (string.Equals(SelectedFormat.Name, "Auto", StringComparison.Ordinal))
+        {
+            var autoDecoded = ScriptHookService.Current?.TryAutoDecodePayload(buffer, Message);
+            if (autoDecoded is { } match)
+            {
+                autoScriptResult = match.Result;
+                DetectedFormatName = $"Script: {match.Decoder.Name}";
+                ShowDetectedFormatBadge = buffer.Length > 0;
+            }
+            else
+            {
+                var detectedName = BufferFormatDetector.DetectBestFormat(buffer);
+                DetectedFormatName = detectedName;
+                ShowDetectedFormatBadge = buffer.Length > 0;
+                effectiveFormat = Formats.FirstOrDefault(f => string.Equals(f.Name, detectedName, StringComparison.Ordinal))
+                    ?? Formats.FirstOrDefault(f => string.Equals(f.Name, "UTF-8", StringComparison.Ordinal))
+                    ?? SelectedFormat;
+            }
+        }
+        else
+        {
+            DetectedFormatName = null;
+            ShowDetectedFormatBadge = false;
+        }
+
+        if (string.Equals(effectiveFormat.Name, "RAW", StringComparison.Ordinal))
+        {
+            ShowRaw = true;
+            ShowText = false;
+            ShowPicture = false;
+        }
+        else if (string.Equals(effectiveFormat.Name, "Picture", StringComparison.Ordinal))
+        {
+            ShowPicture = true;
+            ShowText = false;
+            ShowRaw = false;
+        }
+        else
+        {
+            ShowText = true;
+            ShowPicture = false;
+            ShowRaw = false;
+        }
+
+        if (_textEditor == null || _hexBox == null || _pictureBox == null)
+        {
+            return;
+        }
+
+        if (string.Equals(effectiveFormat.Name, "RAW", StringComparison.Ordinal))
         {
             // Only fill the data of the hex box when it is actually used!
             _hexBox.Value = buffer;
         }
-        else if (SelectedFormat.Name == "Picture")
+        else if (string.Equals(effectiveFormat.Name, "Picture", StringComparison.Ordinal))
         {
             if (_pictureBox.Child is Image { Source: Bitmap existingBitmap })
             {
@@ -367,16 +480,44 @@ public sealed class BufferInspectorView : TemplatedControl
         else
         {
             string text;
-            try
+            string? grammar = effectiveFormat.Grammar;
+
+            if (autoScriptResult is not null)
             {
-                text = SelectedFormat.Convert(buffer);
+                text = autoScriptResult.FormattedText ?? string.Empty;
+                grammar = autoScriptResult.IsJson ? "source.json.comments" : null;
             }
-            catch (Exception exception)
+            else if (effectiveFormat.ScriptDecoderId is { } explicitScriptId)
             {
-                text = exception.ToString();
+                var decodeRes = ScriptHookService.Current?.DecodeWithScript(explicitScriptId, buffer, Message);
+                if (decodeRes is null)
+                {
+                    text = string.Empty;
+                }
+                else if (!decodeRes.IsSuccess)
+                {
+                    text = decodeRes.ErrorMessage ?? "Script decoder failed.";
+                    grammar = null;
+                }
+                else
+                {
+                    text = decodeRes.FormattedText ?? string.Empty;
+                    grammar = decodeRes.IsJson ? "source.json.comments" : null;
+                }
+            }
+            else
+            {
+                try
+                {
+                    text = effectiveFormat.Convert(buffer);
+                }
+                catch (Exception exception)
+                {
+                    text = exception.ToString();
+                }
             }
 
-            _textMateInstallation?.SetGrammar(SelectedFormat.Grammar);
+            _textMateInstallation?.SetGrammar(grammar);
 
             // It is important to set the content after the grammar so that
             // the highlighting gets applied properly!

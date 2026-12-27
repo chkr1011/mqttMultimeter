@@ -12,141 +12,184 @@
     <Grid RowDefinitions="Auto,*">
 
         <!-- The Tool Bar -->
-        <StackPanel Grid.Column="0"
-                    Classes="tool_bar">
+        <Border Grid.Row="0"
+                Classes="tool_bar_container">
+            <Grid ColumnDefinitions="Auto,*,Auto"
+                  Height="36">
+                <StackPanel Grid.Column="0"
+                            Classes="tool_bar">
 
-            <!-- The list which is shown -->
-            <ComboBox Width="140"
-                      Classes="tool_bar_combo_box"
-                      VerticalAlignment="Stretch"
-                      ItemsSource="{Binding Sources}"
-                      SelectedItem="{Binding SelectedSource}">
-                <ComboBox.ItemTemplate>
-                    <DataTemplate>
-                        <TextBlock Text="{Binding DisplayValue}" />
-                    </DataTemplate>
-                </ComboBox.ItemTemplate>
-            </ComboBox>
+                    <!-- The list which is shown -->
+                    <ComboBox Width="140"
+                              Classes="tool_bar_combo_box"
+                              ItemsSource="{CompiledBinding Sources, Mode=OneTime}"
+                              SelectedItem="{CompiledBinding SelectedSource, Mode=TwoWay}"
+                              DisplayMemberBinding="{Binding DisplayValue, Mode=OneWay}" />
 
-            <Separator Classes="tool_bar_separator" />
+                    <Separator Classes="tool_bar_separator" />
 
-            <!-- The Enable/Disable button. The application log is always recorded. -->
-            <ToggleButton Classes="tool_bar_button"
-                          IsVisible="{Binding IsClientLogShown}"
-                          IsChecked="{Binding IsRecordingEnabled, Mode=OneWay}"
-                          Command="{Binding StartStopRecording}"
-                          ToolTip.Tip="Enable/Disable logs recording">
-                <PathIcon Data="{StaticResource record_regular}" />
-            </ToggleButton>
+                    <!-- The Enable/Disable button. The application log is always recorded. -->
+                    <ToggleButton Classes="tool_bar_button"
+                                  IsVisible="{CompiledBinding IsClientLogShown, Mode=OneWay}"
+                                  IsChecked="{CompiledBinding IsRecordingEnabled, Mode=OneWay}"
+                                  Command="{CompiledBinding StartStopRecording, Mode=OneTime}"
+                                  ToolTip.Tip="Enable/Disable logs recording">
+                        <PathIcon Data="{StaticResource record_regular}" />
+                    </ToggleButton>
 
-            <!-- The clear items button -->
-            <Button Classes="tool_bar_button"
-                    ToolTip.Tip="Remove all items of this list"
-                    Command="{Binding ClearItems}">
-                <PathIcon Data="{StaticResource delete_regular}" />
-            </Button>
+                    <!-- The clear items button -->
+                    <Button Classes="tool_bar_button"
+                            ToolTip.Tip="Remove all items of this list"
+                            Command="{CompiledBinding ClearItems, Mode=OneTime}">
+                        <PathIcon Data="{StaticResource delete_regular}" />
+                    </Button>
 
-            <Separator Classes="tool_bar_separator" />
+                    <Separator Classes="tool_bar_separator" />
 
-            <!-- The export button and its option -->
-            <Button Classes="tool_bar_button"
-                    ToolTip.Tip="Export the application log to a file"
-                    Click="OnExport">
-                <PathIcon Data="{StaticResource save_regular}" />
-            </Button>
+                    <!-- The export button and its option -->
+                    <Button Classes="tool_bar_button"
+                            ToolTip.Tip="Export the application log to a file"
+                            Click="OnExport">
+                        <PathIcon Data="{StaticResource save_regular}" />
+                    </Button>
 
-            <CheckBox Margin="10,0,0,0"
-                      IsChecked="{Binding IsClientLogExported}"
-                      Content="Export MQTT client entries too" />
+                    <CheckBox Margin="10,0,0,0"
+                              IsChecked="{CompiledBinding IsClientLogExported, Mode=TwoWay}"
+                              Content="Export MQTT client entries too" />
 
-            <Label Classes="tool_bar_label"
-                   Margin="10,0,0,0"
-                   VerticalAlignment="Center"
-                   IsVisible="{Binding IsClientLogExported}"
-                   Content="Contains topics and client data. Check it before sharing." />
+                    <Label Classes="tool_bar_label"
+                           Margin="10,0,0,0"
+                           VerticalAlignment="Center"
+                           IsVisible="{CompiledBinding IsClientLogExported, Mode=OneWay}"
+                           Content="Contains topics and client data. Check it before sharing." />
+                </StackPanel>
 
-        </StackPanel>
+                <Border Grid.Column="2"
+                        Classes="badge"
+                        Margin="0,0,6,0"
+                        VerticalAlignment="Center"
+                        IsVisible="{CompiledBinding HasItems, Mode=OneWay}">
+                    <TextBlock Text="{CompiledBinding ItemCount, StringFormat={}{0:N0} entries, Mode=OneWay}" />
+                </Border>
+            </Grid>
+        </Border>
 
         <!-- The log items -->
-        <DataGrid Grid.Row="1"
-                  ItemsSource="{Binding Items}">
-            <DataGrid.Styles>
-                <Style Selector="TextBlock.log_information">
-                    <Setter Property="Foreground"
-                            Value="{DynamicResource LogInformationBrush}" />
-                </Style>
-                <Style Selector="TextBlock.log_warning">
-                    <Setter Property="Foreground"
-                            Value="{DynamicResource LogWarningBrush}" />
-                </Style>
-                <Style Selector="TextBlock.log_error">
-                    <Setter Property="FontSize"
-                            Value="13" />
-                    <Setter Property="FontWeight"
-                            Value="SemiBold" />
-                    <Setter Property="Foreground"
-                            Value="{DynamicResource LogErrorBrush}" />
-                </Style>
-                <Style Selector="TextBlock.log_verbose">
-                    <Setter Property="Foreground"
-                            Value="{DynamicResource LogVerboseBrush}" />
-                </Style>
-            </DataGrid.Styles>
-            <DataGrid.Columns>
-                <!-- Timestamp column -->
-                <DataGridTemplateColumn Header="Timestamp"
-                                        Width="Auto">
-                    <DataGridTemplateColumn.CellTemplate>
-                        <DataTemplate DataType="{x:Type log:LogItemViewModel}">
-                            <TextBlock Margin="10,0"
-                                       Classes="code_text"
-                                       Text="{Binding Timestamp, StringFormat='{}{0:HH:mm:ss.fff}'}" />
-                        </DataTemplate>
-                    </DataGridTemplateColumn.CellTemplate>
-                </DataGridTemplateColumn>
+        <Grid Grid.Row="1"
+              Background="{DynamicResource AppSurfaceBrush}">
+            <DataGrid Background="Transparent"
+                      ItemsSource="{CompiledBinding Items, Mode=OneWay}">
+                <DataGrid.Styles>
+                    <Style Selector="TextBlock.log_information">
+                        <Setter Property="Foreground"
+                                Value="{DynamicResource LogInformationBrush}" />
+                    </Style>
+                    <Style Selector="TextBlock.log_warning">
+                        <Setter Property="Foreground"
+                                Value="{DynamicResource LogWarningBrush}" />
+                    </Style>
+                    <Style Selector="TextBlock.log_error">
+                        <Setter Property="FontWeight"
+                                Value="SemiBold" />
+                        <Setter Property="Foreground"
+                                Value="{DynamicResource LogErrorBrush}" />
+                    </Style>
+                    <Style Selector="TextBlock.log_verbose">
+                        <Setter Property="Foreground"
+                                Value="{DynamicResource LogVerboseBrush}" />
+                    </Style>
+                </DataGrid.Styles>
+                <DataGrid.Columns>
+                    <!-- Timestamp column -->
+                    <DataGridTemplateColumn Header="Timestamp"
+                                            Width="Auto">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate x:DataType="log:LogItemViewModel">
+                                <TextBlock Margin="10,0"
+                                           Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                                           Classes="code_text"
+                                           Text="{CompiledBinding Timestamp, StringFormat='{}{0:HH:mm:ss.fff}', Mode=OneWay}" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
 
-                <!-- Level column -->
-                <DataGridTemplateColumn Header="Level"
-                                        Width="Auto">
-                    <DataGridTemplateColumn.CellTemplate>
-                        <DataTemplate DataType="{x:Type log:LogItemViewModel}">
-                            <TextBlock Margin="10,0"
-                                       Classes="code_text"
-                                       Text="{Binding Level}" />
-                        </DataTemplate>
-                    </DataGridTemplateColumn.CellTemplate>
-                </DataGridTemplateColumn>
+                    <!-- Level column -->
+                    <DataGridTemplateColumn Header="Level"
+                                            Width="Auto">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate x:DataType="log:LogItemViewModel">
+                                <Border Classes="badge"
+                                        Classes.badge_info="{CompiledBinding IsInformation, Mode=OneWay}"
+                                        Classes.badge_warning="{CompiledBinding IsWarning, Mode=OneWay}"
+                                        Classes.badge_error="{CompiledBinding IsError, Mode=OneWay}"
+                                        Classes.badge_muted="{CompiledBinding IsVerbose, Mode=OneWay}"
+                                        Margin="8,2"
+                                        HorizontalAlignment="Left">
+                                    <TextBlock Text="{CompiledBinding Level, Mode=OneWay}" />
+                                </Border>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
 
-                <!-- Source column -->
-                <DataGridTemplateColumn Header="Source"
-                                        Width="Auto">
-                    <DataGridTemplateColumn.CellTemplate>
-                        <DataTemplate DataType="{x:Type log:LogItemViewModel}">
-                            <TextBlock Margin="10,0,0,0"
-                                       Classes="code_text"
-                                       Text="{Binding Source}" />
-                        </DataTemplate>
-                    </DataGridTemplateColumn.CellTemplate>
-                </DataGridTemplateColumn>
+                    <!-- Source column -->
+                    <DataGridTemplateColumn Header="Source"
+                                            Width="Auto">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate x:DataType="log:LogItemViewModel">
+                                <TextBlock Margin="10,0"
+                                           Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                                           Classes="code_text"
+                                           Text="{CompiledBinding Source, Mode=OneWay}" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
 
-                <!-- Message column -->
-                <DataGridTemplateColumn Header="Message"
-                                        Width="*">
-                    <DataGridTemplateColumn.CellTemplate>
-                        <DataTemplate DataType="{x:Type log:LogItemViewModel}">
-                            <TextBlock Margin="12,0"
-                                       Classes="code_text"
-                                       ToolTip.Tip="{Binding Exception}"
-                                       Classes.log_information="{Binding IsInformation}"
-                                       Classes.log_warning="{Binding IsWarning}"
-                                       Classes.log_error="{Binding IsError}"
-                                       Classes.log_verbose="{Binding IsVerbose}"
-                                       Text="{Binding Message}" />
-                        </DataTemplate>
-                    </DataGridTemplateColumn.CellTemplate>
-                </DataGridTemplateColumn>
-            </DataGrid.Columns>
-        </DataGrid>
+                    <!-- Message column -->
+                    <DataGridTemplateColumn Header="Message"
+                                            Width="*">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate x:DataType="log:LogItemViewModel">
+                                <TextBlock Margin="10,0"
+                                           Classes="code_text"
+                                           TextTrimming="CharacterEllipsis"
+                                           ToolTip.Tip="{CompiledBinding Exception, Mode=OneWay}"
+                                           Classes.log_information="{CompiledBinding IsInformation, Mode=OneWay}"
+                                           Classes.log_warning="{CompiledBinding IsWarning, Mode=OneWay}"
+                                           Classes.log_error="{CompiledBinding IsError, Mode=OneWay}"
+                                           Classes.log_verbose="{CompiledBinding IsVerbose, Mode=OneWay}"
+                                           Text="{CompiledBinding Message, Mode=OneWay}" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                </DataGrid.Columns>
+            </DataGrid>
+
+            <!-- Empty state -->
+            <Border Classes="empty_state_card"
+                    Background="{DynamicResource AppBackgroundBrush}"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Margin="24"
+                    IsVisible="{CompiledBinding !HasItems, Mode=OneWay}">
+                <StackPanel Spacing="8"
+                            HorizontalAlignment="Center">
+                    <PathIcon Data="{StaticResource stethoscope_regular}"
+                              Width="24"
+                              Height="24"
+                              Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                              HorizontalAlignment="Center" />
+                    <TextBlock Text="No log entries recorded"
+                               FontSize="16"
+                               FontWeight="SemiBold"
+                               HorizontalAlignment="Center" />
+                    <TextBlock Text="Enable log recording in the toolbar above to capture internal MQTTnet client diagnostics."
+                               IsVisible="{CompiledBinding IsClientLogShown, Mode=OneWay}"
+                               Classes="form_hint"
+                               FontSize="12.5"
+                               TextAlignment="Center" />
+                </StackPanel>
+            </Border>
+        </Grid>
 
     </Grid>
 </UserControl>

@@ -26,3 +26,7 @@ dotnet_naming_symbols.private_fields.applicable_kinds = field
 dotnet_naming_symbols.private_fields.applicable_accessibilities = private
 dotnet_naming_style.prefix_underscore_camel_case.required_prefix = _
 dotnet_naming_style.prefix_underscore_camel_case.capitalization = camel_case
+
+[*.{axaml,xaml}]
+# Explicit binding modes are used across all XAML files; do not flag them as redundant in Rider/ReSharper.
+resharper_xaml_redundant_binding_mode_attribute_highlighting = none

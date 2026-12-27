@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -87,6 +88,30 @@ public sealed class ApplicationLogPageTests : IDisposable
 
         page.SelectedSource = page.Sources[0];
         Assert.IsEmpty(page.Items);
+    }
+
+    [TestMethod]
+    public async Task The_number_of_entries_follows_the_shown_list()
+    {
+        using var log = CreateLog();
+        var page = new LogPageViewModel(_mqttClientService, log);
+        var changes = new List<string?>();
+        page.PropertyChanged += (_, args) => changes.Add(args.PropertyName);
+
+        log.LoggerFactory.CreateLogger("Test").LogInformation("Application entry");
+        await Until(() => page.ItemCount == 1);
+
+        Assert.IsTrue(page.HasItems);
+        Assert.Contains(nameof(page.ItemCount), changes);
+        Assert.Contains(nameof(page.HasItems), changes);
+
+        changes.Clear();
+        page.SelectedSource = page.Sources.Single(source => source.Value == LogSource.MqttClient);
+
+        Assert.AreEqual(0, page.ItemCount);
+        Assert.IsFalse(page.HasItems);
+        Assert.Contains(nameof(page.ItemCount), changes);
+        Assert.Contains(nameof(page.HasItems), changes);
     }
 
     [TestMethod]

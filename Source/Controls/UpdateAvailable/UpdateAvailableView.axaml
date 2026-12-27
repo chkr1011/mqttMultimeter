@@ -41,7 +41,7 @@
                         <TextBlock Text="Update Available"
                                    FontSize="18"
                                    FontWeight="SemiBold" />
-                        <TextBlock Text="{CompiledBinding SummaryText}"
+                        <TextBlock Text="{CompiledBinding SummaryText, Mode=OneWay}"
                                    FontSize="13"
                                    Foreground="{DynamicResource AppSubtleForegroundBrush}" />
                     </StackPanel>
@@ -64,7 +64,7 @@
                                    FontSize="11"
                                    HorizontalAlignment="Center"
                                    Foreground="{DynamicResource AppSubtleForegroundBrush}" />
-                        <TextBlock Text="{CompiledBinding CurrentVersion}"
+                        <TextBlock Text="{CompiledBinding CurrentVersion, Mode=OneWay}"
                                    Classes="code_text"
                                    FontSize="14"
                                    FontWeight="SemiBold"
@@ -86,7 +86,7 @@
                                    FontSize="11"
                                    HorizontalAlignment="Center"
                                    Foreground="{DynamicResource AppSubtleForegroundBrush}" />
-                        <TextBlock Text="{CompiledBinding LatestVersion}"
+                        <TextBlock Text="{CompiledBinding LatestVersion, Mode=OneWay}"
                                    Classes="code_text"
                                    FontSize="14"
                                    FontWeight="SemiBold"
@@ -110,7 +110,7 @@
                               MaxHeight="300"
                               VerticalScrollBarVisibility="Auto"
                               HorizontalScrollBarVisibility="Disabled">
-                    <ItemsControl ItemsSource="{CompiledBinding Releases}">
+                    <ItemsControl ItemsSource="{CompiledBinding Releases, Mode=OneWay}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="controls:UpdateReleaseViewModel">
                                 <Border Margin="0,0,0,10"
@@ -122,18 +122,18 @@
                                     <StackPanel Spacing="8">
                                         <Grid ColumnDefinitions="*,Auto">
                                             <TextBlock Grid.Column="0"
-                                                       Text="{CompiledBinding VersionDisplay}"
+                                                       Text="{CompiledBinding VersionDisplay, Mode=OneWay}"
                                                        Classes="code_text"
                                                        FontSize="14"
                                                        FontWeight="SemiBold" />
                                             <TextBlock Grid.Column="1"
-                                                       Text="{CompiledBinding PublishedDateDisplay}"
-                                                       IsVisible="{CompiledBinding HasPublishedDate}"
+                                                       Text="{CompiledBinding PublishedDateDisplay, Mode=OneWay}"
+                                                       IsVisible="{CompiledBinding HasPublishedDate, Mode=OneWay}"
                                                        FontSize="12"
                                                        Foreground="{DynamicResource AppSubtleForegroundBrush}" />
                                         </Grid>
 
-                                        <markdown:MarkdownView Markdown="{CompiledBinding Changelog}" />
+                                        <markdown:MarkdownView Markdown="{CompiledBinding Changelog, Mode=OneWay}" />
                                     </StackPanel>
                                 </Border>
                             </DataTemplate>
@@ -152,11 +152,11 @@
                             Orientation="Horizontal"
                             Spacing="10">
                     <Button IsCancel="True"
-                            Command="{CompiledBinding CancelCommand}"
+                            Command="{CompiledBinding CancelCommand, Mode=OneWay}"
                             Content="Cancel" />
                     <Button IsDefault="True"
                             Classes="accent"
-                            Command="{CompiledBinding DownloadCommand}">
+                            Command="{CompiledBinding DownloadCommand, Mode=OneWay}">
                         <StackPanel Orientation="Horizontal"
                                     Spacing="8"
                                     VerticalAlignment="Center">

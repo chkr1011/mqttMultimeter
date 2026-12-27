@@ -30,6 +30,7 @@
                         <!-- The tool bar. -->
                         <Border Grid.Row="0"
                                 CornerRadius="5,5,0,0"
+                                Padding="6,0"
                                 Background="{DynamicResource AppSurfaceBrush}"
                                 BorderThickness="0,0,0,1"
                                 BorderBrush="{DynamicResource AppDividerBrush}">
@@ -102,31 +103,33 @@
                                     <Style Selector="RadioButton">
                                         <Setter Property="Margin"
                                                 Value="0,0,10,0" />
+                                        <Setter Property="FontSize"
+                                                Value="12" />
                                     </Style>
                                 </StackPanel.Styles>
 
                                 <Label Content="Format"
                                        Classes="tool_bar_label"
-                                       Margin="0,0,10,0" />
+                                       Margin="6,0,8,0" />
 
                                 <RadioButton GroupName="PayloadType"
-                                             IsChecked="{CompiledBinding Path=IsText, RelativeSource={RelativeSource TemplatedParent}}"
+                                             IsChecked="{CompiledBinding Path=IsText, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
                                              Content="Text" />
 
                                 <RadioButton GroupName="PayloadType"
-                                             IsChecked="{CompiledBinding Path=IsJson, RelativeSource={RelativeSource TemplatedParent}}"
+                                             IsChecked="{CompiledBinding Path=IsJson, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
                                              Content="JSON" />
 
                                 <RadioButton GroupName="PayloadType"
-                                             IsChecked="{CompiledBinding Path=IsXml, RelativeSource={RelativeSource TemplatedParent}}"
+                                             IsChecked="{CompiledBinding Path=IsXml, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
                                              Content="XML" />
 
                                 <RadioButton GroupName="PayloadType"
-                                             IsChecked="{CompiledBinding Path=IsBase64, RelativeSource={RelativeSource TemplatedParent}}"
+                                             IsChecked="{CompiledBinding Path=IsBase64, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
                                              Content="Base64" />
 
                                 <RadioButton GroupName="PayloadType"
-                                             IsChecked="{CompiledBinding Path=IsPath, RelativeSource={RelativeSource TemplatedParent}}"
+                                             IsChecked="{CompiledBinding Path=IsPath, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
                                              Content="Path" />
                             </StackPanel>
                         </Grid>
@@ -134,7 +137,7 @@
 
                         <avaloniaEdit:TextEditor Grid.Row="1"
                                                  x:Name="TextEditor"
-                                                 WordWrap="{CompiledBinding ElementName=TextWrappingCheckBox, Path=IsChecked}"
+                                                 WordWrap="{CompiledBinding ElementName=TextWrappingCheckBox, Path=IsChecked, Mode=OneWay}"
                                                  Background="Transparent"
                                                  Margin="5"
                                                  Classes="code_text"

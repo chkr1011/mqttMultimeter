@@ -1,0 +1,101 @@
+using System.Globalization;
+using mqttMultimeter.Common;
+using mqttMultimeter.Controls.Charts;
+using ReactiveUI;
+
+namespace mqttMultimeter.Pages.BrokerDashboard;
+
+/// <summary>
+/// Represents one topic entry in the Live Traffic Profiler "Top Topics" leaderboard,
+/// complete with message counters, byte totals, live rate, and an inline activity sparkline.
+/// </summary>
+public sealed class TrafficProfilerTopicViewModel : BaseViewModel
+{
+    readonly TimeSeriesRingBuffer _rateBuffer = new(60);
+
+    long _bucketMessages;
+
+    public TrafficProfilerTopicViewModel(string topic)
+    {
+        Topic = topic ?? throw new ArgumentNullException(nameof(topic));
+        HasTopicSmell = DetectTopicSmell(topic);
+    }
+
+    public string Topic { get; }
+
+    public bool HasTopicSmell { get; }
+
+    public long MessageCount
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    public long TotalBytes
+    {
+        get;
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(TotalBytesFormatted));
+            this.RaisePropertyChanged(nameof(AveragePayloadFormatted));
+        }
+    }
+
+    public string TotalBytesFormatted => SysMetricParser.FormatBytes(TotalBytes);
+
+    public string AveragePayloadFormatted =>
+        MessageCount > 0 ? SysMetricParser.FormatBytes((double)TotalBytes / MessageCount) : "0 B";
+
+    public double MessagesPerSecond
+    {
+        get;
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(MessagesPerSecondFormatted));
+        }
+    }
+
+    public string MessagesPerSecondFormatted =>
+        MessagesPerSecond >= 0.05
+            ? MessagesPerSecond.ToString("0.0", CultureInfo.InvariantCulture) + " /s"
+            : "0 /s";
+
+    public IReadOnlyList<ChartDataPoint> Points
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = [];
+
+    public TimeSeriesSnapshot GetSnapshot() => _rateBuffer.GetSnapshot();
+
+    public void RecordMessage(int payloadBytes)
+    {
+        MessageCount++;
+        TotalBytes += Math.Max(0, payloadBytes);
+        _bucketMessages++;
+    }
+
+    public void CommitBucket(DateTimeOffset timestamp, double elapsedSeconds)
+    {
+        var rate = elapsedSeconds > 0 ? _bucketMessages / elapsedSeconds : 0;
+        _bucketMessages = 0;
+
+        MessagesPerSecond = rate;
+        _rateBuffer.Add(rate, timestamp);
+        Points = _rateBuffer.GetSnapshot().Points;
+    }
+
+    public static bool DetectTopicSmell(string topic)
+    {
+        if (string.IsNullOrEmpty(topic))
+        {
+            return true;
+        }
+
+        return char.IsWhiteSpace(topic[0])
+               || char.IsWhiteSpace(topic[^1])
+               || topic.Contains("//", StringComparison.Ordinal);
+    }
+}

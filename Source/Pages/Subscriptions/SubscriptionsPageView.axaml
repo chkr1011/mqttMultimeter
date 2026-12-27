@@ -20,40 +20,63 @@
         <!-- The list of subscription items. -->
         <Grid Background="{DynamicResource AppSurfaceBrush}"
               RowDefinitions="Auto,*">
-
-            <StackPanel Orientation="Horizontal"
-                        Grid.Row="0"
-                        Classes="tool_bar"
-                        Margin="0">
-                <Button ToolTip.Tip="Add subscription item"
-                        Classes="tool_bar_button"
-                        Command="{Binding AddItem}">
-                    <PathIcon Data="{StaticResource add_square_regular}" />
-                </Button>
-                <Button ToolTip.Tip="Remove all subscription items"
-                        Classes="tool_bar_button"
-                        Command="{Binding Items.Clear}">
-                    <PathIcon Data="{StaticResource delete_regular}" />
-                </Button>
-            </StackPanel>
+            <Border Grid.Row="0"
+                    Classes="tool_bar_container">
+                <StackPanel Orientation="Horizontal"
+                            Classes="tool_bar">
+                    <Button ToolTip.Tip="Add subscription item"
+                            Classes="tool_bar_button"
+                            Command="{CompiledBinding AddItem, Mode=OneTime}">
+                        <PathIcon Data="{StaticResource add_square_regular}" />
+                    </Button>
+                    <Button ToolTip.Tip="Remove all subscription items"
+                            Classes="tool_bar_button"
+                            Command="{CompiledBinding Items.Clear, Mode=OneTime}">
+                        <PathIcon Data="{StaticResource delete_regular}" />
+                    </Button>
+                </StackPanel>
+            </Border>
 
             <ListBox Background="Transparent"
                      ItemTemplate="{StaticResource SubscriptionItemViewModelListItem}"
                      Grid.Row="1"
-                     SelectedItem="{Binding Items.SelectedItem}"
-                     ItemsSource="{Binding Items.Collection}"
-                     Grid.Column="0"
+                     SelectedItem="{CompiledBinding Items.SelectedItem, Mode=TwoWay}"
+                     ItemsSource="{CompiledBinding Items.Collection, Mode=OneWay}"
                      x:Name="PART_Items" />
         </Grid>
 
         <!-- The splitter -->
-        <GridSplitter Grid.Column="1"
-                      Width="2" />
+        <GridSplitter Grid.Column="1" />
 
-        <!-- The selected item. -->
-        <subscriptions:SubscriptionItemView Margin="10"
-                                            Grid.Column="2"
-                                            DataContext="{Binding ElementName=PART_Items, Path=SelectedItem}" />
+        <!-- The selected item -->
+        <Grid Grid.Column="2"
+              Background="{DynamicResource AppBackgroundBrush}">
+            <Border Classes="empty_state_card"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Margin="24"
+                    IsVisible="{Binding ElementName=PART_Items, Path=SelectedItem, Converter={x:Static ObjectConverters.IsNull}, Mode=OneWay}">
+                <StackPanel Spacing="8"
+                            HorizontalAlignment="Center">
+                    <PathIcon Data="{StaticResource add_square_regular}"
+                              Width="24"
+                              Height="24"
+                              Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                              HorizontalAlignment="Center" />
+                    <TextBlock Text="No subscription selected"
+                               FontSize="16"
+                               FontWeight="SemiBold"
+                               HorizontalAlignment="Center" />
+                    <TextBlock Text="Select a subscription on the left or create a new one to subscribe to MQTT topic filters."
+                               Classes="form_hint"
+                               FontSize="12.5"
+                               TextAlignment="Center" />
+                </StackPanel>
+            </Border>
+
+            <ContentPresenter Margin="10"
+                              Content="{Binding ElementName=PART_Items, Path=SelectedItem, Mode=OneWay}" />
+        </Grid>
     </Grid>
 
 </UserControl>

@@ -7,6 +7,7 @@ using mqttMultimeter.Pages.Subscriptions;
 using MQTTnet;
 using MQTTnet.Diagnostics.Logger;
 using MQTTnet.Diagnostics.PacketInspection;
+using MQTTnet.Protocol;
 
 namespace mqttMultimeter.Services.Mqtt;
 
@@ -40,6 +41,8 @@ public interface IMqttClientService
 
     int MaxUiItems { get; }
 
+    bool IsSysTopicIsolationEnabled { get; set; }
+
     Task<MqttClientConnectResult> Connect(ConnectionItemViewModel item);
 
     Task Disconnect();
@@ -50,7 +53,14 @@ public interface IMqttClientService
 
     Task<MqttClientSubscribeResult> Subscribe(SubscriptionItemViewModel subscriptionItem);
 
+    Task<MqttClientSubscribeResult> Subscribe(
+        string topicFilter,
+        MqttQualityOfServiceLevel qualityOfServiceLevel = MqttQualityOfServiceLevel.AtMostOnce,
+        CancellationToken cancellationToken = default);
+
     Task<MqttClientUnsubscribeResult> Unsubscribe(SubscriptionItemViewModel subscriptionItem);
+
+    Task<MqttClientUnsubscribeResult> Unsubscribe(string topicFilter, CancellationToken cancellationToken = default);
 
     void StartInspectingPackets();
 

@@ -6,7 +6,7 @@
   <summary>A Cross-platform MQTT Desktop Client and Debugger</summary>
 
   <metadata_license>MIT</metadata_license>
-  <project_license>MIT</project_license>
+  <project_license>MIT AND EPL-2.0</project_license>
 
   <developer_name>Christian Kratky</developer_name>
 

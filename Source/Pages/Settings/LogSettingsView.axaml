@@ -19,8 +19,8 @@
                 <ComboBox Grid.Column="1"
                           Width="150"
                           VerticalAlignment="Center"
-                          ItemsSource="{CompiledBinding Levels}"
-                          SelectedItem="{CompiledBinding SelectedLevel}" />
+                          ItemsSource="{CompiledBinding Levels, Mode=OneTime}"
+                          SelectedItem="{CompiledBinding SelectedLevel, Mode=TwoWay}" />
             </Grid>
         </Border>
 
@@ -31,7 +31,7 @@
                             Margin="0,0,20,0">
                     <TextBlock Text="Write the log to a file"
                                Classes="settings_card_title" />
-                    <TextBlock Text="{CompiledBinding FileStatus}"
+                    <TextBlock Text="{CompiledBinding FileStatus, Mode=OneWay}"
                                Classes="settings_card_description" />
                 </StackPanel>
 
@@ -39,11 +39,11 @@
                               VerticalAlignment="Center"
                               OnContent="On"
                               OffContent="Off"
-                              IsChecked="{CompiledBinding IsFileEnabled}" />
+                              IsChecked="{CompiledBinding IsFileEnabled, Mode=TwoWay}" />
             </Grid>
         </Border>
 
-        <Button Command="{CompiledBinding ApplyCommand}"
+        <Button Command="{CompiledBinding ApplyCommand, Mode=OneTime}"
                 Classes="accent"
                 Content="Apply" />
     </StackPanel>

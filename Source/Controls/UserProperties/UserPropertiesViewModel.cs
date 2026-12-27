@@ -7,11 +7,24 @@ namespace mqttMultimeter.Controls;
 
 public class UserPropertiesViewModel : BaseViewModel
 {
+    public UserPropertiesViewModel()
+    {
+        Items.CollectionChanged += (_, _) =>
+        {
+            this.RaisePropertyChanged(nameof(HasItems));
+            this.RaisePropertyChanged(nameof(CountBadgeText));
+        };
+    }
+
     public bool IsReadOnly
     {
         get;
         set => this.RaiseAndSetIfChanged(ref field, value);
     }
+
+    public bool HasItems => Items.Count > 0;
+
+    public string CountBadgeText => $"{Items.Count} {(Items.Count == 1 ? "property" : "properties")}";
 
     public ObservableCollection<UserPropertyViewModel> Items { get; } = [];
 
