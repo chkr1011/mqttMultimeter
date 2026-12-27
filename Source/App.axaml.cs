@@ -34,7 +34,7 @@ using ViewLocator = mqttMultimeter.Common.ViewLocator;
 
 namespace mqttMultimeter;
 
-public sealed class App : Application
+public sealed class App : Application, IAsyncDisposable
 {
     static readonly TimeSpan MinimumSplashDuration = TimeSpan.FromSeconds(1);
 
@@ -70,6 +70,15 @@ public sealed class App : Application
 
         var viewLocator = new ViewLocator();
         DataTemplates.Add(viewLocator);
+    }
+
+    /// <summary>
+    /// Disposes every service that the container has created. Called once the UI loop has ended,
+    /// however the app was closed.
+    /// </summary>
+    public ValueTask DisposeAsync()
+    {
+        return _serviceProvider?.DisposeAsync() ?? ValueTask.CompletedTask;
     }
 
     public override void Initialize()
@@ -190,7 +199,8 @@ public sealed class App : Application
             .AddSingleton<InfoPageViewModel>()
             .AddSingleton<MainViewModel>()
             .AddTransient(typeof(ILogger<>), typeof(Logger<>))
-            .AddSingleton(_loggerFactory)
+            // The container only disposes what it creates itself, which includes the result of a factory.
+            .AddSingleton<ILoggerFactory>(_ => _loggerFactory)
             .BuildServiceProvider();
 
         _stateService = _serviceProvider.GetRequiredService<IStateService>();
@@ -220,7 +230,6 @@ public sealed class App : Application
 
             if (cancellationToken.IsCancellationRequested)
             {
-                _serviceProvider?.Dispose();
                 return;
             }
 
@@ -235,7 +244,6 @@ public sealed class App : Application
             };
 
             desktop.MainWindow = mainWindow;
-            desktop.Exit += (_, _) => _serviceProvider?.Dispose();
 
             mainWindow.Show();
             markClosingByApp();
@@ -245,12 +253,11 @@ public sealed class App : Application
         }
         catch (OperationCanceledException)
         {
-            _serviceProvider?.Dispose();
+            // The splash window was closed, so the app is closing.
         }
         catch (Exception exception)
         {
             _logger.LogError(exception, "Failed to initialize application");
-            _serviceProvider?.Dispose();
             markClosingByApp();
             splashWindow.Close();
         }

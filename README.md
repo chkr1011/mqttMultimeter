@@ -32,6 +32,14 @@ The protocol implementation is based on the _MQTTnet_ project. The application u
 | macOS           |     |  x  |     |   x   |
 | Raspberry Pi OS |     |     |  x  |   x   |
 
+## Installation
+
+Download the file for your system from the [releases](https://github.com/chkr1011/mqttMultimeter/releases).
+
+* **Windows**: extract the zip file and start `mqttMultimeter.exe`.
+* **Linux**: extract the zip file, run `chmod +x mqttMultimeter` once and start `./mqttMultimeter`.
+* **macOS**: open the `.dmg` file and drag the app to _Applications_. The app is not notarized, so macOS blocks the first start. Allow it in _System Settings > Privacy & Security > Open Anyway_.
+
 ## Supported MQTT versions
 
 * 5.0.0

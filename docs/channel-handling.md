@@ -419,10 +419,17 @@ On **Connect**:
 4. Each subscriber builds its pipeline and stores the subscription in a `CompositeDisposable`.
 
 On **Disconnect**:
-1. `StopReactiveStreams()` calls `OnCompleted()` + `Dispose()` on subjects.
-2. Session events (`MessageStreamDisconnected`, etc.) fire.
-3. Each subscriber disposes its `CompositeDisposable`.
-4. `StopChannelProcessingAsync()` cancels consumer tasks and completes channels.
+1. The message channel is completed. Without dropping on overload, the disconnect could otherwise
+   wait forever for a handler that is blocked on a full channel whose consumer has failed.
+2. The client sends the DISCONNECT. The consumer tasks still run, because canceling them first
+   made the broker miss the DISCONNECT in some cases.
+3. `StopReactiveStreams()` calls `OnCompleted()` + `Dispose()` on subjects.
+4. Session events (`MessageStreamDisconnected`, etc.) fire.
+5. Each subscriber disposes its `CompositeDisposable`.
+6. `StopChannelProcessingAsync()` cancels consumer tasks and completes channels.
+
+On **closing the app** the container calls `MqttClientService.DisposeAsync()`. It does the same
+without steps 3 to 5, because the pages are closing as well.
 
 ### Why .Select() before .Buffer()
 
