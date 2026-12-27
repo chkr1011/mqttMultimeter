@@ -1,0 +1,473 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:common="clr-namespace:mqttMultimeter.Common"
+             xmlns:connection="clr-namespace:mqttMultimeter.Pages.Connection"
+             xmlns:controls="clr-namespace:mqttMultimeter.Controls"
+             xmlns:tls="clr-namespace:mqttMultimeter.Services.Mqtt.Tls"
+             x:Class="mqttMultimeter.Pages.Connection.TlsCertificatesSectionView"
+             x:DataType="connection:ConnectionItemViewModel">
+
+    <Expander Header="TLS &amp; CERTIFICATES">
+        <StackPanel Spacing="12">
+            <!-- TLS Overrides & Certificate Pinning -->
+            <controls:AutoGrid ColumnDefinitions="Auto,*,16,Auto,*">
+                <Label Grid.Column="0"
+                       controls:AutoGrid.IsNextRow="True"
+                       Classes="caption"
+                       Content="SNI Override (TargetHost)" />
+                <TextBox Grid.Column="1"
+                         Classes="value code_text"
+                         PlaceholderText="Optional (defaults to broker host)"
+                         Text="{CompiledBinding ServerOptions.SniTargetHost, Mode=TwoWay}" />
+
+                <Label Grid.Column="3"
+                       Classes="caption"
+                       Content="ALPN Protocols" />
+                <TextBox Grid.Column="4"
+                         Classes="value code_text"
+                         PlaceholderText="Optional, e.g. mqtt or x-amzn-mqtt-ca (empty omits ALPN)"
+                         Text="{CompiledBinding ServerOptions.AlpnProtocols, Mode=TwoWay}" />
+
+                <Label Grid.Column="0"
+                       controls:AutoGrid.IsNextRow="True"
+                       Classes="caption"
+                       Content="SHA-256 Certificate Pin" />
+                <Grid Grid.Column="1"
+                      Grid.ColumnSpan="4"
+                      ColumnDefinitions="*,Auto">
+                    <TextBox Grid.Column="0"
+                             Classes="value code_text"
+                             PlaceholderText="Optional SHA-256 fingerprint (AA:BB:CC:...) to pin broker leaf certificate"
+                             Text="{CompiledBinding ServerOptions.PinnedCertificateSha256, Mode=TwoWay}" />
+                    <Button Grid.Column="1"
+                            Margin="8,0,0,0"
+                            Padding="10,5"
+                            MinWidth="0"
+                            Command="{CompiledBinding InspectTls, Mode=OneTime}"
+                            ToolTip.Tip="Connect over TLS and inspect the broker's certificate chain, negotiated TLS version, cipher suite, and validation status">
+                        <StackPanel Orientation="Horizontal"
+                                    Spacing="6">
+                            <PathIcon Data="{StaticResource stethoscope_regular}"
+                                      Width="14"
+                                      Height="14" />
+                            <TextBlock Text="Inspect Broker TLS"
+                                       FontSize="12" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+            </controls:AutoGrid>
+
+            <!-- Interactive TLS Diagnostics Result Panel -->
+            <Border Classes="section_card"
+                    IsVisible="{CompiledBinding TlsInspection.HasReport, Mode=OneWay}">
+                <StackPanel Spacing="8">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <WrapPanel Grid.Column="0"
+                                   Orientation="Horizontal"
+                                   ItemSpacing="8"
+                                   LineSpacing="4"
+                                   VerticalAlignment="Center">
+                            <TextBlock Text="BROKER TLS DIAGNOSTICS"
+                                       Classes="section_title"
+                                       Margin="0" />
+                            <Border Classes="badge"
+                                    Classes.badge_success="{CompiledBinding TlsInspection.ValidationPassed, Mode=OneWay}"
+                                    Classes.badge_error="{CompiledBinding !TlsInspection.ValidationPassed, Mode=OneWay}">
+                                <TextBlock Text="{CompiledBinding TlsInspection.ValidationStatusBadge, Mode=OneWay}" />
+                            </Border>
+                            <Border Classes="badge badge_info">
+                                <TextBlock Text="{CompiledBinding TlsInspection.NegotiatedProtocol, Mode=OneWay}" />
+                            </Border>
+                            <Border Classes="badge badge_muted">
+                                <TextBlock Text="{CompiledBinding TlsInspection.NegotiatedCipherSuite, Mode=OneWay}" />
+                            </Border>
+                        </WrapPanel>
+
+                        <StackPanel Grid.Column="1"
+                                    Orientation="Horizontal"
+                                    Spacing="6">
+                            <Button Padding="10,4"
+                                    MinWidth="0"
+                                    Classes="accent"
+                                    IsVisible="{CompiledBinding TlsInspection.CanPinLeafCertificate, Mode=OneWay}"
+                                    Command="{CompiledBinding PinInspectedCertificate, Mode=OneTime}"
+                                    ToolTip.Tip="Copy the broker leaf certificate's SHA-256 fingerprint into the Pin field">
+                                <TextBlock Text="Pin Leaf Certificate"
+                                           FontSize="11.5" />
+                            </Button>
+                            <Button Padding="8,4"
+                                    MinWidth="0"
+                                    Command="{CompiledBinding ClearTlsInspection, Mode=OneTime}">
+                                <TextBlock Text="Dismiss"
+                                           FontSize="11.5" />
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid ColumnDefinitions="Auto,*,16,Auto,*"
+                          RowDefinitions="Auto,Auto">
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Endpoint" Classes="response_field_label" />
+                        <SelectableTextBlock Grid.Row="0" Grid.Column="1" Text="{CompiledBinding TlsInspection.EndpointDisplay, Mode=OneWay}" Classes="response_field_value" />
+                        <TextBlock Grid.Row="0" Grid.Column="3" Text="SNI / ALPN" Classes="response_field_label" />
+                        <SelectableTextBlock Grid.Row="0" Grid.Column="4" Classes="response_field_value">
+                            <Run Text="{CompiledBinding TlsInspection.EffectiveSniDisplay, Mode=OneWay}" />
+                            <Run Text=" · ALPN: " />
+                            <Run Text="{CompiledBinding TlsInspection.NegotiatedAlpn, Mode=OneWay}" />
+                        </SelectableTextBlock>
+                    </Grid>
+
+                    <!-- Validation Errors -->
+                    <ItemsControl ItemsSource="{CompiledBinding TlsInspection.ValidationErrors, Mode=OneWay}"
+                                  IsVisible="{CompiledBinding TlsInspection.HasValidationErrors, Mode=OneWay}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <Border Classes="status_banner status_banner_warning"
+                                        Margin="0,2">
+                                    <TextBlock Text="{CompiledBinding ., Mode=OneWay}"
+                                               TextWrapping="Wrap"
+                                               FontSize="11.5" />
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <!-- Broker Certificate Chain -->
+                    <ItemsControl ItemsSource="{CompiledBinding TlsInspection.CertificateChain, Mode=OneWay}"
+                                  IsVisible="{CompiledBinding TlsInspection.HasCertificateChain, Mode=OneWay}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="tls:TlsCertificateChainEntry">
+                                <Border Margin="0,3"
+                                        Padding="10,8"
+                                        CornerRadius="6"
+                                        BorderThickness="1"
+                                        BorderBrush="{DynamicResource AppDividerBrush}"
+                                        Background="{DynamicResource AppBackgroundBrush}">
+                                    <StackPanel Spacing="3">
+                                        <WrapPanel Orientation="Horizontal" ItemSpacing="8">
+                                            <Border Classes="badge badge_info">
+                                                <TextBlock Text="{CompiledBinding Role, Mode=OneWay}" />
+                                            </Border>
+                                            <Border Classes="badge badge_muted">
+                                                <TextBlock Text="{CompiledBinding KeyAlgorithm, Mode=OneWay}" />
+                                            </Border>
+                                            <Border Classes="badge badge_error"
+                                                    IsVisible="{CompiledBinding IsExpired, Mode=OneWay}">
+                                                <TextBlock Text="EXPIRED" />
+                                            </Border>
+                                        </WrapPanel>
+                                        <SelectableTextBlock FontSize="11.5" TextWrapping="Wrap">
+                                            <Run Text="Subject: " FontWeight="SemiBold" />
+                                            <Run Text="{CompiledBinding Subject, Mode=OneWay}" />
+                                        </SelectableTextBlock>
+                                        <SelectableTextBlock FontSize="11.5" TextWrapping="Wrap">
+                                            <Run Text="Issuer: " FontWeight="SemiBold" />
+                                            <Run Text="{CompiledBinding Issuer, Mode=OneWay}" />
+                                        </SelectableTextBlock>
+                                        <SelectableTextBlock FontSize="11.5" TextWrapping="Wrap">
+                                            <Run Text="SANs: " FontWeight="SemiBold" />
+                                            <Run Text="{CompiledBinding SubjectAlternativeNamesDisplay, Mode=OneWay}" />
+                                        </SelectableTextBlock>
+                                        <SelectableTextBlock FontSize="11.5" TextWrapping="Wrap">
+                                            <Run Text="Valid: " FontWeight="SemiBold" />
+                                            <Run Text="{CompiledBinding ValidityDisplay, Mode=OneWay}" />
+                                            <Run Text=" · Status: " FontWeight="SemiBold" />
+                                            <Run Text="{CompiledBinding StatusDisplay, Mode=OneWay}" />
+                                        </SelectableTextBlock>
+                                        <SelectableTextBlock FontSize="11" Classes="code_text" TextWrapping="Wrap">
+                                            <Run Text="SHA-256: " FontWeight="SemiBold" />
+                                            <Run Text="{CompiledBinding Sha256Fingerprint, Mode=OneWay}" />
+                                        </SelectableTextBlock>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <!-- Multiple Client Certificates & Certificate Chains (mTLS) -->
+            <Border Classes="section_card">
+                <StackPanel Spacing="8">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <TextBlock Text="CLIENT CERTIFICATES &amp; CHAINS (mTLS)"
+                                       Classes="section_title"
+                                       Margin="0" />
+                            <Border Classes="badge badge_muted"
+                                    IsVisible="{CompiledBinding AuthenticationOptions.HasClientCertificates, Mode=OneWay}">
+                                <TextBlock Text="{CompiledBinding AuthenticationOptions.ClientCertificatesCount, StringFormat={}{0} configured, Mode=OneWay}" />
+                            </Border>
+                        </StackPanel>
+                        <Button Grid.Column="1"
+                                Padding="10,4"
+                                MinWidth="0"
+                                Command="{CompiledBinding AddClientCertificate, Mode=OneTime}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <PathIcon Data="{StaticResource add_square_regular}" Width="14" Height="14" />
+                                <TextBlock Text="Add Client Certificate" FontSize="11.5" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+
+                    <TextBlock Classes="form_hint"
+                               IsVisible="{CompiledBinding !AuthenticationOptions.HasClientCertificates, Mode=OneWay}"
+                               Text="Add one or more client certificates (PEM cert/chain + private key, PKCS#12 .pfx/.p12 bundle, inline PEM paste, or OS Certificate Store). When multiple certificates are configured, the best matching certificate is selected automatically based on the broker's acceptable issuers." />
+
+                    <ItemsControl ItemsSource="{CompiledBinding AuthenticationOptions.ClientCertificates, Mode=OneWay}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="connection:ClientCertificateItemViewModel">
+                                <Border Margin="0,4"
+                                        Padding="10,8"
+                                        CornerRadius="6"
+                                        BorderThickness="1"
+                                        BorderBrush="{DynamicResource AppDividerBrush}"
+                                        Background="{DynamicResource AppBackgroundBrush}">
+                                    <StackPanel Spacing="8">
+                                        <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                                            <CheckBox Grid.Column="0"
+                                                      IsChecked="{CompiledBinding IsEnabled, Mode=TwoWay}"
+                                                      Margin="0,0,8,0"
+                                                      ToolTip.Tip="Enable or disable this client certificate" />
+                                            <TextBox Grid.Column="1"
+                                                     Classes="value"
+                                                     Margin="0,0,8,0"
+                                                     PlaceholderText="Certificate label"
+                                                     Text="{CompiledBinding DisplayName, Mode=TwoWay}" />
+                                            <ComboBox Grid.Column="2"
+                                                      Classes="value"
+                                                      Margin="0,0,8,0"
+                                                      ItemsSource="{CompiledBinding SourceTypes, Mode=OneWay}"
+                                                      SelectedItem="{CompiledBinding SelectedSourceType, Mode=TwoWay}">
+                                                <ComboBox.ItemTemplate>
+                                                    <DataTemplate x:DataType="common:EnumViewModel">
+                                                        <TextBlock Text="{CompiledBinding DisplayValue, Mode=OneWay}" />
+                                                    </DataTemplate>
+                                                </ComboBox.ItemTemplate>
+                                            </ComboBox>
+                                            <Button Grid.Column="3"
+                                                    Padding="8,5"
+                                                    MinWidth="0"
+                                                    Click="OnRemoveClientCertificate"
+                                                    ToolTip.Tip="Remove client certificate">
+                                                <PathIcon Data="{StaticResource delete_regular}" Width="13" Height="13" />
+                                            </Button>
+                                        </Grid>
+
+                                        <!-- PKCS#12 File Mode -->
+                                        <controls:AutoGrid ColumnDefinitions="Auto,*"
+                                                           IsVisible="{CompiledBinding IsPkcs12Mode, Mode=OneWay}">
+                                            <Label Grid.Column="0" controls:AutoGrid.IsNextRow="True" Classes="caption" Content="PKCS#12 Bundle" />
+                                            <controls:CertificatePicker Grid.Column="1"
+                                                                        PlaceholderText="Select .pfx / .p12 certificate bundle"
+                                                                        Path="{CompiledBinding CertificatePath, Mode=TwoWay}" />
+                                        </controls:AutoGrid>
+
+                                        <!-- PEM Files Mode -->
+                                        <controls:AutoGrid ColumnDefinitions="Auto,*"
+                                                           IsVisible="{CompiledBinding IsPemFileMode, Mode=OneWay}">
+                                            <Label Grid.Column="0" controls:AutoGrid.IsNextRow="True" Classes="caption" Content="Certificate / Chain" />
+                                            <controls:CertificatePicker Grid.Column="1"
+                                                                        PlaceholderText="Select .pem / .crt leaf or full chain file"
+                                                                        Path="{CompiledBinding CertificatePath, Mode=TwoWay}" />
+
+                                            <Label Grid.Column="0" controls:AutoGrid.IsNextRow="True" Classes="caption" Content="Private Key" />
+                                            <controls:CertificatePicker Grid.Column="1"
+                                                                        PlaceholderText="Select .key / .pem private key (optional if bundled)"
+                                                                        Path="{CompiledBinding PrivateKeyPath, Mode=TwoWay}" />
+                                        </controls:AutoGrid>
+
+                                        <!-- Inline PEM Mode -->
+                                        <StackPanel Spacing="6"
+                                                    IsVisible="{CompiledBinding IsPemInlineMode, Mode=OneWay}">
+                                            <TextBlock Text="Certificate / Full Chain PEM (paste one or more -----BEGIN CERTIFICATE----- blocks)"
+                                                       Classes="form_hint" />
+                                            <TextBox Classes="code_text"
+                                                     AcceptsReturn="True"
+                                                     TextWrapping="Wrap"
+                                                     MinHeight="72"
+                                                     MaxHeight="140"
+                                                     PlaceholderText="-----BEGIN CERTIFICATE-----&#x0a;...&#x0a;-----END CERTIFICATE-----"
+                                                     Text="{CompiledBinding CertificatePem, Mode=TwoWay}" />
+
+                                            <TextBlock Text="Private Key PEM (never written to plaintext JSON; stored only in OS credential store if Save is checked)"
+                                                       Classes="form_hint" />
+                                            <TextBox Classes="code_text"
+                                                     AcceptsReturn="True"
+                                                     TextWrapping="Wrap"
+                                                     MinHeight="64"
+                                                     MaxHeight="120"
+                                                     PlaceholderText="-----BEGIN PRIVATE KEY-----&#x0a;...&#x0a;-----END PRIVATE KEY-----"
+                                                     Text="{CompiledBinding PrivateKeyPem, Mode=TwoWay}" />
+                                        </StackPanel>
+
+                                        <!-- OS Certificate Store Mode -->
+                                        <StackPanel Spacing="6"
+                                                    IsVisible="{CompiledBinding IsOsStoreMode, Mode=OneWay}">
+                                            <Grid ColumnDefinitions="Auto,Auto,*,Auto">
+                                                <ComboBox Grid.Column="0"
+                                                          Classes="value"
+                                                          Margin="0,0,8,0"
+                                                          ItemsSource="{CompiledBinding StoreLocations, Mode=OneWay}"
+                                                          SelectedItem="{CompiledBinding SelectedStoreLocation, Mode=TwoWay}">
+                                                    <ComboBox.ItemTemplate>
+                                                        <DataTemplate x:DataType="common:EnumViewModel">
+                                                            <TextBlock Text="{CompiledBinding DisplayValue, Mode=OneWay}" />
+                                                        </DataTemplate>
+                                                    </ComboBox.ItemTemplate>
+                                                </ComboBox>
+                                                <Button Grid.Column="1"
+                                                        Margin="0,0,8,0"
+                                                        Padding="10,5"
+                                                        MinWidth="0"
+                                                        Click="OnRefreshOsStoreCertificates">
+                                                    <TextBlock Text="Load Store" FontSize="12" />
+                                                </Button>
+                                                <ComboBox Grid.Column="2"
+                                                          Classes="value"
+                                                          PlaceholderText="Select installed client certificate…"
+                                                          ItemsSource="{CompiledBinding AvailableStoreCertificates, Mode=OneWay}"
+                                                          SelectedItem="{CompiledBinding SelectedStoreCertificate, Mode=TwoWay}">
+                                                    <ComboBox.ItemTemplate>
+                                                        <DataTemplate x:DataType="tls:OsStoreCertificateSummary">
+                                                            <TextBlock Text="{CompiledBinding DisplayLabel, Mode=OneWay}" />
+                                                        </DataTemplate>
+                                                    </ComboBox.ItemTemplate>
+                                                </ComboBox>
+                                            </Grid>
+
+                                            <controls:AutoGrid ColumnDefinitions="Auto,*">
+                                                <Label Grid.Column="0" controls:AutoGrid.IsNextRow="True" Classes="caption" Content="Thumbprint" />
+                                                <TextBox Grid.Column="1"
+                                                         Classes="value code_text"
+                                                         PlaceholderText="SHA-1 or SHA-256 thumbprint"
+                                                         Text="{CompiledBinding StoreThumbprint, Mode=TwoWay}" />
+                                            </controls:AutoGrid>
+                                        </StackPanel>
+
+                                        <!-- Optional Extra Intermediate Chain File & Passphrase -->
+                                        <controls:AutoGrid ColumnDefinitions="Auto,*,16,Auto,*">
+                                            <Label Grid.Column="0"
+                                                   controls:AutoGrid.IsNextRow="True"
+                                                   Classes="caption"
+                                                   IsVisible="{CompiledBinding IsChainFileVisible, Mode=OneWay}"
+                                                   Content="Extra Chain File" />
+                                            <controls:CertificatePicker Grid.Column="1"
+                                                                        IsVisible="{CompiledBinding IsChainFileVisible, Mode=OneWay}"
+                                                                        PlaceholderText="Optional intermediate CA chain (.pem)"
+                                                                        Path="{CompiledBinding ChainPath, Mode=TwoWay}" />
+
+                                            <Label Grid.Column="3"
+                                                   Classes="caption"
+                                                   IsVisible="{CompiledBinding IsPasswordVisible, Mode=OneWay}"
+                                                   Content="Passphrase" />
+                                            <TextBox Grid.Column="4"
+                                                     Classes="value revealPasswordButton"
+                                                     PasswordChar="•"
+                                                     IsVisible="{CompiledBinding IsPasswordVisible, Mode=OneWay}"
+                                                     PlaceholderText="Optional password or ${ENV_VAR}"
+                                                     Text="{CompiledBinding Password, Mode=TwoWay}" />
+
+                                            <CheckBox Grid.Column="4"
+                                                      controls:AutoGrid.IsNextRow="True"
+                                                      Margin="0,2,0,0"
+                                                      Content="Save passphrase / inline key in OS store"
+                                                      IsVisible="{CompiledBinding IsPasswordVisible, Mode=OneWay}"
+                                                      IsChecked="{CompiledBinding SavePassword, Mode=TwoWay}" />
+                                        </controls:AutoGrid>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <!-- Custom CA Certificates & CA Chains -->
+            <Border Classes="section_card">
+                <StackPanel Spacing="8">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <TextBlock Text="CUSTOM CA CERTIFICATES &amp; TRUST CHAINS"
+                                       Classes="section_title"
+                                       Margin="0" />
+                            <Border Classes="badge badge_muted"
+                                    IsVisible="{CompiledBinding AuthenticationOptions.HasCaCertificates, Mode=OneWay}">
+                                <TextBlock Text="{CompiledBinding AuthenticationOptions.CaCertificatesCount, StringFormat={}{0} configured, Mode=OneWay}" />
+                            </Border>
+                        </StackPanel>
+                        <Button Grid.Column="1"
+                                Padding="10,4"
+                                MinWidth="0"
+                                Command="{CompiledBinding AddCaCertificate, Mode=OneTime}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <PathIcon Data="{StaticResource add_square_regular}" Width="14" Height="14" />
+                                <TextBlock Text="Add CA Certificate / Chain" FontSize="11.5" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+
+                    <TextBlock Classes="form_hint"
+                               IsVisible="{CompiledBinding !AuthenticationOptions.HasCaCertificates, Mode=OneWay}"
+                               Text="Validate private or self-signed broker certificates using custom Root/Intermediate CA files (.pem, .crt, .cer) or inline PEM bundles without disabling certificate validation globally." />
+
+                    <ItemsControl ItemsSource="{CompiledBinding AuthenticationOptions.CaCertificates, Mode=OneWay}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="connection:CaCertificateItemViewModel">
+                                <Border Margin="0,4"
+                                        Padding="10,8"
+                                        CornerRadius="6"
+                                        BorderThickness="1"
+                                        BorderBrush="{DynamicResource AppDividerBrush}"
+                                        Background="{DynamicResource AppBackgroundBrush}">
+                                    <StackPanel Spacing="8">
+                                        <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                                            <CheckBox Grid.Column="0"
+                                                      IsChecked="{CompiledBinding IsEnabled, Mode=TwoWay}"
+                                                      Margin="0,0,8,0" />
+                                            <TextBox Grid.Column="1"
+                                                     Classes="value"
+                                                     Margin="0,0,8,0"
+                                                     PlaceholderText="CA chain label"
+                                                     Text="{CompiledBinding DisplayName, Mode=TwoWay}" />
+                                            <ComboBox Grid.Column="2"
+                                                      Classes="value"
+                                                      Margin="0,0,8,0"
+                                                      ItemsSource="{CompiledBinding SourceTypes, Mode=OneWay}"
+                                                      SelectedItem="{CompiledBinding SelectedSourceType, Mode=TwoWay}">
+                                                <ComboBox.ItemTemplate>
+                                                    <DataTemplate x:DataType="common:EnumViewModel">
+                                                        <TextBlock Text="{CompiledBinding DisplayValue, Mode=OneWay}" />
+                                                    </DataTemplate>
+                                                </ComboBox.ItemTemplate>
+                                            </ComboBox>
+                                            <Button Grid.Column="3"
+                                                    Padding="8,5"
+                                                    MinWidth="0"
+                                                    Click="OnRemoveCaCertificate"
+                                                    ToolTip.Tip="Remove CA certificate">
+                                                <PathIcon Data="{StaticResource delete_regular}" Width="13" Height="13" />
+                                            </Button>
+                                        </Grid>
+
+                                        <controls:CertificatePicker IsVisible="{CompiledBinding IsFileMode, Mode=OneWay}"
+                                                                    PlaceholderText="Select CA certificate or full CA chain (.pem / .crt / .cer)"
+                                                                    Path="{CompiledBinding FilePath, Mode=TwoWay}" />
+
+                                        <TextBox IsVisible="{CompiledBinding IsInlinePemMode, Mode=OneWay}"
+                                                 Classes="code_text"
+                                                 AcceptsReturn="True"
+                                                 TextWrapping="Wrap"
+                                                 MinHeight="72"
+                                                 MaxHeight="140"
+                                                 PlaceholderText="-----BEGIN CERTIFICATE-----&#x0a;...&#x0a;-----END CERTIFICATE-----"
+                                                 Text="{CompiledBinding PemContent, Mode=TwoWay}" />
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </Expander>
+</UserControl>

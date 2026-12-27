@@ -28,6 +28,17 @@
                 <Border Classes="badge badge_muted">
                     <TextBlock Text="{CompiledBinding SelectedPacket.Length, FallbackValue=0, StringFormat={}{0} bytes, Mode=OneWay}" />
                 </Border>
+
+                <Border Classes="badge badge_info"
+                        IsVisible="{CompiledBinding SelectedPacket.HasAuthSummary, FallbackValue=False, Mode=OneWay}">
+                    <TextBlock Text="{CompiledBinding SelectedPacket.AuthSummary, FallbackValue='', Mode=OneWay}" />
+                </Border>
+
+                <Border Classes="badge badge_warning"
+                        IsVisible="{CompiledBinding SelectedPacket.WasMasked, FallbackValue=False, Mode=OneWay}"
+                        ToolTip.Tip="Sensitive credentials were masked in this captured packet">
+                    <TextBlock Text="Masked" />
+                </Border>
             </WrapPanel>
         </Border>
 

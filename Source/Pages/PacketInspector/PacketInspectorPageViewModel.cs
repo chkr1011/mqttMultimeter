@@ -27,6 +27,12 @@ public sealed class PacketInspectorPageViewModel : StreamRecordingPageViewModelB
 
     public bool HasSelectedPacket => SelectedPacket is not null;
 
+    public bool MaskSensitiveCredentials
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = true;
+
     public ReadOnlyObservableCollection<PacketViewModel> Packets { get; }
 
     public PacketViewModel? SelectedPacket
@@ -70,14 +76,22 @@ public sealed class PacketInspectorPageViewModel : StreamRecordingPageViewModelB
         base.ClearItems();
     }
 
-    PacketViewModel MapPacket(InspectMqttPacketEventArgs args) => new()
+    PacketViewModel MapPacket(InspectMqttPacketEventArgs args)
     {
-        Number = Interlocked.Increment(ref _number) - 1,
-        Type = PacketControlTypeFormatter.Format(args.Buffer),
-        Data = args.Buffer,
-        Length = args.Buffer.Length,
-        IsInbound = args.Direction == MqttPacketFlowDirection.Inbound
-    };
+        var rawBuffer = args.Buffer ?? [];
+        var processed = MqttPacketAuthMasker.Process(rawBuffer, MaskSensitiveCredentials);
+
+        return new PacketViewModel
+        {
+            Number = Interlocked.Increment(ref _number) - 1,
+            Type = PacketControlTypeFormatter.Format(rawBuffer),
+            Data = processed.Buffer,
+            Length = rawBuffer.Length,
+            IsInbound = args.Direction == MqttPacketFlowDirection.Inbound,
+            AuthSummary = processed.AuthSummary,
+            WasMasked = processed.WasMasked
+        };
+    }
 
     void OnPacketStreamConnected(StreamConnectedEventArgs<InspectMqttPacketEventArgs> args)
     {

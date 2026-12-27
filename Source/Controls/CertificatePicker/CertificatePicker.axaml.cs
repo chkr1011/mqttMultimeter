@@ -13,9 +13,14 @@ public sealed class CertificatePicker : TemplatedControl
     public static readonly StyledProperty<string> PathProperty =
         AvaloniaProperty.Register<CertificatePicker, string>(nameof(Path), string.Empty, defaultBindingMode: BindingMode.TwoWay);
 
-    public static readonly StyledProperty<bool> IsCertificateSelectedProperty = AvaloniaProperty.Register<CertificatePicker, bool>(nameof(IsCertificateSelected));
+    public static readonly StyledProperty<bool> IsCertificateSelectedProperty =
+        AvaloniaProperty.Register<CertificatePicker, bool>(nameof(IsCertificateSelected));
+
+    public static readonly StyledProperty<string> PlaceholderTextProperty =
+        AvaloniaProperty.Register<CertificatePicker, string>(nameof(PlaceholderText), "No certificate selected");
 
     Button? _pickButton;
+    Button? _clearButton;
 
     public bool IsCertificateSelected
     {
@@ -29,6 +34,12 @@ public sealed class CertificatePicker : TemplatedControl
         set => SetValue(PathProperty, value);
     }
 
+    public string PlaceholderText
+    {
+        get => GetValue(PlaceholderTextProperty);
+        set => SetValue(PlaceholderTextProperty, value);
+    }
+
     protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
     {
         base.OnApplyTemplate(e);
@@ -38,10 +49,21 @@ public sealed class CertificatePicker : TemplatedControl
             _pickButton.Click -= OnPickButtonClicked;
         }
 
+        if (_clearButton is not null)
+        {
+            _clearButton.Click -= OnClearButtonClicked;
+        }
+
         _pickButton = e.NameScope.Find<Button>("PART_PickButton");
         if (_pickButton is not null)
         {
             _pickButton.Click += OnPickButtonClicked;
+        }
+
+        _clearButton = e.NameScope.Find<Button>("PART_ClearButton");
+        if (_clearButton is not null)
+        {
+            _clearButton.Click += OnClearButtonClicked;
         }
     }
 
@@ -55,23 +77,35 @@ public sealed class CertificatePicker : TemplatedControl
         }
     }
 
+    void OnClearButtonClicked(object? sender, RoutedEventArgs e)
+    {
+        Path = string.Empty;
+    }
+
     void OnPickButtonClicked(object? sender, RoutedEventArgs e)
     {
         Dispatcher.UIThread.InvokeAsync(async () =>
         {
+            var topLevel = TopLevel.GetTopLevel(this);
+            if (topLevel is null)
+            {
+                return;
+            }
+
             var filePickerOptions = new FilePickerOpenOptions
             {
                 AllowMultiple = false,
                 FileTypeFilter =
                 [
-                    new FilePickerFileType("Certificates")
+                    new FilePickerFileType("Certificates & Keys")
                     {
-                        Patterns = ["*.pem", "*.crt", "*.pfx"]
-                    }
+                        Patterns = ["*.pem", "*.crt", "*.cer", "*.der", "*.pfx", "*.p12", "*.key"]
+                    },
+                    FilePickerFileTypes.All
                 ]
             };
-            
-            var files = await TopLevel.GetTopLevel(this)!.StorageProvider.OpenFilePickerAsync(filePickerOptions);
+
+            var files = await topLevel.StorageProvider.OpenFilePickerAsync(filePickerOptions);
             if (files.Count == 0)
             {
                 return;
