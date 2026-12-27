@@ -3,6 +3,7 @@ using System.Reactive.Subjects;
 using System.Threading.Channels;
 using Avalonia.Threading;
 using Microsoft.Extensions.Logging;
+using mqttMultimeter.Common;
 using mqttMultimeter.Pages.Connection;
 using mqttMultimeter.Pages.Publish;
 using mqttMultimeter.Pages.Subscriptions;
@@ -85,6 +86,8 @@ public class MqttClientService : IMqttClientService
 
     public bool IsSysTopicIsolationEnabled { get; set; }
 
+    internal Func<Action, Task> UiThreadInvoker { get; set; } = UiThreadDispatcher.InvokeAsync;
+
     public async Task<MqttClientConnectResult> Connect(ConnectionItemViewModel item)
     {
         ArgumentNullException.ThrowIfNull(item);
@@ -92,7 +95,7 @@ public class MqttClientService : IMqttClientService
         if (_mqttClient is not null)
         {
             DetachClientHandlers();
-            StopReactiveStreams();
+            await StopReactiveStreamsAsync().ConfigureAwait(false);
             await StopChannelProcessingAsync().ConfigureAwait(false);
 
             try
@@ -144,7 +147,7 @@ public class MqttClientService : IMqttClientService
         }
 
         StartChannelProcessing(item.MessageProcessingOptions);
-        StartReactiveStreams();
+        await StartReactiveStreamsAsync().ConfigureAwait(false);
 
         var keepAliveSeconds = item.SessionOptions.KeepAliveInterval;
         if (result.ServerKeepAlive > 0 && (keepAliveSeconds == 0 || result.ServerKeepAlive < keepAliveSeconds))
@@ -170,7 +173,7 @@ public class MqttClientService : IMqttClientService
         ThrowIfNotConnected();
 
         await _mqttClient!.DisconnectAsync().ConfigureAwait(false);
-        StopReactiveStreams();
+        await StopReactiveStreamsAsync().ConfigureAwait(false);
         await StopChannelProcessingAsync().ConfigureAwait(false);
     }
 
@@ -499,45 +502,51 @@ public class MqttClientService : IMqttClientService
         _logSubject?.OnNext(e);
     }
 
-    void StartReactiveStreams()
+    internal Task StartReactiveStreamsAsync()
     {
-        _messageSubject = new Subject<MqttApplicationMessageReceivedEventArgs>();
-        _messageStream = _messageSubject.Publish().RefCount();
+        return UiThreadInvoker(() =>
+        {
+            _messageSubject = new Subject<MqttApplicationMessageReceivedEventArgs>();
+            _messageStream = _messageSubject.Publish().RefCount();
 
-        _packetSubject = new Subject<InspectMqttPacketEventArgs>();
-        _packetStream = _packetSubject.Publish().RefCount();
+            _packetSubject = new Subject<InspectMqttPacketEventArgs>();
+            _packetStream = _packetSubject.Publish().RefCount();
 
-        _logSubject = new Subject<MqttNetLogMessagePublishedEventArgs>();
-        _logStream = _logSubject.Publish().RefCount();
+            _logSubject = new Subject<MqttNetLogMessagePublishedEventArgs>();
+            _logStream = _logSubject.Publish().RefCount();
 
-        MessageStreamConnected?.Invoke(new StreamConnectedEventArgs<MqttApplicationMessageReceivedEventArgs>(
-            _messageStream, UiBufferWindowMs, MaxUiItems, CounterUpdateIntervalMs));
-        PacketStreamConnected?.Invoke(new StreamConnectedEventArgs<InspectMqttPacketEventArgs>(
-            _packetStream, UiBufferWindowMs, MaxUiItems, CounterUpdateIntervalMs));
-        LogStreamConnected?.Invoke(new StreamConnectedEventArgs<MqttNetLogMessagePublishedEventArgs>(
-            _logStream, UiBufferWindowMs, MaxUiItems, CounterUpdateIntervalMs));
+            MessageStreamConnected?.Invoke(new StreamConnectedEventArgs<MqttApplicationMessageReceivedEventArgs>(
+                _messageStream, UiBufferWindowMs, MaxUiItems, CounterUpdateIntervalMs));
+            PacketStreamConnected?.Invoke(new StreamConnectedEventArgs<InspectMqttPacketEventArgs>(
+                _packetStream, UiBufferWindowMs, MaxUiItems, CounterUpdateIntervalMs));
+            LogStreamConnected?.Invoke(new StreamConnectedEventArgs<MqttNetLogMessagePublishedEventArgs>(
+                _logStream, UiBufferWindowMs, MaxUiItems, CounterUpdateIntervalMs));
+        });
     }
 
-    void StopReactiveStreams()
+    internal Task StopReactiveStreamsAsync()
     {
-        _messageSubject?.OnCompleted();
-        _messageSubject?.Dispose();
-        _messageSubject = null;
-        _messageStream = null;
+        return UiThreadInvoker(() =>
+        {
+            _messageSubject?.OnCompleted();
+            _messageSubject?.Dispose();
+            _messageSubject = null;
+            _messageStream = null;
 
-        _packetSubject?.OnCompleted();
-        _packetSubject?.Dispose();
-        _packetSubject = null;
-        _packetStream = null;
+            _packetSubject?.OnCompleted();
+            _packetSubject?.Dispose();
+            _packetSubject = null;
+            _packetStream = null;
 
-        _logSubject?.OnCompleted();
-        _logSubject?.Dispose();
-        _logSubject = null;
-        _logStream = null;
+            _logSubject?.OnCompleted();
+            _logSubject?.Dispose();
+            _logSubject = null;
+            _logStream = null;
 
-        MessageStreamDisconnected?.Invoke();
-        PacketStreamDisconnected?.Invoke();
-        LogStreamDisconnected?.Invoke();
+            MessageStreamDisconnected?.Invoke();
+            PacketStreamDisconnected?.Invoke();
+            LogStreamDisconnected?.Invoke();
+        });
     }
 
     void DetachClientHandlers()

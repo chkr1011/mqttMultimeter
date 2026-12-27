@@ -17,6 +17,19 @@ internal static class UiThreadDispatcher
         return Dispatcher.UIThread.Invoke(getter);
     }
 
+    public static Task InvokeAsync(Action action)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+
+        if (Application.Current is null || Dispatcher.UIThread.CheckAccess())
+        {
+            action();
+            return Task.CompletedTask;
+        }
+
+        return Dispatcher.UIThread.InvokeAsync(action).GetTask();
+    }
+
     public static Task RunAsync(Func<Task> action)
     {
         ArgumentNullException.ThrowIfNull(action);
