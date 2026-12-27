@@ -4,200 +4,247 @@ on:
   push:
     branches:
       - main
+    paths-ignore:
+      - 'docs/**'
+      - 'Images/**'
+      - 'README.md'
   pull_request:
+    paths-ignore:
+      - 'docs/**'
+      - 'Images/**'
+      - 'README.md'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
 
 jobs:
-  build:
-
-    # windows-latest is required due to some resource stuff.
-    runs-on: windows-latest
+  build-and-test:
+    name: Build & Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
 
     steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
       - name: Setup .NET SDK
-        uses: actions/setup-dotnet@v5
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: '10.0.x'
+          global-json-file: global.json
 
-      - name: Checkout Code
-        uses: actions/checkout@v6
+      - name: Cache NuGet packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', '**/*.csproj') }}
+          restore-keys: |
+            nuget-${{ runner.os }}-
 
-      - name: Determine version
-        id: version
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $now = [DateTimeOffset]::UtcNow
-          $yearMonth = $now.ToString('yyyy.MM', [System.Globalization.CultureInfo]::InvariantCulture)
-          $rawTags = git ls-remote --tags origin "refs/tags/v${yearMonth}.*" "refs/tags/${yearMonth}.*"
-          if ($LASTEXITCODE -ne 0) {
-              throw "git ls-remote failed with exit code $LASTEXITCODE"
-          }
-          $pattern = "refs/tags/v?$([regex]::Escape($yearMonth))\.(\d+)$"
-          $builds = @($rawTags | ForEach-Object {
-              if ($_ -match $pattern) {
-                  [int]$Matches[1]
-              }
-          })
-          $nextBuild = if ($builds.Count -gt 0) { ($builds | Measure-Object -Maximum).Maximum + 1 } else { 0 }
-          $version = "$yearMonth.$nextBuild"
-          $assemblyVersion = "$($now.Year).$($now.Month).$nextBuild.0"
-          Write-Host "Computed version: $version (AssemblyVersion: $assemblyVersion)"
-          "VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
-          "ASSEMBLY_VERSION=$assemblyVersion" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
-
-      - name: Install dependencies
+      - name: Restore dependencies
         run: dotnet restore mqttMultimeter.slnx
 
+      - name: Build
+        run: dotnet build mqttMultimeter.slnx --no-restore --configuration Release -warnaserror
+
       - name: Run tests
-        run: dotnet test mqttMultimeter.slnx --no-restore --configuration Release
+        run: dotnet test mqttMultimeter.slnx --no-build --configuration Release --logger "trx;LogFileName=test-results-${{ matrix.os }}.trx" --results-directory TestResults
 
-      # Build applications
-      - name: Build win-x86
-        run: dotnet publish Source\mqttMultimeter.csproj -r win-x86 -p:UseAppHost=true -p:Configuration=Release -p:PublishSingleFile=true -p:PublishReadyToRun=false -p:IncludeNativeLibrariesForSelfExtract=true --self-contained true -p:Version=${{ env.VERSION }} -p:AssemblyVersion=${{ env.ASSEMBLY_VERSION }} -p:FileVersion=${{ env.ASSEMBLY_VERSION }} -p:InformationalVersion=${{ env.VERSION }}
+      - name: Smoke-test single-file publish (PR)
+        if: github.event_name == 'pull_request' && matrix.os == 'ubuntu-latest'
+        run: >-
+          dotnet publish Source/mqttMultimeter.csproj
+          -r linux-x64
+          -p:UseAppHost=true
+          -p:Configuration=Release
+          -p:PublishSingleFile=true
+          -p:PublishReadyToRun=false
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          --self-contained true
 
-      - name: Zip win-x86 build
-        uses: vimtor/action-zip@v1
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          files: Source\bin\Release\win-x86\publish\
-          dest: mqttMultimeter-windows-x86.zip
+          name: test-results-${{ matrix.os }}
+          path: TestResults/*.trx
+          retention-days: 7
+          if-no-files-found: ignore
 
-      - name: Collect win-x86 artifacts
-        uses: actions/upload-artifact@v5
+  version:
+    name: Determine Version
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.compute.outputs.version }}
+      assembly_version: ${{ steps.compute.outputs.assembly_version }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Determine version
+        id: compute
+        shell: bash
+        run: |
+          set -euo pipefail
+          year_month=$(date -u +%Y.%m)
+          year=$(date -u +%Y)
+          month=$((10#$(date -u +%m)))
+          raw_tags=$(git ls-remote --tags origin "refs/tags/v${year_month}.*" "refs/tags/${year_month}.*")
+          escaped_ym="${year_month//./\\.}"
+          max_build=$(printf '%s\n' "$raw_tags" | sed -nE "s|.*refs/tags/v?${escaped_ym}\.([0-9]+)$|\1|p" | sort -n | tail -n 1)
+          if [ -n "$max_build" ]; then
+            next_build=$((max_build + 1))
+          else
+            next_build=0
+          fi
+          version="${year_month}.${next_build}"
+          assembly_version="${year}.${month}.${next_build}.0"
+          echo "Computed version: ${version} (AssemblyVersion: ${assembly_version})"
+          {
+            echo "version=${version}"
+            echo "assembly_version=${assembly_version}"
+          } >> "$GITHUB_OUTPUT"
+
+  publish:
+    name: Publish (${{ matrix.rid }})
+    needs: [build-and-test, version]
+    if: github.event_name == 'push'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Windows targets run on windows-latest so the .NET SDK embeds Win32 icon and version resources (NETSDK1074).
+          # Unix targets run on ubuntu-latest for faster builds and to preserve executable (+x) permissions in archives.
+          - rid: win-x86
+            os: windows-latest
+            artifact: mqttMultimeter-windows-x86
+          - rid: win-x64
+            os: windows-latest
+            artifact: mqttMultimeter-windows-x64
+          - rid: win-arm64
+            os: windows-latest
+            artifact: mqttMultimeter-windows-arm64
+          - rid: osx-x64
+            os: ubuntu-latest
+            artifact: mqttMultimeter-macOS-x64
+            extra_args: -p:IncludeAllContentForSelfExtract=true
+          - rid: osx-arm64
+            os: ubuntu-latest
+            artifact: mqttMultimeter-macOS-arm64
+            extra_args: -p:IncludeAllContentForSelfExtract=true
+          - rid: linux-x64
+            os: ubuntu-latest
+            artifact: mqttMultimeter-linux-x64
+          - rid: linux-arm
+            os: ubuntu-latest
+            artifact: mqttMultimeter-linux-arm
+          - rid: linux-arm64
+            os: ubuntu-latest
+            artifact: mqttMultimeter-linux-arm64
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          name: mqttMultimeter-windows-x86
-          path: ${{ github.workspace }}\mqttMultimeter-windows-x86.zip
+          global-json-file: global.json
 
-      - name: Build win-x64
-        run: dotnet publish Source\mqttMultimeter.csproj -r win-x64 -p:UseAppHost=true -p:Configuration=Release -p:PublishSingleFile=true -p:PublishReadyToRun=false -p:IncludeNativeLibrariesForSelfExtract=true --self-contained true -p:Version=${{ env.VERSION }} -p:AssemblyVersion=${{ env.ASSEMBLY_VERSION }} -p:FileVersion=${{ env.ASSEMBLY_VERSION }} -p:InformationalVersion=${{ env.VERSION }}
-
-      - name: Zip win-x64 build
-        uses: vimtor/action-zip@v1
+      - name: Cache NuGet packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          files: Source\bin\Release\win-x64\publish\
-          dest: mqttMultimeter-windows-x64.zip
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ matrix.rid }}-${{ hashFiles('Directory.Packages.props', 'Source/mqttMultimeter.csproj') }}
+          restore-keys: |
+            nuget-${{ runner.os }}-${{ matrix.rid }}-
+            nuget-${{ runner.os }}-
 
-      - name: Collect win-x64 artifacts
-        uses: actions/upload-artifact@v5
+      - name: Publish ${{ matrix.rid }}
+        run: >-
+          dotnet publish Source/mqttMultimeter.csproj
+          -r ${{ matrix.rid }}
+          -p:UseAppHost=true
+          -p:Configuration=Release
+          -p:PublishSingleFile=true
+          -p:PublishReadyToRun=false
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          ${{ matrix.extra_args }}
+          --self-contained true
+          -p:Version=${{ needs.version.outputs.version }}
+          -p:AssemblyVersion=${{ needs.version.outputs.assembly_version }}
+          -p:FileVersion=${{ needs.version.outputs.assembly_version }}
+          -p:InformationalVersion=${{ needs.version.outputs.version }}
+
+      - name: Archive (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: 7z a -tzip "${{ github.workspace }}\${{ matrix.artifact }}.zip" ".\Source\bin\Release\${{ matrix.rid }}\publish\*"
+
+      - name: Archive (Unix)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: (cd "Source/bin/Release/${{ matrix.rid }}/publish" && zip -r "${{ github.workspace }}/${{ matrix.artifact }}.zip" .)
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: mqttMultimeter-windows-x64
-          path: ${{ github.workspace }}\mqttMultimeter-windows-x64.zip
+          name: ${{ matrix.artifact }}
+          path: ${{ github.workspace }}/${{ matrix.artifact }}.zip
+          retention-days: 7
+          compression-level: 0
+          if-no-files-found: error
 
-      - name: Build win-arm64
-        run: dotnet publish Source\mqttMultimeter.csproj -r win-arm64 -p:UseAppHost=true -p:Configuration=Release -p:PublishSingleFile=true -p:PublishReadyToRun=false -p:IncludeNativeLibrariesForSelfExtract=true --self-contained true -p:Version=${{ env.VERSION }} -p:AssemblyVersion=${{ env.ASSEMBLY_VERSION }} -p:FileVersion=${{ env.ASSEMBLY_VERSION }} -p:InformationalVersion=${{ env.VERSION }}
+  release:
+    name: Create Draft Release
+    needs: [version, publish]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
 
-      - name: Zip win-arm64 build
-        uses: vimtor/action-zip@v1
+    steps:
+      - name: Download release artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          files: Source\bin\Release\win-arm64\publish\
-          dest: mqttMultimeter-windows-arm64.zip
+          pattern: mqttMultimeter-*
+          path: artifacts
+          merge-multiple: true
 
-      - name: Collect win-arm64 artifacts
-        uses: actions/upload-artifact@v5
-        with:
-          name: mqttMultimeter-windows-arm64
-          path: ${{ github.workspace }}\mqttMultimeter-windows-arm64.zip
-
-      - name: Build osx-x64
-        run: dotnet publish Source\mqttMultimeter.csproj -r osx-x64 -p:UseAppHost=true -p:Configuration=Release -p:PublishSingleFile=true -p:PublishReadyToRun=false -p:IncludeNativeLibrariesForSelfExtract=true -p:IncludeAllContentForSelfExtract=true --self-contained true -p:Version=${{ env.VERSION }} -p:AssemblyVersion=${{ env.ASSEMBLY_VERSION }} -p:FileVersion=${{ env.ASSEMBLY_VERSION }} -p:InformationalVersion=${{ env.VERSION }}
-
-      - name: Zip osx-x64 build
-        uses: vimtor/action-zip@v1
-        with:
-          files: Source\bin\Release\osx-x64\publish\
-          dest: mqttMultimeter-macOS-x64.zip
-
-      - name: Collect osx-x64 artifacts
-        uses: actions/upload-artifact@v5
-        with:
-          name: mqttMultimeter-macOS-x64
-          path: ${{ github.workspace }}\mqttMultimeter-macOS-x64.zip
-
-      - name: Build osx-arm64
-        run: dotnet publish Source\mqttMultimeter.csproj -r osx-arm64 -p:UseAppHost=true -p:Configuration=Release -p:PublishSingleFile=true -p:PublishReadyToRun=false -p:IncludeNativeLibrariesForSelfExtract=true -p:IncludeAllContentForSelfExtract=true --self-contained true -p:Version=${{ env.VERSION }} -p:AssemblyVersion=${{ env.ASSEMBLY_VERSION }} -p:FileVersion=${{ env.ASSEMBLY_VERSION }} -p:InformationalVersion=${{ env.VERSION }}
-
-      - name: Zip osx-arm64 build
-        uses: vimtor/action-zip@v1
-        with:
-          files: Source\bin\Release\osx-arm64\publish\
-          dest: mqttMultimeter-macOS-arm64.zip
-
-      - name: Collect osx-arm64 artifacts
-        uses: actions/upload-artifact@v5
-        with:
-          name: mqttMultimeter-macOS-arm64
-          path: ${{ github.workspace }}\mqttMultimeter-macOS-arm64.zip
-
-      - name: Build linux-x64
-        run: dotnet publish Source\mqttMultimeter.csproj -r linux-x64 -p:UseAppHost=true -p:Configuration=Release -p:PublishSingleFile=true -p:PublishReadyToRun=false -p:IncludeNativeLibrariesForSelfExtract=true --self-contained true -p:Version=${{ env.VERSION }} -p:AssemblyVersion=${{ env.ASSEMBLY_VERSION }} -p:FileVersion=${{ env.ASSEMBLY_VERSION }} -p:InformationalVersion=${{ env.VERSION }}
-
-      - name: Zip linux-x64 build
-        uses: vimtor/action-zip@v1
-        with:
-          files: Source\bin\Release\linux-x64\publish\
-          dest: mqttMultimeter-linux-x64.zip
-
-      - name: Collect linux-x64 artifacts
-        uses: actions/upload-artifact@v5
-        with:
-          name: mqttMultimeter-linux-x64
-          path: ${{ github.workspace }}\mqttMultimeter-linux-x64.zip
-
-      - name: Build linux-arm
-        run: dotnet publish Source\mqttMultimeter.csproj -r linux-arm -p:UseAppHost=true -p:Configuration=Release -p:PublishSingleFile=true -p:PublishReadyToRun=false -p:IncludeNativeLibrariesForSelfExtract=true --self-contained true -p:Version=${{ env.VERSION }} -p:AssemblyVersion=${{ env.ASSEMBLY_VERSION }} -p:FileVersion=${{ env.ASSEMBLY_VERSION }} -p:InformationalVersion=${{ env.VERSION }}
-
-      - name: Zip linux-arm build
-        uses: vimtor/action-zip@v1
-        with:
-          files: Source\bin\Release\linux-arm\publish\
-          dest: mqttMultimeter-linux-arm.zip
-
-      - name: Collect linux-arm artifacts
-        uses: actions/upload-artifact@v5
-        with:
-          name: mqttMultimeter-linux-arm
-          path: ${{ github.workspace }}\mqttMultimeter-linux-arm.zip
-
-      - name: Build linux-arm64
-        run: dotnet publish Source\mqttMultimeter.csproj -r linux-arm64 -p:UseAppHost=true -p:Configuration=Release -p:PublishSingleFile=true -p:PublishReadyToRun=false -p:IncludeNativeLibrariesForSelfExtract=true --self-contained true -p:Version=${{ env.VERSION }} -p:AssemblyVersion=${{ env.ASSEMBLY_VERSION }} -p:FileVersion=${{ env.ASSEMBLY_VERSION }} -p:InformationalVersion=${{ env.VERSION }}
-
-      - name: Zip linux-arm64 build
-        uses: vimtor/action-zip@v1
-        with:
-          files: Source\bin\Release\linux-arm64\publish\
-          dest: mqttMultimeter-linux-arm64.zip
-
-      - name: Collect linux-arm artifacts
-        uses: actions/upload-artifact@v5
-        with:
-          name: mqttMultimeter-linux-arm64
-          path: ${{ github.workspace }}\mqttMultimeter-linux-arm64.zip
-
-      # Release Management. Only for main: a pull request from a fork has a read-only token,
-      # so creating a release there fails the whole build.
-      - name: Delete release drafts
-        if: github.event_name == 'push'
-        uses: hugo19941994/delete-draft-releases@v1.0.1
-        with:
-          threshold: 1s
+      - name: Delete existing release drafts
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          draft_ids=$(gh api "repos/${GITHUB_REPOSITORY}/releases" --paginate --jq '.[] | select(.draft == true) | .id')
+          for id in $draft_ids; do
+            echo "Deleting draft release ${id}"
+            gh api -X DELETE "repos/${GITHUB_REPOSITORY}/releases/${id}"
+          done
 
-      - name: Create Release
-        if: github.event_name == 'push'
-        uses: softprops/action-gh-release@v1
-        #if: startsWith(github.ref, 'refs/tags/')
+      - name: Create draft release
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         with:
           draft: true
-          tag_name: v${{ env.VERSION }}
-          name: v${{ env.VERSION }}
+          tag_name: v${{ needs.version.outputs.version }}
+          name: v${{ needs.version.outputs.version }}
           generate_release_notes: true
-          files: |
-            ./mqttMultimeter-windows-arm.zip
-            ./mqttMultimeter-windows-arm64.zip
-            ./mqttMultimeter-windows-x86.zip
-            ./mqttMultimeter-windows-x64.zip
-            ./mqttMultimeter-linux-arm.zip
-            ./mqttMultimeter-linux-arm64.zip
-            ./mqttMultimeter-linux-x64.zip
-            ./mqttMultimeter-macOS-arm64.zip
-            ./mqttMultimeter-macOS-x64.zip
+          files: artifacts/*.zip
