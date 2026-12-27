@@ -152,12 +152,15 @@ jobs:
           - rid: linux-x64
             os: ubuntu-latest
             artifact: mqttMultimeter-linux-x64
+            appimage_arch: x86_64
           - rid: linux-arm
             os: ubuntu-latest
             artifact: mqttMultimeter-linux-arm
+            appimage_arch: armhf
           - rid: linux-arm64
             os: ubuntu-latest
             artifact: mqttMultimeter-linux-arm64
+            appimage_arch: aarch64
 
     steps:
       - name: Checkout code
@@ -212,6 +215,65 @@ jobs:
           compression-level: 0
           if-no-files-found: error
 
+      - name: Publish ${{ matrix.rid }} for AppImage
+        if: matrix.appimage_arch != ''
+        shell: bash
+        run: >-
+          dotnet publish Source/mqttMultimeter.csproj
+          --no-restore
+          -r ${{ matrix.rid }}
+          -p:UseAppHost=true
+          -p:Configuration=Release
+          -p:PublishSingleFile=false
+          -p:PublishReadyToRun=false
+          --self-contained true
+          -p:Version=${{ needs.version.outputs.version }}
+          -p:AssemblyVersion=${{ needs.version.outputs.assembly_version }}
+          -p:FileVersion=${{ needs.version.outputs.assembly_version }}
+          -p:InformationalVersion=${{ needs.version.outputs.version }}
+          -o "${{ github.workspace }}/AppDir/usr/bin"
+
+      - name: Build AppImage (${{ matrix.appimage_arch }})
+        if: matrix.appimage_arch != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          APPDIR="${{ github.workspace }}/AppDir"
+          mkdir -p "${APPDIR}/usr/share/metainfo"
+
+          cat << 'EOF' > "${APPDIR}/AppRun"
+          #!/bin/sh
+          HERE="$(dirname "$(readlink -f "$0")")"
+          exec "${HERE}/usr/bin/mqttMultimeter" "$@"
+          EOF
+          chmod +x "${APPDIR}/AppRun" "${APPDIR}/usr/bin/mqttMultimeter"
+
+          cp flatpak/io.github.chkr1011.mqttMultimeter.desktop "${APPDIR}/"
+          cp flatpak/io.github.chkr1011.mqttMultimeter.png "${APPDIR}/"
+          ln -sf io.github.chkr1011.mqttMultimeter.png "${APPDIR}/.DirIcon"
+          cp flatpak/io.github.chkr1011.mqttMultimeter.metainfo.xml "${APPDIR}/usr/share/metainfo/"
+
+          curl -fsSL -o appimagetool.AppImage "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage"
+          curl -fsSL -o "runtime-${{ matrix.appimage_arch }}" "https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-${{ matrix.appimage_arch }}"
+          chmod +x appimagetool.AppImage
+
+          ARCH="${{ matrix.appimage_arch }}" ./appimagetool.AppImage \
+            --appimage-extract-and-run \
+            --no-appstream \
+            --runtime-file "runtime-${{ matrix.appimage_arch }}" \
+            "${APPDIR}" \
+            "${{ github.workspace }}/${{ matrix.artifact }}.AppImage"
+
+      - name: Upload AppImage artifact
+        if: matrix.appimage_arch != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.artifact }}-appimage
+          path: ${{ github.workspace }}/${{ matrix.artifact }}.AppImage
+          retention-days: 7
+          compression-level: 0
+          if-no-files-found: error
+
   release:
     name: Create Draft Release
     needs: [version, publish]
@@ -247,4 +309,6 @@ jobs:
           tag_name: v${{ needs.version.outputs.version }}
           name: v${{ needs.version.outputs.version }}
           generate_release_notes: true
-          files: artifacts/*.zip
+          files: |
+            artifacts/*.zip
+            artifacts/*.AppImage
