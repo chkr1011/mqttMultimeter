@@ -86,6 +86,8 @@
                                 <!-- The name -->
                                 <TextBox Grid.Column="0"
                                          PlaceholderText="Key"
+                                         Height="32"
+                                         VerticalAlignment="Center"
                                          Classes="code_text"
                                          IsReadOnly="{CompiledBinding Owner.IsReadOnly, Mode=OneWay}"
                                          Text="{CompiledBinding Name, Mode=TwoWay}" />
@@ -101,7 +103,10 @@
 
                                 <!-- The value -->
                                 <TextBox Grid.Column="2"
-                                         PlaceholderText="Value"
+                                         PlaceholderText="Value or ${ENV_VAR}"
+                                         ToolTip.Tip="Enter a value or an environment variable reference such as ${MY_VALUE}."
+                                         Height="32"
+                                         VerticalAlignment="Center"
                                          Classes="code_text"
                                          IsReadOnly="{CompiledBinding Owner.IsReadOnly, Mode=OneWay}"
                                          Text="{CompiledBinding Value, Mode=TwoWay}" />
@@ -109,6 +114,8 @@
                                 <!-- The context actions -->
                                 <Button Grid.Column="3"
                                         Margin="6,0,0,0"
+                                        Height="32"
+                                        Width="32"
                                         Classes="tool_bar_button"
                                         IsVisible="{CompiledBinding !Owner.IsReadOnly, Mode=OneWay}"
                                         Command="{CompiledBinding Owner.RemoveItem, Mode=OneWay}"

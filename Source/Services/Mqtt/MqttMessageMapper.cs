@@ -2,6 +2,7 @@ using System.Text;
 using mqttMultimeter.Controls;
 using mqttMultimeter.Pages.Publish;
 using mqttMultimeter.Pages.Subscriptions;
+using mqttMultimeter.Services.Secrets;
 using MQTTnet;
 using MQTTnet.Protocol;
 
@@ -42,7 +43,8 @@ internal static class MqttMessageMapper
         {
             if (!string.IsNullOrEmpty(userProperty.Name))
             {
-                builder.WithUserProperty(userProperty.Name, Encoding.UTF8.GetBytes(userProperty.Value));
+                var resolvedValue = EnvironmentVariableResolver.Resolve(userProperty.Value);
+                builder.WithUserProperty(userProperty.Name, Encoding.UTF8.GetBytes(resolvedValue));
             }
         }
 
@@ -67,7 +69,8 @@ internal static class MqttMessageMapper
         {
             if (!string.IsNullOrEmpty(userProperty.Name))
             {
-                builder.WithUserProperty(userProperty.Name, Encoding.UTF8.GetBytes(userProperty.Value));
+                var resolvedValue = EnvironmentVariableResolver.Resolve(userProperty.Value);
+                builder.WithUserProperty(userProperty.Name, Encoding.UTF8.GetBytes(resolvedValue));
             }
         }
 

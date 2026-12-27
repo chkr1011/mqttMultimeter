@@ -457,7 +457,8 @@ internal static class MqttClientOptionsFactory
                 continue;
             }
 
-            target.WithUserProperty(userProperty.Name, Encoding.UTF8.GetBytes(userProperty.Value));
+            var resolvedValue = EnvironmentVariableResolver.Resolve(userProperty.Value);
+            target.WithUserProperty(userProperty.Name, Encoding.UTF8.GetBytes(resolvedValue));
         }
     }
 }

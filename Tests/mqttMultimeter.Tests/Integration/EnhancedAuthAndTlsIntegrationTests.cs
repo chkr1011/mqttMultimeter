@@ -8,15 +8,19 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using mqttMultimeter.Pages.Connection;
 using mqttMultimeter.Pages.Connection.Export;
 using mqttMultimeter.Pages.Connection.State;
+using mqttMultimeter.Pages.Publish;
+using mqttMultimeter.Pages.Subscriptions;
 using mqttMultimeter.Services.Data;
 using mqttMultimeter.Services.Mqtt;
 using mqttMultimeter.Services.Mqtt.Auth;
 using mqttMultimeter.Services.Mqtt.Tls;
+using mqttMultimeter.Services.Scripting;
 using mqttMultimeter.Services.Secrets;
 using mqttMultimeter.Services.State;
 using mqttMultimeter.Tests.TestInfrastructure;
 using MQTTnet;
 using MQTTnet.Formatter;
+using MQTTnet.Packets;
 
 namespace mqttMultimeter.Tests.Integration;
 
@@ -168,6 +172,70 @@ public sealed class EnhancedAuthAndTlsIntegrationTests
         await state2.Write();
         Assert.IsNull(secretStore.GetSecret(ConnectionSecretKeys.ClientCertificatePassword(restored.Id, certId)));
         Assert.IsNull(secretStore.GetSecret(ConnectionSecretKeys.ClientCertificatePrivateKeyPem(restored.Id, certId)));
+    }
+
+    [TestMethod]
+    public async Task UserProperties_ResolveEnvironmentVariablesAcrossConnectPublishSubscribeAndScripts()
+    {
+        const string envVarName = "MQTT_MULTIMETER_TEST_USERPROP_VAL";
+        Environment.SetEnvironmentVariable(envVarName, "resolved-env-value");
+
+        try
+        {
+            // 1. CONNECT user properties
+            var page = CreateConnectionPage(new InMemoryStateService(), new InMemorySecretStore());
+            page.AddItem();
+            var connection = page.Items.SelectedItem!;
+            connection.ServerOptions.SelectedProtocolVersion =
+                connection.ServerOptions.ProtocolVersions.First(p => p.Value == MqttProtocolVersion.V500);
+            connection.SessionOptions.UserProperties.Items.Clear();
+            connection.SessionOptions.UserProperties.AddItem("x-connect-token", $"prefix-${{{envVarName}}}");
+
+            using var buildContext = MqttClientOptionsFactory.BuildContext(connection);
+            Assert.HasCount(1, buildContext.Options.UserProperties);
+            Assert.AreEqual("prefix-resolved-env-value", buildContext.Options.UserProperties[0].ReadValueAsString());
+
+            // 2. PUBLISH user properties
+            var publishPage = new PublishPageViewModel(new FakeMqttClientService(), new InMemoryStateService());
+            publishPage.AddItem();
+            var publishItem = publishPage.Items.SelectedItem!;
+            publishItem.Topic = "test/topic";
+            publishItem.UserProperties.Items.Clear();
+            publishItem.UserProperties.AddItem("x-pub-header", $"${{{envVarName}}}");
+
+            var publishMessage = await MqttMessageMapper.BuildPublishMessageAsync(publishItem);
+            Assert.HasCount(1, publishMessage.UserProperties);
+            Assert.AreEqual("resolved-env-value", publishMessage.UserProperties[0].ReadValueAsString());
+
+            // 3. SUBSCRIBE user properties
+            var subscriptionsPage = new SubscriptionsPageViewModel(new FakeMqttClientService(), new InMemoryStateService());
+            subscriptionsPage.AddItem();
+            var subItem = subscriptionsPage.Items.SelectedItem!;
+            subItem.Topic = "test/#";
+            subItem.UserProperties.Items.Clear();
+            subItem.UserProperties.AddItem("x-sub-header", $"sub-${{{envVarName}}}");
+
+            var subOptions = MqttMessageMapper.BuildSubscribeOptions(subItem);
+            Assert.HasCount(1, subOptions.UserProperties);
+            Assert.AreEqual("sub-resolved-env-value", subOptions.UserProperties[0].ReadValueAsString());
+
+            // 4. Scripting user properties
+            var scriptMessage = new ScriptMqttMessage
+            {
+                Topic = "script/topic",
+                UserProperties = new System.Collections.Generic.Dictionary<string, string>
+                {
+                    ["x-script-header"] = $"script-${{{envVarName}}}"
+                }
+            };
+            var mappedScriptMsg = scriptMessage.ToApplicationMessage();
+            Assert.HasCount(1, mappedScriptMsg.UserProperties);
+            Assert.AreEqual("script-resolved-env-value", mappedScriptMsg.UserProperties[0].ReadValueAsString());
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(envVarName, null);
+        }
     }
 
     static ConnectionPageViewModel CreateConnectionPage(IStateService stateService, ISecretStore secretStore)
