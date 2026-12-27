@@ -57,6 +57,8 @@ public sealed class FakeMqttClientService : IMqttClientService
 
     public List<ConnectionItemViewModel> ConnectCalls { get; } = [];
 
+    public List<ConnectionItemViewModel> ReAuthenticateCalls { get; } = [];
+
     public int DisconnectCalls { get; private set; }
 
     public List<MqttApplicationMessage> PublishedMessages { get; } = [];
@@ -88,6 +90,12 @@ public sealed class FakeMqttClientService : IMqttClientService
 
         var result = ConnectResultFactory?.Invoke(item) ?? new MqttClientConnectResult();
         return Task.FromResult(result);
+    }
+
+    public Task ReAuthenticateAsync(ConnectionItemViewModel item, CancellationToken cancellationToken = default)
+    {
+        ReAuthenticateCalls.Add(item);
+        return Task.CompletedTask;
     }
 
     public async Task Disconnect()
