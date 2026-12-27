@@ -450,7 +450,6 @@ public sealed class BrokerDashboardPageViewModel : BasePageViewModel
         for (var i = 0; i < batch.Count; i++)
         {
             var (topic, payload, timestamp) = batch[i];
-            TotalSysMessagesReceived++;
 
             if (!_rawMetricsByTopic.TryGetValue(topic, out var rawMetric))
             {
@@ -495,6 +494,7 @@ public sealed class BrokerDashboardPageViewModel : BasePageViewModel
         }
 
         _detailCoordinator.RefreshOpenDetails();
+        TotalSysMessagesReceived += batch.Count;
     }
 
     static Func<SysRawMetricViewModel, bool> BuildFilter(string? searchText)
