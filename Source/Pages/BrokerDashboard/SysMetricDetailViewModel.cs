@@ -76,6 +76,8 @@ public sealed class SysMetricDetailViewModel : BaseViewModel
 
     public string? SecondaryLabel { get; }
 
+    public Func<double, string> ValueFormatter => _formatter;
+
     public bool IsPaused
     {
         get;

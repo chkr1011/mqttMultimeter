@@ -89,6 +89,7 @@
                                            SecondaryLabel="{CompiledBinding SecondaryLabel, Mode=OneWay}"
                                            Mode="{CompiledBinding Mode, Mode=OneWay}"
                                            Unit="{CompiledBinding Unit, Mode=OneWay}"
+                                           ValueFormatter="{CompiledBinding ValueFormatter, Mode=OneTime}"
                                            Stroke="{DynamicResource ChartSeries1Brush}" />
             </Border>
 

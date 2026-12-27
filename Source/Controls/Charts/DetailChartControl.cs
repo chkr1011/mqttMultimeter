@@ -12,7 +12,8 @@ namespace mqttMultimeter.Controls.Charts;
 /// </summary>
 public sealed class DetailChartControl : Control
 {
-    const double LeftMargin = 58;
+    const double MinLeftMargin = 58;
+    const double MaxLeftMargin = 110;
     const double RightMargin = 14;
     const double TopMargin = 14;
     const double BottomMargin = 26;
@@ -35,6 +36,9 @@ public sealed class DetailChartControl : Control
     public static readonly StyledProperty<string?> UnitProperty =
         AvaloniaProperty.Register<DetailChartControl, string?>(nameof(Unit));
 
+    public static readonly StyledProperty<Func<double, string>?> ValueFormatterProperty =
+        AvaloniaProperty.Register<DetailChartControl, Func<double, string>?>(nameof(ValueFormatter));
+
     double? _hoverX;
 
     static DetailChartControl()
@@ -45,7 +49,8 @@ public sealed class DetailChartControl : Control
             SecondaryLabelProperty,
             ModeProperty,
             StrokeProperty,
-            UnitProperty);
+            UnitProperty,
+            ValueFormatterProperty);
     }
 
     public DetailChartControl()
@@ -89,6 +94,21 @@ public sealed class DetailChartControl : Control
         set => SetValue(UnitProperty, value);
     }
 
+    public Func<double, string>? ValueFormatter
+    {
+        get => GetValue(ValueFormatterProperty);
+        set => SetValue(ValueFormatterProperty, value);
+    }
+
+    internal string FormatAxisValue(double value) =>
+        ValueFormatter?.Invoke(value) ?? ChartGeometryBuilder.FormatCompactAxisValue(value);
+
+    internal string FormatTooltipValue(double value)
+    {
+        var formatted = FormatAxisValue(value);
+        return string.IsNullOrWhiteSpace(Unit) ? formatted : $"{formatted} {Unit}";
+    }
+
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
@@ -124,18 +144,12 @@ public sealed class DetailChartControl : Control
 
         var width = Bounds.Width;
         var height = Bounds.Height;
-        if (width <= LeftMargin + RightMargin + 20 || height <= TopMargin + BottomMargin + 20)
+        if (width <= MinLeftMargin + RightMargin + 20 || height <= TopMargin + BottomMargin + 20)
         {
             return;
         }
 
         context.FillRectangle(Brushes.Transparent, new Rect(0, 0, width, height));
-
-        var plotRect = new Rect(
-            LeftMargin,
-            TopMargin,
-            width - LeftMargin - RightMargin,
-            height - TopMargin - BottomMargin);
 
         var gridBrush = ChartThemeHelper.ResolveBrush(this, "ChartGridLineBrush", Brushes.Gray);
         var subtleBrush = ChartThemeHelper.ResolveBrush(this, "AppSubtleForegroundBrush", Brushes.Gray);
@@ -145,26 +159,60 @@ public sealed class DetailChartControl : Control
         var rawPoints = Points;
         if (rawPoints is null || rawPoints.Count == 0)
         {
-            DrawEmptyMessage(context, plotRect, subtleBrush, typeface);
+            var emptyPlotRect = new Rect(
+                MinLeftMargin,
+                TopMargin,
+                width - MinLeftMargin - RightMargin,
+                height - TopMargin - BottomMargin);
+            DrawEmptyMessage(context, emptyPlotRect, subtleBrush, typeface);
             return;
         }
 
-        var maxVisualPoints = Math.Max(2, (int)(plotRect.Width / 2.0));
-        var points = rawPoints.Count > maxVisualPoints
-            ? LttbDownsampler.Downsample(rawPoints, maxVisualPoints)
+        var initialMaxVisualPoints = Math.Max(2, (int)((width - MinLeftMargin - RightMargin) / 2.0));
+        var points = rawPoints.Count > initialMaxVisualPoints
+            ? LttbDownsampler.Downsample(rawPoints, initialMaxVisualPoints)
             : rawPoints;
 
         var rawSecondary = SecondaryPoints;
         IReadOnlyList<ChartDataPoint>? secondaryPoints = null;
         if (rawSecondary is { Count: >= 2 })
         {
-            secondaryPoints = rawSecondary.Count > maxVisualPoints
-                ? LttbDownsampler.Downsample(rawSecondary, maxVisualPoints)
+            secondaryPoints = rawSecondary.Count > initialMaxVisualPoints
+                ? LttbDownsampler.Downsample(rawSecondary, initialMaxVisualPoints)
                 : rawSecondary;
         }
 
         ComputeNiceRange(points, secondaryPoints, out var minVal, out var maxVal);
         var range = maxVal - minVal;
+
+        // Pre-format Y-axis ticks so the left margin adapts cleanly to formatted labels (e.g. "50 MB").
+        const int yTicks = 4;
+        var tickTexts = new FormattedText[yTicks + 1];
+        var maxTickWidth = 0d;
+        for (var i = 0; i <= yTicks; i++)
+        {
+            var fraction = (double)i / yTicks;
+            var tickValue = minVal + range * (1.0 - fraction);
+            var label = FormatAxisValue(tickValue);
+            var ft = new FormattedText(label, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, typeface, 10.5, subtleBrush);
+            tickTexts[i] = ft;
+            if (ft.Width > maxTickWidth)
+            {
+                maxTickWidth = ft.Width;
+            }
+        }
+
+        var leftMargin = Math.Clamp(Math.Ceiling(maxTickWidth) + 12, MinLeftMargin, MaxLeftMargin);
+        if (width <= leftMargin + RightMargin + 20)
+        {
+            leftMargin = MinLeftMargin;
+        }
+
+        var plotRect = new Rect(
+            leftMargin,
+            TopMargin,
+            width - leftMargin - RightMargin,
+            height - TopMargin - BottomMargin);
 
         double MapX(int index, int count) =>
             count <= 1
@@ -183,18 +231,15 @@ public sealed class DetailChartControl : Control
         }
 
         // Draw Y-axis gridlines and tick labels (5 levels).
-        const int yTicks = 4;
         var gridPen = new Pen(gridBrush, 1);
         for (var i = 0; i <= yTicks; i++)
         {
             var fraction = (double)i / yTicks;
-            var tickValue = minVal + range * (1.0 - fraction);
             var y = plotRect.Top + plotRect.Height * fraction;
 
             context.DrawLine(gridPen, new Point(plotRect.Left, y), new Point(plotRect.Right, y));
 
-            var label = ChartGeometryBuilder.FormatCompactAxisValue(tickValue);
-            var ft = new FormattedText(label, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, typeface, 10.5, subtleBrush);
+            var ft = tickTexts[i];
             context.DrawText(ft, new Point(Math.Max(2, plotRect.Left - ft.Width - 6), y - ft.Height * 0.5));
         }
 
@@ -265,10 +310,9 @@ public sealed class DetailChartControl : Control
         var bgBrush = ChartThemeHelper.ResolveBrush(this, "AppSurfaceBrush", Brushes.Black);
         context.DrawEllipse(strokeBrush, new Pen(bgBrush, 2), pt, 4, 4);
 
-        var unitSuffix = string.IsNullOrWhiteSpace(Unit) ? string.Empty : $" {Unit}";
-        var valueStr = ChartGeometryBuilder.FormatCompactAxisValue(sample.Value);
+        var valueWithUnit = FormatTooltipValue(sample.Value);
         var timeStr = sample.Timestamp.ToLocalTime().ToString("HH:mm:ss", CultureInfo.InvariantCulture);
-        var text = $"{valueStr}{unitSuffix}  ·  {timeStr}";
+        var text = $"{valueWithUnit}  ·  {timeStr}";
 
         var fgBrush = ChartThemeHelper.ResolveBrush(this, "ChartTooltipForegroundBrush", Brushes.White);
         var ft = new FormattedText(
@@ -372,6 +416,7 @@ public sealed class DetailChartControl : Control
             }
         }
 
+        var hasNegative = minVal < 0;
         var span = maxVal - minVal;
         if (span <= double.Epsilon)
         {
@@ -383,6 +428,11 @@ public sealed class DetailChartControl : Control
         {
             minVal -= span * 0.08;
             maxVal += span * 0.08;
+        }
+
+        if (!hasNegative && minVal < 0)
+        {
+            minVal = 0;
         }
     }
 
