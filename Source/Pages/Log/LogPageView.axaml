@@ -19,8 +19,18 @@
                 <StackPanel Grid.Column="0"
                             Classes="tool_bar">
 
-                    <!-- The Enable/Disable button -->
+                    <!-- The list which is shown -->
+                    <ComboBox Width="140"
+                              Classes="tool_bar_combo_box"
+                              ItemsSource="{CompiledBinding Sources, Mode=OneTime}"
+                              SelectedItem="{CompiledBinding SelectedSource, Mode=TwoWay}"
+                              DisplayMemberBinding="{Binding DisplayValue, Mode=OneWay}" />
+
+                    <Separator Classes="tool_bar_separator" />
+
+                    <!-- The Enable/Disable button. The application log is always recorded. -->
                     <ToggleButton Classes="tool_bar_button"
+                                  IsVisible="{CompiledBinding IsClientLogShown, Mode=OneWay}"
                                   IsChecked="{CompiledBinding IsRecordingEnabled, Mode=OneWay}"
                                   Command="{CompiledBinding StartStopRecording, Mode=OneTime}"
                                   ToolTip.Tip="Enable/Disable logs recording">
@@ -29,10 +39,29 @@
 
                     <!-- The clear items button -->
                     <Button Classes="tool_bar_button"
-                            ToolTip.Tip="Remove all log items"
+                            ToolTip.Tip="Remove all items of this list"
                             Command="{CompiledBinding ClearItems, Mode=OneTime}">
                         <PathIcon Data="{StaticResource delete_regular}" />
                     </Button>
+
+                    <Separator Classes="tool_bar_separator" />
+
+                    <!-- The export button and its option -->
+                    <Button Classes="tool_bar_button"
+                            ToolTip.Tip="Export the application log to a file"
+                            Click="OnExport">
+                        <PathIcon Data="{StaticResource save_regular}" />
+                    </Button>
+
+                    <CheckBox Margin="10,0,0,0"
+                              IsChecked="{CompiledBinding IsClientLogExported, Mode=TwoWay}"
+                              Content="Export MQTT client entries too" />
+
+                    <Label Classes="tool_bar_label"
+                           Margin="10,0,0,0"
+                           VerticalAlignment="Center"
+                           IsVisible="{CompiledBinding IsClientLogExported, Mode=OneWay}"
+                           Content="Contains topics and client data. Check it before sharing." />
                 </StackPanel>
 
                 <Border Grid.Column="2"
@@ -79,7 +108,7 @@
                                 <TextBlock Margin="10,0"
                                            Foreground="{DynamicResource AppSubtleForegroundBrush}"
                                            Classes="code_text"
-                                           Text="{CompiledBinding Timestamp, Mode=OneWay}" />
+                                           Text="{CompiledBinding Timestamp, StringFormat='{}{0:HH:mm:ss.fff}', Mode=OneWay}" />
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
@@ -154,6 +183,7 @@
                                FontWeight="SemiBold"
                                HorizontalAlignment="Center" />
                     <TextBlock Text="Enable log recording in the toolbar above to capture internal MQTTnet client diagnostics."
+                               IsVisible="{CompiledBinding IsClientLogShown, Mode=OneWay}"
                                Classes="form_hint"
                                FontSize="12.5"
                                TextAlignment="Center" />

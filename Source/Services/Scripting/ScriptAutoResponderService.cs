@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Threading.Channels;
 using Microsoft.Extensions.Logging;
+using mqttMultimeter.Logging;
 using mqttMultimeter.Services.Mqtt;
 using MQTTnet;
 
@@ -16,6 +17,7 @@ public sealed class ScriptAutoResponderService : IDisposable
     readonly IScriptHookService _hookService;
     readonly IScriptEngineService _engineService;
     readonly IScriptClientAdapter _clientAdapter;
+    readonly DropReporter _dropReporter;
     readonly ILogger<ScriptAutoResponderService> _logger;
     readonly ConcurrentDictionary<EchoFingerprint, long> _recentOutgoingEchoes = new();
 
@@ -32,12 +34,14 @@ public sealed class ScriptAutoResponderService : IDisposable
         IScriptHookService hookService,
         IScriptEngineService engineService,
         IScriptClientAdapter clientAdapter,
+        DropReporter dropReporter,
         ILogger<ScriptAutoResponderService> logger)
     {
         _mqttClientService = mqttClientService ?? throw new ArgumentNullException(nameof(mqttClientService));
         _hookService = hookService ?? throw new ArgumentNullException(nameof(hookService));
         _engineService = engineService ?? throw new ArgumentNullException(nameof(engineService));
         _clientAdapter = clientAdapter ?? throw new ArgumentNullException(nameof(clientAdapter));
+        _dropReporter = dropReporter ?? throw new ArgumentNullException(nameof(dropReporter));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
 
         _mqttClientService.MessageStreamConnected += OnMessageStreamConnected;
@@ -137,7 +141,7 @@ public sealed class ScriptAutoResponderService : IDisposable
         // Loop protection #3: Sliding rate cap per second
         if (!TryAcquireRateSlot())
         {
-            _logger.LogWarning("Auto-responder rate limit ({MaxPerSec}/s) reached; skipping message on '{Topic}'.", MaxTriggersPerSecond, scriptMessage.Topic);
+            _dropReporter.CountSkippedAutoResponderMessage();
             return;
         }
 

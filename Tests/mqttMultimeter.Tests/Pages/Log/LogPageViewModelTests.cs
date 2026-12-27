@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using mqttMultimeter.Pages.Log;
@@ -13,7 +14,9 @@ public sealed class LogPageViewModelTests
     public async Task LogStream_RecordsEntriesOnlyWhenRecordingIsEnabled()
     {
         var mqtt = new FakeMqttClientService();
-        var page = new LogPageViewModel(mqtt);
+        using var log = new TemporaryApplicationLog();
+        var page = new LogPageViewModel(mqtt, log.Log);
+        page.SelectedSource = page.Sources.Single(source => source.Value == LogSource.MqttClient);
         mqtt.ConnectLogStream(bufferMs: 10, maxUiItems: 10);
 
         mqtt.EmitLog(MqttNetLogLevel.Info, "Client", "ignored while paused");
@@ -36,7 +39,9 @@ public sealed class LogPageViewModelTests
     public async Task ClearItems_RemovesAllRecordedLogEntries()
     {
         var mqtt = new FakeMqttClientService();
-        var page = new LogPageViewModel(mqtt);
+        using var log = new TemporaryApplicationLog();
+        var page = new LogPageViewModel(mqtt, log.Log);
+        page.SelectedSource = page.Sources.Single(source => source.Value == LogSource.MqttClient);
         page.StartStopRecording();
         mqtt.ConnectLogStream(bufferMs: 10, maxUiItems: 10);
 

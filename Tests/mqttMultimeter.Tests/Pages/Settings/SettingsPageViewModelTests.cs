@@ -10,15 +10,23 @@ using mqttMultimeter.Tests.TestInfrastructure;
 namespace mqttMultimeter.Tests.Pages.Settings;
 
 [TestClass]
-public sealed class SettingsPageViewModelTests
+public sealed class SettingsPageViewModelTests : IDisposable
 {
+    readonly TemporaryApplicationLog _applicationLog = new();
+
+    public void Dispose()
+    {
+        _applicationLog.Dispose();
+    }
+
     [TestMethod]
-    public void CategorySelection_SwitchesBetweenAppearanceAndUpdates()
+    public void CategorySelection_SwitchesBetweenTheCategories()
     {
         var state = new InMemoryStateService();
         var viewModel = new SettingsPageViewModel(
             new ThemeService(state),
-            new AppUpdateService(new JsonSerializerService(), state));
+            new AppUpdateService(new JsonSerializerService(), state),
+            new LogSettingsViewModel(_applicationLog.Log, state));
 
         Assert.IsTrue(viewModel.IsAppearanceSelected);
         Assert.IsFalse(viewModel.IsUpdatesSelected);
@@ -27,6 +35,12 @@ public sealed class SettingsPageViewModelTests
 
         Assert.IsFalse(viewModel.IsAppearanceSelected);
         Assert.IsTrue(viewModel.IsUpdatesSelected);
+        Assert.IsFalse(viewModel.IsLogSelected);
+
+        viewModel.SelectedCategoryIndex = SettingsPageViewModel.LogCategoryIndex;
+
+        Assert.IsFalse(viewModel.IsUpdatesSelected);
+        Assert.IsTrue(viewModel.IsLogSelected);
     }
 
     [TestMethod]
@@ -36,7 +50,8 @@ public sealed class SettingsPageViewModelTests
         var themeService = new ThemeService(state);
         var viewModel = new SettingsPageViewModel(
             themeService,
-            new AppUpdateService(new JsonSerializerService(), state));
+            new AppUpdateService(new JsonSerializerService(), state),
+            new LogSettingsViewModel(_applicationLog.Log, state));
 
         Assert.IsTrue(viewModel.IsDarkTheme);
         Assert.IsFalse(viewModel.IsLightTheme);
@@ -70,7 +85,7 @@ public sealed class SettingsPageViewModelTests
             "1.10.0.318",
             _ => Task.FromResult(json));
 
-        var viewModel = new SettingsPageViewModel(new ThemeService(state), updateService);
+        var viewModel = new SettingsPageViewModel(new ThemeService(state), updateService, new LogSettingsViewModel(_applicationLog.Log, state));
         var dialogRequests = 0;
         viewModel.ShowUpdateDialogRequested += (_, _) => dialogRequests++;
 
@@ -100,7 +115,7 @@ public sealed class SettingsPageViewModelTests
             _ => Task.FromResult("[]"),
             isUpdateCheckExternallyDisabled: true);
 
-        var viewModel = new SettingsPageViewModel(new ThemeService(state), updateService);
+        var viewModel = new SettingsPageViewModel(new ThemeService(state), updateService, new LogSettingsViewModel(_applicationLog.Log, state));
 
         Assert.IsFalse(viewModel.IsAutomaticUpdateCheckVisible);
         Assert.IsFalse(viewModel.CheckForUpdatesOnStartup);

@@ -375,6 +375,9 @@
                                     <TextBlock Text="ReactiveUI" />
                                 </Border>
                                 <Border Classes="library_pill">
+                                    <TextBlock Text="Serilog" />
+                                </Border>
+                                <Border Classes="library_pill">
                                     <TextBlock Text="Sparkplug B (Eclipse Tahu)" />
                                 </Border>
                                 <Border Classes="library_pill">

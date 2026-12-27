@@ -28,4 +28,19 @@ public sealed class CollectionTrimExtensionsTests
 
         CollectionAssert.AreEqual(new[] { 3, 4, 5, 6 }, source.Items.ToArray());
     }
+
+    [TestMethod]
+    public void AddRangeAndTrim_AddsAndTrimsInOneUpdate()
+    {
+        using var source = new SourceList<int>();
+        source.AddRange([1, 2, 3, 4, 5]);
+
+        var updates = 0;
+        using var subscription = source.Connect().SkipInitial().Subscribe(_ => updates++);
+
+        source.AddRangeAndTrim([6, 7, 8], maxItems: 4);
+
+        CollectionAssert.AreEqual(new[] { 5, 6, 7, 8 }, source.Items.ToArray());
+        Assert.AreEqual(1, updates);
+    }
 }
