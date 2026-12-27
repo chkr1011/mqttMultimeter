@@ -36,16 +36,17 @@
 
   <description>
     <p>
-      mqttMultimeter is an interactive MQTT desktop client and debugger for testing, inspecting, and analyzing broker traffic.
+      mqttMultimeter is an interactive MQTT desktop client and debugger for testing, inspecting, and automating broker traffic.
     </p>
     <p>Features:</p>
     <ul>
       <li>Connect to MQTT 3.1.0, 3.1.1, and 5.0.0 brokers over TCP, TLS, and WebSockets</li>
+      <li>Authenticate with MQTT 5.0 enhanced methods (SCRAM, OAuth2/JWT, Kerberos), multi-certificate TLS chains, and custom CAs</li>
       <li>Inspect live messages in the Inflight view and browse topic trees in the Topic Explorer</li>
-      <li>Preview and format JSON, XML, MessagePack, Protobuf, Hex, and Base64 payloads</li>
-      <li>Publish and subscribe with full MQTT v5 support including user properties</li>
+      <li>Preview and format JSON, XML, MessagePack, Protobuf, Sparkplug B, Hex, and Base64 payloads</li>
+      <li>Automate workflows, hooks, and auto-responders with the built-in JavaScript scripting engine</li>
       <li>Monitor broker metrics, live traffic charts, and raw MQTT control packets</li>
-      <li>Persist workspaces, connections, and subscriptions across sessions with light and dark themes</li>
+      <li>Store credentials securely in the OS keyring and persist workspaces across sessions with light and dark themes</li>
     </ul>
   </description>
 
@@ -81,10 +82,10 @@
   </screenshots>
 
   <releases>
-    <release version="2026.12.0" date="2026-12-26">
+    <release version="2026.12.0" date="2026-12-28">
       <url type="details">https://github.com/chkr1011/mqttMultimeter/releases/tag/v2026.12.0</url>
       <description>
-        <p>Modernized UI with light and dark themes, Topic Explorer enhancements, native broker and traffic charts, and startup update management.</p>
+        <p>Modernized UI with light and dark themes, JavaScript scripting engine, MQTT 5.0 enhanced authentication (SCRAM, OAuth2/JWT, Kerberos), multi-certificate TLS chains, secure OS credential storage, Topic Explorer enhancements, and native broker and traffic charts.</p>
       </description>
     </release>
     <release version="1.10.0.318" date="2026-02-07">
