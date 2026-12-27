@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Styling;
@@ -240,6 +241,7 @@ public sealed class App : Application
             mainWindow.Show();
             markClosingByApp();
             splashWindow.Close();
+            desktop.ShutdownMode = ShutdownMode.OnMainWindowClose;
 
             ShowDamagedFilesWarningIfNeeded();
         }
