@@ -147,7 +147,7 @@ public class MqttClientService : IMqttClientService
         }
 
         StartChannelProcessing(item.MessageProcessingOptions);
-        await StartReactiveStreamsAsync().ConfigureAwait(false);
+        await StartReactiveStreamsAsync(BuildBrokerKey(item.ServerOptions)).ConfigureAwait(false);
 
         var keepAliveSeconds = item.SessionOptions.KeepAliveInterval;
         if (result.ServerKeepAlive > 0 && (keepAliveSeconds == 0 || result.ServerKeepAlive < keepAliveSeconds))
@@ -502,7 +502,17 @@ public class MqttClientService : IMqttClientService
         _logSubject?.OnNext(e);
     }
 
-    internal Task StartReactiveStreamsAsync()
+    internal static string BuildBrokerKey(ServerOptionsViewModel serverOptions)
+    {
+        ArgumentNullException.ThrowIfNull(serverOptions);
+
+        var normalizedHost = (serverOptions.Host ?? string.Empty).Trim().ToLowerInvariant();
+        return serverOptions.SelectedTransport.Value == Transport.Tcp
+            ? $"tcp://{normalizedHost}:{serverOptions.Port}"
+            : $"ws://{normalizedHost}";
+    }
+
+    internal Task StartReactiveStreamsAsync(string? brokerKey = null)
     {
         return UiThreadInvoker(() =>
         {
@@ -516,11 +526,11 @@ public class MqttClientService : IMqttClientService
             _logStream = _logSubject.Publish().RefCount();
 
             MessageStreamConnected?.Invoke(new StreamConnectedEventArgs<MqttApplicationMessageReceivedEventArgs>(
-                _messageStream, UiBufferWindowMs, MaxUiItems, CounterUpdateIntervalMs));
+                _messageStream, UiBufferWindowMs, MaxUiItems, CounterUpdateIntervalMs, brokerKey));
             PacketStreamConnected?.Invoke(new StreamConnectedEventArgs<InspectMqttPacketEventArgs>(
-                _packetStream, UiBufferWindowMs, MaxUiItems, CounterUpdateIntervalMs));
+                _packetStream, UiBufferWindowMs, MaxUiItems, CounterUpdateIntervalMs, brokerKey));
             LogStreamConnected?.Invoke(new StreamConnectedEventArgs<MqttNetLogMessagePublishedEventArgs>(
-                _logStream, UiBufferWindowMs, MaxUiItems, CounterUpdateIntervalMs));
+                _logStream, UiBufferWindowMs, MaxUiItems, CounterUpdateIntervalMs, brokerKey));
         });
     }
 

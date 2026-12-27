@@ -25,6 +25,7 @@ public sealed class TrafficProfilerViewModel : BaseViewModel
     CompositeDisposable _streamCleanup = new();
     DispatcherTimer? _tickTimer;
     DateTimeOffset _lastTickTime = DateTimeOffset.UtcNow;
+    string? _lastBrokerKey;
 
     long _totalBytes;
     long _totalQos0;
@@ -208,6 +209,7 @@ public sealed class TrafficProfilerViewModel : BaseViewModel
         TopicSmellCount = 0;
         PayloadDistributionSummary = "Min — · P95 — · Max —";
         UpdateDistributionBars();
+        TickCompleted?.Invoke(this, EventArgs.Empty);
     }
 
     internal void FlushTick(DateTimeOffset? nowOverride = null, double? elapsedSecondsOverride = null)
@@ -284,6 +286,17 @@ public sealed class TrafficProfilerViewModel : BaseViewModel
 
     void OnMessageStreamConnected(StreamConnectedEventArgs<MqttApplicationMessageReceivedEventArgs> args)
     {
+        if (!string.IsNullOrEmpty(args.BrokerKey))
+        {
+            if (_lastBrokerKey is not null
+                && !string.Equals(_lastBrokerKey, args.BrokerKey, StringComparison.OrdinalIgnoreCase))
+            {
+                Reset();
+            }
+
+            _lastBrokerKey = args.BrokerKey;
+        }
+
         _streamCleanup.Dispose();
         _streamCleanup = new CompositeDisposable();
         _lastTickTime = DateTimeOffset.UtcNow;

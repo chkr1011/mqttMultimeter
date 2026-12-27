@@ -84,4 +84,35 @@ public sealed class TrafficProfilerViewModelTests
         Assert.IsEmpty(profiler.TopTopics);
         Assert.IsFalse(profiler.HasAnomalies);
     }
+
+    [TestMethod]
+    public void ConnectingToDifferentBroker_ResetsTrafficProfiler_WhileSameBrokerPreservesState()
+    {
+        var mqtt = new FakeMqttClientService { IsConnected = true };
+        var profiler = new TrafficProfilerViewModel(mqtt, NullLogger.Instance);
+
+        mqtt.ConnectMessageStream(bufferMs: 10, brokerKey: "tcp://broker-a:1883");
+        mqtt.EmitMessage(new MqttApplicationMessage
+        {
+            Topic = "broker-a/telemetry",
+            PayloadSegment = new ArraySegment<byte>(Encoding.UTF8.GetBytes("1"))
+        });
+        profiler.FlushTick(DateTimeOffset.UtcNow, elapsedSecondsOverride: 1.0);
+
+        Assert.AreEqual(1, profiler.TotalMessages);
+        Assert.HasCount(1, profiler.TopTopics);
+
+        // Same broker reconnect preserves stats.
+        mqtt.DisconnectMessageStream();
+        mqtt.ConnectMessageStream(bufferMs: 10, brokerKey: "tcp://broker-a:1883");
+        Assert.AreEqual(1, profiler.TotalMessages);
+        Assert.HasCount(1, profiler.TopTopics);
+
+        // Different broker resets stats and leaderboard.
+        mqtt.DisconnectMessageStream();
+        mqtt.ConnectMessageStream(bufferMs: 10, brokerKey: "tcp://broker-b:1883");
+        Assert.AreEqual(0, profiler.TotalMessages);
+        Assert.IsEmpty(profiler.TopTopics);
+        Assert.IsFalse(profiler.MessagesRateCard.HasData);
+    }
 }

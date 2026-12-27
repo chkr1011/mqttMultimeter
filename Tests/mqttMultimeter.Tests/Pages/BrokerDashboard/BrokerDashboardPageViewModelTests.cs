@@ -250,4 +250,51 @@ public sealed class BrokerDashboardPageViewModelTests
         Assert.HasCount(1, dashboard.MessagesReceivedRateCard.Points);
         Assert.IsNull(dashboard.MessagesReceivedRateCard.DeltaText);
     }
+
+    [TestMethod]
+    public async Task ConnectingToDifferentBroker_ClearsPreviousBrokerState_WhileReconnectingSameBrokerPreservesIt()
+    {
+        var mqtt = new FakeMqttClientService { IsConnected = true };
+        var dashboard = new BrokerDashboardPageViewModel(mqtt, NullLogger<BrokerDashboardPageViewModel>.Instance);
+
+        mqtt.ConnectMessageStream(bufferMs: 10, brokerKey: "tcp://broker-a:1883");
+        await dashboard.ToggleSysSubscriptionAsync();
+
+        mqtt.EmitMessage(CreateMessage("$SYS/broker/version", "Broker A 1.0"));
+        mqtt.EmitMessage(CreateMessage("$SYS/broker/clients/connected", "5000"));
+        mqtt.EmitMessage(CreateMessage("$SYS/broker/only-on-a", "42"));
+
+        await Eventually.WaitUntilAsync(() => dashboard.TotalSysMessagesReceived == 3, timeoutMs: 2500);
+
+        Assert.AreEqual("Broker A 1.0", dashboard.BrokerVersion);
+        Assert.AreEqual("5,000", dashboard.ClientsConnectedCard.FormattedValue);
+        Assert.AreEqual(3, dashboard.TrackedTopicsCount);
+
+        // Reconnecting to the same broker preserves collected history.
+        mqtt.DisconnectMessageStream();
+        mqtt.ConnectMessageStream(bufferMs: 10, brokerKey: "tcp://broker-a:1883");
+
+        Assert.AreEqual("Broker A 1.0", dashboard.BrokerVersion);
+        Assert.AreEqual("5,000", dashboard.ClientsConnectedCard.FormattedValue);
+        Assert.AreEqual(3, dashboard.TrackedTopicsCount);
+
+        // Connecting to a different broker clears previous broker metrics, series, and raw topics.
+        mqtt.DisconnectMessageStream();
+        mqtt.ConnectMessageStream(bufferMs: 10, brokerKey: "tcp://broker-b:1883");
+
+        Assert.AreEqual("—", dashboard.BrokerVersion);
+        Assert.AreEqual("—", dashboard.BrokerUptime);
+        Assert.AreEqual(0, dashboard.TotalSysMessagesReceived);
+        Assert.AreEqual(0, dashboard.TrackedTopicsCount);
+        Assert.IsFalse(dashboard.ClientsConnectedCard.HasData);
+        Assert.IsEmpty(dashboard.ClientsConnectedCard.Points);
+
+        // New broker values start a clean series with no delta against Broker A.
+        mqtt.EmitMessage(CreateMessage("$SYS/broker/clients/connected", "3"));
+        await Eventually.WaitUntilAsync(() => dashboard.TotalSysMessagesReceived == 1, timeoutMs: 2500);
+
+        Assert.AreEqual("3", dashboard.ClientsConnectedCard.FormattedValue);
+        Assert.HasCount(1, dashboard.ClientsConnectedCard.Points);
+        Assert.IsNull(dashboard.ClientsConnectedCard.DeltaText);
+    }
 }

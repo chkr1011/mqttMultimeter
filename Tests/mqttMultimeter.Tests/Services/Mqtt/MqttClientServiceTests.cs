@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using mqttMultimeter.Pages.Connection;
 using mqttMultimeter.Services.Mqtt;
 
 namespace mqttMultimeter.Tests.Services.Mqtt;
@@ -10,6 +11,24 @@ namespace mqttMultimeter.Tests.Services.Mqtt;
 [TestClass]
 public sealed class MqttClientServiceTests
 {
+    [TestMethod]
+    public void BuildBrokerKey_NormalizesTcpAndWebSocketEndpoints()
+    {
+        var tcpOptions = new ServerOptionsViewModel
+        {
+            Host = " Broker-A.Local ",
+            Port = 8883
+        };
+        Assert.AreEqual("tcp://broker-a.local:8883", MqttClientService.BuildBrokerKey(tcpOptions));
+
+        var wsOptions = new ServerOptionsViewModel
+        {
+            Host = " wss://Broker-B.Local:8084/mqtt "
+        };
+        wsOptions.SelectedTransport = wsOptions.Transports[1];
+        Assert.AreEqual("ws://wss://broker-b.local:8084/mqtt", MqttClientService.BuildBrokerKey(wsOptions));
+    }
+
     [TestMethod]
     public async Task ReactiveStreamLifecycle_DispatchesAllStreamEventsThroughUiThreadInvoker()
     {

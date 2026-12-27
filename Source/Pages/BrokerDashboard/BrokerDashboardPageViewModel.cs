@@ -25,6 +25,7 @@ public sealed class BrokerDashboardPageViewModel : BasePageViewModel
     readonly Dictionary<string, SysRawMetricViewModel> _rawMetricsByTopic = new(StringComparer.Ordinal);
 
     CompositeDisposable _streamCleanup = new();
+    string? _lastBrokerKey;
 
     public BrokerDashboardPageViewModel(
         IMqttClientService mqttClientService,
@@ -285,6 +286,7 @@ public sealed class BrokerDashboardPageViewModel : BasePageViewModel
         this.RaisePropertyChanged(nameof(BrokerUptime));
         RebuildVisibleKpiCards();
         UpdateDistributionBars();
+        _detailCoordinator.RefreshOpenDetails();
     }
 
     void RebuildVisibleKpiCards() => _metricsStore.SyncVisibleCards(VisibleKpiCards, HideEmptyCards);
@@ -304,6 +306,17 @@ public sealed class BrokerDashboardPageViewModel : BasePageViewModel
 
     void OnMessageStreamConnected(StreamConnectedEventArgs<MqttApplicationMessageReceivedEventArgs> args)
     {
+        if (!string.IsNullOrEmpty(args.BrokerKey))
+        {
+            if (_lastBrokerKey is not null
+                && !string.Equals(_lastBrokerKey, args.BrokerKey, StringComparison.OrdinalIgnoreCase))
+            {
+                Clear();
+            }
+
+            _lastBrokerKey = args.BrokerKey;
+        }
+
         _streamCleanup.Dispose();
         _streamCleanup = new CompositeDisposable();
         IsConnected = true;

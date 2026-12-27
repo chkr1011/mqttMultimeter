@@ -166,13 +166,18 @@ public sealed class FakeMqttClientService : IMqttClientService
         IsInspectingPackets = false;
     }
 
-    public void ConnectMessageStream(int bufferMs = 10, int maxUiItems = 1000, int counterUpdateMs = 10)
+    public void ConnectMessageStream(
+        int bufferMs = 10,
+        int maxUiItems = 1000,
+        int counterUpdateMs = 10,
+        string? brokerKey = null)
     {
         MessageStreamConnected?.Invoke(new StreamConnectedEventArgs<MqttApplicationMessageReceivedEventArgs>(
             _messageSubject,
             bufferMs,
             maxUiItems,
-            counterUpdateMs));
+            counterUpdateMs,
+            brokerKey));
     }
 
     public void DisconnectMessageStream()
