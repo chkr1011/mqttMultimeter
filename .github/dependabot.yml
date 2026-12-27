@@ -13,3 +13,7 @@ updates:
       interval: weekly
     commit-message:
       prefix: chore(deps)
+    groups:
+      mstest:
+        patterns:
+          - "MSTest*"
