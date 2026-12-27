@@ -15,13 +15,17 @@ internal readonly record struct TrafficBucketSnapshot(
     long Dup,
     long LargePayloads,
     long TopicSmells,
-    Dictionary<string, (long Messages, long Bytes)>? TopicStats);
+    Dictionary<string, (long Messages, long Bytes)>? TopicStats,
+    bool TopicLimitHit);
 
 internal sealed class TrafficBucketAccumulator(int maxTrackedTopics, int largePayloadThresholdBytes)
 {
     readonly Lock _gate = new();
     readonly Dictionary<string, (long Messages, long Bytes)> _pendingByTopic = new(StringComparer.Ordinal);
     readonly TimeSeriesRingBuffer _payloadSizesBuffer = new(500);
+
+    int _maxTrackedTopics = Math.Max(1, maxTrackedTopics);
+    bool _bucketTopicLimitHit;
 
     long _bucketMessages;
     long _bucketBytes;
@@ -35,6 +39,14 @@ internal sealed class TrafficBucketAccumulator(int maxTrackedTopics, int largePa
     long _bucketTopicSmells;
 
     public TimeSeriesSnapshot GetPayloadSizesSnapshot() => _payloadSizesBuffer.GetSnapshot();
+
+    public void SetMaxTrackedTopics(int maxTrackedTopics)
+    {
+        lock (_gate)
+        {
+            _maxTrackedTopics = Math.Max(1, maxTrackedTopics);
+        }
+    }
 
     public void Record(MqttApplicationMessage message, bool includeSysTopics)
     {
@@ -93,8 +105,15 @@ internal sealed class TrafficBucketAccumulator(int maxTrackedTopics, int largePa
             {
                 _pendingByTopic[topic] = (current.Messages + 1, current.Bytes + payloadBytes);
             }
-            else if (_pendingByTopic.Count < maxTrackedTopics)
+            else
             {
+                var pendingCapacity = Math.Max(_maxTrackedTopics * 2, 4_000);
+                if (_pendingByTopic.Count >= pendingCapacity)
+                {
+                    CompactPendingTopicsUnsafe();
+                    _bucketTopicLimitHit = true;
+                }
+
                 _pendingByTopic[topic] = (1, payloadBytes);
             }
         }
@@ -122,7 +141,8 @@ internal sealed class TrafficBucketAccumulator(int maxTrackedTopics, int largePa
                 _bucketDup,
                 _bucketLargePayloads,
                 _bucketTopicSmells,
-                topicSnapshot);
+                topicSnapshot,
+                _bucketTopicLimitHit);
 
             ResetCountersUnsafe();
             return snapshot;
@@ -152,5 +172,22 @@ internal sealed class TrafficBucketAccumulator(int maxTrackedTopics, int largePa
         _bucketDup = 0;
         _bucketLargePayloads = 0;
         _bucketTopicSmells = 0;
+        _bucketTopicLimitHit = false;
+    }
+
+    void CompactPendingTopicsUnsafe()
+    {
+        var keepCount = Math.Max(1, _maxTrackedTopics);
+        var topEntries = _pendingByTopic
+            .OrderByDescending(kvp => kvp.Value.Messages)
+            .ThenByDescending(kvp => kvp.Value.Bytes)
+            .Take(keepCount)
+            .ToList();
+
+        _pendingByTopic.Clear();
+        foreach (var (key, value) in topEntries)
+        {
+            _pendingByTopic[key] = value;
+        }
     }
 }

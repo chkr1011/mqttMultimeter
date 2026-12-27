@@ -20,6 +20,8 @@ public sealed class TrafficProfilerTopicViewModel : BaseViewModel
 
     public bool HasTopicSmell { get; }
 
+    internal long LastUpdatedTick { get; private set; }
+
     public long MessageCount
     {
         get;
@@ -67,7 +69,7 @@ public sealed class TrafficProfilerTopicViewModel : BaseViewModel
 
     public void RecordMessage(int payloadBytes) => RecordBatch(1, Math.Max(0, payloadBytes));
 
-    public void RecordBatch(long messages, long totalBytes)
+    public void RecordBatch(long messages, long totalBytes, long tickNumber = 0)
     {
         if (messages <= 0)
         {
@@ -77,6 +79,11 @@ public sealed class TrafficProfilerTopicViewModel : BaseViewModel
         MessageCount += messages;
         TotalBytes += Math.Max(0, totalBytes);
         _bucketMessages += messages;
+
+        if (tickNumber > 0)
+        {
+            LastUpdatedTick = tickNumber;
+        }
     }
 
     public void CommitBucket(DateTimeOffset timestamp, double elapsedSeconds)

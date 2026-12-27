@@ -38,7 +38,7 @@
         </Border>
 
         <Grid Grid.Row="1"
-              RowDefinitions="Auto,Auto,Auto,*"
+              RowDefinitions="Auto,Auto,Auto,Auto,*"
               Margin="12,10,12,12">
 
             <!-- Summary & anomaly badges -->
@@ -69,8 +69,42 @@
                                         ToolTip.Tip="Topics with leading/trailing spaces or empty segments (//)" />
             </WrapPanel>
 
+            <!-- Bounded memory topic cap warning banner -->
+            <Border Grid.Row="1"
+                    IsVisible="{CompiledBinding IsTopicLimitReached, Mode=OneWay}"
+                    Margin="0,0,0,8"
+                    Padding="8,6"
+                    CornerRadius="5"
+                    Background="{DynamicResource StatusWarningBackgroundBrush}">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                    <PathIcon Grid.Column="0"
+                              Data="{StaticResource warning_regular}"
+                              Width="14"
+                              Height="14"
+                              Margin="0,0,8,0"
+                              Foreground="{DynamicResource StatusWarningForegroundBrush}"
+                              VerticalAlignment="Center" />
+
+                    <TextBlock Grid.Column="1"
+                               Text="{CompiledBinding TopicLimitWarningText, Mode=OneWay}"
+                               FontSize="11.5"
+                               TextWrapping="Wrap"
+                               Foreground="{DynamicResource StatusWarningForegroundBrush}"
+                               VerticalAlignment="Center" />
+
+                    <Button Grid.Column="2"
+                            Classes="subtle_link"
+                            Foreground="{DynamicResource StatusWarningForegroundBrush}"
+                            Content="+2,000"
+                            Margin="8,0,0,0"
+                            IsVisible="{CompiledBinding CanIncreaseTopicLimit, Mode=OneWay}"
+                            ToolTip.Tip="Increase maximum tracked topics limit by 2,000"
+                            Command="{CompiledBinding IncreaseTopicLimitCommand, Mode=OneTime}" />
+                </Grid>
+            </Border>
+
             <!-- Top resizable pane: 4 KPI cards + QoS/Retain distribution bars -->
-            <ScrollViewer Grid.Row="1"
+            <ScrollViewer Grid.Row="2"
                           MinHeight="110"
                           VerticalScrollBarVisibility="Auto">
                 <StackPanel Spacing="2">
@@ -111,12 +145,12 @@
             </ScrollViewer>
 
             <!-- Horizontal splitter between charts and leaderboard -->
-            <GridSplitter Grid.Row="2"
+            <GridSplitter Grid.Row="3"
                           Classes="grid_splitter_vertical"
                           Margin="0,4" />
 
             <!-- Top Topics Leaderboard -->
-            <Grid Grid.Row="3"
+            <Grid Grid.Row="4"
                   RowDefinitions="Auto,*"
                   MinHeight="120"
                   Margin="0,2,0,0">
