@@ -421,4 +421,26 @@ public sealed class BrokerDashboardPageViewModelTests
         Assert.IsFalse(dashboard.IsSysSubscribed);
         Assert.IsFalse(mqtt.IsSysTopicIsolationEnabled);
     }
+
+    [TestMethod]
+    public async Task HideEmptyCards_TogglesVisibilityOfDefaultCardsWithoutData()
+    {
+        var mqtt = new FakeMqttClientService { IsConnected = true };
+        var dashboard = new BrokerDashboardPageViewModel(mqtt, NullLogger<BrokerDashboardPageViewModel>.Instance);
+
+        mqtt.ConnectMessageStream(bufferMs: 10);
+        await dashboard.ToggleSysSubscriptionAsync();
+
+        mqtt.EmitMessage(CreateMessage("$SYS/broker/clients/connected", "5"));
+        await Eventually.WaitUntilAsync(() => dashboard.TotalSysMessagesReceived == 1, timeoutMs: 2500);
+
+        Assert.IsTrue(dashboard.HideEmptyCards);
+        Assert.HasCount(1, dashboard.VisibleKpiCards);
+
+        dashboard.HideEmptyCards = false;
+        Assert.HasCount(8, dashboard.VisibleKpiCards);
+
+        dashboard.HideEmptyCards = true;
+        Assert.HasCount(1, dashboard.VisibleKpiCards);
+    }
 }

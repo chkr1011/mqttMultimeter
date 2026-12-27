@@ -54,6 +54,24 @@
                 <controls:KeyValueBadge Label="Sizes:"
                                         Value="{CompiledBinding PayloadDistributionSummary, Mode=OneWay}" />
 
+                <Border Classes="badge"
+                        Margin="0,0,8,4"
+                        Background="{DynamicResource StatusWarningBackgroundBrush}"
+                        IsVisible="{CompiledBinding HasAnomalies, Mode=OneWay}"
+                        ToolTip.Tip="Traffic anomalies detected (DUP retransmissions, payloads over 64 KB, or malformed topic names)">
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="4">
+                        <PathIcon Data="{StaticResource warning_regular}"
+                                  Width="12"
+                                  Height="12"
+                                  Foreground="{DynamicResource StatusWarningForegroundBrush}"
+                                  VerticalAlignment="Center" />
+                        <TextBlock Text="Anomalies detected"
+                                   Foreground="{DynamicResource StatusWarningForegroundBrush}"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                </Border>
+
                 <controls:KeyValueBadge Label="DUP:"
                                         Value="{CompiledBinding DupFlagCount, StringFormat={}{0:N0}, Mode=OneWay}"
                                         ValueForeground="{DynamicResource AppWarningForegroundBrush}"
