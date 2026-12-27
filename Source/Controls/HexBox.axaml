@@ -6,6 +6,52 @@
                          Height="600" />
     </Design.PreviewWith>
 
+    <Style Selector="controls|HexBox /template/ TextBox.hex_pane">
+        <Setter Property="IsReadOnly"
+                Value="True" />
+        <Setter Property="AcceptsReturn"
+                Value="True" />
+        <Setter Property="BorderThickness"
+                Value="0" />
+        <Setter Property="Background"
+                Value="Transparent" />
+        <Setter Property="Padding"
+                Value="0" />
+        <Setter Property="MinHeight"
+                Value="0" />
+        <Setter Property="MinWidth"
+                Value="0" />
+        <Setter Property="VerticalAlignment"
+                Value="Top" />
+        <Setter Property="FontFamily"
+                Value="{StaticResource MonospaceFontFamily}" />
+        <Setter Property="FontSize"
+                Value="12" />
+        <Setter Property="LineHeight"
+                Value="18" />
+        <Setter Property="SelectionBrush"
+                Value="#663574F0" />
+        <Setter Property="CaretBrush"
+                Value="{DynamicResource AppSidebarSelectedIconBrush}" />
+        <Setter Property="Template">
+            <ControlTemplate TargetType="TextBox">
+                <TextPresenter x:Name="PART_TextPresenter"
+                               Margin="0"
+                               FontSize="12"
+                               LineHeight="18"
+                               Text="{TemplateBinding Text}"
+                               CaretIndex="{TemplateBinding CaretIndex}"
+                               SelectionStart="{TemplateBinding SelectionStart}"
+                               SelectionEnd="{TemplateBinding SelectionEnd}"
+                               SelectionBrush="{TemplateBinding SelectionBrush}"
+                               SelectionForegroundBrush="{TemplateBinding SelectionForegroundBrush}"
+                               CaretBrush="{TemplateBinding CaretBrush}"
+                               TextAlignment="{TemplateBinding TextAlignment}"
+                               TextWrapping="NoWrap" />
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
     <Style Selector="controls|HexBox">
         <Setter Property="Background"
                 Value="{DynamicResource AppHexBoxBackgroundBrush}" />
@@ -26,7 +72,7 @@
                                   RowDefinitions="Auto,Auto"
                                   ColumnDefinitions="Auto,Auto,Auto,Auto">
 
-                                <!-- Row 0: Headers / Rulers (all strictly FontSize=12, LineHeight=18) -->
+                                <!-- Row 0: Headers / Rulers -->
                                 <TextBlock Grid.Row="0"
                                            Grid.Column="0"
                                            FontFamily="{StaticResource MonospaceFontFamily}"
@@ -76,87 +122,27 @@
                                            Text="{CompiledBinding Offsets, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"
                                            Foreground="{DynamicResource AppSubtleForegroundBrush}" />
 
-                                <!-- Row 1: Hex content TextBox (no inner ScrollViewer, exact FontSize=12 & LineHeight=18) -->
+                                <!-- Row 1: Hex content TextBox -->
                                 <TextBox Grid.Row="1"
                                          Grid.Column="1"
                                          x:Name="PART_ContentTextBox"
-                                         IsReadOnly="True"
-                                         AcceptsReturn="True"
-                                         BorderThickness="0"
-                                         Background="Transparent"
-                                         Padding="0"
+                                         Classes="hex_pane"
                                          Margin="0,0,14,0"
-                                         MinHeight="0"
-                                         MinWidth="0"
-                                         VerticalAlignment="Top"
-                                         FontFamily="{StaticResource MonospaceFontFamily}"
-                                         FontSize="12"
-                                         LineHeight="18"
-                                         SelectionBrush="#663574F0"
-                                         CaretBrush="{DynamicResource AppSidebarSelectedIconBrush}"
                                          CaretIndex="{CompiledBinding CaretIndex, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
                                          SelectionStart="{CompiledBinding HexSelectionStart, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
-                                         SelectionEnd="{CompiledBinding HexSelectionEnd, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
-                                    <TextBox.Template>
-                                        <ControlTemplate TargetType="TextBox">
-                                            <TextPresenter x:Name="PART_TextPresenter"
-                                                           Margin="0"
-                                                           FontSize="12"
-                                                           LineHeight="18"
-                                                           Text="{TemplateBinding Text}"
-                                                           CaretIndex="{TemplateBinding CaretIndex}"
-                                                           SelectionStart="{TemplateBinding SelectionStart}"
-                                                           SelectionEnd="{TemplateBinding SelectionEnd}"
-                                                           SelectionBrush="{TemplateBinding SelectionBrush}"
-                                                           SelectionForegroundBrush="{TemplateBinding SelectionForegroundBrush}"
-                                                           CaretBrush="{TemplateBinding CaretBrush}"
-                                                           TextAlignment="{TemplateBinding TextAlignment}"
-                                                           TextWrapping="NoWrap" />
-                                        </ControlTemplate>
-                                    </TextBox.Template>
-                                </TextBox>
+                                         SelectionEnd="{CompiledBinding HexSelectionEnd, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}" />
 
                                 <!-- Row 1: Decoded ASCII TextBox with synchronized second cursor -->
                                 <TextBox Grid.Row="1"
                                          Grid.Column="3"
                                          x:Name="PART_PreviewTextBox"
-                                         IsReadOnly="True"
-                                         AcceptsReturn="True"
-                                         BorderThickness="0"
-                                         Background="Transparent"
-                                         Padding="0"
+                                         Classes="hex_pane"
                                          Margin="0"
-                                         MinHeight="0"
-                                         MinWidth="0"
-                                         VerticalAlignment="Top"
-                                         FontFamily="{StaticResource MonospaceFontFamily}"
-                                         FontSize="12"
-                                         LineHeight="18"
                                          Foreground="{DynamicResource AppSubtleForegroundBrush}"
-                                         SelectionBrush="#663574F0"
-                                         CaretBrush="{DynamicResource AppSidebarSelectedIconBrush}"
                                          Text="{CompiledBinding Preview, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"
                                          CaretIndex="{CompiledBinding PreviewCaretIndex, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
                                          SelectionStart="{CompiledBinding PreviewSelectionStart, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
-                                         SelectionEnd="{CompiledBinding PreviewSelectionEnd, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
-                                    <TextBox.Template>
-                                        <ControlTemplate TargetType="TextBox">
-                                            <TextPresenter x:Name="PART_TextPresenter"
-                                                           Margin="0"
-                                                           FontSize="12"
-                                                           LineHeight="18"
-                                                           Text="{TemplateBinding Text}"
-                                                           CaretIndex="{TemplateBinding CaretIndex}"
-                                                           SelectionStart="{TemplateBinding SelectionStart}"
-                                                           SelectionEnd="{TemplateBinding SelectionEnd}"
-                                                           SelectionBrush="{TemplateBinding SelectionBrush}"
-                                                           SelectionForegroundBrush="{TemplateBinding SelectionForegroundBrush}"
-                                                           CaretBrush="{TemplateBinding CaretBrush}"
-                                                           TextAlignment="{TemplateBinding TextAlignment}"
-                                                           TextWrapping="NoWrap" />
-                                        </ControlTemplate>
-                                    </TextBox.Template>
-                                </TextBox>
+                                         SelectionEnd="{CompiledBinding PreviewSelectionEnd, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}" />
                             </Grid>
                         </ScrollViewer>
 
@@ -207,107 +193,59 @@
                                         </Style>
                                     </Grid.Styles>
 
-                                    <!-- Meta information -->
-                                    <Label Grid.Column="0"
-                                           Content="Length:" />
-                                    <TextBox Grid.Column="1"
-                                             x:Name="Length" />
+                                    <Label Grid.Column="0" Content="Length:" />
+                                    <TextBox Grid.Column="1" x:Name="Length" />
 
-                                    <!-- Position information -->
-                                    <Label Grid.Column="0"
-                                           controls:AutoGrid.IsNextRow="True"
-                                           Content="Offset:" />
-                                    <TextBox Grid.Column="1"
-                                             x:Name="ValueOffset" />
+                                    <Label Grid.Column="0" controls:AutoGrid.IsNextRow="True" Content="Offset:" />
+                                    <TextBox Grid.Column="1" x:Name="ValueOffset" />
 
-                                    <Label Grid.Column="3"
-                                           Content="Remaining:" />
-                                    <TextBox Grid.Column="4"
-                                             x:Name="ValueRemaining" />
+                                    <Label Grid.Column="3" Content="Remaining:" />
+                                    <TextBox Grid.Column="4" x:Name="ValueRemaining" />
 
-                                    <!-- Converted values -->
-                                    <Label controls:AutoGrid.IsNextRow="True"
-                                           Grid.Column="0"
-                                           Content="Hexadecimal:" />
-                                    <TextBox Grid.Column="1"
-                                             x:Name="ValueHex" />
+                                    <Label controls:AutoGrid.IsNextRow="True" Grid.Column="0" Content="Hexadecimal:" />
+                                    <TextBox Grid.Column="1" x:Name="ValueHex" />
 
-                                    <Label Grid.Column="0"
-                                           controls:AutoGrid.IsNextRow="True"
-                                           Content="Binary:" />
-                                    <TextBox Grid.Column="1"
-                                             x:Name="Value8Bit" />
+                                    <Label Grid.Column="0" controls:AutoGrid.IsNextRow="True" Content="Binary:" />
+                                    <TextBox Grid.Column="1" x:Name="Value8Bit" />
 
-                                    <Label Grid.Column="3"
-                                           Content="Boolean:" />
-                                    <TextBox Grid.Column="4"
-                                             x:Name="ValueBoolean" />
+                                    <Label Grid.Column="3" Content="Boolean:" />
+                                    <TextBox Grid.Column="4" x:Name="ValueBoolean" />
 
-                                    <Label Grid.Column="0"
-                                           controls:AutoGrid.IsNextRow="True"
-                                           Content="Int8:" />
-                                    <TextBox Grid.Column="1"
-                                             x:Name="ValueInt8" />
+                                    <Label Grid.Column="0" controls:AutoGrid.IsNextRow="True" Content="Int8:" />
+                                    <TextBox Grid.Column="1" x:Name="ValueInt8" />
 
-                                    <Label Grid.Column="3"
-                                           Content="Int16:" />
-                                    <TextBox Grid.Column="4"
-                                             x:Name="ValueInt16" />
+                                    <Label Grid.Column="3" Content="Int16:" />
+                                    <TextBox Grid.Column="4" x:Name="ValueInt16" />
 
-                                    <Label Grid.Column="0"
-                                           controls:AutoGrid.IsNextRow="True"
-                                           Content="UInt16:" />
-                                    <TextBox Grid.Column="1"
-                                             x:Name="ValueUInt16" />
+                                    <Label Grid.Column="0" controls:AutoGrid.IsNextRow="True" Content="UInt16:" />
+                                    <TextBox Grid.Column="1" x:Name="ValueUInt16" />
 
-                                    <Label Grid.Column="3"
-                                           Content="Int32:" />
-                                    <TextBox Grid.Column="4"
-                                             x:Name="ValueInt32" />
+                                    <Label Grid.Column="3" Content="Int32:" />
+                                    <TextBox Grid.Column="4" x:Name="ValueInt32" />
 
-                                    <Label Grid.Column="0"
-                                           controls:AutoGrid.IsNextRow="True"
-                                           Content="UInt32:" />
-                                    <TextBox Grid.Column="1"
-                                             x:Name="ValueUInt32" />
+                                    <Label Grid.Column="0" controls:AutoGrid.IsNextRow="True" Content="UInt32:" />
+                                    <TextBox Grid.Column="1" x:Name="ValueUInt32" />
 
-                                    <Label Grid.Column="3"
-                                           Content="Int64:" />
-                                    <TextBox Grid.Column="4"
-                                             x:Name="ValueInt64" />
+                                    <Label Grid.Column="3" Content="Int64:" />
+                                    <TextBox Grid.Column="4" x:Name="ValueInt64" />
 
-                                    <Label Grid.Column="0"
-                                           controls:AutoGrid.IsNextRow="True"
-                                           Content="UInt64:" />
-                                    <TextBox Grid.Column="1"
-                                             x:Name="ValueUInt64" />
+                                    <Label Grid.Column="0" controls:AutoGrid.IsNextRow="True" Content="UInt64:" />
+                                    <TextBox Grid.Column="1" x:Name="ValueUInt64" />
 
-                                    <Label Grid.Column="3"
-                                           Content="ASCII:" />
-                                    <TextBox Grid.Column="4"
-                                             x:Name="ValueAscii" />
+                                    <Label Grid.Column="3" Content="ASCII:" />
+                                    <TextBox Grid.Column="4" x:Name="ValueAscii" />
 
-                                    <Label Grid.Column="0"
-                                           controls:AutoGrid.IsNextRow="True"
-                                           Content="UTF-8:" />
-                                    <TextBox Grid.Column="1"
-                                             x:Name="ValueUTF8" />
+                                    <Label Grid.Column="0" controls:AutoGrid.IsNextRow="True" Content="UTF-8:" />
+                                    <TextBox Grid.Column="1" x:Name="ValueUTF8" />
 
-                                    <Label Grid.Column="3"
-                                           Content="UTF-32:" />
-                                    <TextBox Grid.Column="4"
-                                             x:Name="ValueUTF32" />
+                                    <Label Grid.Column="3" Content="UTF-32:" />
+                                    <TextBox Grid.Column="4" x:Name="ValueUTF32" />
 
-                                    <Label Grid.Column="0"
-                                           controls:AutoGrid.IsNextRow="True"
-                                           Content="Float:" />
-                                    <TextBox Grid.Column="1"
-                                             x:Name="ValueFloat" />
+                                    <Label Grid.Column="0" controls:AutoGrid.IsNextRow="True" Content="Float:" />
+                                    <TextBox Grid.Column="1" x:Name="ValueFloat" />
 
-                                    <Label Grid.Column="3"
-                                           Content="Double:" />
-                                    <TextBox Grid.Column="4"
-                                             x:Name="ValueDouble" />
+                                    <Label Grid.Column="3" Content="Double:" />
+                                    <TextBox Grid.Column="4" x:Name="ValueDouble" />
                                 </controls:AutoGrid>
                             </StackPanel>
                         </Border>

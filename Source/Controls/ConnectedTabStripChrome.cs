@@ -28,6 +28,8 @@ public sealed class ConnectedTabStripChrome : Control
     public static readonly StyledProperty<CornerRadius> CornerRadiusProperty =
         AvaloniaProperty.Register<ConnectedTabStripChrome, CornerRadius>(nameof(CornerRadius), new CornerRadius(6, 6, 0, 0));
 
+    readonly List<TabItem> _visibleTabsBuffer = new(8);
+
     TabControl? _tabControl;
     RenderSnapshot _lastSnapshot;
 
@@ -92,6 +94,7 @@ public sealed class ConnectedTabStripChrome : Control
             _tabControl = null;
         }
 
+        _visibleTabsBuffer.Clear();
         LayoutUpdated -= OnLayoutUpdated;
         ActualThemeVariantChanged -= OnThemeVariantChanged;
 
@@ -132,12 +135,12 @@ public sealed class ConnectedTabStripChrome : Control
             }
             else
             {
-                var rounded = new RoundedRect(stripRect, CornerRadius);
-                context.DrawRectangle(stripBrush, null, rounded);
+                context.DrawRectangle(stripBrush, null, new RoundedRect(stripRect, CornerRadius));
             }
         }
 
-        var tabs = CollectVisibleTabs();
+        RefreshVisibleTabs();
+        var tabs = _visibleTabsBuffer;
         Rect? activeRect = null;
         var selectedIndex = -1;
 
@@ -161,7 +164,7 @@ public sealed class ConnectedTabStripChrome : Control
         if (StrokeBrush is { } separatorBrush && tabs.Count > 1)
         {
             var sepPen = new Pen(separatorBrush, strokeThickness);
-            for (var i = 0; i < tabs.Count; i++)
+            for (var i = 0; i < tabs.Count - 1; i++)
             {
                 if (i == selectedIndex || i + 1 == selectedIndex)
                 {
@@ -169,7 +172,7 @@ public sealed class ConnectedTabStripChrome : Control
                 }
 
                 var tab = tabs[i];
-                if (tab.IsPointerOver || (i + 1 < tabs.Count && tabs[i + 1].IsPointerOver))
+                if (tab.IsPointerOver || tabs[i + 1].IsPointerOver)
                 {
                     continue;
                 }
@@ -216,193 +219,57 @@ public sealed class ConnectedTabStripChrome : Control
         // 3. Fill the active tab body (extending cleanly down to `h` so zero strip background or line remains underneath).
         if (ActiveTabBackground is { } activeFill)
         {
-            var fillGeometry = BuildActiveTabFillGeometry(x0, x1, y0, yBase, h, rTop, rLeftBottom, rRightBottom);
+            var fillGeometry = ConnectedTabStripGeometryBuilder.BuildActiveTabFillGeometry(
+                x0, x1, y0, yBase, h, rTop, rLeftBottom, rRightBottom);
             context.DrawGeometry(activeFill, null, fillGeometry);
         }
 
         // 4. Draw the single continuous 1px contour: left baseline -> outward curve -> active tab top -> outward curve -> right baseline.
         if (StrokeBrush is { } borderBrush)
         {
-            var contourGeometry = BuildContinuousContourGeometry(w, x0, x1, y0, yBase, rTop, rLeftBottom, rRightBottom);
+            var contourGeometry = ConnectedTabStripGeometryBuilder.BuildContinuousContourGeometry(
+                w, x0, x1, y0, yBase, rTop, rLeftBottom, rRightBottom);
             var pen = new Pen(borderBrush, strokeThickness, lineCap: PenLineCap.Flat, lineJoin: PenLineJoin.Round);
             context.DrawGeometry(null, pen, contourGeometry);
         }
     }
 
-    static StreamGeometry BuildActiveTabFillGeometry(
-        double x0,
-        double x1,
-        double y0,
-        double yBase,
-        double bottomEdge,
-        double rTop,
-        double rLeftBottom,
-        double rRightBottom)
+    void RefreshVisibleTabs()
     {
-        var geometry = new StreamGeometry();
-        using var ctx = geometry.Open();
-
-        var leftFlareX = x0 - rLeftBottom;
-        var rightFlareX = x1 + rRightBottom;
-
-        ctx.BeginFigure(new Point(leftFlareX, bottomEdge), isFilled: true);
-        ctx.LineTo(new Point(leftFlareX, yBase));
-
-        if (rLeftBottom > 0.1)
-        {
-            ctx.ArcTo(
-                new Point(x0, yBase - rLeftBottom),
-                new Size(rLeftBottom, rLeftBottom),
-                0,
-                isLargeArc: false,
-                SweepDirection.CounterClockwise);
-        }
-        else
-        {
-            ctx.LineTo(new Point(x0, yBase));
-        }
-
-        ctx.LineTo(new Point(x0, y0 + rTop));
-        if (rTop > 0.1)
-        {
-            ctx.ArcTo(
-                new Point(x0 + rTop, y0),
-                new Size(rTop, rTop),
-                0,
-                isLargeArc: false,
-                SweepDirection.Clockwise);
-        }
-
-        ctx.LineTo(new Point(x1 - rTop, y0));
-        if (rTop > 0.1)
-        {
-            ctx.ArcTo(
-                new Point(x1, y0 + rTop),
-                new Size(rTop, rTop),
-                0,
-                isLargeArc: false,
-                SweepDirection.Clockwise);
-        }
-
-        ctx.LineTo(new Point(x1, yBase - rRightBottom));
-        if (rRightBottom > 0.1)
-        {
-            ctx.ArcTo(
-                new Point(rightFlareX, yBase),
-                new Size(rRightBottom, rRightBottom),
-                0,
-                isLargeArc: false,
-                SweepDirection.CounterClockwise);
-        }
-        else
-        {
-            ctx.LineTo(new Point(x1, yBase));
-        }
-
-        ctx.LineTo(new Point(rightFlareX, bottomEdge));
-        ctx.EndFigure(isClosed: true);
-
-        return geometry;
-    }
-
-    static StreamGeometry BuildContinuousContourGeometry(
-        double stripWidth,
-        double x0,
-        double x1,
-        double y0,
-        double yBase,
-        double rTop,
-        double rLeftBottom,
-        double rRightBottom)
-    {
-        var geometry = new StreamGeometry();
-        using var ctx = geometry.Open();
-
-        var leftFlareX = x0 - rLeftBottom;
-        var rightFlareX = x1 + rRightBottom;
-
-        ctx.BeginFigure(new Point(0, yBase), isFilled: false);
-        ctx.LineTo(new Point(leftFlareX, yBase));
-
-        if (rLeftBottom > 0.1)
-        {
-            ctx.ArcTo(
-                new Point(x0, yBase - rLeftBottom),
-                new Size(rLeftBottom, rLeftBottom),
-                0,
-                isLargeArc: false,
-                SweepDirection.CounterClockwise);
-        }
-
-        ctx.LineTo(new Point(x0, y0 + rTop));
-        if (rTop > 0.1)
-        {
-            ctx.ArcTo(
-                new Point(x0 + rTop, y0),
-                new Size(rTop, rTop),
-                0,
-                isLargeArc: false,
-                SweepDirection.Clockwise);
-        }
-
-        ctx.LineTo(new Point(x1 - rTop, y0));
-        if (rTop > 0.1)
-        {
-            ctx.ArcTo(
-                new Point(x1, y0 + rTop),
-                new Size(rTop, rTop),
-                0,
-                isLargeArc: false,
-                SweepDirection.Clockwise);
-        }
-
-        ctx.LineTo(new Point(x1, yBase - rRightBottom));
-        if (rRightBottom > 0.1)
-        {
-            ctx.ArcTo(
-                new Point(rightFlareX, yBase),
-                new Size(rRightBottom, rRightBottom),
-                0,
-                isLargeArc: false,
-                SweepDirection.CounterClockwise);
-        }
-
-        ctx.LineTo(new Point(stripWidth, yBase));
-        ctx.EndFigure(isClosed: false);
-
-        return geometry;
-    }
-
-    List<TabItem> CollectVisibleTabs()
-    {
-        var list = new List<TabItem>();
+        _visibleTabsBuffer.Clear();
         if (_tabControl is null)
         {
-            return list;
+            return;
+        }
+
+        // Fast O(tabCount) lookup via ItemsPanelRoot without traversing active tab content visual subtrees.
+        if (_tabControl.ItemsPanelRoot is { } itemsPanel)
+        {
+            var children = itemsPanel.Children;
+            for (var i = 0; i < children.Count; i++)
+            {
+                if (children[i] is TabItem { IsVisible: true } tabItem)
+                {
+                    _visibleTabsBuffer.Add(tabItem);
+                }
+            }
+
+            return;
         }
 
         foreach (var child in _tabControl.GetVisualDescendants())
         {
-            if (child is TabItem tabItem &&
-                tabItem.IsVisible &&
+            if (child is TabItem { IsVisible: true } tabItem &&
                 ReferenceEquals(tabItem.FindAncestorOfType<TabControl>(), _tabControl))
             {
-                list.Add(tabItem);
+                _visibleTabsBuffer.Add(tabItem);
             }
         }
-
-        return list;
     }
 
-    void OnTabSelectionChanged(object? sender, SelectionChangedEventArgs e)
-    {
-        InvalidateVisual();
-    }
+    void OnTabSelectionChanged(object? sender, SelectionChangedEventArgs e) => InvalidateVisual();
 
-    void OnThemeVariantChanged(object? sender, EventArgs e)
-    {
-        InvalidateVisual();
-    }
+    void OnThemeVariantChanged(object? sender, EventArgs e) => InvalidateVisual();
 
     void OnLayoutUpdated(object? sender, EventArgs e)
     {
@@ -416,7 +283,8 @@ public sealed class ConnectedTabStripChrome : Control
 
     RenderSnapshot CaptureSnapshot()
     {
-        var tabs = CollectVisibleTabs();
+        RefreshVisibleTabs();
+        var tabs = _visibleTabsBuffer;
         var selectedIdx = -1;
         var hoveredMask = 0;
         Rect selectedBounds = default;

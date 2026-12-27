@@ -1,5 +1,4 @@
-﻿using System.Globalization;
-using System.Text;
+﻿using System.Text;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -30,8 +29,9 @@ public sealed class HexBox : TemplatedControl
 
     public static readonly StyledProperty<int> PreviewSelectionEndProperty = AvaloniaProperty.Register<HexBox, int>(nameof(PreviewSelectionEnd));
 
+    readonly HexDataInspectorFields _inspectorFields = new();
+
     TextBox? _contentTextBox;
-    INameScope? _templateNameScope;
     bool _isSyncingCursor;
 
     public int CaretIndex
@@ -142,8 +142,8 @@ public sealed class HexBox : TemplatedControl
     {
         base.OnApplyTemplate(e);
 
-        _templateNameScope = e.NameScope;
         _contentTextBox = e.NameScope.Get<TextBox>("PART_ContentTextBox");
+        _inspectorFields.Bind(e.NameScope);
 
         Dump();
         SyncFromHexCaret();
@@ -170,7 +170,7 @@ public sealed class HexBox : TemplatedControl
 
     void Dump()
     {
-        if (_contentTextBox == null)
+        if (_contentTextBox is null)
         {
             return;
         }
@@ -291,79 +291,9 @@ public sealed class HexBox : TemplatedControl
         UpdateValues(offset);
     }
 
-    static string GetBits(byte @byte)
-    {
-        return string.Create(9, @byte, static (span, value) =>
-        {
-            var pos = 0;
-            for (var i = 7; i >= 0; i--)
-            {
-                span[pos++] = (value & (1 << i)) > 0 ? '1' : '0';
-                if (i == 4)
-                {
-                    span[pos++] = '.';
-                }
-            }
-        });
-    }
-
-    delegate string SpanValueProvider(ReadOnlySpan<byte> buffer);
-
-    void SetValue(string textBoxName, ReadOnlySpan<byte> buffer, int bufferMinLength, SpanValueProvider valueProvider)
-    {
-        if (_templateNameScope?.Find<TextBox>(textBoxName) is not { } textBox)
-        {
-            return;
-        }
-
-        if (buffer.Length < bufferMinLength)
-        {
-            textBox.Text = string.Empty;
-        }
-        else
-        {
-            textBox.Text = valueProvider(buffer);
-        }
-    }
-
-    void SetValue(string textBoxName, object value)
-    {
-        if (_templateNameScope?.Find<TextBox>(textBoxName) is { } textBox)
-        {
-            textBox.Text = Convert.ToString(value);
-        }
-    }
-
     void UpdateValues(int offset)
     {
-        var length = Value?.Length ?? 0;
-        var remaining = length - offset - 1;
-        if (remaining < 0)
-        {
-            remaining = 0;
-        }
-
-        var buffer = Value is not null && offset >= 0 && offset < Value.Length
-            ? Value.AsSpan(offset)
-            : ReadOnlySpan<byte>.Empty;
-
-        SetValue("Length", length.ToString(CultureInfo.InvariantCulture));
-        SetValue("ValueOffset", offset.ToString(CultureInfo.InvariantCulture));
-        SetValue("ValueRemaining", remaining.ToString(CultureInfo.InvariantCulture));
-        SetValue("ValueHex", buffer, 1, static b => Convert.ToHexString(b[..1]));
-        SetValue("Value8Bit", buffer, 1, static b => GetBits(b[0]));
-        SetValue("ValueBoolean", buffer, 1, static b => (b[0] > 0).ToString(CultureInfo.InvariantCulture));
-        SetValue("ValueInt8", buffer, 1, static b => b[0].ToString(CultureInfo.InvariantCulture));
-        SetValue("ValueInt16", buffer, 2, static b => BitConverter.ToInt16(b).ToString(CultureInfo.InvariantCulture));
-        SetValue("ValueUInt16", buffer, 2, static b => BitConverter.ToUInt16(b).ToString(CultureInfo.InvariantCulture));
-        SetValue("ValueInt32", buffer, 4, static b => BitConverter.ToInt32(b).ToString(CultureInfo.InvariantCulture));
-        SetValue("ValueUInt32", buffer, 4, static b => BitConverter.ToUInt32(b).ToString(CultureInfo.InvariantCulture));
-        SetValue("ValueInt64", buffer, 8, static b => BitConverter.ToInt64(b).ToString(CultureInfo.InvariantCulture));
-        SetValue("ValueUInt64", buffer, 8, static b => BitConverter.ToUInt64(b).ToString(CultureInfo.InvariantCulture));
-        SetValue("ValueDouble", buffer, 8, static b => BitConverter.ToDouble(b).ToString(CultureInfo.InvariantCulture));
-        SetValue("ValueFloat", buffer, 4, static b => BitConverter.ToSingle(b).ToString(CultureInfo.InvariantCulture));
-        SetValue("ValueAscii", buffer, 1, static b => Encoding.ASCII.GetString(b[..1]));
-        SetValue("ValueUTF8", buffer, 2, static b => Encoding.UTF8.GetString(b[..2]));
-        SetValue("ValueUTF32", buffer, 4, static b => Encoding.UTF32.GetString(b[..4]));
+        var snapshot = HexDataInspectorSnapshot.FromBuffer(Value, offset);
+        _inspectorFields.Apply(in snapshot);
     }
 }
