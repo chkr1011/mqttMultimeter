@@ -6,15 +6,24 @@
     </Design.PreviewWith>
 
     <Style Selector="controls|CertificatePicker">
+        <Setter Property="MinHeight"
+                Value="32" />
+        <Setter Property="Height"
+                Value="32" />
+        <Setter Property="VerticalAlignment"
+                Value="Center" />
         <Setter Property="Template">
             <ControlTemplate TargetType="{x:Type controls:CertificatePicker}">
                 <Grid ColumnDefinitions="*,Auto,Auto">
 
                     <!-- The status box -->
-                    <Border Grid.Column="0"
+                    <Border x:Name="PART_StatusBorder"
+                            Grid.Column="0"
                             CornerRadius="6"
-                            Padding="8,5"
-                            MinHeight="28"
+                            Padding="8,0"
+                            Height="32"
+                            MinHeight="32"
+                            VerticalAlignment="Center"
                             Background="{DynamicResource TextControlBackground}"
                             BorderBrush="{DynamicResource TextControlBorderBrush}"
                             BorderThickness="1">
@@ -22,6 +31,7 @@
                             <TextBlock Text="{TemplateBinding PlaceholderText}"
                                        FontSize="12"
                                        VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis"
                                        IsVisible="{CompiledBinding !IsCertificateSelected, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"
                                        Foreground="{DynamicResource AppSubtleForegroundBrush}" />
 
@@ -39,8 +49,11 @@
                     <!-- Clear button -->
                     <Button Grid.Column="1"
                             Margin="6,0,0,0"
-                            Padding="8,5"
+                            Padding="8,0"
                             MinWidth="0"
+                            Height="32"
+                            MinHeight="32"
+                            VerticalAlignment="Center"
                             x:Name="PART_ClearButton"
                             IsVisible="{TemplateBinding IsCertificateSelected}"
                             ToolTip.Tip="Clear selected file">
@@ -51,8 +64,11 @@
 
                     <!-- The select button -->
                     <Button Margin="6,0,0,0"
-                            Padding="10,5"
+                            Padding="10,0"
                             MinWidth="0"
+                            Height="32"
+                            MinHeight="32"
+                            VerticalAlignment="Center"
                             x:Name="PART_PickButton"
                             Grid.Column="2">
                         <StackPanel Orientation="Horizontal"
@@ -69,5 +85,12 @@
                 </Grid>
             </ControlTemplate>
         </Setter>
+    </Style>
+
+    <Style Selector="controls|CertificatePicker:disabled /template/ Border#PART_StatusBorder">
+        <Setter Property="Background"
+                Value="{DynamicResource TextControlBackgroundDisabled}" />
+        <Setter Property="BorderBrush"
+                Value="{DynamicResource TextControlBorderBrushDisabled}" />
     </Style>
 </Styles>
