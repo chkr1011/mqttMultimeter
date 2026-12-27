@@ -3,52 +3,8 @@ using mqttMultimeter.Services.Scripting;
 
 namespace mqttMultimeter.Pages.Scripts.Completion;
 
-public sealed class ScriptCompletionContext
+public static class JavaScriptCompletionProvider
 {
-    public static ScriptCompletionContext Empty { get; } = new();
-
-    public IReadOnlyList<string> ConnectionNames { get; init; } = [];
-
-    public IReadOnlyList<string> PublishItemNames { get; init; } = [];
-
-    public IReadOnlyList<string> SubscriptionItemNames { get; init; } = [];
-
-    public IReadOnlyList<string> StateKeys { get; init; } = [];
-}
-
-public sealed record ScriptCompletionItem(
-    string Label,
-    string InsertText,
-    int CursorOffsetFromEnd,
-    string Badge,
-    string Signature,
-    string Description,
-    double Priority = 0);
-
-public sealed record ScriptCompletionResult(
-    int ReplaceStartOffset,
-    int ReplaceLength,
-    IReadOnlyList<ScriptCompletionItem> Items)
-{
-    public static ScriptCompletionResult None { get; } = new(0, 0, []);
-
-    public bool HasItems => Items.Count > 0;
-}
-
-public static partial class JavaScriptCompletionProvider
-{
-    [GeneratedRegex(@"(?:client\.(?<clientCall>connect|publishItem|subscribeItem|unsubscribeItem)|state\.(?<stateCall>get|set|increment|remove|delete|has))\s*\(\s*(?<quote>[""']?)(?<arg>[^""'\r\n)]*)$", RegexOptions.CultureInvariant)]
-    private static partial Regex CallStringArgRegex();
-
-    [GeneratedRegex(@"(?<owner>[A-Za-z_$][A-Za-z0-9_$]*)\s*\.\s*(?<prefix>[A-Za-z0-9_$]*)$", RegexOptions.CultureInvariant)]
-    private static partial Regex MemberAccessRegex();
-
-    [GeneratedRegex(@"(?:const|let|var)\s+(?<var>[A-Za-z_$][A-Za-z0-9_$]*)\s*=\s*(?:await\s+)?client\.waitForMessage\b", RegexOptions.CultureInvariant)]
-    private static partial Regex InferredMessageVarRegex();
-
-    [GeneratedRegex(@"function\s+(?:decode|handle|prePublish|transform|respond|onMessage)\s*\(\s*(?<param>[A-Za-z_$][A-Za-z0-9_$]*)", RegexOptions.CultureInvariant)]
-    private static partial Regex HookFunctionParamRegex();
-
     public static ScriptCompletionResult GetCompletions(
         string documentText,
         int caretOffset,
@@ -60,29 +16,29 @@ public static partial class JavaScriptCompletionProvider
         context ??= ScriptCompletionContext.Empty;
 
         caretOffset = Math.Clamp(caretOffset, 0, documentText.Length);
-        var lineStart = FindCurrentLineStart(documentText, caretOffset);
+        var lineStart = JsCompletionLineScanner.FindCurrentLineStart(documentText, caretOffset);
         var linePrefix = documentText[lineStart..caretOffset];
 
         // Do not auto-trigger inside line comments.
-        if (IsInsideSingleLineComment(linePrefix))
+        if (JsCompletionLineScanner.IsInsideSingleLineComment(linePrefix))
         {
             return ScriptCompletionResult.None;
         }
 
         // 1. Live saved profile or session-store key string argument completion
-        var callMatch = CallStringArgRegex().Match(linePrefix);
+        var callMatch = JsCompletionLineScanner.CallStringArgRegex().Match(linePrefix);
         if (callMatch.Success)
         {
             return BuildCallArgumentCompletions(documentText, caretOffset, callMatch, context);
         }
 
         // 2. Member dot-completion (`client.`, `message.`, `state.`, `console.`, `JSON.`, or inferred message var)
-        var memberMatch = MemberAccessRegex().Match(linePrefix);
+        var memberMatch = JsCompletionLineScanner.MemberAccessRegex().Match(linePrefix);
         if (memberMatch.Success)
         {
             var rawOwner = memberMatch.Groups["owner"].Value;
             var memberPrefix = memberMatch.Groups["prefix"].Value;
-            var resolvedOwner = ResolveOwnerType(rawOwner, documentText);
+            var resolvedOwner = JsCompletionLineScanner.ResolveOwnerType(rawOwner, documentText);
 
             var items = BuildMemberCompletions(resolvedOwner, memberPrefix, hookType);
             if (items.Count == 0)
@@ -97,7 +53,7 @@ public static partial class JavaScriptCompletionProvider
         }
 
         // 3. Top-level globals, ES2023 built-ins & snippets
-        var identifierPrefix = ExtractTrailingIdentifier(linePrefix);
+        var identifierPrefix = JsCompletionLineScanner.ExtractTrailingIdentifier(linePrefix);
         if (!explicitTrigger && identifierPrefix.Length < 2)
         {
             return ScriptCompletionResult.None;
@@ -224,7 +180,7 @@ public static partial class JavaScriptCompletionProvider
                 continue;
             }
 
-            if (!MatchesPrefix(entry.MemberName, prefix))
+            if (!JsCompletionLineScanner.MatchesPrefix(entry.MemberName, prefix))
             {
                 continue;
             }
@@ -235,14 +191,14 @@ public static partial class JavaScriptCompletionProvider
                 CursorOffsetFromEnd: entry.CursorOffsetFromEnd,
                 Badge: entry.Badge,
                 Signature: entry.Signature,
-                Description: StripMarkdownBackticks(entry.SummaryMarkdown),
+                Description: JsCompletionLineScanner.StripMarkdownBackticks(entry.SummaryMarkdown),
                 Priority: entry.MemberName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ? 10 : 5));
         }
 
-        // Additional built-in member helpers
         foreach (var extra in GetExtraMembers(owner, hookType))
         {
-            if (MatchesPrefix(extra.Label, prefix) && items.All(i => !string.Equals(i.Label, extra.Label, StringComparison.Ordinal)))
+            if (JsCompletionLineScanner.MatchesPrefix(extra.Label, prefix) &&
+                items.All(i => !string.Equals(i.Label, extra.Label, StringComparison.Ordinal)))
             {
                 items.Add(extra);
             }
@@ -379,121 +335,12 @@ public static partial class JavaScriptCompletionProvider
         ]);
 
         return [.. candidates
-            .Where(c => MatchesPrefix(c.Label, prefix))
+            .Where(c => JsCompletionLineScanner.MatchesPrefix(c.Label, prefix))
             .Select(c => c with
             {
                 Priority = c.Label.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ? c.Priority + 5 : c.Priority
             })
             .OrderByDescending(c => c.Priority)
             .ThenBy(c => c.Label, StringComparer.OrdinalIgnoreCase)];
-    }
-
-    static string ResolveOwnerType(string identifier, string fullText)
-    {
-        if (identifier is "client" or "message" or "state" or "console" or "JSON")
-        {
-            return identifier;
-        }
-
-        foreach (Match match in InferredMessageVarRegex().Matches(fullText))
-        {
-            if (string.Equals(match.Groups["var"].Value, identifier, StringComparison.Ordinal))
-            {
-                return "message";
-            }
-        }
-
-        foreach (Match match in HookFunctionParamRegex().Matches(fullText))
-        {
-            if (string.Equals(match.Groups["param"].Value, identifier, StringComparison.Ordinal))
-            {
-                return "message";
-            }
-        }
-
-        return identifier;
-    }
-
-    static bool MatchesPrefix(string candidate, string prefix)
-    {
-        if (string.IsNullOrEmpty(prefix))
-        {
-            return true;
-        }
-
-        return candidate.Contains(prefix, StringComparison.OrdinalIgnoreCase);
-    }
-
-    static int FindCurrentLineStart(string text, int offset)
-    {
-        for (var i = offset - 1; i >= 0; i--)
-        {
-            if (text[i] is '\n' or '\r')
-            {
-                return i + 1;
-            }
-        }
-
-        return 0;
-    }
-
-    static bool IsInsideSingleLineComment(string linePrefix)
-    {
-        var inSingle = false;
-        var inDouble = false;
-        var inTemplate = false;
-
-        for (var i = 0; i < linePrefix.Length; i++)
-        {
-            var ch = linePrefix[i];
-            if (ch == '\\')
-            {
-                i++;
-                continue;
-            }
-
-            if (!inDouble && !inTemplate && ch == '\'')
-            {
-                inSingle = !inSingle;
-            }
-            else if (!inSingle && !inTemplate && ch == '"')
-            {
-                inDouble = !inDouble;
-            }
-            else if (!inSingle && !inDouble && ch == '`')
-            {
-                inTemplate = !inTemplate;
-            }
-            else if (!inSingle && !inDouble && !inTemplate &&
-                     ch == '/' && i + 1 < linePrefix.Length && linePrefix[i + 1] == '/')
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    static string ExtractTrailingIdentifier(string linePrefix)
-    {
-        var end = linePrefix.Length;
-        var start = end;
-        while (start > 0 && IsIdentifierChar(linePrefix[start - 1]))
-        {
-            start--;
-        }
-
-        return linePrefix[start..end];
-    }
-
-    static bool IsIdentifierChar(char ch)
-    {
-        return char.IsLetterOrDigit(ch) || ch is '_' or '$';
-    }
-
-    static string StripMarkdownBackticks(string markdown)
-    {
-        return markdown.Replace("`", string.Empty, StringComparison.Ordinal)
-            .Replace("**", string.Empty, StringComparison.Ordinal);
     }
 }
