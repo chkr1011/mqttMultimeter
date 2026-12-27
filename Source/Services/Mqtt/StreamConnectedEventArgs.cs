@@ -10,4 +10,6 @@ public sealed record StreamConnectedEventArgs<T>(
     int BufferMs,
     int MaxUiItems,
     int CounterUpdateMs,
-    string? BrokerKey = null);
+    string? BrokerKey = null,
+    bool IsSessionPresent = false,
+    string? ClientId = null);

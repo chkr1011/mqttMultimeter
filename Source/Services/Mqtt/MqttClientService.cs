@@ -70,6 +70,8 @@ public class MqttClientService : IMqttClientService
 
     public event EventHandler<MqttClientDisconnectedEventArgs>? Disconnected;
 
+    public event Func<CancellationToken, Task>? Disconnecting;
+
     public bool IsConnected => _mqttClient?.IsConnected == true;
 
     public long ReceivedMessagesCount => _receivedMessagesCount;
@@ -94,6 +96,11 @@ public class MqttClientService : IMqttClientService
 
         if (_mqttClient is not null)
         {
+            if (_mqttClient.IsConnected)
+            {
+                await RaiseDisconnectingAsync().ConfigureAwait(false);
+            }
+
             DetachClientHandlers();
             await StopReactiveStreamsAsync().ConfigureAwait(false);
             await StopChannelProcessingAsync().ConfigureAwait(false);
@@ -146,8 +153,12 @@ public class MqttClientService : IMqttClientService
             throw;
         }
 
-        StartChannelProcessing(item.MessageProcessingOptions);
-        await StartReactiveStreamsAsync(BuildBrokerKey(item.ServerOptions)).ConfigureAwait(false);
+        PrepareChannelProcessing(item.MessageProcessingOptions);
+        await StartReactiveStreamsAsync(
+            BuildBrokerKey(item.ServerOptions),
+            result.IsSessionPresent,
+            item.SessionOptions.ClientId).ConfigureAwait(false);
+        StartChannelConsumers();
 
         var keepAliveSeconds = item.SessionOptions.KeepAliveInterval;
         if (result.ServerKeepAlive > 0 && (keepAliveSeconds == 0 || result.ServerKeepAlive < keepAliveSeconds))
@@ -172,6 +183,7 @@ public class MqttClientService : IMqttClientService
     {
         ThrowIfNotConnected();
 
+        await RaiseDisconnectingAsync().ConfigureAwait(false);
         await _mqttClient!.DisconnectAsync().ConfigureAwait(false);
         await StopReactiveStreamsAsync().ConfigureAwait(false);
         await StopChannelProcessingAsync().ConfigureAwait(false);
@@ -366,7 +378,7 @@ public class MqttClientService : IMqttClientService
         }
     }
 
-    void StartChannelProcessing(MessageProcessingOptionsViewModel options)
+    void PrepareChannelProcessing(MessageProcessingOptionsViewModel options)
     {
         _channelCancellationTokenSource?.Dispose();
         _channelCancellationTokenSource = new CancellationTokenSource();
@@ -401,17 +413,20 @@ public class MqttClientService : IMqttClientService
 
         _receivedMessagesChannel = Channel.CreateBounded<MqttApplicationMessageReceivedEventArgs>(boundedMessageOptions, OnMessageDropped);
         _packetInspectionChannel = Channel.CreateBounded<InspectMqttPacketEventArgs>(boundedInspectionOptions, OnPacketInspectionDropped);
+    }
 
-        var cancellationToken = _channelCancellationTokenSource.Token;
+    void StartChannelConsumers()
+    {
+        var cancellationToken = _channelCancellationTokenSource!.Token;
 
         _receivedMessagesTask = Task.Factory.StartNew(
-            () => ConsumeReceivedMessagesAsync(_receivedMessagesChannel.Reader, cancellationToken),
+            () => ConsumeReceivedMessagesAsync(_receivedMessagesChannel!.Reader, cancellationToken),
             cancellationToken,
             TaskCreationOptions.LongRunning,
             TaskScheduler.Default).Unwrap();
 
         _packetInspectionTask = Task.Factory.StartNew(
-            () => ConsumePacketInspectionsAsync(_packetInspectionChannel.Reader, cancellationToken),
+            () => ConsumePacketInspectionsAsync(_packetInspectionChannel!.Reader, cancellationToken),
             cancellationToken,
             TaskCreationOptions.LongRunning,
             TaskScheduler.Default).Unwrap();
@@ -512,7 +527,10 @@ public class MqttClientService : IMqttClientService
             : $"ws://{normalizedHost}";
     }
 
-    internal Task StartReactiveStreamsAsync(string? brokerKey = null)
+    internal Task StartReactiveStreamsAsync(
+        string? brokerKey = null,
+        bool isSessionPresent = false,
+        string? clientId = null)
     {
         return UiThreadInvoker(() =>
         {
@@ -526,12 +544,34 @@ public class MqttClientService : IMqttClientService
             _logStream = _logSubject.Publish().RefCount();
 
             MessageStreamConnected?.Invoke(new StreamConnectedEventArgs<MqttApplicationMessageReceivedEventArgs>(
-                _messageStream, UiBufferWindowMs, MaxUiItems, CounterUpdateIntervalMs, brokerKey));
+                _messageStream, UiBufferWindowMs, MaxUiItems, CounterUpdateIntervalMs, brokerKey, isSessionPresent, clientId));
             PacketStreamConnected?.Invoke(new StreamConnectedEventArgs<InspectMqttPacketEventArgs>(
-                _packetStream, UiBufferWindowMs, MaxUiItems, CounterUpdateIntervalMs, brokerKey));
+                _packetStream, UiBufferWindowMs, MaxUiItems, CounterUpdateIntervalMs, brokerKey, isSessionPresent, clientId));
             LogStreamConnected?.Invoke(new StreamConnectedEventArgs<MqttNetLogMessagePublishedEventArgs>(
-                _logStream, UiBufferWindowMs, MaxUiItems, CounterUpdateIntervalMs, brokerKey));
+                _logStream, UiBufferWindowMs, MaxUiItems, CounterUpdateIntervalMs, brokerKey, isSessionPresent, clientId));
         });
+    }
+
+    async Task RaiseDisconnectingAsync()
+    {
+        var handlers = Disconnecting;
+        if (handlers is null)
+        {
+            return;
+        }
+
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+        foreach (var handler in handlers.GetInvocationList().Cast<Func<CancellationToken, Task>>())
+        {
+            try
+            {
+                await handler(timeout.Token).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Pre-disconnect handler failed.");
+            }
+        }
     }
 
     internal Task StopReactiveStreamsAsync()

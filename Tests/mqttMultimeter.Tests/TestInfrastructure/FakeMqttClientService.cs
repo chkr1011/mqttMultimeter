@@ -35,6 +35,8 @@ public sealed class FakeMqttClientService : IMqttClientService
 
     public event EventHandler<MqttClientDisconnectedEventArgs>? Disconnected;
 
+    public event Func<CancellationToken, Task>? Disconnecting;
+
     public bool IsConnected { get; set; }
 
     public long ReceivedMessagesCount { get; set; }
@@ -88,11 +90,20 @@ public sealed class FakeMqttClientService : IMqttClientService
         return Task.FromResult(result);
     }
 
-    public Task Disconnect()
+    public async Task Disconnect()
     {
         DisconnectCalls++;
+
+        var handlers = Disconnecting;
+        if (handlers is not null)
+        {
+            foreach (var handler in handlers.GetInvocationList().Cast<Func<CancellationToken, Task>>())
+            {
+                await handler(CancellationToken.None);
+            }
+        }
+
         IsConnected = false;
-        return Task.CompletedTask;
     }
 
     public Task<MqttClientPublishResult> Publish(MqttApplicationMessage message, CancellationToken cancellationToken)
@@ -173,14 +184,18 @@ public sealed class FakeMqttClientService : IMqttClientService
         int bufferMs = 10,
         int maxUiItems = 1000,
         int counterUpdateMs = 10,
-        string? brokerKey = null)
+        string? brokerKey = null,
+        bool isSessionPresent = false,
+        string? clientId = null)
     {
         MessageStreamConnected?.Invoke(new StreamConnectedEventArgs<MqttApplicationMessageReceivedEventArgs>(
             _messageSubject,
             bufferMs,
             maxUiItems,
             counterUpdateMs,
-            brokerKey));
+            brokerKey,
+            isSessionPresent,
+            clientId));
     }
 
     public void DisconnectMessageStream()

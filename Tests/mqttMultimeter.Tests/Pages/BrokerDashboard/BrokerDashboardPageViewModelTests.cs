@@ -332,4 +332,93 @@ public sealed class BrokerDashboardPageViewModelTests
         StringAssert.Contains(dashboard.StatusMessage, "ACL denied $SYS/#");
         Assert.AreEqual(1, isSysSubscribedNotifications);
     }
+
+    [TestMethod]
+    public async Task NormalDisconnect_UnsubscribesSysBeforeDisconnecting_SoPersistentSessionDoesNotResumeSys()
+    {
+        var mqtt = new FakeMqttClientService { IsConnected = true };
+        var dashboard = new BrokerDashboardPageViewModel(mqtt, NullLogger<BrokerDashboardPageViewModel>.Instance);
+
+        mqtt.ConnectMessageStream(bufferMs: 10, brokerKey: "tcp://broker-a:1883", isSessionPresent: false, clientId: "client-1");
+        await dashboard.ToggleSysSubscriptionAsync();
+        Assert.IsTrue(dashboard.IsSysSubscribed);
+        Assert.IsTrue(mqtt.IsSysTopicIsolationEnabled);
+
+        // Normal disconnect should unsubscribe $SYS/# before disconnecting.
+        await mqtt.Disconnect();
+        mqtt.DisconnectMessageStream();
+
+        Assert.HasCount(1, mqtt.UnsubscribedTopicFilters);
+        Assert.AreEqual("$SYS/#", mqtt.UnsubscribedTopicFilters[0]);
+        Assert.IsFalse(dashboard.IsSysSubscribed);
+        Assert.IsFalse(mqtt.IsSysTopicIsolationEnabled);
+
+        // Reconnecting with a persistent session should keep $SYS/# unsubscribed.
+        mqtt.IsConnected = true;
+        mqtt.ConnectMessageStream(bufferMs: 10, brokerKey: "tcp://broker-a:1883", isSessionPresent: true, clientId: "client-1");
+
+        Assert.IsFalse(dashboard.IsSysSubscribed);
+        Assert.IsFalse(mqtt.IsSysTopicIsolationEnabled);
+    }
+
+    [TestMethod]
+    public async Task UnexpectedDisconnect_RestoresSysSubscriptionAndIsolationWhenSessionIsPresent()
+    {
+        var mqtt = new FakeMqttClientService { IsConnected = true };
+        var dashboard = new BrokerDashboardPageViewModel(mqtt, NullLogger<BrokerDashboardPageViewModel>.Instance);
+        var inflight = new InflightPageViewModel(mqtt, new InflightPageItemExportService(), NullLogger<InflightPageViewModel>.Instance);
+        var topicExplorer = new TopicExplorerPageViewModel(mqtt, NullLogger<TopicExplorerPageViewModel>.Instance);
+
+        mqtt.ConnectMessageStream(bufferMs: 10, brokerKey: "tcp://broker-a:1883", isSessionPresent: false, clientId: "client-1");
+        await dashboard.ToggleSysSubscriptionAsync();
+        Assert.IsTrue(dashboard.IsSysSubscribed);
+        Assert.IsTrue(mqtt.IsSysTopicIsolationEnabled);
+
+        // Simulate ungraceful disconnect (no Disconnect() / no UNSUBSCRIBE), then reconnect with SessionPresent = true.
+        mqtt.DisconnectMessageStream();
+        Assert.IsFalse(dashboard.IsSysSubscribed);
+        Assert.IsFalse(mqtt.IsSysTopicIsolationEnabled);
+
+        mqtt.ConnectMessageStream(bufferMs: 10, brokerKey: "tcp://broker-a:1883", isSessionPresent: true, clientId: "client-1");
+
+        Assert.IsTrue(dashboard.IsSysSubscribed);
+        Assert.IsTrue(mqtt.IsSysTopicIsolationEnabled);
+
+        // Resumed $SYS messages must go only to the dashboard and remain isolated from Inflight & Topic Explorer.
+        mqtt.EmitMessage(CreateMessage("$SYS/broker/clients/connected", "7"));
+        mqtt.EmitMessage(CreateMessage("sensors/temp", "20.5"));
+
+        await Eventually.WaitUntilAsync(() =>
+            dashboard.TotalSysMessagesReceived == 1
+            && inflight.Items.Count == 1
+            && topicExplorer.HasNodes, timeoutMs: 2500);
+
+        Assert.HasCount(1, inflight.Items);
+        Assert.AreEqual("sensors/temp", inflight.Items[0].Topic);
+        Assert.HasCount(1, topicExplorer.Nodes);
+        Assert.AreEqual("sensors", topicExplorer.Nodes[0].Name);
+
+        // If the broker reports a clean session (IsSessionPresent = false), do not restore.
+        mqtt.DisconnectMessageStream();
+        mqtt.ConnectMessageStream(bufferMs: 10, brokerKey: "tcp://broker-a:1883", isSessionPresent: false, clientId: "client-1");
+
+        Assert.IsFalse(dashboard.IsSysSubscribed);
+        Assert.IsFalse(mqtt.IsSysTopicIsolationEnabled);
+    }
+
+    [TestMethod]
+    public async Task UnexpectedDisconnect_DoesNotRestoreSysSubscriptionForDifferentClientId()
+    {
+        var mqtt = new FakeMqttClientService { IsConnected = true };
+        var dashboard = new BrokerDashboardPageViewModel(mqtt, NullLogger<BrokerDashboardPageViewModel>.Instance);
+
+        mqtt.ConnectMessageStream(bufferMs: 10, brokerKey: "tcp://broker-a:1883", isSessionPresent: false, clientId: "client-1");
+        await dashboard.ToggleSysSubscriptionAsync();
+
+        mqtt.DisconnectMessageStream();
+        mqtt.ConnectMessageStream(bufferMs: 10, brokerKey: "tcp://broker-a:1883", isSessionPresent: true, clientId: "client-2");
+
+        Assert.IsFalse(dashboard.IsSysSubscribed);
+        Assert.IsFalse(mqtt.IsSysTopicIsolationEnabled);
+    }
 }

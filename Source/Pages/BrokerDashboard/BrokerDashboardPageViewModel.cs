@@ -26,6 +26,10 @@ public sealed class BrokerDashboardPageViewModel : BasePageViewModel
 
     CompositeDisposable _streamCleanup = new();
     string? _lastBrokerKey;
+    string? _lastClientId;
+    bool _wasSysSubscribedBeforeDisconnect;
+    string? _sysSubscribedBrokerKey;
+    string? _sysSubscribedClientId;
 
     public BrokerDashboardPageViewModel(
         IMqttClientService mqttClientService,
@@ -61,6 +65,7 @@ public sealed class BrokerDashboardPageViewModel : BasePageViewModel
 
         _mqttClientService.MessageStreamConnected += OnMessageStreamConnected;
         _mqttClientService.MessageStreamDisconnected += OnMessageStreamDisconnected;
+        _mqttClientService.Disconnecting += OnDisconnectingAsync;
 
         IsConnected = _mqttClientService.IsConnected;
         RebuildVisibleKpiCards();
@@ -327,22 +332,68 @@ public sealed class BrokerDashboardPageViewModel : BasePageViewModel
         _mqttClientService.IsSysTopicIsolationEnabled = IsSysSubscribed && IsolateSysTopics;
     }
 
+    async Task OnDisconnectingAsync(CancellationToken cancellationToken)
+    {
+        if (!IsSysSubscribed || !_mqttClientService.IsConnected)
+        {
+            return;
+        }
+
+        try
+        {
+            await _mqttClientService.Unsubscribe(SysMetricParser.SysTopicFilter, cancellationToken).ConfigureAwait(false);
+            await UiThreadDispatcher.InvokeAsync(() =>
+            {
+                _wasSysSubscribedBeforeDisconnect = false;
+                _sysSubscribedBrokerKey = null;
+                _sysSubscribedClientId = null;
+                IsSysSubscribed = false;
+            }).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to unsubscribe from $SYS/# before disconnecting.");
+        }
+    }
+
     void OnMessageStreamConnected(StreamConnectedEventArgs<MqttApplicationMessageReceivedEventArgs> args)
     {
+        var isDifferentBroker = !string.IsNullOrEmpty(args.BrokerKey)
+            && _lastBrokerKey is not null
+            && !string.Equals(_lastBrokerKey, args.BrokerKey, StringComparison.OrdinalIgnoreCase);
+
+        if (isDifferentBroker)
+        {
+            Clear();
+            _wasSysSubscribedBeforeDisconnect = false;
+            _sysSubscribedBrokerKey = null;
+            _sysSubscribedClientId = null;
+        }
+
         if (!string.IsNullOrEmpty(args.BrokerKey))
         {
-            if (_lastBrokerKey is not null
-                && !string.Equals(_lastBrokerKey, args.BrokerKey, StringComparison.OrdinalIgnoreCase))
-            {
-                Clear();
-            }
-
             _lastBrokerKey = args.BrokerKey;
         }
+
+        _lastClientId = args.ClientId;
+
+        var shouldRestoreSysSubscription = args.IsSessionPresent
+            && _wasSysSubscribedBeforeDisconnect
+            && string.Equals(_sysSubscribedBrokerKey, args.BrokerKey, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(_sysSubscribedClientId, args.ClientId, StringComparison.Ordinal);
+
+        _wasSysSubscribedBeforeDisconnect = false;
+        _sysSubscribedBrokerKey = null;
+        _sysSubscribedClientId = null;
 
         _streamCleanup.Dispose();
         _streamCleanup = new CompositeDisposable();
         IsConnected = true;
+
+        if (shouldRestoreSysSubscription)
+        {
+            IsSysSubscribed = true;
+        }
 
         var subscription = ReactiveUI.Primitives.LinqExtensions.ObserveOn(
                 args.Stream
@@ -361,6 +412,10 @@ public sealed class BrokerDashboardPageViewModel : BasePageViewModel
 
     void OnMessageStreamDisconnected()
     {
+        _wasSysSubscribedBeforeDisconnect = IsSysSubscribed;
+        _sysSubscribedBrokerKey = IsSysSubscribed ? _lastBrokerKey : null;
+        _sysSubscribedClientId = IsSysSubscribed ? _lastClientId : null;
+
         _streamCleanup.Dispose();
         _streamCleanup = new CompositeDisposable();
         IsConnected = false;
