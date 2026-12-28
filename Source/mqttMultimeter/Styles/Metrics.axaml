@@ -1,0 +1,105 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Design.PreviewWith>
+        <Border Padding="20" />
+    </Design.PreviewWith>
+
+    <Style Selector="Border.kpi_card">
+        <Setter Property="Background"
+                Value="{DynamicResource AppSurfaceBrush}" />
+        <Setter Property="BorderBrush"
+                Value="{DynamicResource AppDividerBrush}" />
+        <Setter Property="BorderThickness"
+                Value="1" />
+        <Setter Property="CornerRadius"
+                Value="6" />
+        <Setter Property="Padding"
+                Value="12,10" />
+        <Setter Property="Margin"
+                Value="0,0,10,10" />
+        <Setter Property="Cursor"
+                Value="Hand" />
+    </Style>
+
+    <Style Selector="Border.kpi_card:pointerover">
+        <Setter Property="BorderBrush"
+                Value="{DynamicResource AppSidebarSelectedIconBrush}" />
+    </Style>
+
+    <Style Selector="Border.kpi_card.kpi_card_alert">
+        <Setter Property="BorderBrush"
+                Value="{DynamicResource AppWarningForegroundBrush}" />
+        <Setter Property="BorderThickness"
+                Value="1.5" />
+    </Style>
+
+    <Style Selector="TextBlock.rate_spike">
+        <Setter Property="Foreground"
+                Value="{DynamicResource AppWarningForegroundBrush}" />
+        <Setter Property="FontWeight"
+                Value="SemiBold" />
+    </Style>
+
+    <Style Selector="TextBlock.kpi_title">
+        <Setter Property="FontSize"
+                Value="12" />
+        <Setter Property="FontWeight"
+                Value="Medium" />
+        <Setter Property="TextTrimming"
+                Value="CharacterEllipsis" />
+        <Setter Property="Foreground"
+                Value="{DynamicResource AppSubtleForegroundBrush}" />
+    </Style>
+
+    <Style Selector="TextBlock.kpi_value">
+        <Setter Property="FontSize"
+                Value="20" />
+        <Setter Property="FontWeight"
+                Value="SemiBold" />
+    </Style>
+
+    <Style Selector="TextBlock.kpi_sub">
+        <Setter Property="FontSize"
+                Value="11" />
+        <Setter Property="TextTrimming"
+                Value="CharacterEllipsis" />
+        <Setter Property="Foreground"
+                Value="{DynamicResource AppSubtleForegroundBrush}" />
+    </Style>
+
+    <Style Selector="TextBlock.delta_positive">
+        <Setter Property="Foreground"
+                Value="{DynamicResource AppSuccessForegroundBrush}" />
+    </Style>
+
+    <Style Selector="TextBlock.delta_negative">
+        <Setter Property="Foreground"
+                Value="{DynamicResource AppWarningForegroundBrush}" />
+    </Style>
+
+    <Style Selector="Button.pin_button">
+        <Setter Property="Background"
+                Value="Transparent" />
+        <Setter Property="BorderThickness"
+                Value="0" />
+        <Setter Property="Padding"
+                Value="4,2" />
+        <Setter Property="MinWidth"
+                Value="24" />
+        <Setter Property="MinHeight"
+                Value="22" />
+        <Setter Property="FontSize"
+                Value="11" />
+        <Setter Property="CornerRadius"
+                Value="4" />
+        <Setter Property="VerticalAlignment"
+                Value="Center" />
+        <Setter Property="HorizontalAlignment"
+                Value="Center" />
+    </Style>
+
+    <Style Selector="Button.pin_button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background"
+                Value="{DynamicResource AppToolbarButtonHoverBrush}" />
+    </Style>
+</Styles>

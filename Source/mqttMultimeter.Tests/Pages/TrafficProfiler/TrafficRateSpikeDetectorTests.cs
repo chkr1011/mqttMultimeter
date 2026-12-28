@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using mqttMultimeter.Controls.Charts;
-using mqttMultimeter.Pages.BrokerDashboard;
+using mqttMultimeter.Pages.TrafficProfiler;
 
-namespace mqttMultimeter.Tests.Pages.BrokerDashboard;
+namespace mqttMultimeter.Tests.Pages.TrafficProfiler;
 
 [TestClass]
 public sealed class TrafficRateSpikeDetectorTests

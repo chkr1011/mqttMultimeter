@@ -1,9 +1,10 @@
 using System.Globalization;
 using mqttMultimeter.Common;
 using mqttMultimeter.Controls.Charts;
+using mqttMultimeter.Pages.BrokerDashboard;
 using ReactiveUI;
 
-namespace mqttMultimeter.Pages.BrokerDashboard;
+namespace mqttMultimeter.Pages.TrafficProfiler;
 
 public sealed class TrafficProfilerTopicViewModel : BaseViewModel
 {

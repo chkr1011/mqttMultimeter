@@ -443,38 +443,4 @@ public sealed class BrokerDashboardPageViewModelTests
         dashboard.HideEmptyCards = true;
         Assert.HasCount(1, dashboard.VisibleKpiCards);
     }
-
-    [TestMethod]
-    public void OpenTrafficTopicDetail_ExposesNavigationCommandsToTopicExplorerAndInflight()
-    {
-        var mqtt = new FakeMqttClientService { IsConnected = true };
-        var dashboard = new BrokerDashboardPageViewModel(mqtt, NullLogger<BrokerDashboardPageViewModel>.Instance);
-
-        string? explorerTopic = null;
-        string? inflightTopic = null;
-        dashboard.NavigateToTopicExplorerRequested += t => explorerTopic = t;
-        dashboard.NavigateToInflightRequested += t => inflightTopic = t;
-
-        var topic = new TrafficProfilerTopicViewModel("devices/pump-1/pressure");
-        dashboard.OpenTrafficTopicDetail(topic);
-
-        Assert.IsNotNull(dashboard.ActiveDetail);
-        Assert.IsTrue(dashboard.ActiveDetail.CanInspectTopic);
-        Assert.IsNotNull(dashboard.ActiveDetail.InspectInTopicExplorerCommand);
-        Assert.IsNotNull(dashboard.ActiveDetail.InspectInInflightCommand);
-
-        // Executing Topic Explorer navigation closes the overlay and raises the event.
-        dashboard.ActiveDetail.InspectInTopicExplorerCommand.Execute().Subscribe();
-        Assert.AreEqual("devices/pump-1/pressure", explorerTopic);
-        Assert.IsNull(dashboard.ActiveDetail);
-
-        // Re-open, detach into a standalone window, and navigate to Inflight without closing the detached chart.
-        dashboard.OpenTrafficTopicDetail(topic);
-        var detail = dashboard.ActiveDetail!;
-        dashboard.DetachDetail(detail);
-
-        detail.InspectInInflightCommand!.Execute().Subscribe();
-        Assert.AreEqual("devices/pump-1/pressure", inflightTopic);
-        Assert.HasCount(1, dashboard.DetachedDetails);
-    }
 }

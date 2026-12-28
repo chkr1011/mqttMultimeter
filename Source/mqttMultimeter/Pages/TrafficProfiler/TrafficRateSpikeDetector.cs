@@ -1,6 +1,6 @@
 using mqttMultimeter.Controls.Charts;
 
-namespace mqttMultimeter.Pages.BrokerDashboard;
+namespace mqttMultimeter.Pages.TrafficProfiler;
 
 internal readonly record struct RateSpikeEvaluation(bool IsSpike, double BaselineAverage, double Ratio);
 

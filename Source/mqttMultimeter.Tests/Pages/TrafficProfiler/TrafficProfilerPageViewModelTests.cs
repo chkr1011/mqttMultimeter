@@ -1,22 +1,28 @@
 using System;
 using System.Text;
+using System.Threading.Tasks;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using mqttMultimeter.Pages.BrokerDashboard;
+using mqttMultimeter.Pages.TrafficProfiler;
 using mqttMultimeter.Tests.TestInfrastructure;
 using MQTTnet;
 using MQTTnet.Protocol;
 
-namespace mqttMultimeter.Tests.Pages.BrokerDashboard;
+namespace mqttMultimeter.Tests.Pages.TrafficProfiler;
 
 [TestClass]
-public sealed class TrafficProfilerViewModelTests
+public sealed class TrafficProfilerPageViewModelTests
 {
+    static TrafficProfilerPageViewModel CreateSubject(FakeMqttClientService mqtt)
+    {
+        return new TrafficProfilerPageViewModel(mqtt, NullLogger<TrafficProfilerPageViewModel>.Instance);
+    }
+
     [TestMethod]
     public void FlushTick_ComputesRatesQosBreakdownAnomaliesAndTopTopics()
     {
         var mqtt = new FakeMqttClientService { IsConnected = true };
-        var profiler = new TrafficProfilerViewModel(mqtt, NullLogger.Instance);
+        var profiler = CreateSubject(mqtt);
 
         mqtt.ConnectMessageStream(bufferMs: 10);
 
@@ -89,7 +95,7 @@ public sealed class TrafficProfilerViewModelTests
     public void ConnectingToDifferentBroker_ResetsTrafficProfiler_WhileSameBrokerPreservesState()
     {
         var mqtt = new FakeMqttClientService { IsConnected = true };
-        var profiler = new TrafficProfilerViewModel(mqtt, NullLogger.Instance);
+        var profiler = CreateSubject(mqtt);
 
         mqtt.ConnectMessageStream(bufferMs: 10, brokerKey: "tcp://broker-a:1883");
         mqtt.EmitMessage(new MqttApplicationMessage
@@ -120,10 +126,8 @@ public sealed class TrafficProfilerViewModelTests
     public void TopicLimit_EvictsColdTopicsSoHotTopicsEnterLeaderboard_AndSupportsLimitIncrease()
     {
         var mqtt = new FakeMqttClientService { IsConnected = true };
-        var profiler = new TrafficProfilerViewModel(mqtt, NullLogger.Instance)
-        {
-            MaxTrackedTopics = 100
-        };
+        var profiler = CreateSubject(mqtt);
+        profiler.MaxTrackedTopics = 100;
 
         mqtt.ConnectMessageStream(bufferMs: 10);
 
@@ -193,10 +197,8 @@ public sealed class TrafficProfilerViewModelTests
     public void TopicLimit_SlowSteadilyActiveTopicReplacesStaleOneOffTopics()
     {
         var mqtt = new FakeMqttClientService { IsConnected = true };
-        var profiler = new TrafficProfilerViewModel(mqtt, NullLogger.Instance)
-        {
-            MaxTrackedTopics = 100
-        };
+        var profiler = CreateSubject(mqtt);
+        profiler.MaxTrackedTopics = 100;
 
         mqtt.ConnectMessageStream(bufferMs: 10);
 
@@ -234,7 +236,7 @@ public sealed class TrafficProfilerViewModelTests
     public async Task OutboundMessages_AreMeasuredInOutboundRateBandwidthAndDirectionBreakdown()
     {
         var mqtt = new FakeMqttClientService { IsConnected = true };
-        var profiler = new TrafficProfilerViewModel(mqtt, NullLogger.Instance);
+        var profiler = CreateSubject(mqtt);
 
         mqtt.ConnectMessageStream(bufferMs: 10);
 
@@ -282,7 +284,7 @@ public sealed class TrafficProfilerViewModelTests
     public async Task RateSpikes_HighlightGlobalInboundOutboundAndPerTopicSpikes()
     {
         var mqtt = new FakeMqttClientService { IsConnected = true };
-        var profiler = new TrafficProfilerViewModel(mqtt, NullLogger.Instance);
+        var profiler = CreateSubject(mqtt);
 
         mqtt.ConnectMessageStream(bufferMs: 10);
 
@@ -365,7 +367,7 @@ public sealed class TrafficProfilerViewModelTests
     public void InspectTopicActions_RaiseNavigationEventsWithTopicName()
     {
         var mqtt = new FakeMqttClientService { IsConnected = true };
-        var profiler = new TrafficProfilerViewModel(mqtt, NullLogger.Instance);
+        var profiler = CreateSubject(mqtt);
 
         string? explorerTopic = null;
         string? inflightTopic = null;
@@ -386,5 +388,39 @@ public sealed class TrafficProfilerViewModelTests
         profiler.InspectTopicInInflight(null);
         Assert.IsNull(explorerTopic);
         Assert.IsNull(inflightTopic);
+    }
+
+    [TestMethod]
+    public void OpenTrafficTopicDetail_ExposesNavigationCommandsToTopicExplorerAndInflight()
+    {
+        var mqtt = new FakeMqttClientService { IsConnected = true };
+        var profiler = CreateSubject(mqtt);
+
+        string? explorerTopic = null;
+        string? inflightTopic = null;
+        profiler.NavigateToTopicExplorerRequested += t => explorerTopic = t;
+        profiler.NavigateToInflightRequested += t => inflightTopic = t;
+
+        var topic = new TrafficProfilerTopicViewModel("devices/pump-1/pressure");
+        profiler.OpenTrafficTopicDetail(topic);
+
+        Assert.IsNotNull(profiler.ActiveDetail);
+        Assert.IsTrue(profiler.ActiveDetail.CanInspectTopic);
+        Assert.IsNotNull(profiler.ActiveDetail.InspectInTopicExplorerCommand);
+        Assert.IsNotNull(profiler.ActiveDetail.InspectInInflightCommand);
+
+        // Executing Topic Explorer navigation closes the overlay and raises the event.
+        profiler.ActiveDetail.InspectInTopicExplorerCommand.Execute().Subscribe();
+        Assert.AreEqual("devices/pump-1/pressure", explorerTopic);
+        Assert.IsNull(profiler.ActiveDetail);
+
+        // Re-open, detach into a standalone window, and navigate to Inflight without closing the detached chart.
+        profiler.OpenTrafficTopicDetail(topic);
+        var detail = profiler.ActiveDetail!;
+        profiler.DetachDetail(detail);
+
+        detail.InspectInInflightCommand!.Execute().Subscribe();
+        Assert.AreEqual("devices/pump-1/pressure", inflightTopic);
+        Assert.HasCount(1, profiler.DetachedDetails);
     }
 }
