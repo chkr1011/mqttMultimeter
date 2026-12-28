@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="Images/Icons/icon_det_256.png" width="128" alt="mqttMultimeter logo">
+  <img src="docs/public/logo.png" width="128" alt="mqttMultimeter logo">
 </p>
 
 <h1 align="center">mqttMultimeter</h1>
@@ -39,17 +39,17 @@ Full documentation and feature guides are available at **[chkr1011.github.io/mqt
 ### Topic Explorer
 
 <p align="center">
-  <img src="Images/Screenshots/TopicExplorer.png" alt="Topic Explorer showing live topic tree, message history, and JSON preview">
+  <img src="docs/public/screenshots/readme/TopicExplorer.png" alt="Topic Explorer showing live topic tree, message history, and JSON preview">
 </p>
 
 ### Broker Dashboard (`$SYS`) & Live Traffic Profiler
 
 <p align="center">
-  <img src="Images/Screenshots/BrokerDashboard.png" alt="Broker Dashboard with $SYS KPI cards and sparklines">
+  <img src="docs/public/screenshots/readme/BrokerDashboard.png" alt="Broker Dashboard with $SYS KPI cards and sparklines">
 </p>
 
 <p align="center">
-  <img src="Images/Screenshots/TrafficProfiler.png" alt="Live Traffic Profiler with rate graphs and top topics leaderboard">
+  <img src="docs/public/screenshots/readme/TrafficProfiler.png" alt="Live Traffic Profiler with rate graphs and top topics leaderboard">
 </p>
 
 ### JSON & RAW Hex Previews
@@ -57,10 +57,10 @@ Full documentation and feature guides are available at **[chkr1011.github.io/mqt
 <table>
   <tr>
     <td width="50%">
-      <img src="Images/Screenshots/JsonPreview.png" alt="Auto-detected JSON payload preview with syntax highlighting">
+      <img src="docs/public/screenshots/readme/JsonPreview.png" alt="Auto-detected JSON payload preview with syntax highlighting">
     </td>
     <td width="50%">
-      <img src="Images/Screenshots/RawHexPreview.png" alt="RAW Hex viewer with synchronized ASCII pane and Data Inspector">
+      <img src="docs/public/screenshots/readme/RawHexPreview.png" alt="RAW Hex viewer with synchronized ASCII pane and Data Inspector">
     </td>
   </tr>
 </table>
