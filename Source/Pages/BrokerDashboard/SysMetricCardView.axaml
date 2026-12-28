@@ -6,20 +6,28 @@
              x:DataType="dashboard:SysMetricCardViewModel">
 
     <Border Classes="kpi_card"
+            Classes.kpi_card_alert="{CompiledBinding IsAlertActive, Mode=OneWay}"
             PointerPressed="OnCardPointerPressed"
             ToolTip.Tip="{CompiledBinding Subtitle, Mode=OneWay}">
         <StackPanel Spacing="4">
-            <Grid ColumnDefinitions="*,Auto,Auto">
+            <Grid ColumnDefinitions="*,Auto,Auto,Auto">
                 <TextBlock Grid.Column="0"
                            Classes="kpi_title"
                            Text="{CompiledBinding Title, Mode=OneWay}" />
-                <TextBlock Grid.Column="1"
+                <Border Grid.Column="1"
+                        Margin="6,0,0,0"
+                        Classes="badge_compact badge_warning"
+                        IsVisible="{CompiledBinding IsAlertActive, Mode=OneWay}"
+                        ToolTip.Tip="{CompiledBinding AlertTooltip, Mode=OneWay}">
+                    <TextBlock Text="{CompiledBinding AlertBadgeText, Mode=OneWay}" />
+                </Border>
+                <TextBlock Grid.Column="2"
                            Margin="6,0,0,0"
                            Classes="kpi_sub"
                            Classes.delta_positive="{CompiledBinding IsDeltaPositive, Mode=OneWay}"
                            Classes.delta_negative="{CompiledBinding IsDeltaNegative, Mode=OneWay}"
                            Text="{CompiledBinding DeltaText, Mode=OneWay}" />
-                <Button Grid.Column="2"
+                <Button Grid.Column="3"
                         Margin="4,-2,-4,-2"
                         Classes="pin_button"
                         IsVisible="{CompiledBinding IsPinnedCustom, Mode=OneWay}"

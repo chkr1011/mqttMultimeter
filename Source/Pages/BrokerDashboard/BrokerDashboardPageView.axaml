@@ -30,6 +30,20 @@
                     Value="{DynamicResource AppSidebarSelectedIconBrush}" />
         </Style>
 
+        <Style Selector="Border.kpi_card.kpi_card_alert">
+            <Setter Property="BorderBrush"
+                    Value="{DynamicResource AppWarningForegroundBrush}" />
+            <Setter Property="BorderThickness"
+                    Value="1.5" />
+        </Style>
+
+        <Style Selector="TextBlock.rate_spike">
+            <Setter Property="Foreground"
+                    Value="{DynamicResource AppWarningForegroundBrush}" />
+            <Setter Property="FontWeight"
+                    Value="SemiBold" />
+        </Style>
+
         <Style Selector="TextBlock.kpi_title">
             <Setter Property="FontSize"
                     Value="12" />

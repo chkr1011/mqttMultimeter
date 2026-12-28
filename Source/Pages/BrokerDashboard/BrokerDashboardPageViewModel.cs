@@ -43,6 +43,8 @@ public sealed class BrokerDashboardPageViewModel : BasePageViewModel
 
         TrafficProfiler = new TrafficProfilerViewModel(mqttClientService, logger);
         TrafficProfiler.TickCompleted += (_, _) => _detailCoordinator.RefreshOpenDetails();
+        TrafficProfiler.NavigateToTopicExplorerRequested += topic => NavigateToTopicExplorerRequested?.Invoke(topic);
+        TrafficProfiler.NavigateToInflightRequested += topic => NavigateToInflightRequested?.Invoke(topic);
 
         var filter = this
             .WhenAnyValue(x => x.FilterText)
@@ -103,6 +105,10 @@ public sealed class BrokerDashboardPageViewModel : BasePageViewModel
     public IReadOnlyList<SysMetricDetailViewModel> DetachedDetails => _detailCoordinator.DetachedDetails;
 
     public event Action<SysMetricDetailViewModel>? DetachDetailWindowRequested;
+
+    public event Action<string>? NavigateToTopicExplorerRequested;
+
+    public event Action<string>? NavigateToInflightRequested;
 
     public bool IsConnected
     {
@@ -291,7 +297,11 @@ public sealed class BrokerDashboardPageViewModel : BasePageViewModel
 
     public void OpenRawMetricDetail(SysRawMetricViewModel rawMetric) => _detailCoordinator.OpenRawMetricDetail(rawMetric);
 
-    public void OpenTrafficTopicDetail(TrafficProfilerTopicViewModel topic) => _detailCoordinator.OpenTrafficTopicDetail(topic);
+    public void OpenTrafficTopicDetail(TrafficProfilerTopicViewModel topic) =>
+        _detailCoordinator.OpenTrafficTopicDetail(
+            topic,
+            t => NavigateToTopicExplorerRequested?.Invoke(t),
+            t => NavigateToInflightRequested?.Invoke(t));
 
     public void DetachDetail(SysMetricDetailViewModel detail) => _detailCoordinator.DetachDetail(detail);
 

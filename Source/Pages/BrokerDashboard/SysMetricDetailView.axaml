@@ -16,7 +16,7 @@
         <Grid RowDefinitions="Auto,Auto,*,Auto">
             <!-- Header -->
             <Grid Grid.Row="0"
-                  ColumnDefinitions="*,Auto,Auto,Auto"
+                  ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto"
                   Margin="0,0,0,10">
                 <StackPanel Spacing="2">
                     <TextBlock Text="{CompiledBinding Title, Mode=OneWay}"
@@ -29,6 +29,38 @@
                 </StackPanel>
 
                 <Button Grid.Column="1"
+                        Margin="6,0,0,0"
+                        Padding="10,4"
+                        IsVisible="{CompiledBinding CanInspectTopic, Mode=OneWay}"
+                        Command="{CompiledBinding InspectInTopicExplorerCommand, Mode=OneTime}"
+                        ToolTip.Tip="Inspect this topic in Topic Explorer">
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="5">
+                        <PathIcon Data="{StaticResource branch_regular}"
+                                  Width="13"
+                                  Height="13" />
+                        <TextBlock Text="Topic Explorer"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+
+                <Button Grid.Column="2"
+                        Margin="6,0,0,0"
+                        Padding="10,4"
+                        IsVisible="{CompiledBinding CanInspectTopic, Mode=OneWay}"
+                        Command="{CompiledBinding InspectInInflightCommand, Mode=OneTime}"
+                        ToolTip.Tip="Filter messages for this topic in Inflight">
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="5">
+                        <PathIcon Data="{StaticResource apps_list_regular}"
+                                  Width="13"
+                                  Height="13" />
+                        <TextBlock Text="Inflight"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+
+                <Button Grid.Column="3"
                         Margin="6,0,0,0"
                         Padding="10,4"
                         IsVisible="{CompiledBinding !IsDetached, Mode=OneWay}"
@@ -44,13 +76,13 @@
                     </StackPanel>
                 </Button>
 
-                <Button Grid.Column="2"
+                <Button Grid.Column="4"
                         Margin="6,0,0,0"
                         Padding="10,4"
                         Content="{CompiledBinding PauseButtonText, Mode=OneWay}"
                         Command="{CompiledBinding TogglePauseCommand, Mode=OneTime}" />
 
-                <Button Grid.Column="3"
+                <Button Grid.Column="5"
                         Margin="6,0,0,0"
                         Padding="10,4"
                         IsVisible="{CompiledBinding !IsDetached, Mode=OneWay}"

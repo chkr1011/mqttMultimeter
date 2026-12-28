@@ -97,6 +97,31 @@ public sealed class SysMetricCardViewModel : BaseViewModel
         private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
+    public bool IsAlertActive
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    public string? AlertBadgeText
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    public string? AlertTooltip
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    public void SetAlert(bool isActive, string? badgeText = null, string? tooltip = null)
+    {
+        IsAlertActive = isActive;
+        AlertBadgeText = isActive ? badgeText : null;
+        AlertTooltip = isActive ? tooltip : null;
+    }
+
     public double LatestValue
     {
         get;
@@ -197,6 +222,7 @@ public sealed class SysMetricCardViewModel : BaseViewModel
         ClearFiveMinSeries();
         _fifteenMinValue = null;
         ComparisonSummary = null;
+        SetAlert(false);
     }
 
     internal void ClearPrimarySeries()

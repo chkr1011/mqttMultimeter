@@ -68,6 +68,8 @@ public sealed class MainViewModel : BaseViewModel
         InflightPage.RepeatMessageRequested += item => PublishPage.RepeatMessage(item);
         topicExplorerPage.RepeatMessageRequested += item => PublishPage.RepeatMessage(item);
         topicExplorerPage.QuickPublishRequested += (topic, payload) => PublishPage.QuickPublish(topic, payload);
+        BrokerDashboardPage.NavigateToTopicExplorerRequested += topic => TopicExplorerPage.NavigateToTopic(topic);
+        BrokerDashboardPage.NavigateToInflightRequested += topic => InflightPage.NavigateToTopic(topic);
 
         // Update counters at the same frequency as the message batch buffer.
         // The observable is created on connect and disposed on disconnect.

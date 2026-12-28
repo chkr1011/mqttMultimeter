@@ -52,17 +52,43 @@ internal sealed class SysMetricDetailCoordinator
         ShowOverlayDetail(detail);
     }
 
-    public void OpenTrafficTopicDetail(TrafficProfilerTopicViewModel topic)
+    public void OpenTrafficTopicDetail(
+        TrafficProfilerTopicViewModel topic,
+        Action<string>? onInspectInTopicExplorer = null,
+        Action<string>? onInspectInInflight = null)
     {
         ArgumentNullException.ThrowIfNull(topic);
 
-        var detail = new SysMetricDetailViewModel(
+        SysMetricDetailViewModel? detail = null;
+        detail = new SysMetricDetailViewModel(
             topic.Topic,
             "Client-observed message rate",
             "msg/s",
             SparklineMode.Area,
             SysMetricParser.FormatNumber,
-            topic.GetSnapshot);
+            topic.GetSnapshot,
+            inspectInTopicExplorer: onInspectInTopicExplorer is null
+                ? null
+                : () =>
+                {
+                    if (detail is not null && !detail.IsDetached)
+                    {
+                        CloseDetail();
+                    }
+
+                    onInspectInTopicExplorer(topic.Topic);
+                },
+            inspectInInflight: onInspectInInflight is null
+                ? null
+                : () =>
+                {
+                    if (detail is not null && !detail.IsDetached)
+                    {
+                        CloseDetail();
+                    }
+
+                    onInspectInInflight(topic.Topic);
+                });
 
         ShowOverlayDetail(detail);
     }
