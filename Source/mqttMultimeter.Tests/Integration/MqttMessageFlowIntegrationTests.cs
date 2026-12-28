@@ -20,8 +20,10 @@ using mqttMultimeter.Pages.Settings;
 using mqttMultimeter.Pages.Subscriptions;
 using mqttMultimeter.Pages.Subscriptions.State;
 using mqttMultimeter.Pages.TopicExplorer;
+using mqttMultimeter.Pages.TrafficProfiler;
 using mqttMultimeter.Services.Data;
 using mqttMultimeter.Services.Scripting;
+using mqttMultimeter.Services.Sidebar;
 using mqttMultimeter.Services.Theme;
 using mqttMultimeter.Services.Updates;
 using mqttMultimeter.Tests.TestInfrastructure;
@@ -50,6 +52,7 @@ public sealed class MqttMessageFlowIntegrationTests
         state.Set(ScriptsPageState.Key, new ScriptsPageState());
 
         var serializer = new JsonSerializerService();
+        var sidebarService = new SidebarService(state);
         var themeService = new ThemeService(state);
         var updateService = new AppUpdateService(serializer, state);
         var connectionPage = new ConnectionPageViewModel(mqtt, state, new ConnectionExportService(serializer));
@@ -69,11 +72,13 @@ public sealed class MqttMessageFlowIntegrationTests
             new InflightPageViewModel(mqtt, new InflightPageItemExportService(), NullLogger<InflightPageViewModel>.Instance),
             new TopicExplorerPageViewModel(mqtt, NullLogger<TopicExplorerPageViewModel>.Instance),
             new BrokerDashboardPageViewModel(mqtt, NullLogger<BrokerDashboardPageViewModel>.Instance),
+            new TrafficProfilerPageViewModel(mqtt, NullLogger<TrafficProfilerPageViewModel>.Instance),
             new PacketInspectorPageViewModel(mqtt),
             new InfoPageViewModel(updateService),
             new LogPageViewModel(mqtt),
-            new SettingsPageViewModel(themeService, updateService),
+            new SettingsPageViewModel(themeService, sidebarService, updateService),
             mqtt,
+            sidebarService,
             themeService,
             updateService);
 
@@ -96,6 +101,7 @@ public sealed class MqttMessageFlowIntegrationTests
         main.TopicExplorerPage.RepeatMessage(inflightItem);
 
         Assert.AreSame(main.PublishPage, activatedPage);
+        Assert.AreSame(main.PublishPage, main.SelectedPage);
         Assert.HasCount(1, main.PublishPage.Items.Collection);
         var repeated = main.PublishPage.Items.Collection[0];
         Assert.AreEqual("factory/zone1/alarm", repeated.Topic);

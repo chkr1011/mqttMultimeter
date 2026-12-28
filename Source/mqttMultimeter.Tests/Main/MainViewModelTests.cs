@@ -21,8 +21,10 @@ using mqttMultimeter.Pages.Settings;
 using mqttMultimeter.Pages.Subscriptions;
 using mqttMultimeter.Pages.Subscriptions.State;
 using mqttMultimeter.Pages.TopicExplorer;
+using mqttMultimeter.Pages.TrafficProfiler;
 using mqttMultimeter.Services.Data;
 using mqttMultimeter.Services.Scripting;
+using mqttMultimeter.Services.Sidebar;
 using mqttMultimeter.Services.Theme;
 using mqttMultimeter.Services.Updates;
 using mqttMultimeter.Tests.TestInfrastructure;
@@ -32,11 +34,12 @@ namespace mqttMultimeter.Tests.Main;
 [TestClass]
 public sealed class MainViewModelTests
 {
-    static (MainViewModel Main, FakeMqttClientService Mqtt, AppUpdateService UpdateService) CreateSubject(
-        AppUpdateService? updateService = null)
+    static (MainViewModel Main, FakeMqttClientService Mqtt, AppUpdateService UpdateService, InMemoryStateService State) CreateSubject(
+        AppUpdateService? updateService = null,
+        InMemoryStateService? state = null)
     {
         var mqtt = new FakeMqttClientService();
-        var state = new InMemoryStateService();
+        state ??= new InMemoryStateService();
         state.Set(ConnectionPageState.Key, new ConnectionPageState());
         state.Set(PublishPageState.Key, new PublishPageState());
         state.Set(SubscriptionsPageState.Key, new SubscriptionsPageState());
@@ -44,6 +47,7 @@ public sealed class MainViewModelTests
 
         var serializer = new JsonSerializerService();
         updateService ??= new AppUpdateService(serializer, state);
+        var sidebarService = new SidebarService(state);
         var themeService = new ThemeService(state);
         var connectionPage = new ConnectionPageViewModel(mqtt, state, new ConnectionExportService(serializer));
         var publishPage = new PublishPageViewModel(mqtt, state);
@@ -56,10 +60,11 @@ public sealed class MainViewModelTests
         var inflightPage = new InflightPageViewModel(mqtt, new InflightPageItemExportService(), NullLogger<InflightPageViewModel>.Instance);
         var topicExplorerPage = new TopicExplorerPageViewModel(mqtt, NullLogger<TopicExplorerPageViewModel>.Instance);
         var brokerDashboardPage = new BrokerDashboardPageViewModel(mqtt, NullLogger<BrokerDashboardPageViewModel>.Instance);
+        var trafficProfilerPage = new TrafficProfilerPageViewModel(mqtt, NullLogger<TrafficProfilerPageViewModel>.Instance);
         var packetInspectorPage = new PacketInspectorPageViewModel(mqtt);
         var infoPage = new InfoPageViewModel(updateService);
         var logPage = new LogPageViewModel(mqtt);
-        var settingsPage = new SettingsPageViewModel(themeService, updateService);
+        var settingsPage = new SettingsPageViewModel(themeService, sidebarService, updateService);
 
         var main = new MainViewModel(
             connectionPage,
@@ -69,21 +74,23 @@ public sealed class MainViewModelTests
             inflightPage,
             topicExplorerPage,
             brokerDashboardPage,
+            trafficProfilerPage,
             packetInspectorPage,
             infoPage,
             logPage,
             settingsPage,
             mqtt,
+            sidebarService,
             themeService,
             updateService);
 
-        return (main, mqtt, updateService);
+        return (main, mqtt, updateService, state);
     }
 
     [TestMethod]
     public async Task ToggleConnectionAsync_ConnectsAndDisconnectsSelectedItem()
     {
-        var (main, mqtt, _) = CreateSubject();
+        var (main, mqtt, _, _) = CreateSubject();
         main.ConnectionPage.AddItem();
 
         await main.ToggleConnectionAsync();
@@ -98,7 +105,7 @@ public sealed class MainViewModelTests
     [TestMethod]
     public void ThemeProperties_UpdateWhenThemeServiceToggles()
     {
-        var (main, _, _) = CreateSubject();
+        var (main, _, _, _) = CreateSubject();
 
         Assert.IsTrue(main.IsDarkTheme);
         Assert.AreEqual("Switch to Light theme", main.ThemeToggleTooltip);
@@ -139,7 +146,7 @@ public sealed class MainViewModelTests
             _ => Task.FromResult(json),
             url => openedUrl = url);
 
-        var (main, _, _) = CreateSubject(updateService);
+        var (main, _, _, _) = CreateSubject(updateService);
 
         await updateService.CheckForUpdatesAsync();
 
@@ -187,7 +194,7 @@ public sealed class MainViewModelTests
             "1.10.0.318",
             _ => Task.FromResult(json));
 
-        var (main, _, _) = CreateSubject(updateService);
+        var (main, _, _, _) = CreateSubject(updateService);
 
         var firstOverlay = new object();
         main.ShowOverlay(firstOverlay);
@@ -201,9 +208,9 @@ public sealed class MainViewModelTests
     }
 
     [TestMethod]
-    public async Task BrokerDashboardTrafficProfilerNavigation_ActivatesTopicExplorerAndInflight()
+    public async Task TrafficProfilerNavigation_ActivatesTopicExplorerAndInflight()
     {
-        var (main, mqtt, _) = CreateSubject();
+        var (main, mqtt, _, _) = CreateSubject();
         object? lastActivatedPage = null;
         main.ActivatePageRequested += (sender, _) => lastActivatedPage = sender;
 
@@ -218,18 +225,64 @@ public sealed class MainViewModelTests
             && main.InflightPage.Items.Count == 1,
             timeoutMs: 2500);
 
-        main.BrokerDashboardPage.TrafficProfiler.FlushTick(DateTimeOffset.UtcNow, elapsedSecondsOverride: 1.0);
-        var topTopic = main.BrokerDashboardPage.TrafficProfiler.TopTopics[0];
+        main.TrafficProfilerPage.FlushTick(DateTimeOffset.UtcNow, elapsedSecondsOverride: 1.0);
+        var topTopic = main.TrafficProfilerPage.TopTopics[0];
 
-        main.BrokerDashboardPage.TrafficProfiler.InspectTopicInExplorer(topTopic);
+        main.TrafficProfilerPage.InspectTopicInExplorer(topTopic);
         Assert.AreSame(main.TopicExplorerPage, lastActivatedPage);
+        Assert.AreSame(main.TopicExplorerPage, main.SelectedPage);
+        Assert.IsTrue(main.IsTopicExplorerPageSelected);
         Assert.IsNotNull(main.TopicExplorerPage.SelectedNode);
         Assert.AreEqual("plant/boiler/temp", main.TopicExplorerPage.SelectedNode.FullPath);
 
-        main.BrokerDashboardPage.TrafficProfiler.InspectTopicInInflight(topTopic);
+        main.TrafficProfilerPage.InspectTopicInInflight(topTopic);
         Assert.AreSame(main.InflightPage, lastActivatedPage);
+        Assert.AreSame(main.InflightPage, main.SelectedPage);
+        Assert.IsTrue(main.IsInflightPageSelected);
         Assert.AreEqual("plant/boiler/temp", main.InflightPage.FilterText);
         Assert.IsNotNull(main.InflightPage.SelectedItem);
         Assert.AreEqual("plant/boiler/temp", main.InflightPage.SelectedItem.Topic);
+    }
+
+    [TestMethod]
+    public void SelectPage_UpdatesSelectedPageAndActiveFlags()
+    {
+        var (main, _, _, _) = CreateSubject();
+
+        Assert.AreSame(main.ConnectionPage, main.SelectedPage);
+        Assert.IsTrue(main.IsConnectionPageSelected);
+        Assert.IsFalse(main.IsTrafficProfilerPageSelected);
+
+        main.SelectPageCommand.Execute(main.TrafficProfilerPage).Subscribe();
+
+        Assert.AreSame(main.TrafficProfilerPage, main.SelectedPage);
+        Assert.IsFalse(main.IsConnectionPageSelected);
+        Assert.IsTrue(main.IsTrafficProfilerPageSelected);
+
+        main.SelectPageCommand.Execute(main.SettingsPage).Subscribe();
+
+        Assert.AreSame(main.SettingsPage, main.SelectedPage);
+        Assert.IsFalse(main.IsTrafficProfilerPageSelected);
+        Assert.IsTrue(main.IsSettingsPageSelected);
+    }
+
+    [TestMethod]
+    public async Task SidebarExpandedState_TogglesAndPersistsAcrossSessions()
+    {
+        var (main, _, _, state) = CreateSubject();
+
+        Assert.IsFalse(main.IsSidebarExpanded);
+        Assert.IsTrue(main.SettingsPage.IsSidebarCompact);
+
+        main.ToggleSidebarCommand.Execute().Subscribe();
+
+        Assert.IsTrue(main.IsSidebarExpanded);
+        Assert.IsTrue(main.SettingsPage.IsSidebarExpanded);
+
+        await state.Write();
+
+        var (reloaded, _, _, _) = CreateSubject(state: state);
+        Assert.IsTrue(reloaded.IsSidebarExpanded);
+        Assert.IsTrue(reloaded.SettingsPage.IsSidebarExpanded);
     }
 }
