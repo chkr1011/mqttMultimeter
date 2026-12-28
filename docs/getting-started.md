@@ -1,3 +1,8 @@
+---
+title: Getting Started — Install on Windows, Linux, macOS & Raspberry Pi
+description: Download and run mqttMultimeter on Windows, Linux (AppImage or ZIP), macOS, and Raspberry Pi OS. Covers MQTT 5.0/3.1.1 support, local state storage, and OS key store secrets.
+---
+
 # Getting Started
 
 mqttMultimeter is a self-contained desktop app built with .NET, MQTTnet, and Avalonia. You do not need to install a .NET runtime separately.

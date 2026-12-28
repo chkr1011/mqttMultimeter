@@ -1,3 +1,9 @@
+---
+title: MQTT JavaScript Scripting, Binary Decoders & Mock Devices
+description: Automate MQTT workflows, decode custom binary payloads, transform outgoing messages, or run mock device auto-responders in a sandboxed JavaScript runtime with IntelliSense.
+ogImage: screenshots/scripts-decoder-sandbox.png
+---
+
 # JavaScript Scripting & Automation
 
 mqttMultimeter includes a sandboxed JavaScript runtime (powered by Jint) with no arbitrary access to your OS or .NET runtime. Use it to automate tests, decode binary payloads, transform outgoing messages, or mock MQTT devices.

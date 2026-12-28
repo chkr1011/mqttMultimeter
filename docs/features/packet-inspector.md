@@ -1,3 +1,9 @@
+---
+title: MQTT Packet Inspector — Raw Wire Packets & Credential Masking
+description: Capture raw MQTT control packets (CONNECT, CONNACK, PUBLISH, SUBSCRIBE, AUTH) on the wire with automatic credential masking and byte-level Hex inspection.
+ogImage: screenshots/packet-list-masking.png
+---
+
 # Packet Inspector & Diagnostics
 
 When payload-level views are not enough, Packet Inspector records the raw MQTT control packets sent and received on the wire.

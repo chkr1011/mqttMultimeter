@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://chkr1011.github.io/mqttMultimeter/sitemap.xml
