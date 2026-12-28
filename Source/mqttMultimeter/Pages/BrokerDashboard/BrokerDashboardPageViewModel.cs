@@ -486,7 +486,6 @@ public sealed class BrokerDashboardPageViewModel : BasePageViewModel
             UpdateDistributionBars();
         }
 
-        TotalSysMessagesReceived += batch.Count;
         _detailCoordinator.RefreshOpenDetails();
         TotalSysMessagesReceived += batch.Count;
     }
