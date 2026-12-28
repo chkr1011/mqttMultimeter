@@ -24,6 +24,37 @@
                         Orientation="Horizontal"
                         Spacing="6"
                         VerticalAlignment="Center">
+
+                <Button Classes="image_button"
+                        Padding="8,4"
+                        MinHeight="26"
+                        MinWidth="0"
+                        IsVisible="{CompiledBinding HasCorrelatedMessages, Mode=OneWay}"
+                        ToolTip.Tip="{CompiledBinding CorrelatedCountBadgeText, Mode=OneWay}"
+                        Command="{CompiledBinding JumpToCorrelated, Mode=OneTime}">
+                    <StackPanel>
+                        <PathIcon Data="{StaticResource link_regular}" />
+                        <TextBlock Text="{CompiledBinding JumpToCorrelatedLabel, Mode=OneWay}" />
+                    </StackPanel>
+                </Button>
+
+                <ToggleButton Classes="filter_chip"
+                              IsChecked="{CompiledBinding IsPinned, Mode=OneWay}"
+                              Command="{CompiledBinding TogglePin, Mode=OneTime}"
+                              ToolTip.Tip="{CompiledBinding PinTooltip, Mode=OneWay}"
+                              MinHeight="26"
+                              Padding="8,4">
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="5">
+                        <PathIcon Data="{StaticResource pin_regular}"
+                                  Width="13"
+                                  Height="13" />
+                        <TextBlock Text="Pin"
+                                   FontSize="12"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                </ToggleButton>
+
                 <Button Classes="image_button"
                         Padding="10,4"
                         MinHeight="26"
@@ -50,12 +81,63 @@
             </StackPanel>
 
             <!-- Metadata badges strip -->
-            <StackPanel Grid.Row="1"
-                        Grid.Column="0"
-                        Grid.ColumnSpan="2"
-                        Orientation="Horizontal"
-                        Spacing="6"
-                        Margin="0,6,0,0">
+            <WrapPanel Grid.Row="1"
+                       Grid.Column="0"
+                       Grid.ColumnSpan="2"
+                       Orientation="Horizontal"
+                       ItemSpacing="6"
+                       LineSpacing="4"
+                       Margin="0,6,0,0">
+
+                <Border Classes="badge badge_info"
+                        IsVisible="{CompiledBinding IsReceived, Mode=OneWay}">
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="4"
+                                VerticalAlignment="Center">
+                        <PathIcon Data="{StaticResource arrow_download_regular}"
+                                  Width="11"
+                                  Height="11" />
+                        <TextBlock Text="RECEIVED" />
+                    </StackPanel>
+                </Border>
+
+                <Border Classes="badge badge_success"
+                        IsVisible="{CompiledBinding IsPublished, Mode=OneWay}">
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="4"
+                                VerticalAlignment="Center">
+                        <PathIcon Data="{StaticResource arrow_upload_regular}"
+                                  Width="11"
+                                  Height="11" />
+                        <TextBlock Text="PUBLISHED" />
+                    </StackPanel>
+                </Border>
+
+                <Border Classes="badge"
+                        IsVisible="{CompiledBinding HasSubscriptionColorTag, Mode=OneWay}"
+                        ToolTip.Tip="{CompiledBinding SubscriptionTagTooltip, Mode=OneWay}">
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="5"
+                                VerticalAlignment="Center">
+                        <Border Width="8"
+                                Height="8"
+                                CornerRadius="4"
+                                VerticalAlignment="Center"
+                                Background="{CompiledBinding SubscriptionColorBrush, Mode=OneWay}" />
+                        <TextBlock Text="{CompiledBinding SubscriptionTagName, Mode=OneWay}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Classes="badge badge_warning"
+                        IsVisible="{CompiledBinding IsPinned, Mode=OneWay}">
+                    <TextBlock Text="PINNED" />
+                </Border>
+
+                <Border Classes="badge badge_info"
+                        IsVisible="{CompiledBinding HasCorrelatedMessages, Mode=OneWay}">
+                    <TextBlock Text="{CompiledBinding CorrelatedCountBadgeText, Mode=OneWay}" />
+                </Border>
+
                 <Border Classes="badge badge_info">
                     <TextBlock Text="{CompiledBinding QoSBadgeText, Mode=OneWay}" />
                 </Border>
@@ -81,7 +163,7 @@
                            VerticalAlignment="Center"
                            Margin="4,0,0,0"
                            Text="{CompiledBinding Timestamp, StringFormat={}{0:yyyy-MM-dd HH:mm:ss.fff}, Mode=OneWay}" />
-            </StackPanel>
+            </WrapPanel>
         </Grid>
     </Border>
 </UserControl>

@@ -11,6 +11,8 @@ public sealed class InflightPageExportMessage
 
     public byte[]? CorrelationData { get; set; }
 
+    public InflightMessageDirection Direction { get; set; } = InflightMessageDirection.Received;
+
     public bool Dup { get; set; }
 
     public uint MessageExpiryInterval { get; set; }
@@ -35,12 +37,16 @@ public sealed class InflightPageExportMessage
 
     public List<MqttUserProperty>? UserProperties { get; set; }
 
-    public static InflightPageExportMessage FromApplicationMessage(MqttApplicationMessage message, DateTime? timestamp = null)
+    public static InflightPageExportMessage FromApplicationMessage(
+        MqttApplicationMessage message,
+        DateTime? timestamp = null,
+        InflightMessageDirection direction = InflightMessageDirection.Received)
     {
         ArgumentNullException.ThrowIfNull(message);
 
         return new InflightPageExportMessage
         {
+            Direction = direction,
             Topic = message.Topic,
             ResponseTopic = message.ResponseTopic,
             QualityOfServiceLevel = message.QualityOfServiceLevel,

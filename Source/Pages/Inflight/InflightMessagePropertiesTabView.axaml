@@ -13,48 +13,57 @@
                     <TextBlock Text="DELIVERY &amp; ROUTING"
                                Classes="response_section_title" />
                     <Grid ColumnDefinitions="Auto,*"
-                          RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+                          RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
                         <TextBlock Grid.Row="0"
                                    Grid.Column="0"
-                                   Text="Timestamp"
+                                   Text="Direction"
                                    Classes="response_field_label" />
                         <SelectableTextBlock Grid.Row="0"
                                              Grid.Column="1"
                                              Classes="response_field_value"
-                                             Text="{CompiledBinding Timestamp, StringFormat={}{0:yyyy-MM-dd HH:mm:ss.fff}, Mode=OneWay}" />
+                                             Text="{CompiledBinding DirectionLabel, Mode=OneWay}" />
 
                         <TextBlock Grid.Row="1"
                                    Grid.Column="0"
-                                   Text="Quality of service"
+                                   Text="Timestamp"
                                    Classes="response_field_label" />
                         <SelectableTextBlock Grid.Row="1"
                                              Grid.Column="1"
                                              Classes="response_field_value"
-                                             Text="{CompiledBinding QualityOfServiceLevel, Converter={x:Static converters:EnumConverters.ExpandQualityOfServiceValue}, Mode=OneWay}" />
+                                             Text="{CompiledBinding Timestamp, StringFormat={}{0:yyyy-MM-dd HH:mm:ss.fff}, Mode=OneWay}" />
 
                         <TextBlock Grid.Row="2"
                                    Grid.Column="0"
-                                   Text="Retain"
+                                   Text="Quality of service"
                                    Classes="response_field_label" />
                         <SelectableTextBlock Grid.Row="2"
                                              Grid.Column="1"
                                              Classes="response_field_value"
-                                             Text="{CompiledBinding Retain, Mode=OneWay}" />
+                                             Text="{CompiledBinding QualityOfServiceLevel, Converter={x:Static converters:EnumConverters.ExpandQualityOfServiceValue}, Mode=OneWay}" />
 
                         <TextBlock Grid.Row="3"
                                    Grid.Column="0"
-                                   Text="Duplicate (DUP)"
+                                   Text="Retain"
                                    Classes="response_field_label" />
                         <SelectableTextBlock Grid.Row="3"
                                              Grid.Column="1"
                                              Classes="response_field_value"
-                                             Text="{CompiledBinding Dup, Mode=OneWay}" />
+                                             Text="{CompiledBinding Retain, Mode=OneWay}" />
 
                         <TextBlock Grid.Row="4"
                                    Grid.Column="0"
-                                   Text="Topic alias"
+                                   Text="Duplicate (DUP)"
                                    Classes="response_field_label" />
                         <SelectableTextBlock Grid.Row="4"
+                                             Grid.Column="1"
+                                             Classes="response_field_value"
+                                             Text="{CompiledBinding Dup, Mode=OneWay}" />
+
+                        <TextBlock Grid.Row="5"
+                                   Grid.Column="0"
+                                   Text="Topic alias"
+                                   Classes="response_field_label" />
+                        <SelectableTextBlock Grid.Row="5"
                                              Grid.Column="1"
                                              Classes="response_field_value"
                                              Text="{CompiledBinding TopicAliasDisplay, Mode=OneWay}" />

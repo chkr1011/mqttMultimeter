@@ -23,6 +23,7 @@ public sealed class SubscriptionsPageStateLoader
     {
         var item = new SubscriptionItemViewModel(ownerPage)
         {
+            ColorTag = subscriptionState.ColorTag,
             Name = subscriptionState.Name ?? string.Empty,
             Topic = subscriptionState.Topic ?? string.Empty,
             NoLocal = subscriptionState.NoLocal,

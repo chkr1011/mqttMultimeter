@@ -1,0 +1,340 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:inflight="clr-namespace:mqttMultimeter.Pages.Inflight"
+             xmlns:controls="clr-namespace:mqttMultimeter.Controls"
+             x:Class="mqttMultimeter.Pages.Inflight.InflightFilterBarView"
+             x:DataType="inflight:InflightPageViewModel">
+
+    <Border Background="{DynamicResource AppHeaderSurfaceBrush}"
+            BorderBrush="{DynamicResource AppDividerBrush}"
+            BorderThickness="0,0,0,1"
+            Padding="8,7">
+        <StackPanel Spacing="6">
+
+            <!-- Primary filter row -->
+            <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto,Auto">
+                <controls:FilterTextBox Grid.Column="0"
+                                        Margin="0,0,6,0"
+                                        MinHeight="28"
+                                        Height="28"
+                                        Text="{CompiledBinding FilterText, Mode=TwoWay}"
+                                        PlaceholderText="{CompiledBinding TopicFilterPlaceholder, Mode=OneWay}" />
+
+                <ComboBox Grid.Column="1"
+                          SelectedIndex="{CompiledBinding TopicMatchModeIndex, Mode=TwoWay}"
+                          MinHeight="28"
+                          Height="28"
+                          MinWidth="104"
+                          Margin="0,0,6,0"
+                          FontSize="12"
+                          ToolTip.Tip="Topic search matching mode">
+                    <ComboBoxItem Content="Substring" />
+                    <ComboBoxItem Content="Wildcard" />
+                    <ComboBoxItem Content="Regex" />
+                </ComboBox>
+
+                <ComboBox Grid.Column="2"
+                          SelectedIndex="{CompiledBinding DirectionFilterModeIndex, Mode=TwoWay}"
+                          MinHeight="28"
+                          Height="28"
+                          MinWidth="108"
+                          Margin="0,0,6,0"
+                          FontSize="12"
+                          ToolTip.Tip="Filter by message direction">
+                    <ComboBoxItem Content="All traffic" />
+                    <ComboBoxItem Content="Received" />
+                    <ComboBoxItem Content="Published" />
+                </ComboBox>
+
+                <ComboBox Grid.Column="3"
+                          SelectedIndex="{CompiledBinding RetainFilterModeIndex, Mode=TwoWay}"
+                          MinHeight="28"
+                          Height="28"
+                          MinWidth="112"
+                          Margin="0,0,6,0"
+                          FontSize="12"
+                          ToolTip.Tip="Filter by retained flag">
+                    <ComboBoxItem Content="All retain" />
+                    <ComboBoxItem Content="Retained" />
+                    <ComboBoxItem Content="Non-retained" />
+                </ComboBox>
+
+                <ToggleButton Grid.Column="4"
+                              Classes="filter_chip"
+                              IsChecked="{CompiledBinding ShowPinnedOnly, Mode=TwoWay}"
+                              Margin="0,0,6,0"
+                              ToolTip.Tip="Show only pinned messages">
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="4">
+                        <PathIcon Data="{StaticResource pin_regular}"
+                                  Width="12"
+                                  Height="12" />
+                        <TextBlock Text="Pinned"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                </ToggleButton>
+
+                <ToggleButton Grid.Column="5"
+                              Classes="filter_chip"
+                              IsChecked="{CompiledBinding IsAdvancedFiltersExpanded, Mode=TwoWay}"
+                              Margin="0,0,4,0"
+                              ToolTip.Tip="Show or hide payload, QoS, user property, and time-range filters">
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="4">
+                        <PathIcon Data="{StaticResource filter_regular}"
+                                  Width="12"
+                                  Height="12" />
+                        <TextBlock Text="More"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                </ToggleButton>
+
+                <Button Grid.Column="6"
+                        Classes="subtle_link"
+                        Content="Reset"
+                        IsVisible="{CompiledBinding HasActiveFilters, Mode=OneWay}"
+                        Command="{CompiledBinding ClearFilter, Mode=OneTime}"
+                        ToolTip.Tip="Reset all active filters and exclusions" />
+            </Grid>
+
+            <!-- Collapsible advanced filter panel -->
+            <Border IsVisible="{CompiledBinding IsAdvancedFiltersExpanded, Mode=OneWay}"
+                    Padding="8,7"
+                    CornerRadius="6"
+                    Background="{DynamicResource AppSurfaceBrush}"
+                    BorderBrush="{DynamicResource AppDividerBrush}"
+                    BorderThickness="1">
+                <StackPanel Spacing="7">
+
+                    <!-- Payload search -->
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                        <TextBlock Grid.Column="0"
+                                   Text="Payload"
+                                   FontSize="11.5"
+                                   FontWeight="Medium"
+                                   Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                                   VerticalAlignment="Center"
+                                   Margin="0,0,8,0" />
+
+                        <controls:FilterTextBox Grid.Column="1"
+                                                Margin="0,0,6,0"
+                                                MinHeight="26"
+                                                Height="26"
+                                                Text="{CompiledBinding PayloadFilterText, Mode=TwoWay}"
+                                                PlaceholderText="Search payload text…" />
+
+                        <ToggleButton Grid.Column="2"
+                                      Classes="filter_chip"
+                                      IsChecked="{CompiledBinding PayloadCaseSensitive, Mode=TwoWay}"
+                                      Content="Aa"
+                                      Margin="0,0,4,0"
+                                      ToolTip.Tip="Case-sensitive payload search" />
+
+                        <ToggleButton Grid.Column="3"
+                                      Classes="filter_chip"
+                                      IsChecked="{CompiledBinding PayloadUseRegex, Mode=TwoWay}"
+                                      Content=".*"
+                                      ToolTip.Tip="Match payload using a regular expression" />
+                    </Grid>
+
+                    <!-- QoS, User Properties, and Time Range -->
+                    <WrapPanel Orientation="Horizontal"
+                               ItemSpacing="10"
+                               LineSpacing="6">
+
+                        <!-- QoS toggles -->
+                        <StackPanel Orientation="Horizontal"
+                                    Spacing="4"
+                                    VerticalAlignment="Center">
+                            <TextBlock Text="QoS"
+                                       FontSize="11.5"
+                                       FontWeight="Medium"
+                                       Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                                       VerticalAlignment="Center"
+                                       Margin="0,0,2,0" />
+                            <ToggleButton Classes="filter_chip"
+                                          IsChecked="{CompiledBinding IncludeQos0, Mode=TwoWay}"
+                                          Content="0"
+                                          ToolTip.Tip="Include QoS 0 messages" />
+                            <ToggleButton Classes="filter_chip"
+                                          IsChecked="{CompiledBinding IncludeQos1, Mode=TwoWay}"
+                                          Content="1"
+                                          ToolTip.Tip="Include QoS 1 messages" />
+                            <ToggleButton Classes="filter_chip"
+                                          IsChecked="{CompiledBinding IncludeQos2, Mode=TwoWay}"
+                                          Content="2"
+                                          ToolTip.Tip="Include QoS 2 messages" />
+                        </StackPanel>
+
+                        <!-- MQTT 5.0 User Property filter -->
+                        <StackPanel Orientation="Horizontal"
+                                    Spacing="4"
+                                    VerticalAlignment="Center">
+                            <TextBlock Text="User Prop"
+                                       FontSize="11.5"
+                                       FontWeight="Medium"
+                                       Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                                       VerticalAlignment="Center"
+                                       Margin="0,0,2,0" />
+                            <TextBox Width="115"
+                                     MinHeight="26"
+                                     Height="26"
+                                     Padding="6,3"
+                                     FontSize="11.5"
+                                     PlaceholderText="Key…"
+                                     Text="{CompiledBinding UserPropertyKeyFilter, Mode=TwoWay}" />
+                            <TextBlock Text="="
+                                       FontSize="11.5"
+                                       Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                                       VerticalAlignment="Center" />
+                            <TextBox Width="115"
+                                     MinHeight="26"
+                                     Height="26"
+                                     Padding="6,3"
+                                     FontSize="11.5"
+                                     PlaceholderText="Value…"
+                                     Text="{CompiledBinding UserPropertyValueFilter, Mode=TwoWay}" />
+                        </StackPanel>
+
+                        <!-- Time Range -->
+                        <StackPanel Orientation="Horizontal"
+                                    Spacing="4"
+                                    VerticalAlignment="Center">
+                            <TextBlock Text="Time"
+                                       FontSize="11.5"
+                                       FontWeight="Medium"
+                                       Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                                       VerticalAlignment="Center"
+                                       Margin="0,0,2,0" />
+                            <ComboBox SelectedIndex="{CompiledBinding TimeRangeModeIndex, Mode=TwoWay}"
+                                      MinHeight="26"
+                                      Height="26"
+                                      MinWidth="112"
+                                      FontSize="11.5"
+                                      ToolTip.Tip="Filter messages by timestamp range">
+                                <ComboBoxItem Content="All time" />
+                                <ComboBoxItem Content="Last 1 min" />
+                                <ComboBoxItem Content="Last 5 min" />
+                                <ComboBoxItem Content="Last 15 min" />
+                                <ComboBoxItem Content="Last 1 hour" />
+                                <ComboBoxItem Content="Custom" />
+                            </ComboBox>
+
+                            <TextBox Width="96"
+                                     MinHeight="26"
+                                     Height="26"
+                                     Padding="6,3"
+                                     FontSize="11.5"
+                                     Classes="code_text"
+                                     PlaceholderText="From HH:mm:ss"
+                                     IsVisible="{CompiledBinding IsCustomTimeRange, Mode=OneWay}"
+                                     Text="{CompiledBinding CustomTimeFromText, Mode=TwoWay}" />
+
+                            <TextBox Width="96"
+                                     MinHeight="26"
+                                     Height="26"
+                                     Padding="6,3"
+                                     FontSize="11.5"
+                                     Classes="code_text"
+                                     PlaceholderText="To HH:mm:ss"
+                                     IsVisible="{CompiledBinding IsCustomTimeRange, Mode=OneWay}"
+                                     Text="{CompiledBinding CustomTimeToText, Mode=TwoWay}" />
+                        </StackPanel>
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Non-intrusive regex / time-range validation indicator -->
+            <Border IsVisible="{CompiledBinding HasFilterValidationError, Mode=OneWay}"
+                    Padding="8,5"
+                    CornerRadius="5"
+                    Background="{DynamicResource StatusWarningBackgroundBrush}">
+                <Grid ColumnDefinitions="Auto,*">
+                    <PathIcon Grid.Column="0"
+                              Data="{StaticResource warning_regular}"
+                              Width="13"
+                              Height="13"
+                              Margin="0,0,6,0"
+                              Foreground="{DynamicResource StatusWarningForegroundBrush}"
+                              VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1"
+                               Text="{CompiledBinding FilterValidationError, Mode=OneWay}"
+                               FontSize="11.5"
+                               TextTrimming="CharacterEllipsis"
+                               Foreground="{DynamicResource StatusWarningForegroundBrush}"
+                               VerticalAlignment="Center" />
+                </Grid>
+            </Border>
+
+            <!-- Excluded topics / prefixes indicator bar -->
+            <Border IsVisible="{CompiledBinding HasExcludedTopics, Mode=OneWay}"
+                    Padding="8,5"
+                    CornerRadius="5"
+                    Background="{DynamicResource AppSurfaceBrush}"
+                    BorderBrush="{DynamicResource AppDividerBrush}"
+                    BorderThickness="1">
+                <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                    <PathIcon Grid.Column="0"
+                              Data="{StaticResource eye_off_regular}"
+                              Width="13"
+                              Height="13"
+                              Margin="0,0,6,0"
+                              Foreground="{DynamicResource AppWarningForegroundBrush}"
+                              VerticalAlignment="Center" />
+
+                    <TextBlock Grid.Column="1"
+                               Text="{CompiledBinding ExcludedTopicsSummaryText, Mode=OneWay}"
+                               FontSize="11.5"
+                               FontWeight="Medium"
+                               VerticalAlignment="Center" />
+
+                    <Button Grid.Column="2"
+                            Classes="subtle_link"
+                            Content="Manage..."
+                            Margin="0,0,4,0"
+                            ToolTip.Tip="View or restore excluded topics and prefixes">
+                        <Button.Flyout>
+                            <Flyout Placement="BottomEdgeAlignedRight">
+                                <StackPanel Width="300"
+                                            Spacing="8"
+                                            Margin="4">
+                                    <TextBlock Text="Excluded Topics &amp; Prefixes"
+                                               FontSize="13"
+                                               FontWeight="SemiBold" />
+                                    <ItemsControl ItemsSource="{CompiledBinding ExcludedTopics, Mode=OneWay}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="x:String">
+                                                <Grid ColumnDefinitions="*,Auto"
+                                                      Margin="0,2">
+                                                    <TextBlock Grid.Column="0"
+                                                               Text="{CompiledBinding Mode=OneWay}"
+                                                               Classes="code_text"
+                                                               FontSize="12"
+                                                               TextTrimming="CharacterEllipsis"
+                                                               VerticalAlignment="Center" />
+                                                    <Button Grid.Column="1"
+                                                            Content="Restore"
+                                                            Padding="6,2"
+                                                            MinWidth="0"
+                                                            FontSize="11"
+                                                            Margin="8,0,0,0"
+                                                            Click="OnRemoveExcludedTopicClick"
+                                                            Tag="{CompiledBinding Mode=OneWay}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
+
+                    <Button Grid.Column="3"
+                            Classes="subtle_link"
+                            Content="Clear all"
+                            Command="{CompiledBinding ClearExcludedTopics, Mode=OneTime}" />
+                </Grid>
+            </Border>
+        </StackPanel>
+    </Border>
+</UserControl>

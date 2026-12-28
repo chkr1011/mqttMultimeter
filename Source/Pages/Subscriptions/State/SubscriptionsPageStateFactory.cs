@@ -12,6 +12,7 @@ public static class SubscriptionsPageStateFactory
         {
             state.Subscriptions.Add(new SubscriptionState
             {
+                ColorTag = item.ColorTag,
                 Name = item.Name,
                 Topic = item.Topic,
                 NoLocal = item.NoLocal,
