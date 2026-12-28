@@ -18,7 +18,7 @@ public sealed class InflightPageItemExportService
 
         foreach (var item in inflightPage.Items)
         {
-            export.Messages.Add(InflightPageExportMessage.FromApplicationMessage(item.Message, item.Timestamp));
+            export.Messages.Add(InflightPageExportMessage.FromApplicationMessage(item.Message, item.Timestamp, item.Direction));
         }
 
         var json = JsonConvert.SerializeObject(export, Formatting.Indented);
@@ -44,7 +44,7 @@ public sealed class InflightPageItemExportService
                 ? value
                 : DateTime.Now;
 
-            messages.Add(new InflightPageImportedMessage(message.ToApplicationMessage(), timestamp));
+            messages.Add(new InflightPageImportedMessage(message.ToApplicationMessage(), timestamp, message.Direction));
         }
 
         inflightPage.ImportMessages(messages);
