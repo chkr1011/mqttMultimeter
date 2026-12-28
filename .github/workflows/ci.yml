@@ -142,11 +142,9 @@ jobs:
           - rid: osx-x64
             os: ubuntu-latest
             artifact: mqttMultimeter-macOS-x64
-            extra_args: -p:IncludeAllContentForSelfExtract=true
           - rid: osx-arm64
             os: ubuntu-latest
             artifact: mqttMultimeter-macOS-arm64
-            extra_args: -p:IncludeAllContentForSelfExtract=true
           - rid: linux-x64
             os: ubuntu-latest
             artifact: mqttMultimeter-linux-x64
@@ -187,7 +185,6 @@ jobs:
           -p:PublishSingleFile=true
           -p:PublishReadyToRun=false
           -p:IncludeNativeLibrariesForSelfExtract=true
-          ${{ matrix.extra_args }}
           --self-contained true
           -p:Version=${{ needs.version.outputs.version }}
           -p:AssemblyVersion=${{ needs.version.outputs.assembly_version }}
