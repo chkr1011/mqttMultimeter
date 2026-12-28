@@ -1,19 +1,63 @@
 ﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:inflight="clr-namespace:mqttMultimeter.Pages.Inflight"
+             xmlns:inflightState="clr-namespace:mqttMultimeter.Pages.Inflight.State"
              xmlns:controls="clr-namespace:mqttMultimeter.Controls"
-             Design.Width="800"
-             Design.Height="450"
+             Design.Width="1000"
+             Design.Height="550"
              x:Class="mqttMultimeter.Pages.Inflight.InflightPageView"
              x:DataType="inflight:InflightPageViewModel">
     <Design.DataContext>
         <inflight:InflightPageViewModel />
     </Design.DataContext>
 
+    <UserControl.Styles>
+        <Style Selector="Button.pin_row_button">
+            <Setter Property="Background"
+                    Value="Transparent" />
+            <Setter Property="BorderThickness"
+                    Value="0" />
+            <Setter Property="Padding"
+                    Value="3" />
+            <Setter Property="MinWidth"
+                    Value="0" />
+            <Setter Property="MinHeight"
+                    Value="0" />
+            <Setter Property="Opacity"
+                    Value="0.28" />
+            <Setter Property="Cursor"
+                    Value="Hand" />
+        </Style>
+
+        <Style Selector="Button.pin_row_button:pointerover">
+            <Setter Property="Opacity"
+                    Value="0.85" />
+        </Style>
+
+        <Style Selector="Button.pin_row_button.pinned">
+            <Setter Property="Opacity"
+                    Value="1.0" />
+            <Setter Property="Foreground"
+                    Value="{DynamicResource AppWarningForegroundBrush}" />
+        </Style>
+
+        <Style Selector="TextBlock.topic_pinned">
+            <Setter Property="FontWeight"
+                    Value="SemiBold" />
+        </Style>
+
+        <Style Selector="TextBlock.topic_correlated">
+            <Setter Property="Foreground"
+                    Value="{DynamicResource AppSidebarSelectedIconBrush}" />
+            <Setter Property="FontWeight"
+                    Value="SemiBold" />
+        </Style>
+    </UserControl.Styles>
+
     <controls:Overlay IsOverlayVisible="{CompiledBinding OverlayContent, Converter={x:Static ObjectConverters.IsNotNull}, Mode=OneWay}"
                       OverlayContent="{CompiledBinding OverlayContent, Mode=OneWay}">
 
-        <Grid RowDefinitions="Auto,*">
+        <Grid RowDefinitions="Auto,Auto,*">
 
             <!-- The Tool Bar -->
             <Border Grid.Row="0"
@@ -52,24 +96,110 @@
 
                         <Separator Classes="tool_bar_separator" />
 
-                        <controls:FilterTextBox Width="240"
-                                                Margin="4,0"
-                                                VerticalAlignment="Center"
-                                                PlaceholderText="Filter by topic…"
-                                                Text="{CompiledBinding FilterText, Mode=TwoWay}" />
+                        <ToggleButton Classes="tool_bar_button"
+                                      IsChecked="{CompiledBinding ShowPublishedMessages, Mode=TwoWay}"
+                                      ToolTip.Tip="Include outgoing published messages in the Inflight timeline">
+                            <PathIcon Data="{StaticResource arrow_upload_regular}" />
+                        </ToggleButton>
+
+                        <ToggleButton Classes="tool_bar_button"
+                                      IsChecked="{CompiledBinding IsAutoScrollEnabled, Mode=OneWay}"
+                                      Command="{CompiledBinding ToggleAutoScroll, Mode=OneTime}"
+                                      ToolTip.Tip="Auto-scroll to latest messages (pauses automatically when scrolling up)">
+                            <PathIcon Data="{StaticResource arrow_down_regular}" />
+                        </ToggleButton>
+
+                        <Button Classes="tool_bar_button"
+                                ToolTip.Tip="Saved filter presets">
+                            <PathIcon Data="{StaticResource bookmark_regular}" />
+                            <Button.Flyout>
+                                <Flyout Placement="BottomEdgeAlignedLeft">
+                                    <StackPanel Width="310"
+                                                Spacing="8"
+                                                Margin="4">
+                                        <TextBlock Text="Filter Presets"
+                                                   FontSize="13"
+                                                   FontWeight="SemiBold" />
+
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <TextBox Grid.Column="0"
+                                                     MinHeight="28"
+                                                     Height="28"
+                                                     PlaceholderText="Preset name…"
+                                                     Text="{CompiledBinding NewPresetName, Mode=TwoWay}" />
+                                            <Button Grid.Column="1"
+                                                    Content="Save"
+                                                    MinWidth="58"
+                                                    MinHeight="28"
+                                                    Height="28"
+                                                    Margin="6,0,0,0"
+                                                    IsEnabled="{CompiledBinding CanSaveFilterPreset, Mode=OneWay}"
+                                                    Click="OnSavePresetClick" />
+                                        </Grid>
+
+                                        <Separator />
+
+                                        <TextBlock Text="No saved presets yet. Configure filters and save a preset above."
+                                                   FontSize="11.5"
+                                                   TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                                                   IsVisible="{CompiledBinding !HasFilterPresets, Mode=OneWay}" />
+
+                                        <ItemsControl ItemsSource="{CompiledBinding FilterPresets, Mode=OneWay}"
+                                                      IsVisible="{CompiledBinding HasFilterPresets, Mode=OneWay}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="inflightState:InflightFilterPreset">
+                                                    <Grid ColumnDefinitions="*,Auto"
+                                                          Margin="0,2">
+                                                        <Button Grid.Column="0"
+                                                                Classes="subtle_link"
+                                                                HorizontalAlignment="Stretch"
+                                                                HorizontalContentAlignment="Left"
+                                                                Content="{CompiledBinding Name, Mode=OneWay}"
+                                                                Click="OnApplyPresetClick"
+                                                                Tag="{CompiledBinding ., Mode=OneWay}" />
+                                                        <Button Grid.Column="1"
+                                                                Content="Delete"
+                                                                Padding="6,2"
+                                                                MinWidth="0"
+                                                                FontSize="11"
+                                                                Margin="6,0,0,0"
+                                                                Click="OnDeletePresetClick"
+                                                                Tag="{CompiledBinding ., Mode=OneWay}" />
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Flyout>
+                            </Button.Flyout>
+                        </Button>
                     </StackPanel>
 
-                    <Border Grid.Column="2"
-                            Classes="badge"
-                            Margin="0,0,6,0"
-                            VerticalAlignment="Center"
-                            IsVisible="{CompiledBinding HasItems, Mode=OneWay}">
-                        <TextBlock Text="{CompiledBinding ItemCount, StringFormat={}{0:N0} messages, Mode=OneWay}" />
-                    </Border>
+                    <StackPanel Grid.Column="2"
+                                Orientation="Horizontal"
+                                Spacing="6"
+                                Margin="0,0,6,0"
+                                VerticalAlignment="Center">
+                        <Border Classes="badge badge_info"
+                                VerticalAlignment="Center"
+                                IsVisible="{CompiledBinding HasActiveFilters, Mode=OneWay}">
+                            <TextBlock Text="{CompiledBinding ActiveFiltersSummaryText, Mode=OneWay}" />
+                        </Border>
+
+                        <Border Classes="badge"
+                                VerticalAlignment="Center"
+                                IsVisible="{CompiledBinding HasItems, Mode=OneWay}">
+                            <TextBlock Text="{CompiledBinding ItemCountSummaryText, Mode=OneWay}" />
+                        </Border>
+                    </StackPanel>
                 </Grid>
             </Border>
 
-            <Grid Grid.Row="1"
+            <!-- Multi-Criteria Filter & Exclusion Bar -->
+            <inflight:InflightFilterBarView Grid.Row="1" />
+
+            <Grid Grid.Row="2"
                   ColumnDefinitions="*,Auto,*">
 
                 <!-- The data grid with items -->
@@ -79,12 +209,125 @@
                               x:Name="PART_Items"
                               SelectedItem="{CompiledBinding SelectedItem, Mode=TwoWay}"
                               ItemsSource="{CompiledBinding Items, Mode=OneTime}">
+                        <DataGrid.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem Header="{CompiledBinding SelectedItem.PinMenuHeader, FallbackValue='Pin Message', Mode=OneWay}"
+                                          IsEnabled="{CompiledBinding SelectedItem, Converter={x:Static ObjectConverters.IsNotNull}, Mode=OneWay}"
+                                          Click="OnContextTogglePinClick">
+                                    <MenuItem.Icon>
+                                        <PathIcon Data="{StaticResource pin_regular}"
+                                                  Width="14"
+                                                  Height="14" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
+
+                                <MenuItem Header="{CompiledBinding SelectedItem.JumpToCorrelatedLabel, FallbackValue='Jump to Request / Response', Mode=OneWay}"
+                                          IsEnabled="{CompiledBinding SelectedItem.HasCorrelatedMessages, FallbackValue=False, Mode=OneWay}"
+                                          Click="OnContextJumpToCorrelatedClick">
+                                    <MenuItem.Icon>
+                                        <PathIcon Data="{StaticResource link_regular}"
+                                                  Width="14"
+                                                  Height="14" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
+
+                                <Separator />
+
+                                <MenuItem Header="Exclude Topic from View"
+                                          IsEnabled="{CompiledBinding SelectedItem, Converter={x:Static ObjectConverters.IsNotNull}, Mode=OneWay}"
+                                          Click="OnContextExcludeTopicClick">
+                                    <MenuItem.Icon>
+                                        <PathIcon Data="{StaticResource eye_off_regular}"
+                                                  Width="14"
+                                                  Height="14" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
+
+                                <MenuItem Header="{CompiledBinding SelectedItem.ExcludePrefixMenuHeader, FallbackValue='Exclude Topic Prefix from View', Mode=OneWay}"
+                                          IsEnabled="{CompiledBinding SelectedItem, Converter={x:Static ObjectConverters.IsNotNull}, Mode=OneWay}"
+                                          Click="OnContextExcludePrefixClick">
+                                    <MenuItem.Icon>
+                                        <PathIcon Data="{StaticResource filter_regular}"
+                                                  Width="14"
+                                                  Height="14" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
+
+                                <Separator />
+
+                                <MenuItem Header="Repeat Message"
+                                          IsEnabled="{CompiledBinding SelectedItem, Converter={x:Static ObjectConverters.IsNotNull}, Mode=OneWay}"
+                                          Click="OnContextRepeatMessageClick">
+                                    <MenuItem.Icon>
+                                        <PathIcon Data="{StaticResource mail_copy_regular}"
+                                                  Width="14"
+                                                  Height="14" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
+
+                                <MenuItem Header="Delete Retained Message"
+                                          IsEnabled="{CompiledBinding SelectedItem, Converter={x:Static ObjectConverters.IsNotNull}, Mode=OneWay}"
+                                          Click="OnContextDeleteRetainedClick">
+                                    <MenuItem.Icon>
+                                        <PathIcon Data="{StaticResource delete_regular}"
+                                                  Width="14"
+                                                  Height="14" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
+                            </ContextMenu>
+                        </DataGrid.ContextMenu>
+
                         <DataGrid.Columns>
+                            <!-- Subscription Color Accent + Pin + Direction -->
+                            <DataGridTemplateColumn Header=""
+                                                    Width="Auto">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate x:DataType="inflight:InflightPageItemViewModel">
+                                        <StackPanel Orientation="Horizontal"
+                                                    Spacing="4"
+                                                    Margin="2,0,4,0"
+                                                    VerticalAlignment="Center">
+                                            <!-- Subscription color tag accent bar -->
+                                            <Border Width="4"
+                                                    Height="18"
+                                                    CornerRadius="2"
+                                                    Background="{CompiledBinding SubscriptionColorBrush, Mode=OneWay}"
+                                                    IsVisible="{CompiledBinding HasSubscriptionColorTag, Mode=OneWay}"
+                                                    ToolTip.Tip="{CompiledBinding SubscriptionTagTooltip, Mode=OneWay}" />
+
+                                            <!-- Pin toggle -->
+                                            <Button Classes="pin_row_button"
+                                                    Classes.pinned="{CompiledBinding IsPinned, Mode=OneWay}"
+                                                    ToolTip.Tip="{CompiledBinding PinTooltip, Mode=OneWay}"
+                                                    Command="{CompiledBinding TogglePin, Mode=OneTime}">
+                                                <PathIcon Data="{StaticResource pin_regular}"
+                                                          Width="12"
+                                                          Height="12" />
+                                            </Button>
+
+                                            <!-- Direction icon -->
+                                            <PathIcon Data="{StaticResource arrow_download_regular}"
+                                                      Width="12"
+                                                      Height="12"
+                                                      Foreground="{DynamicResource AppInfoBadgeForegroundBrush}"
+                                                      IsVisible="{CompiledBinding IsReceived, Mode=OneWay}"
+                                                      ToolTip.Tip="Received message" />
+                                            <PathIcon Data="{StaticResource arrow_upload_regular}"
+                                                      Width="12"
+                                                      Height="12"
+                                                      Foreground="{DynamicResource AppSuccessForegroundBrush}"
+                                                      IsVisible="{CompiledBinding IsPublished, Mode=OneWay}"
+                                                      ToolTip.Tip="Published message" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
                             <DataGridTemplateColumn Header="#"
                                                     Width="Auto">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate x:DataType="inflight:InflightPageItemViewModel">
-                                        <TextBlock Margin="8,0"
+                                        <TextBlock Margin="6,0"
                                                    HorizontalAlignment="Right"
                                                    Foreground="{DynamicResource AppSubtleForegroundBrush}"
                                                    Classes="code_text"
@@ -97,10 +340,31 @@
                                                     Width="*">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate x:DataType="inflight:InflightPageItemViewModel">
-                                        <TextBlock Margin="8,0"
-                                                   TextTrimming="CharacterEllipsis"
-                                                   Classes="code_text"
-                                                   Text="{CompiledBinding Topic, Mode=OneWay}" />
+                                        <Grid ColumnDefinitions="*,Auto"
+                                              Margin="8,0">
+                                            <TextBlock Grid.Column="0"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       VerticalAlignment="Center"
+                                                       Classes="code_text"
+                                                       Classes.topic_pinned="{CompiledBinding IsPinned, Mode=OneWay}"
+                                                       Classes.topic_correlated="{CompiledBinding IsCorrelatedWithSelected, Mode=OneWay}"
+                                                       Text="{CompiledBinding Topic, Mode=OneWay}" />
+
+                                            <Border Grid.Column="1"
+                                                    Classes="badge_compact badge_info"
+                                                    Margin="6,0,0,0"
+                                                    VerticalAlignment="Center"
+                                                    IsVisible="{CompiledBinding IsCorrelatedWithSelected, Mode=OneWay}"
+                                                    ToolTip.Tip="Correlated with selected message (MQTT 5.0 CorrelationData / ResponseTopic)">
+                                                <StackPanel Orientation="Horizontal"
+                                                            Spacing="3">
+                                                    <PathIcon Data="{StaticResource link_regular}"
+                                                              Width="10"
+                                                              Height="10" />
+                                                    <TextBlock Text="Linked" />
+                                                </StackPanel>
+                                            </Border>
+                                        </Grid>
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
@@ -113,6 +377,13 @@
                                                     HorizontalAlignment="Right"
                                                     Spacing="4"
                                                     Margin="8,2">
+                                            <PathIcon Data="{StaticResource link_regular}"
+                                                      Width="11"
+                                                      Height="11"
+                                                      VerticalAlignment="Center"
+                                                      Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                                                      IsVisible="{CompiledBinding HasCorrelationMetadata, Mode=OneWay}"
+                                                      ToolTip.Tip="Contains MQTT 5.0 Correlation Data or Response Topic" />
                                             <Border Classes="badge badge_muted">
                                                 <TextBlock Text="{CompiledBinding QoSBadgeText, Mode=OneWay}" />
                                             </Border>
@@ -139,9 +410,24 @@
                         </DataGrid.Columns>
                     </DataGrid>
 
+                    <!-- Floating Jump to Latest button when auto-scroll is paused -->
+                    <Button Classes="accent image_button"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Bottom"
+                            Margin="0,0,18,14"
+                            Padding="12,6"
+                            IsVisible="{CompiledBinding ShowJumpToLatestButton, Mode=OneWay}"
+                            Command="{CompiledBinding JumpToLatest, Mode=OneTime}"
+                            ToolTip.Tip="Resume auto-scroll and jump to the newest message">
+                        <StackPanel>
+                            <PathIcon Data="{StaticResource arrow_down_regular}" />
+                            <TextBlock Text="{CompiledBinding JumpToLatestButtonText, Mode=OneWay}" />
+                        </StackPanel>
+                    </Button>
+
                     <controls:EmptyStateCard IconData="{StaticResource apps_list_regular}"
                                              Title="No inflight messages"
-                                             Description="Ensure recording is enabled, connect to a broker, and subscribe to topics to capture messages."
+                                             Description="Ensure recording is enabled, connect to a broker, and subscribe to topics (or publish messages) to capture traffic."
                                              IsVisible="{CompiledBinding !HasItems, Mode=OneWay}" />
                 </Grid>
 
