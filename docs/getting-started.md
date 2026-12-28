@@ -46,16 +46,17 @@ Download the latest release from [GitHub Releases](https://github.com/chkr1011/m
 ## Starting on macOS
 
 1. Extract the `.zip` archive.
-2. Open a terminal and mark the binary as executable:
+2. Open a terminal and add execute permissions to `mqttMultimeter`:
    ```bash
    chmod +x ./mqttMultimeter
    ```
-3. Start the application:
+3. Launch the application:
    ```bash
    ./mqttMultimeter
    ```
-4. macOS will block the first launch because the binary is not notarized. Open **System Settings → Privacy & Security** and allow `mqttMultimeter`.
-5. Run `./mqttMultimeter` again and confirm **Open**.
+4. macOS will show a security warning because the binary is not notarized. Open **System Settings → Privacy & Security** (or **System Preferences → Security & Privacy** on older macOS) and allow `mqttMultimeter` to run.
+5. Start `./mqttMultimeter` again as in step 3.
+6. macOS will show a confirmation prompt. Click **Open** to launch the application.
 
 ## Supported MQTT Versions
 
