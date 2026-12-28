@@ -1,9 +1,13 @@
 ---
 layout: home
+title: mqttMultimeter — Free Cross-Platform MQTT Client & Diagnostic Tool
+titleTemplate: false
+description: Free open-source MQTT 5.0 and 3.1.1 desktop client for Windows, Linux, and macOS. Browse topics, decode JSON/Hex/Sparkplug B payloads, monitor Mosquitto $SYS charts, and script MQTT workflows.
+ogImage: screenshots/readme/TopicExplorer.png
 
 hero:
   name: mqttMultimeter
-  text: The diagnostic tool for MQTT
+  text: Free cross-platform MQTT client
   tagline: Inspect topics, decode payloads, watch broker metrics, and script MQTT workflows on Windows, Linux, and macOS.
   image:
     src: /logo.png
@@ -126,4 +130,18 @@ Edit JSON or XML payloads with formatting and MQTT 5.0 properties, inspect `PUBA
 ![Packet Inspector wire packets](/screenshots/packet-list-masking.png)
 
 </div>
+</div>
+
+<div class="rider-wide">
+
+### Practical Guides
+
+Step-by-step walkthroughs for common MQTT debugging tasks:
+
+- [Debugging Home Assistant & Zigbee2MQTT over MQTT](/guides/home-assistant-zigbee2mqtt)
+- [Monitoring Mosquitto `$SYS` Metrics & Finding Noisy Topics](/guides/mosquitto-sys-monitoring)
+- [Safely Deleting Retained MQTT Messages (with Backup)](/guides/clean-retained-messages)
+- [Testing MQTT 5.0 Enhanced Auth (SCRAM, Kerberos, OAuth2/JWT) & mTLS](/guides/mqtt5-enhanced-auth-mtls)
+- [Decoding Binary, MessagePack & Sparkplug B MQTT Payloads](/guides/binary-payload-decoding)
+
 </div>

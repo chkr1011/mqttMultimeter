@@ -5,7 +5,7 @@
 <h1 align="center">mqttMultimeter</h1>
 
 <p align="center">
-  Cross-platform desktop tool for testing, inspecting, and troubleshooting MQTT brokers and clients.
+  Free cross-platform MQTT client for testing, inspecting, and troubleshooting MQTT brokers and devices.
 </p>
 
 <p align="center">
@@ -17,7 +17,7 @@
 
 **mqttMultimeter** is built on [MQTTnet](https://github.com/dotnet/MQTTnet) and [Avalonia](https://avaloniaui.net/). It runs as a self-contained app on Windows, Linux, macOS, and Raspberry Pi OS without needing a separate .NET runtime.
 
-Full documentation and feature guides are available at **[chkr1011.github.io/mqttMultimeter](https://chkr1011.github.io/mqttMultimeter/)**.
+Full documentation, feature guides, and practical walkthroughs (including [Home Assistant & Zigbee2MQTT debugging](https://chkr1011.github.io/mqttMultimeter/guides/home-assistant-zigbee2mqtt) and [Mosquitto `$SYS` monitoring](https://chkr1011.github.io/mqttMultimeter/guides/mosquitto-sys-monitoring)) are available at **[chkr1011.github.io/mqttMultimeter](https://chkr1011.github.io/mqttMultimeter/)**.
 
 ---
 

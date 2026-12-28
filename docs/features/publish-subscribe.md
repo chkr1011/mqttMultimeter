@@ -1,3 +1,9 @@
+---
+title: MQTT Publish & Subscribe — JSON Editor, Color Tags & MQTT 5.0
+description: Save reusable MQTT publish items and subscriptions with JSON/XML syntax highlighting, MQTT 5.0 properties, subscription color tags, and full PUBACK/SUBACK inspection.
+ogImage: screenshots/publish-json-editor.png
+---
+
 # Publish & Subscribe
 
 Save reusable publish payloads and subscription filters so you do not have to retype topics and options between sessions.

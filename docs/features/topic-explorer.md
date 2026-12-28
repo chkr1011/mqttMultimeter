@@ -1,3 +1,9 @@
+---
+title: MQTT Topic Explorer — Live Tree, Search & Retained Cleanup
+description: Browse live MQTT topics in a tree, search with wildcards or regex, mute noisy branches, inspect message history, and delete retained messages recursively with backup export.
+ogImage: screenshots/te-tree-filter.png
+---
+
 # Topic Explorer
 
 Topic Explorer groups incoming messages into a live hierarchy based on topic segments. You can browse large brokers without getting lost in a flat log.

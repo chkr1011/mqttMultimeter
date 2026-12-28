@@ -1,3 +1,9 @@
+---
+title: MQTT Inflight Timeline, Filters & Request/Response Correlation
+description: Inspect incoming and outgoing MQTT messages in one timeline with wildcard/regex/payload filtering, subscription color tags, MQTT 5.0 correlation linking, and .mqtt_inflight export.
+ogImage: screenshots/inflight-color-list.png
+---
+
 # Inflight Messages
 
 Inflight shows a live chronological stream of messages passing through your client. You can include both incoming messages and outgoing messages published from mqttMultimeter in the same timeline.

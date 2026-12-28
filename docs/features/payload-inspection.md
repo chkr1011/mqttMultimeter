@@ -1,3 +1,9 @@
+---
+title: MQTT Payload Viewer — JSON, Hex, MessagePack & Sparkplug B
+description: Auto-detect and inspect MQTT payloads across 14 built-in formats including JSON, XML, MessagePack, Sparkplug B, Base64, images, and a RAW Hex viewer with an 18-field Data Inspector.
+ogImage: screenshots/payload-raw-hex.png
+---
+
 # Payload Previews & Hex Inspector
 
 The payload inspector is shared across Topic Explorer, Inflight, Correlation Data, and Packet Inspection. It detects common formats automatically and lets you inspect raw bytes when text views are not enough.

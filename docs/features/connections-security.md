@@ -1,3 +1,9 @@
+---
+title: MQTT 5.0 Connections, TLS/mTLS & Enhanced Authentication
+description: Connect over TCP or WebSocket with MQTT 5.0 SCRAM, Kerberos, OAuth2/JWT, mTLS certificate chains, broker TLS diagnostics, OS key store secrets, and JSON profile export.
+ogImage: screenshots/conn-connack.png
+---
+
 # Connections, TLS & Authentication
 
 Manage multiple broker profiles side by side. Each profile stores its own transport, MQTT version, TLS certificates, authentication settings, and message buffer limits.

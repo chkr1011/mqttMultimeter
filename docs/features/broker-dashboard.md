@@ -1,6 +1,12 @@
+---
+title: MQTT $SYS Broker Dashboard & Live Traffic Profiler
+description: Monitor Mosquitto and MQTT broker $SYS metrics with sparklines and detachable charts, or profile live inbound/outbound message rates, rate spikes, and top topics on any broker.
+ogImage: screenshots/dash-sys-kpis.png
+---
+
 # Broker Dashboard & Traffic Profiler
 
-Broker Dashboard has two tabs: **Broker (`$SYS`)** for broker-reported telemetry and **Live Traffic Profiler** for client-side analysis of the messages you are receiving and publishing.
+Watch broker telemetry in **Broker Dashboard (`$SYS`)** and analyze real-time client message rates in the dedicated **Live Traffic Profiler** view.
 
 <div class="rider-wide">
 
