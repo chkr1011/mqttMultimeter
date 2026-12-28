@@ -4,6 +4,8 @@ namespace mqttMultimeter.Pages.Subscriptions.State;
 
 public sealed class SubscriptionState
 {
+    public string? ColorTag { get; set; }
+
     public string? Name { get; set; }
 
     public bool NoLocal { get; set; }

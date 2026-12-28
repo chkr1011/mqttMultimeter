@@ -5,10 +5,18 @@
     <Style Selector="controls|PageSidebarItemCard">
         <Setter Property="Template">
             <ControlTemplate TargetType="{x:Type controls:PageSidebarItemCard}">
-                <Grid ColumnDefinitions="*,Auto"
+                <Grid ColumnDefinitions="Auto,*,Auto"
                       MinHeight="40"
                       Margin="10,8">
-                    <StackPanel VerticalAlignment="Center">
+                    <Border Grid.Column="0"
+                            Width="4"
+                            CornerRadius="2"
+                            Margin="0,2,8,2"
+                            Background="{TemplateBinding AccentBrush}"
+                            IsVisible="{CompiledBinding AccentBrush, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static ObjectConverters.IsNotNull}, Mode=OneWay}" />
+
+                    <StackPanel Grid.Column="1"
+                                VerticalAlignment="Center">
                         <TextBlock Text="{TemplateBinding Title}"
                                    FontWeight="SemiBold"
                                    TextTrimming="CharacterEllipsis" />
@@ -20,7 +28,7 @@
                                    Text="{TemplateBinding Subtitle}" />
                     </StackPanel>
 
-                    <controls:PageListItemActionButtons Grid.Column="1"
+                    <controls:PageListItemActionButtons Grid.Column="2"
                                                         ItemsList="{TemplateBinding ItemsList}"
                                                         Item="{TemplateBinding Item}" />
                 </Grid>
