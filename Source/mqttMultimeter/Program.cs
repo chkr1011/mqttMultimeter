@@ -20,6 +20,10 @@ static class Program
         var appBuilder = AppBuilder.Configure<App>()
             .UseReactiveUI(rxui => rxui.WithExceptionHandler(new LogObserverExceptionHandler(App.SharedLoggerFactory.CreateLogger<App>())))
             .UsePlatformDetect()
+            .With(new X11PlatformOptions
+            {
+                WmClass = "io.github.chkr1011.mqttMultimeter"
+            })
             .WithInterFont()
             .With(new FontManagerOptions
             {

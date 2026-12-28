@@ -35,6 +35,26 @@ public sealed class BufferEditor : TemplatedControl
         }
     ];
 
+    static readonly List<FilePickerFileType> PathFileDialogFilters =
+    [
+        new("All files")
+        {
+            Patterns = ["*"]
+        },
+        new("JSON files")
+        {
+            Patterns = ["*.json"]
+        },
+        new("Text files")
+        {
+            Patterns = ["*.txt"]
+        },
+        new("XML files")
+        {
+            Patterns = ["*.xml"]
+        }
+    ];
+
     public static readonly StyledProperty<string?> BufferProperty = AvaloniaProperty.Register<BufferEditor, string?>(nameof(Buffer));
 
     public static readonly StyledProperty<bool> IsTextProperty = AvaloniaProperty.Register<BufferEditor, bool>(nameof(IsText), true);
@@ -230,6 +250,34 @@ public sealed class BufferEditor : TemplatedControl
         }
     }
 
+    internal static IReadOnlyList<FilePickerFileType> GetLoadFileTypeFilters(bool isPath) =>
+        isPath ? PathFileDialogFilters : FileDialogFilters;
+
+    internal static async Task<string> ReadLoadedFileBufferAsync(
+        IStorageFile file,
+        bool isPath,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(file);
+
+        if (isPath)
+        {
+            var localPath = file.TryGetLocalPath();
+            if (!string.IsNullOrEmpty(localPath))
+            {
+                return localPath;
+            }
+
+            if (file.Path.IsAbsoluteUri && file.Path.IsFile)
+            {
+                return file.Path.LocalPath;
+            }
+        }
+
+        using var stream = new StreamReader(await file.OpenReadAsync().ConfigureAwait(false));
+        return await stream.ReadToEndAsync(cancellationToken).ConfigureAwait(false);
+    }
+
     void OnLoadFromFile(object? sender, RoutedEventArgs e)
     {
         Dispatcher.UIThread.InvokeAsync(async () =>
@@ -240,9 +288,10 @@ public sealed class BufferEditor : TemplatedControl
                 return;
             }
 
+            var isPath = IsPath;
             var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
             {
-                FileTypeFilter = FileDialogFilters
+                FileTypeFilter = GetLoadFileTypeFilters(isPath)
             });
 
             if (files.Count == 0)
@@ -252,8 +301,7 @@ public sealed class BufferEditor : TemplatedControl
 
             try
             {
-                using var stream = new StreamReader(await files[0].OpenReadAsync());
-                Buffer = await stream.ReadToEndAsync();
+                Buffer = await ReadLoadedFileBufferAsync(files[0], isPath);
             }
             catch (FileNotFoundException)
             {
