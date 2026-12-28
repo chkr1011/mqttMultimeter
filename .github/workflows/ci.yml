@@ -6,12 +6,10 @@ on:
       - main
     paths-ignore:
       - 'docs/**'
-      - 'Images/**'
       - 'README.md'
   pull_request:
     paths-ignore:
       - 'docs/**'
-      - 'Images/**'
       - 'README.md'
 
 permissions:
@@ -43,29 +41,29 @@ jobs:
       - name: Setup .NET SDK
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          global-json-file: global.json
+          global-json-file: Source/global.json
 
       - name: Cache NuGet packages
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.nuget/packages
-          key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', '**/*.csproj') }}
+          key: nuget-${{ runner.os }}-${{ hashFiles('Source/Directory.Packages.props', '**/*.csproj') }}
           restore-keys: |
             nuget-${{ runner.os }}-
 
       - name: Restore dependencies
-        run: dotnet restore mqttMultimeter.slnx
+        run: dotnet restore Source/mqttMultimeter.slnx
 
       - name: Build
-        run: dotnet build mqttMultimeter.slnx --no-restore --configuration Release -warnaserror
+        run: dotnet build Source/mqttMultimeter.slnx --no-restore --configuration Release -warnaserror
 
       - name: Run tests
-        run: dotnet test mqttMultimeter.slnx --no-build --configuration Release --logger "trx;LogFileName=test-results-${{ matrix.os }}.trx" --results-directory TestResults
+        run: dotnet test Source/mqttMultimeter.slnx --no-build --configuration Release --logger "trx;LogFileName=test-results-${{ matrix.os }}.trx" --results-directory TestResults
 
       - name: Smoke-test single-file publish (PR)
         if: github.event_name == 'pull_request' && matrix.os == 'ubuntu-latest'
         run: >-
-          dotnet publish Source/mqttMultimeter.csproj
+          dotnet publish Source/mqttMultimeter/mqttMultimeter.csproj
           -r linux-x64
           -p:UseAppHost=true
           -p:Configuration=Release
@@ -169,20 +167,20 @@ jobs:
       - name: Setup .NET SDK
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          global-json-file: global.json
+          global-json-file: Source/global.json
 
       - name: Cache NuGet packages
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.nuget/packages
-          key: nuget-${{ runner.os }}-${{ matrix.rid }}-${{ hashFiles('Directory.Packages.props', 'Source/mqttMultimeter.csproj') }}
+          key: nuget-${{ runner.os }}-${{ matrix.rid }}-${{ hashFiles('Source/Directory.Packages.props', 'Source/mqttMultimeter/mqttMultimeter.csproj') }}
           restore-keys: |
             nuget-${{ runner.os }}-${{ matrix.rid }}-
             nuget-${{ runner.os }}-
 
       - name: Publish ${{ matrix.rid }}
         run: >-
-          dotnet publish Source/mqttMultimeter.csproj
+          dotnet publish Source/mqttMultimeter/mqttMultimeter.csproj
           -r ${{ matrix.rid }}
           -p:UseAppHost=true
           -p:Configuration=Release
@@ -199,12 +197,12 @@ jobs:
       - name: Archive (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
-        run: 7z a -tzip "${{ github.workspace }}\${{ matrix.artifact }}.zip" ".\Source\bin\Release\${{ matrix.rid }}\publish\*"
+        run: 7z a -tzip "${{ github.workspace }}\${{ matrix.artifact }}.zip" ".\Source\mqttMultimeter\bin\Release\${{ matrix.rid }}\publish\*"
 
       - name: Archive (Unix)
         if: runner.os != 'Windows'
         shell: bash
-        run: (cd "Source/bin/Release/${{ matrix.rid }}/publish" && zip -r "${{ github.workspace }}/${{ matrix.artifact }}.zip" .)
+        run: (cd "Source/mqttMultimeter/bin/Release/${{ matrix.rid }}/publish" && zip -r "${{ github.workspace }}/${{ matrix.artifact }}.zip" .)
 
       - name: Upload artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -219,7 +217,7 @@ jobs:
         if: matrix.appimage_arch != ''
         shell: bash
         run: >-
-          dotnet publish Source/mqttMultimeter.csproj
+          dotnet publish Source/mqttMultimeter/mqttMultimeter.csproj
           --no-restore
           -r ${{ matrix.rid }}
           -p:UseAppHost=true
@@ -248,10 +246,10 @@ jobs:
           EOF
           chmod +x "${APPDIR}/AppRun" "${APPDIR}/usr/bin/mqttMultimeter"
 
-          cp flatpak/io.github.chkr1011.mqttMultimeter.desktop "${APPDIR}/"
-          cp flatpak/io.github.chkr1011.mqttMultimeter.png "${APPDIR}/"
+          cp Source/flatpak/io.github.chkr1011.mqttMultimeter.desktop "${APPDIR}/"
+          cp Source/flatpak/io.github.chkr1011.mqttMultimeter.png "${APPDIR}/"
           ln -sf io.github.chkr1011.mqttMultimeter.png "${APPDIR}/.DirIcon"
-          cp flatpak/io.github.chkr1011.mqttMultimeter.metainfo.xml "${APPDIR}/usr/share/metainfo/"
+          cp Source/flatpak/io.github.chkr1011.mqttMultimeter.metainfo.xml "${APPDIR}/usr/share/metainfo/"
 
           curl -fsSL -o appimagetool.AppImage "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage"
           curl -fsSL -o "runtime-${{ matrix.appimage_arch }}" "https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-${{ matrix.appimage_arch }}"

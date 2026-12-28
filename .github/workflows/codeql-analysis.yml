@@ -6,14 +6,12 @@ on:
       - main
     paths-ignore:
       - 'docs/**'
-      - 'Images/**'
       - 'README.md'
   pull_request:
     branches:
       - main
     paths-ignore:
       - 'docs/**'
-      - 'Images/**'
       - 'README.md'
   schedule:
     - cron: '27 16 * * 1'

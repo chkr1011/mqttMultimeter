@@ -48,8 +48,8 @@
     </ItemGroup>
     <ItemGroup>
         <InternalsVisibleTo Include="mqttMultimeter.Tests" />
-        <EmbeddedResource Include="..\THIRD-PARTY-NOTICES.md" LogicalName="mqttMultimeter.THIRD-PARTY-NOTICES.md" />
-        <None Include="..\LICENSE" Link="LICENSE" CopyToPublishDirectory="PreserveNewest" />
-        <None Include="..\THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.md" CopyToPublishDirectory="PreserveNewest" />
+        <EmbeddedResource Include="..\..\THIRD-PARTY-NOTICES.md" LogicalName="mqttMultimeter.THIRD-PARTY-NOTICES.md" />
+        <None Include="..\..\LICENSE" Link="LICENSE" CopyToPublishDirectory="PreserveNewest" />
+        <None Include="..\..\THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.md" CopyToPublishDirectory="PreserveNewest" />
     </ItemGroup>
 </Project>

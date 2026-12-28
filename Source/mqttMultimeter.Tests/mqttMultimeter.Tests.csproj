@@ -12,7 +12,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\..\Source\mqttMultimeter.csproj" />
+        <ProjectReference Include="..\mqttMultimeter\mqttMultimeter.csproj" />
     </ItemGroup>
 
 </Project>
