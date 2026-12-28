@@ -1,47 +1,32 @@
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Input;
+using Avalonia.VisualTree;
+using mqttMultimeter.Controls;
 
 namespace mqttMultimeter.Main;
 
 public sealed partial class MainView : UserControl
 {
-    MainViewModel? _subscribedViewModel;
-
     public MainView()
     {
         InitializeComponent();
-
-        DataContextChanged += OnDataContextChanged;
     }
 
-    void OnActivatePageRequested(object? sender, EventArgs e)
+    void OnSidebarDoubleTapped(object? sender, TappedEventArgs e)
     {
-        var sidebar = this.FindControl<TabControl>("Sidebar");
-        if (sidebar is null)
+        if (e.Source is Visual source
+            && (source.FindAncestorOfType<SidebarNavButton>(includeSelf: true) is not null
+                || source.FindAncestorOfType<ScrollBar>(includeSelf: true) is not null))
         {
             return;
         }
 
-        foreach (TabItem? tabItem in sidebar.Items)
+        if (DataContext is MainViewModel viewModel)
         {
-            if (tabItem is not null && ReferenceEquals(sender, tabItem.Content))
-            {
-                sidebar.SelectedItem = tabItem;
-                break;
-            }
-        }
-    }
-
-    void OnDataContextChanged(object? sender, EventArgs e)
-    {
-        if (_subscribedViewModel is not null)
-        {
-            _subscribedViewModel.ActivatePageRequested -= OnActivatePageRequested;
-        }
-
-        _subscribedViewModel = DataContext as MainViewModel;
-        if (_subscribedViewModel is not null)
-        {
-            _subscribedViewModel.ActivatePageRequested += OnActivatePageRequested;
+            viewModel.IsSidebarExpanded = !viewModel.IsSidebarExpanded;
+            e.Handled = true;
         }
     }
 }

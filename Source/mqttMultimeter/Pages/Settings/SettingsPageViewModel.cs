@@ -1,5 +1,6 @@
 using Avalonia.Styling;
 using mqttMultimeter.Common;
+using mqttMultimeter.Services.Sidebar;
 using mqttMultimeter.Services.Theme;
 using mqttMultimeter.Services.Updates;
 using mqttMultimeter.Text;
@@ -15,16 +16,19 @@ public sealed class SettingsPageViewModel : BasePageViewModel
     public const int UpdatesCategoryIndex = 1;
 
     readonly ThemeService _themeService;
+    readonly SidebarService _sidebarService;
     readonly AppUpdateService _appUpdateService;
 
-    public SettingsPageViewModel(ThemeService themeService, AppUpdateService appUpdateService)
+    public SettingsPageViewModel(ThemeService themeService, SidebarService sidebarService, AppUpdateService appUpdateService)
     {
         _themeService = themeService ?? throw new ArgumentNullException(nameof(themeService));
+        _sidebarService = sidebarService ?? throw new ArgumentNullException(nameof(sidebarService));
         _appUpdateService = appUpdateService ?? throw new ArgumentNullException(nameof(appUpdateService));
 
         CurrentAppVersion = VersionDisplayFormatter.FormatWithPrefix(_appUpdateService.CurrentVersionDisplay);
 
         _themeService.ThemeChanged += OnThemeChanged;
+        _sidebarService.ExpandedChanged += OnSidebarExpandedChanged;
         _appUpdateService.UpdateCheckCompleted += OnUpdateStateChanged;
         _appUpdateService.SettingsChanged += OnUpdateStateChanged;
 
@@ -76,6 +80,30 @@ public sealed class SettingsPageViewModel : BasePageViewModel
             if (value)
             {
                 _themeService.SetTheme(ThemeVariant.Light);
+            }
+        }
+    }
+
+    public bool IsSidebarCompact
+    {
+        get => !_sidebarService.IsExpanded;
+        set
+        {
+            if (value)
+            {
+                _sidebarService.SetExpanded(false);
+            }
+        }
+    }
+
+    public bool IsSidebarExpanded
+    {
+        get => _sidebarService.IsExpanded;
+        set
+        {
+            if (value)
+            {
+                _sidebarService.SetExpanded(true);
             }
         }
     }
@@ -168,6 +196,15 @@ public sealed class SettingsPageViewModel : BasePageViewModel
         {
             this.RaisePropertyChanged(nameof(IsDarkTheme));
             this.RaisePropertyChanged(nameof(IsLightTheme));
+        });
+    }
+
+    void OnSidebarExpandedChanged(object? sender, EventArgs e)
+    {
+        RxSchedulers.MainThreadScheduler.Schedule(() =>
+        {
+            this.RaisePropertyChanged(nameof(IsSidebarCompact));
+            this.RaisePropertyChanged(nameof(IsSidebarExpanded));
         });
     }
 
