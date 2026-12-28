@@ -1,8 +1,12 @@
 using System.Threading.Tasks;
 using Avalonia.Styling;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using mqttMultimeter.Pages.Connection;
 using mqttMultimeter.Pages.Connection.Export;
+using mqttMultimeter.Pages.Inflight;
+using mqttMultimeter.Pages.Inflight.Export;
+using mqttMultimeter.Pages.Inflight.Filtering;
 using mqttMultimeter.Pages.Publish;
 using mqttMultimeter.Pages.Subscriptions;
 using mqttMultimeter.Services.Data;
@@ -30,6 +34,12 @@ public sealed class StatePersistenceIntegrationTests
         var connections1 = new ConnectionPageViewModel(mqtt1, state1, exportService);
         var publish1 = new PublishPageViewModel(mqtt1, state1);
         var subscriptions1 = new SubscriptionsPageViewModel(mqtt1, state1);
+        var inflight1 = new InflightPageViewModel(
+            mqtt1,
+            new InflightPageItemExportService(),
+            NullLogger<InflightPageViewModel>.Instance,
+            subscriptions1,
+            state1);
 
         theme1.SetTheme(ThemeVariant.Light);
 
@@ -50,6 +60,12 @@ public sealed class StatePersistenceIntegrationTests
         sub.Name = "Lab All";
         sub.Topic = "lab/#";
         sub.QualityOfServiceLevel.Value = MqttQualityOfServiceLevel.AtLeastOnce;
+        sub.SelectColorTag("#2563EB");
+
+        inflight1.ShowPublishedMessages = false;
+        inflight1.TopicMatchMode = InflightTopicMatchMode.MqttWildcard;
+        inflight1.FilterText = "lab/+/events";
+        inflight1.SaveFilterPreset("Lab Events");
 
         await state1.Write();
 
@@ -60,6 +76,12 @@ public sealed class StatePersistenceIntegrationTests
         var connections2 = new ConnectionPageViewModel(mqtt2, state2, exportService);
         var publish2 = new PublishPageViewModel(mqtt2, state2);
         var subscriptions2 = new SubscriptionsPageViewModel(mqtt2, state2);
+        var inflight2 = new InflightPageViewModel(
+            mqtt2,
+            new InflightPageItemExportService(),
+            NullLogger<InflightPageViewModel>.Instance,
+            subscriptions2,
+            state2);
 
         Assert.AreEqual(ThemeVariant.Light, theme2.CurrentTheme);
         Assert.HasCount(1, connections2.Items.Collection);
@@ -68,6 +90,11 @@ public sealed class StatePersistenceIntegrationTests
         Assert.AreEqual("lab/ping", publish2.Items.Collection[0].Topic);
         Assert.HasCount(1, subscriptions2.Items.Collection);
         Assert.AreEqual("lab/#", subscriptions2.Items.Collection[0].Topic);
+        Assert.AreEqual("#2563EB", subscriptions2.Items.Collection[0].ColorTag);
+        Assert.IsFalse(inflight2.ShowPublishedMessages);
+        Assert.HasCount(1, inflight2.FilterPresets);
+        Assert.AreEqual("Lab Events", inflight2.FilterPresets[0].Name);
+        Assert.AreEqual("lab/+/events", inflight2.FilterPresets[0].Criteria.TopicQuery);
         Assert.IsEmpty(state2.DamagedFiles);
     }
 }

@@ -41,7 +41,7 @@ public sealed class InflightPageItemExportServiceTests
             .WithContentType("text/plain")
             .Build();
 
-        sourcePage.ImportMessages([new InflightPageImportedMessage(message, timestamp)]);
+        sourcePage.ImportMessages([new InflightPageImportedMessage(message, timestamp, InflightMessageDirection.Published)]);
         await Eventually.WaitUntilAsync(() => sourcePage.Items.Count == 1, timeoutMs: 2500);
         await exportService.Export(sourcePage, filePath);
 
@@ -57,6 +57,7 @@ public sealed class InflightPageItemExportServiceTests
         Assert.IsTrue(imported.Retain);
         Assert.AreEqual("text/plain", imported.ContentType);
         Assert.AreEqual(timestamp, imported.Timestamp);
+        Assert.AreEqual(InflightMessageDirection.Published, imported.Direction);
     }
 
     [TestMethod]
