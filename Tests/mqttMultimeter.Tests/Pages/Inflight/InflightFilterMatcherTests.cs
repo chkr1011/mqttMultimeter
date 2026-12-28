@@ -226,6 +226,12 @@ public sealed class InflightFilterMatcherTests
         Assert.AreEqual("sensors/#", InflightFilterMatcher.BuildPrefixPattern("sensors/temp"));
         Assert.AreEqual("heartbeat/#", InflightFilterMatcher.BuildPrefixPattern("heartbeat"));
 
+        var broader = InflightFilterMatcher.BuildBroaderPrefixPatterns("factory/plant1/line2/sensor3/temp");
+        CollectionAssert.AreEqual(
+            new[] { "factory/plant1/line2/#", "factory/plant1/#", "factory/#" },
+            new List<string>(broader));
+        Assert.IsEmpty(InflightFilterMatcher.BuildBroaderPrefixPatterns("sensors/temp"));
+
         var matcher = InflightFilterMatcher.Create(new InflightFilterCriteria
         {
             ExcludedTopics = ["chatty/debug/#", "exact/noise"]

@@ -305,10 +305,19 @@ public sealed class InflightPageViewModelTests
         Assert.IsTrue(reqItem.IsCorrelatedWithSelected);
         Assert.AreEqual("Jump to Request", resItem.JumpToCorrelatedLabel);
 
-        // Disabling ShowPublishedMessages stops capturing newly published messages.
+        // Disabling ShowPublishedMessages hides existing published messages immediately and stops capturing new ones.
         page.ShowPublishedMessages = false;
+        await Eventually.WaitUntilAsync(() => page.Items.Count == 1, timeoutMs: 2500);
+        Assert.AreEqual(InflightMessageDirection.Received, page.Items[0].Direction);
+
         await mqtt.Publish(new MqttApplicationMessageBuilder().WithTopic("rpc/ignored").Build(), CancellationToken.None);
-        Assert.HasCount(2, page.Items);
+        Assert.HasCount(1, page.Items);
+
+        // Selecting PublishedOnly direction automatically re-enables ShowPublishedMessages so published items are visible.
+        page.DirectionFilterMode = InflightDirectionFilterMode.PublishedOnly;
+        Assert.IsTrue(page.ShowPublishedMessages);
+        await Eventually.WaitUntilAsync(() => page.Items.Count == 1 && page.Items[0].IsPublished, timeoutMs: 2500);
+        Assert.AreEqual("rpc/lights/set", page.Items[0].Topic);
     }
 
     [TestMethod]

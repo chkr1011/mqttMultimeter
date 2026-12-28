@@ -90,4 +90,16 @@ public sealed class SubscriptionColorPaletteTests
         Assert.IsFalse(item.HasColorTag);
         Assert.AreEqual(string.Empty, item.CustomColorHex);
     }
+
+    [TestMethod]
+    public void GetBrush_ReturnsCachedImmutableBrushForValidHexAndNullForInvalid()
+    {
+        var brush1 = SubscriptionColorPalette.GetBrush("#2563eb");
+        var brush2 = SubscriptionColorPalette.GetBrush("#2563EB");
+
+        Assert.IsNotNull(brush1);
+        Assert.AreSame(brush1, brush2);
+        Assert.IsNull(SubscriptionColorPalette.GetBrush(null));
+        Assert.IsNull(SubscriptionColorPalette.GetBrush("invalid"));
+    }
 }
