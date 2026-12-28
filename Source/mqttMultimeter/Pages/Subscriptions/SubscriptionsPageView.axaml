@@ -1,0 +1,65 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:subscriptions="clr-namespace:mqttMultimeter.Pages.Subscriptions"
+             xmlns:controls="clr-namespace:mqttMultimeter.Controls"
+             Design.Width="800"
+             Design.Height="450"
+             x:Class="mqttMultimeter.Pages.Subscriptions.SubscriptionsPageView"
+             x:DataType="subscriptions:SubscriptionsPageViewModel">
+    <Design.DataContext>
+        <subscriptions:SubscriptionsPageViewModel />
+    </Design.DataContext>
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="/Pages/Subscriptions/SubscriptionItemListItem.axaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+    <Grid ColumnDefinitions="*,Auto,3*">
+
+        <!-- The list of subscription items. -->
+        <Grid Background="{DynamicResource AppSurfaceBrush}"
+              RowDefinitions="Auto,*">
+            <Border Grid.Row="0"
+                    Classes="tool_bar_container">
+                <StackPanel Orientation="Horizontal"
+                            Classes="tool_bar">
+                    <Button ToolTip.Tip="Add subscription item"
+                            Classes="tool_bar_button"
+                            Command="{CompiledBinding AddItem, Mode=OneTime}">
+                        <PathIcon Data="{StaticResource add_square_regular}" />
+                    </Button>
+                    <Button ToolTip.Tip="Remove all subscription items"
+                            Classes="tool_bar_button"
+                            Command="{CompiledBinding Items.Clear, Mode=OneTime}">
+                        <PathIcon Data="{StaticResource delete_regular}" />
+                    </Button>
+                </StackPanel>
+            </Border>
+
+            <ListBox Background="Transparent"
+                     ItemTemplate="{StaticResource SubscriptionItemViewModelListItem}"
+                     Grid.Row="1"
+                     SelectedItem="{CompiledBinding Items.SelectedItem, Mode=TwoWay}"
+                     ItemsSource="{CompiledBinding Items.Collection, Mode=OneWay}"
+                     x:Name="PART_Items" />
+        </Grid>
+
+        <!-- The splitter -->
+        <GridSplitter Grid.Column="1" />
+
+        <!-- The selected item -->
+        <Grid Grid.Column="2"
+              Background="{DynamicResource AppBackgroundBrush}">
+            <controls:EmptyStateCard IconData="{StaticResource rss_regular}"
+                                     Title="No subscription selected"
+                                     Description="Select a subscription on the left or create a new one to subscribe to MQTT topic filters."
+                                     IsVisible="{CompiledBinding Items.SelectedItem, Converter={x:Static ObjectConverters.IsNull}, Mode=OneWay}" />
+
+            <ContentControl Margin="10"
+                            Content="{CompiledBinding Items.SelectedItem, Mode=OneWay}" />
+        </Grid>
+    </Grid>
+
+</UserControl>

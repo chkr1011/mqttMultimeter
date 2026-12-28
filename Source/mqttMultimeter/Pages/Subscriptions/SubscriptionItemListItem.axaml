@@ -1,0 +1,14 @@
+﻿<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:subscriptions="clr-namespace:mqttMultimeter.Pages.Subscriptions"
+                    xmlns:controls="clr-namespace:mqttMultimeter.Controls">
+
+    <DataTemplate x:Key="SubscriptionItemViewModelListItem"
+                  x:DataType="subscriptions:SubscriptionItemViewModel">
+        <controls:PageSidebarItemCard Title="{CompiledBinding Name, Mode=OneWay}"
+                                      Subtitle="{CompiledBinding Topic, Mode=OneWay}"
+                                      AccentBrush="{CompiledBinding ColorTagBrush, Mode=OneWay}"
+                                      ItemsList="{CompiledBinding OwnerPage.Items, Mode=OneTime}"
+                                      Item="{CompiledBinding ., Mode=OneWay}" />
+    </DataTemplate>
+</ResourceDictionary>

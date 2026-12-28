@@ -1,0 +1,141 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:subscriptions="clr-namespace:mqttMultimeter.Pages.Subscriptions"
+             xmlns:controls="clr-namespace:mqttMultimeter.Controls"
+             x:Class="mqttMultimeter.Pages.Subscriptions.SubscriptionOptionsTabView"
+             x:DataType="subscriptions:SubscriptionItemViewModel">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Spacing="10">
+            <Border Classes="section_card">
+                <StackPanel>
+                    <TextBlock Text="SUBSCRIPTION OPTIONS (MQTT 5.0)"
+                               Classes="section_title" />
+                    <Grid RowDefinitions="Auto,Auto,Auto,Auto"
+                          ColumnDefinitions="Auto,*">
+                        <!-- QoS -->
+                        <Label Classes="caption"
+                               Grid.Column="0"
+                               Grid.Row="0"
+                               Content="Quality of service (QoS)" />
+                        <controls:QualityOfServiceLevelSelectorView DataContext="{CompiledBinding QualityOfServiceLevel, Mode=OneWay}"
+                                                                    Classes="value"
+                                                                    Grid.Column="1"
+                                                                    Grid.Row="0" />
+
+                        <!-- Retain handling -->
+                        <Label Grid.Row="1"
+                               Grid.Column="0"
+                               Classes="caption"
+                               Content="Retain handling" />
+                        <controls:RetainHandlingSelectorView Grid.Row="1"
+                                                             Grid.Column="1"
+                                                             Classes="value"
+                                                             DataContext="{CompiledBinding RetainHandling, Mode=OneWay}" />
+
+                        <!-- No local -->
+                        <Label Grid.Row="2"
+                               Grid.Column="0"
+                               Classes="caption"
+                               Content="No local" />
+                        <CheckBox Grid.Row="2"
+                                  Grid.Column="1"
+                                  Classes="value"
+                                  IsChecked="{CompiledBinding NoLocal, Mode=TwoWay}" />
+
+                        <!-- Retain as published -->
+                        <Label Grid.Row="3"
+                               Grid.Column="0"
+                               Classes="caption"
+                               Content="Retain as published" />
+                        <CheckBox Grid.Row="3"
+                                  Grid.Column="1"
+                                  Classes="value"
+                                  IsChecked="{CompiledBinding RetainAsPublished, Mode=TwoWay}" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Subscription Color Tag -->
+            <Border Classes="section_card">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="COLOR TAG (INFLIGHT ACCENT)"
+                               Classes="section_title" />
+
+                    <TextBlock Text="Assign a color tag to visually highlight matching messages in the Inflight view."
+                               FontSize="12"
+                               Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                               TextWrapping="Wrap" />
+
+                    <WrapPanel Orientation="Horizontal"
+                               ItemSpacing="6"
+                               LineSpacing="6">
+                        <Button Content="None"
+                                MinWidth="0"
+                                MinHeight="24"
+                                Padding="8,2"
+                                FontSize="11.5"
+                                Command="{CompiledBinding ClearColorTag, Mode=OneTime}"
+                                ToolTip.Tip="Remove color tag" />
+
+                        <ItemsControl ItemsSource="{CompiledBinding ColorPalette, Mode=OneTime}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel Orientation="Horizontal"
+                                               ItemSpacing="6"
+                                               LineSpacing="6" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="subscriptions:SubscriptionColorOption">
+                                    <Button MinWidth="0"
+                                            MinHeight="0"
+                                            Width="24"
+                                            Height="24"
+                                            Padding="0"
+                                            CornerRadius="12"
+                                            BorderThickness="1.5"
+                                            BorderBrush="{DynamicResource AppDividerBrush}"
+                                            Background="{CompiledBinding Brush, Mode=OneTime}"
+                                            ToolTip.Tip="{CompiledBinding Name, Mode=OneTime}"
+                                            Tag="{CompiledBinding Hex, Mode=OneTime}"
+                                            Click="OnPresetColorClick" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </WrapPanel>
+
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="8"
+                                VerticalAlignment="Center">
+                        <TextBlock Text="Custom hex"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                                   VerticalAlignment="Center" />
+
+                        <Border Width="18"
+                                Height="18"
+                                CornerRadius="9"
+                                BorderThickness="1"
+                                BorderBrush="{DynamicResource AppDividerBrush}"
+                                Background="{CompiledBinding ColorTagBrush, Mode=OneWay}"
+                                IsVisible="{CompiledBinding HasColorTag, Mode=OneWay}"
+                                VerticalAlignment="Center" />
+
+                        <TextBox Width="120"
+                                 Classes="code_text"
+                                 PlaceholderText="#2563EB"
+                                 Text="{CompiledBinding CustomColorHex, Mode=TwoWay}" />
+
+                        <TextBlock Text="Use #RGB or #RRGGBB"
+                                   FontSize="11.5"
+                                   Foreground="{DynamicResource StatusWarningForegroundBrush}"
+                                   IsVisible="{CompiledBinding HasInvalidCustomColor, Mode=OneWay}"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

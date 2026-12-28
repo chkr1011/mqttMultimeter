@@ -346,4 +346,9 @@ MigrationBackup/
 # Ionide (cross platform F# VS Code tools) working folder
 .ionide/
 
-Source/.idea/
+# JetBrains Rider
+.idea/
+
+# VitePress documentation build output
+docs/.vitepress/cache/
+docs/.vitepress/dist/

@@ -1,0 +1,38 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:mqttMultimeter.Controls">
+
+    <Style Selector="controls|PageSidebarItemCard">
+        <Setter Property="Template">
+            <ControlTemplate TargetType="{x:Type controls:PageSidebarItemCard}">
+                <Grid ColumnDefinitions="Auto,*,Auto"
+                      MinHeight="40"
+                      Margin="10,8">
+                    <Border Grid.Column="0"
+                            Width="4"
+                            CornerRadius="2"
+                            Margin="0,2,8,2"
+                            Background="{TemplateBinding AccentBrush}"
+                            IsVisible="{CompiledBinding AccentBrush, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static ObjectConverters.IsNotNull}, Mode=OneWay}" />
+
+                    <StackPanel Grid.Column="1"
+                                VerticalAlignment="Center">
+                        <TextBlock Text="{TemplateBinding Title}"
+                                   FontWeight="SemiBold"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock Margin="0,3,0,0"
+                                   FontSize="11.5"
+                                   TextTrimming="CharacterEllipsis"
+                                   ToolTip.Tip="{TemplateBinding Subtitle}"
+                                   Classes="code_text list_item_subtitle"
+                                   Text="{TemplateBinding Subtitle}" />
+                    </StackPanel>
+
+                    <controls:PageListItemActionButtons Grid.Column="2"
+                                                        ItemsList="{TemplateBinding ItemsList}"
+                                                        Item="{TemplateBinding Item}" />
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+</Styles>

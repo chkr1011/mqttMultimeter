@@ -1,0 +1,102 @@
+<Application x:Class="mqttMultimeter.App"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:system="clr-namespace:System;assembly=System.Runtime">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="/Assets/VectorIcons.axaml" />
+                <ResourceInclude Source="/Styles/ThemeResources.axaml" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <!-- 
+            Monospace fonts per OS:
+            - Linux    = Ubuntu Mono
+            - Windows  = Lucida Console
+            - macOS    = SF Mono  
+            - Fallback = Courier New
+            -->
+            <FontFamily x:Key="MonospaceFontFamily">Ubuntu Mono,Lucida Console,SF Mono,Courier New</FontFamily>
+
+            <system:Double x:Key="ControlContentThemeFontSize">13</system:Double>
+            <CornerRadius x:Key="ControlCornerRadius">6</CornerRadius>
+            <CornerRadius x:Key="OverlayCornerRadius">8</CornerRadius>
+
+            <!-- Patch some ugly parts of the default theme. -->
+            <Thickness x:Key="TextControlBorderThemeThickness">1</Thickness>
+            <Thickness x:Key="TextControlBorderThemeThicknessFocused">1</Thickness>
+        </ResourceDictionary>
+    </Application.Resources>
+    <Application.Styles>
+        <FluentTheme>
+            <FluentTheme.Palettes>
+                <ColorPaletteResources x:Key="Light"
+                                       Accent="#2563EB"
+                                       RegionColor="#FFFFFF"
+                                       AltHigh="#FFFFFF"
+                                       ChromeLow="#F4F5F7"
+                                       ChromeMedium="#EAECEF"
+                                       ChromeMediumLow="#E2E5EC"
+                                       ChromeHigh="#CFD4DF"
+                                       BaseHigh="#1B1F29"
+                                       BaseMediumHigh="#434A59"
+                                       BaseMedium="#687082"
+                                       BaseLow="#DFE2E8"
+                                       ListLow="#ECEFF4"
+                                       ListMedium="#DCE6FA" />
+                <ColorPaletteResources x:Key="Dark"
+                                       Accent="#3574F0"
+                                       RegionColor="#191B20"
+                                       AltHigh="#191B20"
+                                       ChromeLow="#1E2028"
+                                       ChromeMedium="#252832"
+                                       ChromeMediumLow="#2B2F3B"
+                                       ChromeHigh="#3A3F4E"
+                                       BaseHigh="#E6E9F0"
+                                       BaseMediumHigh="#B4BAC8"
+                                       BaseMedium="#8B92A3"
+                                       BaseLow="#323644"
+                                       ListLow="#232630"
+                                       ListMedium="#2D3242" />
+            </FluentTheme.Palettes>
+        </FluentTheme>
+        <StyleInclude Source="avares://AvaloniaEdit/Themes/Fluent/AvaloniaEdit.xaml" />
+        <StyleInclude Source="avares://Avalonia.Controls.TreeDataGrid/Themes/Fluent.axaml" />
+
+        <StyleInclude Source="/Styles/GlobalDefaults.axaml" />
+        <StyleInclude Source="/Styles/GridSplitter.axaml" />
+        <StyleInclude Source="/Styles/Badges.axaml" />
+        <StyleInclude Source="/Styles/Button.axaml" />
+        <StyleInclude Source="/Styles/ToolBar.axaml" />
+        <StyleInclude Source="/Styles/StatusBar.axaml" />
+        <StyleInclude Source="/Styles/DataGrid.axaml" />
+        <StyleInclude Source="/Styles/TabControl.axaml" />
+        <StyleInclude Source="/Styles/Expander.axaml" />
+        <StyleInclude Source="/Styles/NumericUpDown.axaml" />
+        <StyleInclude Source="/Styles/ComboBox.axaml" />
+        <StyleInclude Source="/Styles/CheckBox.axaml" />
+        <StyleInclude Source="/Styles/RadioButton.axaml" />
+        <StyleInclude Source="/Styles/Text.axaml" />
+        <StyleInclude Source="/Styles/Components.axaml" />
+        <StyleInclude Source="/Styles/Metrics.axaml" />
+        <StyleInclude Source="/Styles/CategoryPage.axaml" />
+        <StyleInclude Source="/Styles/Response.axaml" />
+        <StyleInclude Source="/Styles/Sidebar.axaml" />
+
+        <StyleInclude Source="/Controls/GroupBox.axaml" />
+        <StyleInclude Source="/Controls/HexBox.axaml" />
+        <StyleInclude Source="/Controls/BufferPreview/BufferPreviewView.axaml" />
+        <StyleInclude Source="/Controls/BufferEditor/BufferEditor.axaml" />
+        <StyleInclude Source="/Controls/Overlay/Overlay.axaml" />
+        <StyleInclude Source="/Controls/CertificatePicker/CertificatePicker.axaml" />
+        <StyleInclude Source="/Controls/EmptyStateCard/EmptyStateCard.axaml" />
+        <StyleInclude Source="/Controls/FilterTextBox/FilterTextBox.axaml" />
+        <StyleInclude Source="/Controls/MasterDetail/PageListItemActionButtons.axaml" />
+        <StyleInclude Source="/Controls/MasterDetail/PageSidebarItemCard.axaml" />
+        <StyleInclude Source="/Controls/Badges/KeyValueBadge.axaml" />
+        <StyleInclude Source="/Controls/Badges/CapabilityBadge.axaml" />
+        <StyleInclude Source="/Controls/Badges/PacketDirectionBadge.axaml" />
+        <StyleInclude Source="/Controls/CategorySidebarItem/CategorySidebarItem.axaml" />
+        <StyleInclude Source="/Controls/SidebarNavButton/SidebarNavButton.axaml" />
+    </Application.Styles>
+</Application>

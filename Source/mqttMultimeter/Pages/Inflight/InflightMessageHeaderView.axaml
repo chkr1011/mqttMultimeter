@@ -1,0 +1,169 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:inflight="clr-namespace:mqttMultimeter.Pages.Inflight"
+             x:Class="mqttMultimeter.Pages.Inflight.InflightMessageHeaderView"
+             x:DataType="inflight:InflightPageItemViewModel">
+
+    <Border Classes="detail_header">
+        <Grid ColumnDefinitions="*,Auto"
+              RowDefinitions="Auto,Auto">
+
+            <SelectableTextBlock Grid.Row="0"
+                                 Grid.Column="0"
+                                 Text="{CompiledBinding Topic, Mode=OneWay}"
+                                 ToolTip.Tip="{CompiledBinding Topic, Mode=OneWay}"
+                                 Classes="code_text"
+                                 FontSize="13.5"
+                                 FontWeight="SemiBold"
+                                 TextWrapping="NoWrap"
+                                 VerticalAlignment="Center"
+                                 Margin="0,0,12,0" />
+
+            <StackPanel Grid.Row="0"
+                        Grid.Column="1"
+                        Orientation="Horizontal"
+                        Spacing="6"
+                        VerticalAlignment="Center">
+
+                <Button Classes="image_button"
+                        Padding="8,4"
+                        MinHeight="26"
+                        MinWidth="0"
+                        IsVisible="{CompiledBinding HasCorrelatedMessages, Mode=OneWay}"
+                        ToolTip.Tip="{CompiledBinding CorrelatedCountBadgeText, Mode=OneWay}"
+                        Command="{CompiledBinding JumpToCorrelated, Mode=OneTime}">
+                    <StackPanel>
+                        <PathIcon Data="{StaticResource link_regular}" />
+                        <TextBlock Text="{CompiledBinding JumpToCorrelatedLabel, Mode=OneWay}" />
+                    </StackPanel>
+                </Button>
+
+                <ToggleButton Classes="filter_chip"
+                              IsChecked="{CompiledBinding IsPinned, Mode=OneWay}"
+                              Command="{CompiledBinding TogglePin, Mode=OneTime}"
+                              ToolTip.Tip="{CompiledBinding PinTooltip, Mode=OneWay}"
+                              MinHeight="26"
+                              Padding="8,4">
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="5">
+                        <PathIcon Data="{StaticResource pin_regular}"
+                                  Width="13"
+                                  Height="13" />
+                        <TextBlock Text="Pin"
+                                   FontSize="12"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                </ToggleButton>
+
+                <Button Classes="image_button"
+                        Padding="10,4"
+                        MinHeight="26"
+                        MinWidth="0"
+                        ToolTip.Tip="Copy this message to a new Publish item"
+                        Command="{CompiledBinding RepeatMessage, Mode=OneTime}">
+                    <StackPanel>
+                        <PathIcon Data="{StaticResource mail_copy_regular}" />
+                        <TextBlock Text="Repeat" />
+                    </StackPanel>
+                </Button>
+
+                <Button Classes="image_button"
+                        Padding="10,4"
+                        MinHeight="26"
+                        MinWidth="0"
+                        ToolTip.Tip="Publish an empty retained message to clear this topic on the broker"
+                        Command="{CompiledBinding DeleteRetainedMessage, Mode=OneTime}">
+                    <StackPanel>
+                        <PathIcon Data="{StaticResource delete_regular}" />
+                        <TextBlock Text="Delete Retained" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+
+            <!-- Metadata badges strip -->
+            <WrapPanel Grid.Row="1"
+                       Grid.Column="0"
+                       Grid.ColumnSpan="2"
+                       Orientation="Horizontal"
+                       ItemSpacing="6"
+                       LineSpacing="4"
+                       Margin="0,6,0,0">
+
+                <Border Classes="badge badge_info"
+                        IsVisible="{CompiledBinding IsReceived, Mode=OneWay}">
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="4"
+                                VerticalAlignment="Center">
+                        <PathIcon Data="{StaticResource arrow_download_regular}"
+                                  Width="11"
+                                  Height="11" />
+                        <TextBlock Text="RECEIVED" />
+                    </StackPanel>
+                </Border>
+
+                <Border Classes="badge badge_success"
+                        IsVisible="{CompiledBinding IsPublished, Mode=OneWay}">
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="4"
+                                VerticalAlignment="Center">
+                        <PathIcon Data="{StaticResource arrow_upload_regular}"
+                                  Width="11"
+                                  Height="11" />
+                        <TextBlock Text="PUBLISHED" />
+                    </StackPanel>
+                </Border>
+
+                <Border Classes="badge"
+                        IsVisible="{CompiledBinding HasSubscriptionColorTag, Mode=OneWay}"
+                        ToolTip.Tip="{CompiledBinding SubscriptionTagTooltip, Mode=OneWay}">
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="5"
+                                VerticalAlignment="Center">
+                        <Border Width="8"
+                                Height="8"
+                                CornerRadius="4"
+                                VerticalAlignment="Center"
+                                Background="{CompiledBinding SubscriptionColorBrush, Mode=OneWay}" />
+                        <TextBlock Text="{CompiledBinding SubscriptionTagName, Mode=OneWay}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Classes="badge badge_warning"
+                        IsVisible="{CompiledBinding IsPinned, Mode=OneWay}">
+                    <TextBlock Text="PINNED" />
+                </Border>
+
+                <Border Classes="badge badge_info"
+                        IsVisible="{CompiledBinding HasCorrelatedMessages, Mode=OneWay}">
+                    <TextBlock Text="{CompiledBinding CorrelatedCountBadgeText, Mode=OneWay}" />
+                </Border>
+
+                <Border Classes="badge badge_info">
+                    <TextBlock Text="{CompiledBinding QoSBadgeText, Mode=OneWay}" />
+                </Border>
+
+                <Border Classes="badge badge_retain_pill"
+                        ToolTip.Tip="Retain"
+                        IsVisible="{CompiledBinding Retain, Mode=OneWay}">
+                    <TextBlock Text="RETAIN" />
+                </Border>
+
+                <Border Classes="badge badge_warning"
+                        IsVisible="{CompiledBinding Dup, Mode=OneWay}">
+                    <TextBlock Text="DUP" />
+                </Border>
+
+                <Border Classes="badge">
+                    <TextBlock Text="{CompiledBinding SizeBadgeText, Mode=OneWay}" />
+                </Border>
+
+                <TextBlock Classes="code_text"
+                           FontSize="11.5"
+                           Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                           VerticalAlignment="Center"
+                           Margin="4,0,0,0"
+                           Text="{CompiledBinding Timestamp, StringFormat={}{0:yyyy-MM-dd HH:mm:ss.fff}, Mode=OneWay}" />
+            </WrapPanel>
+        </Grid>
+    </Border>
+</UserControl>

@@ -1,0 +1,34 @@
+﻿<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Design.PreviewWith>
+        <Border Padding="20" />
+    </Design.PreviewWith>
+
+    <Style Selector="Border.sidebar_rail">
+        <Setter Property="Background"
+                Value="{DynamicResource AppSurfaceBrush}" />
+        <Setter Property="Width"
+                Value="56" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <DoubleTransition Property="Width"
+                                  Duration="0:0:0.16"
+                                  Easing="CubicEaseOut" />
+            </Transitions>
+        </Setter>
+    </Style>
+
+    <Style Selector="Border.sidebar_rail.sidebar_expanded">
+        <Setter Property="Width"
+                Value="206" />
+    </Style>
+
+    <Style Selector="Border.sidebar_divider">
+        <Setter Property="Height"
+                Value="1" />
+        <Setter Property="Margin"
+                Value="14,6" />
+        <Setter Property="Background"
+                Value="{DynamicResource AppDividerBrush}" />
+    </Style>
+</Styles>

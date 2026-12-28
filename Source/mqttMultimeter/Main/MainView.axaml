@@ -1,0 +1,163 @@
+<UserControl x:Class="mqttMultimeter.Main.MainView"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:main="clr-namespace:mqttMultimeter.Main"
+             xmlns:controls="clr-namespace:mqttMultimeter.Controls"
+             Design.Height="620"
+             Design.Width="1000"
+             x:DataType="main:MainViewModel">
+    <Design.DataContext>
+        <main:MainViewModel />
+    </Design.DataContext>
+
+    <!-- The overlay with content like the error box etc. -->
+    <controls:Overlay IsOverlayVisible="{CompiledBinding OverlayContent, Converter={x:Static ObjectConverters.IsNotNull}, Mode=OneWay}"
+                      OverlayContent="{CompiledBinding OverlayContent, Mode=OneWay}">
+
+        <Grid RowDefinitions="*,Auto">
+
+            <!-- Main shell: collapsible sidebar + active page content -->
+            <Grid Grid.Row="0"
+                  ColumnDefinitions="Auto,Auto,*">
+
+                <!-- Collapsible navigation sidebar (double-click empty area to toggle) -->
+                <Border x:Name="Sidebar"
+                        Grid.Column="0"
+                        Classes="sidebar_rail"
+                        Classes.sidebar_expanded="{CompiledBinding IsSidebarExpanded, Mode=OneWay}"
+                        DoubleTapped="OnSidebarDoubleTapped">
+                    <Grid RowDefinitions="*,Auto">
+
+                        <!-- Top workflow & analysis navigation (scrollable on short windows) -->
+                        <ScrollViewer Grid.Row="0"
+                                      VerticalScrollBarVisibility="Auto"
+                                      HorizontalScrollBarVisibility="Disabled"
+                                      Padding="0,6,0,6">
+                            <StackPanel>
+
+                                <!-- Session & Publish -->
+                                <controls:SidebarNavButton Label="Connect"
+                                                           IconData="{StaticResource plug_connected_regular}"
+                                                           IsExpanded="{CompiledBinding IsSidebarExpanded, Mode=OneWay}"
+                                                           IsActive="{CompiledBinding IsConnectionPageSelected, Mode=OneWay}"
+                                                           ShowStatusDot="{CompiledBinding ConnectionPage.IsConnected, Mode=OneWay}"
+                                                           StatusDotBrush="{DynamicResource StatusBarConnectedBorderBrush}"
+                                                           Command="{CompiledBinding SelectPageCommand, Mode=OneTime}"
+                                                           CommandParameter="{CompiledBinding ConnectionPage, Mode=OneTime}" />
+
+                                <controls:SidebarNavButton Label="Publish"
+                                                           IconData="{StaticResource send_regular}"
+                                                           IsExpanded="{CompiledBinding IsSidebarExpanded, Mode=OneWay}"
+                                                           IsActive="{CompiledBinding IsPublishPageSelected, Mode=OneWay}"
+                                                           Command="{CompiledBinding SelectPageCommand, Mode=OneTime}"
+                                                           CommandParameter="{CompiledBinding PublishPage, Mode=OneTime}" />
+
+                                <Border Classes="sidebar_divider" />
+
+                                <!-- Subscriptions, Inflight & Topic Explorer -->
+                                <controls:SidebarNavButton Label="Subscribe"
+                                                           IconData="{StaticResource rss_regular}"
+                                                           IsExpanded="{CompiledBinding IsSidebarExpanded, Mode=OneWay}"
+                                                           IsActive="{CompiledBinding IsSubscriptionsPageSelected, Mode=OneWay}"
+                                                           Command="{CompiledBinding SelectPageCommand, Mode=OneTime}"
+                                                           CommandParameter="{CompiledBinding SubscriptionsPage, Mode=OneTime}" />
+
+                                <controls:SidebarNavButton Label="Inflight"
+                                                           IconData="{StaticResource mail_inbox_regular}"
+                                                           IsExpanded="{CompiledBinding IsSidebarExpanded, Mode=OneWay}"
+                                                           IsActive="{CompiledBinding IsInflightPageSelected, Mode=OneWay}"
+                                                           Command="{CompiledBinding SelectPageCommand, Mode=OneTime}"
+                                                           CommandParameter="{CompiledBinding InflightPage, Mode=OneTime}" />
+
+                                <controls:SidebarNavButton Label="Topic Explorer"
+                                                           IconData="{StaticResource text_bullet_list_tree_regular}"
+                                                           IsExpanded="{CompiledBinding IsSidebarExpanded, Mode=OneWay}"
+                                                           IsActive="{CompiledBinding IsTopicExplorerPageSelected, Mode=OneWay}"
+                                                           Command="{CompiledBinding SelectPageCommand, Mode=OneTime}"
+                                                           CommandParameter="{CompiledBinding TopicExplorerPage, Mode=OneTime}" />
+
+                                <Border Classes="sidebar_divider" />
+
+                                <!-- Monitoring & Protocol Analysis -->
+                                <controls:SidebarNavButton Label="Broker Dashboard"
+                                                           ToolTipText="Broker Dashboard ($SYS)"
+                                                           IconData="{StaticResource gauge_regular}"
+                                                           IsExpanded="{CompiledBinding IsSidebarExpanded, Mode=OneWay}"
+                                                           IsActive="{CompiledBinding IsBrokerDashboardPageSelected, Mode=OneWay}"
+                                                           Command="{CompiledBinding SelectPageCommand, Mode=OneTime}"
+                                                           CommandParameter="{CompiledBinding BrokerDashboardPage, Mode=OneTime}" />
+
+                                <controls:SidebarNavButton Label="Traffic Profiler"
+                                                           ToolTipText="Live Traffic Profiler"
+                                                           IconData="{StaticResource pulse_regular}"
+                                                           IsExpanded="{CompiledBinding IsSidebarExpanded, Mode=OneWay}"
+                                                           IsActive="{CompiledBinding IsTrafficProfilerPageSelected, Mode=OneWay}"
+                                                           Command="{CompiledBinding SelectPageCommand, Mode=OneTime}"
+                                                           CommandParameter="{CompiledBinding TrafficProfilerPage, Mode=OneTime}" />
+
+                                <controls:SidebarNavButton Label="Packet Inspection"
+                                                           IconData="{StaticResource box_search_regular}"
+                                                           IsExpanded="{CompiledBinding IsSidebarExpanded, Mode=OneWay}"
+                                                           IsActive="{CompiledBinding IsPacketInspectorPageSelected, Mode=OneWay}"
+                                                           Command="{CompiledBinding SelectPageCommand, Mode=OneTime}"
+                                                           CommandParameter="{CompiledBinding PacketInspectorPage, Mode=OneTime}" />
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <!-- Bottom-docked tools & application pages -->
+                        <StackPanel Grid.Row="1"
+                                    Margin="0,0,0,6">
+                            <controls:SidebarNavButton Label="Scripts"
+                                                       IconData="{StaticResource code_regular}"
+                                                       IsExpanded="{CompiledBinding IsSidebarExpanded, Mode=OneWay}"
+                                                       IsActive="{CompiledBinding IsScriptsPageSelected, Mode=OneWay}"
+                                                       Command="{CompiledBinding SelectPageCommand, Mode=OneTime}"
+                                                       CommandParameter="{CompiledBinding ScriptsPage, Mode=OneTime}" />
+
+                            <Border Classes="sidebar_divider" />
+
+                            <controls:SidebarNavButton Label="Log"
+                                                       IconData="{StaticResource window_console_regular}"
+                                                       IsExpanded="{CompiledBinding IsSidebarExpanded, Mode=OneWay}"
+                                                       IsActive="{CompiledBinding IsLogPageSelected, Mode=OneWay}"
+                                                       Command="{CompiledBinding SelectPageCommand, Mode=OneTime}"
+                                                       CommandParameter="{CompiledBinding LogPage, Mode=OneTime}" />
+
+                            <controls:SidebarNavButton Label="Settings"
+                                                       IconData="{StaticResource settings_regular}"
+                                                       IsExpanded="{CompiledBinding IsSidebarExpanded, Mode=OneWay}"
+                                                       IsActive="{CompiledBinding IsSettingsPageSelected, Mode=OneWay}"
+                                                       Command="{CompiledBinding SelectPageCommand, Mode=OneTime}"
+                                                       CommandParameter="{CompiledBinding SettingsPage, Mode=OneTime}" />
+
+                            <controls:SidebarNavButton Label="Info"
+                                                       IconData="{StaticResource info_regular}"
+                                                       IsExpanded="{CompiledBinding IsSidebarExpanded, Mode=OneWay}"
+                                                       IsActive="{CompiledBinding IsInfoPageSelected, Mode=OneWay}"
+                                                       ShowStatusDot="{CompiledBinding InfoPage.IsUpdateAvailable, Mode=OneWay}"
+                                                       StatusDotBrush="{DynamicResource AppWarningForegroundBrush}"
+                                                       Command="{CompiledBinding SelectPageCommand, Mode=OneTime}"
+                                                       CommandParameter="{CompiledBinding InfoPage, Mode=OneTime}" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- Vertical divider between sidebar and page content -->
+                <Rectangle Grid.Column="1"
+                           Width="1"
+                           VerticalAlignment="Stretch"
+                           Fill="{DynamicResource AppDividerBrush}" />
+
+                <!-- Active page content -->
+                <ContentControl Grid.Column="2"
+                                Background="{DynamicResource AppBackgroundBrush}"
+                                HorizontalContentAlignment="Stretch"
+                                VerticalContentAlignment="Stretch"
+                                Content="{CompiledBinding SelectedPage, Mode=OneWay}" />
+            </Grid>
+
+            <!-- The status bar -->
+            <main:MainStatusBarView Grid.Row="1" />
+        </Grid>
+    </controls:Overlay>
+</UserControl>

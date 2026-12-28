@@ -1,0 +1,300 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:dashboard="clr-namespace:mqttMultimeter.Pages.BrokerDashboard"
+             xmlns:charts="clr-namespace:mqttMultimeter.Controls.Charts"
+             xmlns:controls="clr-namespace:mqttMultimeter.Controls"
+             Design.Width="1050"
+             Design.Height="720"
+             x:Class="mqttMultimeter.Pages.BrokerDashboard.BrokerDashboardPageView"
+             x:DataType="dashboard:BrokerDashboardPageViewModel">
+
+    <controls:Overlay IsOverlayVisible="{CompiledBinding ActiveDetail, Converter={x:Static ObjectConverters.IsNotNull}, Mode=OneWay}"
+                      OverlayContent="{CompiledBinding ActiveDetail, Mode=OneWay}">
+
+        <Grid RowDefinitions="Auto,*">
+
+            <!-- Toolbar -->
+            <Border Grid.Row="0"
+                    Classes="tool_bar_container">
+                <StackPanel Classes="tool_bar">
+
+                    <ToggleButton Classes="tool_bar_button"
+                                  Command="{CompiledBinding ToggleSysSubscriptionCommand, Mode=OneTime}"
+                                  IsChecked="{CompiledBinding IsSysSubscribed, Mode=OneWay}"
+                                  IsEnabled="{CompiledBinding IsConnected, Mode=OneWay}"
+                                  ToolTip.Tip="{CompiledBinding SubscribeButtonText, Mode=OneWay}">
+                        <PathIcon Data="{StaticResource record_regular}" />
+                    </ToggleButton>
+
+                    <ToggleButton Classes="tool_bar_button"
+                                  IsChecked="{CompiledBinding IsolateSysTopics, Mode=TwoWay}"
+                                  ToolTip.Tip="Isolate $SYS/# messages from Inflight and Topic Explorer while subscribed">
+                        <PathIcon Data="{StaticResource filter_regular}" />
+                    </ToggleButton>
+
+                    <Separator Classes="tool_bar_separator" />
+
+                    <Button Classes="tool_bar_button"
+                            ToolTip.Tip="Clear collected $SYS metrics and chart history"
+                            Command="{CompiledBinding ClearCommand, Mode=OneTime}">
+                        <PathIcon Data="{StaticResource delete_regular}" />
+                    </Button>
+
+                    <Separator Classes="tool_bar_separator" />
+
+                    <controls:FilterTextBox Width="240"
+                                            Margin="4,0"
+                                            VerticalAlignment="Center"
+                                            PlaceholderText="Filter $SYS topics or values…"
+                                            Text="{CompiledBinding FilterText, Mode=TwoWay}" />
+
+                    <Separator Classes="tool_bar_separator" />
+
+                    <CheckBox Margin="6,0"
+                              VerticalAlignment="Center"
+                              FontSize="12"
+                              IsChecked="{CompiledBinding HideEmptyCards, Mode=TwoWay}"
+                              Content="Hide empty cards"
+                              ToolTip.Tip="Hide default KPI cards that have not received data from this broker" />
+                </StackPanel>
+            </Border>
+
+            <!-- Main $SYS content -->
+            <Grid Grid.Row="1"
+                  RowDefinitions="Auto,Auto,Auto,Auto,*"
+                  Margin="12,10,12,12">
+
+                <!-- Broker metadata strip -->
+                <WrapPanel Grid.Row="0"
+                           Orientation="Horizontal"
+                           Margin="0,0,0,8">
+                    <controls:KeyValueBadge Label="Broker:"
+                                            Value="{CompiledBinding BrokerVersion, Mode=OneWay}"
+                                            ToolTip.Tip="Broker version ($SYS/broker/version)" />
+
+                    <controls:KeyValueBadge Label="Uptime:"
+                                            Value="{CompiledBinding BrokerUptime, Mode=OneWay}"
+                                            ToolTip.Tip="Broker uptime ($SYS/broker/uptime)" />
+
+                    <controls:KeyValueBadge Label="$SYS msgs:"
+                                            Value="{CompiledBinding TotalSysMessagesReceived, StringFormat={}{0:N0}, Mode=OneWay}"
+                                            ToolTip.Tip="Total $SYS messages received in this session" />
+
+                    <Border Classes="badge"
+                            Margin="0,0,8,4"
+                            IsVisible="{CompiledBinding IsSysSubscribed, Mode=OneWay}"
+                            ToolTip.Tip="$SYS/# subscription is active">
+                        <TextBlock Text="$SYS/# Subscribed"
+                                   Foreground="{DynamicResource AppSuccessForegroundBrush}" />
+                    </Border>
+
+                    <Border Classes="badge"
+                            Margin="0,0,8,4"
+                            IsVisible="{CompiledBinding IsolateSysTopics, Mode=OneWay}"
+                            ToolTip.Tip="$SYS/# messages are hidden from Inflight and Topic Explorer while subscribed">
+                        <TextBlock Text="Isolated"
+                                   Opacity="0.85" />
+                    </Border>
+                </WrapPanel>
+
+                <!-- Status / error banner -->
+                <Border Grid.Row="1"
+                        Margin="0,0,0,8"
+                        Padding="10,6"
+                        CornerRadius="4"
+                        Background="{DynamicResource StatusWarningBackgroundBrush}"
+                        IsVisible="{CompiledBinding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}, Mode=OneWay}">
+                    <TextBlock Text="{CompiledBinding StatusMessage, Mode=OneWay}"
+                               Foreground="{DynamicResource StatusWarningForegroundBrush}"
+                               TextWrapping="Wrap" />
+                </Border>
+
+                <!-- Top pane: KPI cards + Balance bars -->
+                <ScrollViewer Grid.Row="2"
+                              MinHeight="110"
+                              VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="2">
+
+                        <ItemsControl ItemsSource="{CompiledBinding VisibleKpiCards, Mode=OneWay}"
+                                      Margin="0,0,-10,0">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <UniformGrid Columns="4" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="dashboard:SysMetricCardViewModel">
+                                    <dashboard:SysMetricCardView CardPressed="OnKpiCardPressed"
+                                                                 UnpinRequested="OnKpiCardUnpinRequested" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <!-- Compact distribution bars -->
+                        <Grid ColumnDefinitions="*,10,*,10,*"
+                              Margin="0,0,0,6">
+                            <Border Grid.Column="0"
+                                    Classes="section_card">
+                                <StackPanel Spacing="6">
+                                    <TextBlock Classes="kpi_title"
+                                               Text="Messages Balance (Total)" />
+                                    <charts:SegmentedBarControl Segments="{CompiledBinding MessageBalanceSegments, Mode=OneWay}" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Grid.Column="2"
+                                    Classes="section_card">
+                                <StackPanel Spacing="6">
+                                    <TextBlock Classes="kpi_title"
+                                               Text="Bytes Balance (Total)" />
+                                    <charts:SegmentedBarControl Segments="{CompiledBinding ByteBalanceSegments, Mode=OneWay}" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Grid.Column="4"
+                                    Classes="section_card">
+                                <StackPanel Spacing="6">
+                                    <TextBlock Classes="kpi_title"
+                                               Text="Clients Balance" />
+                                    <charts:SegmentedBarControl Segments="{CompiledBinding ClientBalanceSegments, Mode=OneWay}" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- Horizontal splitter between charts and table -->
+                <GridSplitter Grid.Row="3"
+                              Classes="grid_splitter_vertical"
+                              Margin="0,4" />
+
+                <!-- Bottom resizable pane: All $SYS topics table -->
+                <Grid Grid.Row="4"
+                      RowDefinitions="Auto,*"
+                      MinHeight="120"
+                      Margin="0,2,0,0">
+
+                    <Grid Grid.Row="0"
+                          ColumnDefinitions="*,Auto"
+                          Margin="0,0,0,6">
+                        <StackPanel Orientation="Horizontal"
+                                    Spacing="8"
+                                    VerticalAlignment="Center">
+                            <TextBlock Text="All $SYS Topics"
+                                       FontWeight="SemiBold"
+                                       VerticalAlignment="Center" />
+                            <Border Classes="badge">
+                                <TextBlock Text="{CompiledBinding TrackedTopicsCount, Mode=OneWay}" />
+                            </Border>
+                        </StackPanel>
+
+                        <TextBlock Grid.Column="1"
+                                   Classes="kpi_sub"
+                                   VerticalAlignment="Center"
+                                   Text="Click any card or double-click a numeric row to inspect · Pin to add custom KPI cards" />
+                    </Grid>
+
+                    <DataGrid Grid.Row="1"
+                              Background="{DynamicResource AppSurfaceBrush}"
+                              ItemsSource="{CompiledBinding RawMetrics, Mode=OneWay}"
+                              CanUserReorderColumns="True"
+                              DoubleTapped="OnRawMetricDoubleTapped">
+                        <DataGrid.Columns>
+                            <DataGridTemplateColumn Header="Pin"
+                                                    Width="44">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate x:DataType="dashboard:SysRawMetricViewModel">
+                                        <Button Classes="pin_button"
+                                                IsVisible="{CompiledBinding HasNumericHistory, Mode=OneWay}"
+                                                Click="OnPinRawMetricClick"
+                                                ToolTip.Tip="Pin or unpin this topic as a KPI card above">
+                                            <Panel>
+                                                <TextBlock Text="★"
+                                                           Foreground="{DynamicResource AppSidebarSelectedIconBrush}"
+                                                           IsVisible="{CompiledBinding IsPinned, Mode=OneWay}" />
+                                                <TextBlock Text="☆"
+                                                           Opacity="0.65"
+                                                           IsVisible="{CompiledBinding !IsPinned, Mode=OneWay}" />
+                                            </Panel>
+                                        </Button>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTemplateColumn Header="Topic"
+                                                    Width="2*">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate x:DataType="dashboard:SysRawMetricViewModel">
+                                        <TextBlock Margin="6,0"
+                                                   VerticalAlignment="Center"
+                                                   Classes="code_text"
+                                                   Text="{CompiledBinding Topic, Mode=OneWay}" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTemplateColumn Header="Value"
+                                                    Width="*">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate x:DataType="dashboard:SysRawMetricViewModel">
+                                        <TextBlock Margin="6,0"
+                                                   VerticalAlignment="Center"
+                                                   Classes="code_text"
+                                                   Text="{CompiledBinding CurrentValue, Mode=OneWay}" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTemplateColumn Header="Trend"
+                                                    Width="120">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate x:DataType="dashboard:SysRawMetricViewModel">
+                                        <charts:SparklineControl Margin="6,2"
+                                                                 Width="104"
+                                                                 Height="22"
+                                                                 Cursor="Hand"
+                                                                 IsVisible="{CompiledBinding HasNumericHistory, Mode=OneWay}"
+                                                                 Points="{CompiledBinding Points, Mode=OneWay}"
+                                                                 Mode="Line"
+                                                                 AccentIndex="1"
+                                                                 StrokeThickness="1.5"
+                                                                 ShowLastPointMarker="True"
+                                                                 PointerPressed="OnRawSparklinePointerPressed" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTemplateColumn Header="Updates"
+                                                    Width="Auto"
+                                                    MinWidth="82">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate x:DataType="dashboard:SysRawMetricViewModel">
+                                        <TextBlock Margin="8,0"
+                                                   HorizontalAlignment="Right"
+                                                   VerticalAlignment="Center"
+                                                   Classes="code_text"
+                                                   Text="{CompiledBinding UpdateCount, Mode=OneWay}" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTemplateColumn Header="Last Updated"
+                                                    Width="Auto"
+                                                    MinWidth="110">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate x:DataType="dashboard:SysRawMetricViewModel">
+                                        <TextBlock Margin="8,0"
+                                                   HorizontalAlignment="Right"
+                                                   VerticalAlignment="Center"
+                                                   Classes="code_text"
+                                                   Text="{CompiledBinding LastUpdatedDisplay, Mode=OneWay}" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+            </Grid>
+        </Grid>
+    </controls:Overlay>
+</UserControl>

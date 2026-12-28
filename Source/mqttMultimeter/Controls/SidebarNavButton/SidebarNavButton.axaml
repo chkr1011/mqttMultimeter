@@ -1,0 +1,124 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:mqttMultimeter.Controls">
+
+    <Style Selector="controls|SidebarNavButton">
+        <Setter Property="Background"
+                Value="Transparent" />
+        <Setter Property="BorderThickness"
+                Value="0" />
+        <Setter Property="Padding"
+                Value="0" />
+        <Setter Property="Margin"
+                Value="7,2" />
+        <Setter Property="Height"
+                Value="36" />
+        <Setter Property="MinHeight"
+                Value="36" />
+        <Setter Property="MinWidth"
+                Value="42" />
+        <Setter Property="HorizontalAlignment"
+                Value="Stretch" />
+        <Setter Property="CornerRadius"
+                Value="8" />
+        <Setter Property="Cursor"
+                Value="Hand" />
+        <Setter Property="Foreground"
+                Value="{DynamicResource AppSidebarIconBrush}" />
+        <Setter Property="Template">
+            <ControlTemplate TargetType="{x:Type controls:SidebarNavButton}">
+                <Border Name="PART_Root"
+                        Background="{TemplateBinding Background}"
+                        CornerRadius="{TemplateBinding CornerRadius}"
+                        ClipToBounds="False">
+                    <Panel>
+                        <Border Name="PART_ActiveIndicator"
+                                Width="3"
+                                Height="18"
+                                CornerRadius="1.5"
+                                HorizontalAlignment="Left"
+                                VerticalAlignment="Center"
+                                Margin="0"
+                                Background="{DynamicResource AppSidebarSelectedIconBrush}"
+                                IsVisible="False" />
+
+                        <Grid ColumnDefinitions="42,*"
+                              VerticalAlignment="Center">
+                            <Panel Grid.Column="0"
+                                   Width="24"
+                                   Height="24"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center">
+                                <PathIcon Name="PART_Icon"
+                                          Data="{TemplateBinding IconData}"
+                                          Width="19"
+                                          Height="19"
+                                          Foreground="{TemplateBinding Foreground}"
+                                          HorizontalAlignment="Center"
+                                          VerticalAlignment="Center" />
+
+                                <Border Name="PART_StatusDot"
+                                        Width="8"
+                                        Height="8"
+                                        CornerRadius="4"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Top"
+                                        Margin="0,-1,-1,0"
+                                        Background="{TemplateBinding StatusDotBrush}"
+                                        BorderBrush="{DynamicResource AppSurfaceBrush}"
+                                        BorderThickness="1.5"
+                                        IsVisible="{TemplateBinding ShowStatusDot}" />
+                            </Panel>
+
+                            <TextBlock Name="PART_Label"
+                                       Grid.Column="1"
+                                       Text="{TemplateBinding Label}"
+                                       Foreground="{TemplateBinding Foreground}"
+                                       FontSize="13"
+                                       FontWeight="Normal"
+                                       VerticalAlignment="Center"
+                                       Margin="2,0,10,0"
+                                       TextTrimming="CharacterEllipsis"
+                                       IsVisible="{TemplateBinding IsExpanded}" />
+                        </Grid>
+                    </Panel>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <Style Selector="controls|SidebarNavButton:pointerover /template/ Border#PART_Root">
+        <Setter Property="Background"
+                Value="{DynamicResource AppSidebarHoverBrush}" />
+    </Style>
+
+    <Style Selector="controls|SidebarNavButton:pressed /template/ Border#PART_Root">
+        <Setter Property="Background"
+                Value="{DynamicResource AppSidebarSelectedBrush}" />
+    </Style>
+
+    <Style Selector="controls|SidebarNavButton:active">
+        <Setter Property="Foreground"
+                Value="{DynamicResource AppSidebarSelectedIconBrush}" />
+    </Style>
+
+    <Style Selector="controls|SidebarNavButton:active /template/ Border#PART_Root">
+        <Setter Property="Background"
+                Value="{DynamicResource AppSidebarSelectedBrush}" />
+    </Style>
+
+    <Style Selector="controls|SidebarNavButton:active /template/ Border#PART_ActiveIndicator">
+        <Setter Property="IsVisible"
+                Value="True" />
+    </Style>
+
+    <Style Selector="controls|SidebarNavButton:active /template/ TextBlock#PART_Label">
+        <Setter Property="FontWeight"
+                Value="SemiBold" />
+    </Style>
+
+    <Style Selector="controls|SidebarNavButton:active /template/ Border#PART_StatusDot">
+        <Setter Property="BorderBrush"
+                Value="{DynamicResource AppSidebarSelectedBrush}" />
+    </Style>
+</Styles>

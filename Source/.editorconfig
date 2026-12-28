@@ -1,0 +1,87 @@
+root = true
+
+[*]
+charset = utf-8
+indent_style = space
+indent_size = 4
+trim_trailing_whitespace = true
+insert_final_newline = true
+
+[*.{yml,yaml,json,slnx}]
+indent_size = 2
+
+[*.cs]
+max_line_length = 180
+
+# C# language & code style (Roslyn / cross-IDE)
+csharp_style_namespace_declarations = file_scoped:suggestion
+csharp_style_prefer_primary_constructors = true:suggestion
+csharp_style_expression_bodied_properties = true:suggestion
+csharp_style_pattern_matching_over_is_with_cast_check = true:suggestion
+csharp_style_pattern_matching_over_as_with_null_check = true:suggestion
+csharp_prefer_braces = true:suggestion
+dotnet_style_require_accessibility_modifiers = omit_if_default:suggestion
+dotnet_style_prefer_collection_expression = true:suggestion
+dotnet_style_null_propagation = true:suggestion
+dotnet_style_coalesce_expression = true:suggestion
+
+# Naming conventions
+dotnet_naming_rule.private_fields_should_be_camel_case.severity = suggestion
+dotnet_naming_rule.private_fields_should_be_camel_case.symbols = private_fields
+dotnet_naming_rule.private_fields_should_be_camel_case.style = prefix_underscore_camel_case
+dotnet_naming_symbols.private_fields.applicable_kinds = field
+dotnet_naming_symbols.private_fields.applicable_accessibilities = private
+dotnet_naming_style.prefix_underscore_camel_case.required_prefix = _
+dotnet_naming_style.prefix_underscore_camel_case.capitalization = camel_case
+
+# Rider / ReSharper C# code style & inspections
+resharper_template_is_not_compile_time_constant_problem_highlighting = warning
+resharper_csharp_braces_for_for = required
+resharper_csharp_braces_for_foreach = required
+resharper_csharp_braces_for_ifelse = required
+resharper_csharp_braces_for_while = required
+resharper_csharp_default_internal_modifier = implicit
+resharper_csharp_default_private_modifier = implicit
+
+# Rider / ReSharper C# formatting (line breaks & wrapping)
+resharper_csharp_keep_user_linebreaks = false
+resharper_csharp_keep_existing_embedded_arrangement = false
+resharper_csharp_keep_existing_initializer_arrangement = false
+resharper_csharp_keep_existing_property_patterns_arrangement = false
+resharper_csharp_keep_existing_switch_expression_arrangement = false
+resharper_csharp_place_accessor_attribute_on_same_line = never
+resharper_csharp_place_accessorholder_attribute_on_same_line = never
+resharper_csharp_place_simple_accessor_on_single_line = false
+resharper_csharp_place_simple_anonymousmethod_on_single_line = false
+resharper_csharp_place_simple_embedded_statement_on_same_line = never
+resharper_csharp_place_simple_initializer_on_single_line = false
+resharper_csharp_place_simple_property_pattern_on_single_line = false
+resharper_csharp_new_line_before_while = true
+resharper_csharp_wrap_arguments_style = chop_if_long
+resharper_csharp_wrap_array_initializer_style = chop_always
+resharper_csharp_wrap_chained_binary_expressions = chop_if_long
+resharper_csharp_wrap_chained_binary_patterns = chop_if_long
+resharper_csharp_wrap_chained_method_calls = chop_if_long
+resharper_csharp_wrap_extends_list_style = chop_if_long
+resharper_csharp_wrap_object_and_collection_initializer_style = chop_always
+resharper_csharp_wrap_parameters_style = chop_if_long
+
+[Source/Controls/**/*.cs]
+# Control sub-folders intentionally share the mqttMultimeter.Controls namespace
+# (except Charts and Markdown, which define their own sub-namespaces).
+resharper_check_namespace_highlighting = none
+dotnet_diagnostic.IDE0130.severity = none
+
+[Source/Controls/{Charts,Markdown}/**/*.cs]
+resharper_check_namespace_highlighting = warning
+dotnet_diagnostic.IDE0130.severity = suggestion
+
+[*.{xml,axaml,xaml,csproj,props,targets}]
+max_line_length = 180
+resharper_xml_keep_user_linebreaks = false
+resharper_xml_attribute_style = first_attribute_on_single_line
+resharper_xml_pi_attribute_style = first_attribute_on_single_line
+
+[*.{axaml,xaml}]
+# Explicit binding modes are used across all XAML files; do not flag them as redundant in Rider/ReSharper.
+resharper_xaml_redundant_binding_mode_attribute_highlighting = none
