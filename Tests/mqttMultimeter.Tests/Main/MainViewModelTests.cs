@@ -199,4 +199,37 @@ public sealed class MainViewModelTests
         main.CloseOverlay(firstOverlay);
         Assert.IsInstanceOfType<UpdateAvailableViewModel>(main.OverlayContent);
     }
+
+    [TestMethod]
+    public async Task BrokerDashboardTrafficProfilerNavigation_ActivatesTopicExplorerAndInflight()
+    {
+        var (main, mqtt, _) = CreateSubject();
+        object? lastActivatedPage = null;
+        main.ActivatePageRequested += (sender, _) => lastActivatedPage = sender;
+
+        mqtt.ConnectMessageStream(bufferMs: 10);
+        mqtt.EmitMessage(new MQTTnet.MqttApplicationMessageBuilder()
+            .WithTopic("plant/boiler/temp")
+            .WithPayload("82.4")
+            .Build());
+
+        await Eventually.WaitUntilAsync(() =>
+            main.TopicExplorerPage.TrackedTopicCount == 1
+            && main.InflightPage.Items.Count == 1,
+            timeoutMs: 2500);
+
+        main.BrokerDashboardPage.TrafficProfiler.FlushTick(DateTimeOffset.UtcNow, elapsedSecondsOverride: 1.0);
+        var topTopic = main.BrokerDashboardPage.TrafficProfiler.TopTopics[0];
+
+        main.BrokerDashboardPage.TrafficProfiler.InspectTopicInExplorer(topTopic);
+        Assert.AreSame(main.TopicExplorerPage, lastActivatedPage);
+        Assert.IsNotNull(main.TopicExplorerPage.SelectedNode);
+        Assert.AreEqual("plant/boiler/temp", main.TopicExplorerPage.SelectedNode.FullPath);
+
+        main.BrokerDashboardPage.TrafficProfiler.InspectTopicInInflight(topTopic);
+        Assert.AreSame(main.InflightPage, lastActivatedPage);
+        Assert.AreEqual("plant/boiler/temp", main.InflightPage.FilterText);
+        Assert.IsNotNull(main.InflightPage.SelectedItem);
+        Assert.AreEqual("plant/boiler/temp", main.InflightPage.SelectedItem.Topic);
+    }
 }

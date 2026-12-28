@@ -256,4 +256,46 @@ public sealed class TopicExplorerPageViewModelTests
         page.ToggleNodeExpanded(root);
         Assert.HasCount(1, page.Nodes);
     }
+
+    [TestMethod]
+    public async Task NavigateToTopic_SelectsExistingNodeClearsBlockingFiltersAndActivatesPage()
+    {
+        var (page, mqtt) = CreateSubject();
+        var activated = 0;
+        page.ActivationRequested += (_, _) => activated++;
+
+        mqtt.ConnectMessageStream(bufferMs: 10, maxUiItems: 100);
+        mqtt.EmitMessage(new MqttApplicationMessageBuilder()
+            .WithTopic("home/livingroom/temperature")
+            .WithPayload("22.5")
+            .Build());
+        mqtt.EmitMessage(new MqttApplicationMessageBuilder()
+            .WithTopic("office/desk/power")
+            .WithPayload("15W")
+            .Build());
+
+        await Eventually.WaitUntilAsync(() => page.TrackedTopicCount == 2);
+
+        // Apply a filter and mute that hide the target topic.
+        page.SearchText = "office";
+        page.ApplyFilterNow();
+        page.MuteSubtree("home");
+
+        page.NavigateToTopic("home/livingroom/temperature");
+
+        Assert.AreEqual(1, activated);
+        Assert.IsFalse(page.HasMutedSubtrees);
+        Assert.AreEqual(string.Empty, page.SearchText);
+        Assert.IsNotNull(page.SelectedNode);
+        Assert.AreEqual("home/livingroom/temperature", page.SelectedNode.FullPath);
+        Assert.IsTrue(page.Nodes[0].IsExpanded);
+        Assert.IsTrue(page.Nodes[0].Nodes[0].IsExpanded);
+
+        // Navigating to an unseen topic pre-fills the search filter and activates the page.
+        page.NavigateToTopic("unseen/device/status");
+
+        Assert.AreEqual(2, activated);
+        Assert.AreEqual("unseen/device/status", page.SearchText);
+        Assert.AreEqual(TopicExplorerFilterMode.Substring, page.FilterMode);
+    }
 }

@@ -22,7 +22,9 @@ public sealed class SysMetricDetailViewModel : BaseViewModel
         Func<double, string> formatter,
         Func<TimeSeriesSnapshot> primarySnapshotProvider,
         Func<TimeSeriesSnapshot>? secondarySnapshotProvider = null,
-        string? secondaryLabel = null)
+        string? secondaryLabel = null,
+        Action? inspectInTopicExplorer = null,
+        Action? inspectInInflight = null)
     {
         Title = title;
         Topic = topic;
@@ -45,6 +47,16 @@ public sealed class SysMetricDetailViewModel : BaseViewModel
         CloseCommand = ReactiveCommand.Create(() => CloseRequested?.Invoke(this, EventArgs.Empty));
         DetachCommand = ReactiveCommand.Create(() => DetachRequested?.Invoke(this, EventArgs.Empty));
 
+        if (inspectInTopicExplorer is not null)
+        {
+            InspectInTopicExplorerCommand = ReactiveCommand.Create(inspectInTopicExplorer);
+        }
+
+        if (inspectInInflight is not null)
+        {
+            InspectInInflightCommand = ReactiveCommand.Create(inspectInInflight);
+        }
+
         Refresh();
     }
 
@@ -57,6 +69,12 @@ public sealed class SysMetricDetailViewModel : BaseViewModel
     public ReactiveCommand<ReactiveUI.Primitives.RxVoid, ReactiveUI.Primitives.RxVoid> CloseCommand { get; }
 
     public ReactiveCommand<ReactiveUI.Primitives.RxVoid, ReactiveUI.Primitives.RxVoid> DetachCommand { get; }
+
+    public ReactiveCommand<ReactiveUI.Primitives.RxVoid, ReactiveUI.Primitives.RxVoid>? InspectInTopicExplorerCommand { get; }
+
+    public ReactiveCommand<ReactiveUI.Primitives.RxVoid, ReactiveUI.Primitives.RxVoid>? InspectInInflightCommand { get; }
+
+    public bool CanInspectTopic => InspectInTopicExplorerCommand is not null || InspectInInflightCommand is not null;
 
     public bool IsDetached
     {

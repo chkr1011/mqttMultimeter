@@ -7,6 +7,8 @@ namespace mqttMultimeter.Pages.BrokerDashboard;
 internal readonly record struct TrafficBucketSnapshot(
     long Messages,
     long Bytes,
+    long OutboundMessages,
+    long OutboundBytes,
     long Qos0,
     long Qos1,
     long Qos2,
@@ -29,6 +31,8 @@ internal sealed class TrafficBucketAccumulator(int maxTrackedTopics, int largePa
 
     long _bucketMessages;
     long _bucketBytes;
+    long _bucketOutboundMessages;
+    long _bucketOutboundBytes;
     long _bucketQos0;
     long _bucketQos1;
     long _bucketQos2;
@@ -119,6 +123,23 @@ internal sealed class TrafficBucketAccumulator(int maxTrackedTopics, int largePa
         }
     }
 
+    public void RecordOutbound(MqttApplicationMessage message, bool includeSysTopics)
+    {
+        var topic = message.Topic ?? string.Empty;
+        if (!includeSysTopics && SysMetricParser.IsSysTopic(topic))
+        {
+            return;
+        }
+
+        var payloadBytes = (int)message.Payload.Length;
+
+        lock (_gate)
+        {
+            _bucketOutboundMessages++;
+            _bucketOutboundBytes += payloadBytes;
+        }
+    }
+
     public TrafficBucketSnapshot Drain()
     {
         lock (_gate)
@@ -133,6 +154,8 @@ internal sealed class TrafficBucketAccumulator(int maxTrackedTopics, int largePa
             var snapshot = new TrafficBucketSnapshot(
                 _bucketMessages,
                 _bucketBytes,
+                _bucketOutboundMessages,
+                _bucketOutboundBytes,
                 _bucketQos0,
                 _bucketQos1,
                 _bucketQos2,
@@ -164,6 +187,8 @@ internal sealed class TrafficBucketAccumulator(int maxTrackedTopics, int largePa
     {
         _bucketMessages = 0;
         _bucketBytes = 0;
+        _bucketOutboundMessages = 0;
+        _bucketOutboundBytes = 0;
         _bucketQos0 = 0;
         _bucketQos1 = 0;
         _bucketQos2 = 0;

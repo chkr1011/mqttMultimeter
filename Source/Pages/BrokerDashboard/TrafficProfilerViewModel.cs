@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.Reactive.Disposables;
 using Avalonia.Threading;
 using Microsoft.Extensions.Logging;
@@ -44,16 +45,24 @@ public sealed class TrafficProfilerViewModel : BaseViewModel
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
 
         MessagesRateCard = new SysMetricCardViewModel(
-            "Traffic Rate",
+            "Inbound Rate",
             "Client-observed inbound message rate",
             unit: "msg/s",
             mode: SparklineMode.Area,
             accentIndex: 1,
             showAverageLine: true);
 
+        OutboundMessagesRateCard = new SysMetricCardViewModel(
+            "Outbound Rate",
+            "Client-observed outbound message rate",
+            unit: "msg/s",
+            mode: SparklineMode.Area,
+            accentIndex: 3,
+            showAverageLine: true);
+
         BandwidthRateCard = new SysMetricCardViewModel(
             "Bandwidth",
-            "Client-observed payload byte throughput",
+            "Client-observed inbound and outbound payload throughput",
             unit: "/s",
             valueFormatter: SysMetricParser.FormatBytes,
             mode: SparklineMode.Area,
@@ -67,8 +76,8 @@ public sealed class TrafficProfilerViewModel : BaseViewModel
             accentIndex: 2);
 
         PayloadSizeCard = new SysMetricCardViewModel(
-            "Avg Payload Size",
-            "Rolling payload size distribution (recent 500 messages)",
+            "Avg Payload",
+            "Rolling inbound payload size distribution (recent 500 messages)",
             valueFormatter: SysMetricParser.FormatBytes,
             mode: SparklineMode.Area,
             accentIndex: 4);
@@ -79,6 +88,7 @@ public sealed class TrafficProfilerViewModel : BaseViewModel
 
         _mqttClientService.MessageStreamConnected += OnMessageStreamConnected;
         _mqttClientService.MessageStreamDisconnected += OnMessageStreamDisconnected;
+        _mqttClientService.MessagePublished += OnMessagePublishedOffThread;
 
         UpdateDistributionBars();
     }
@@ -91,7 +101,13 @@ public sealed class TrafficProfilerViewModel : BaseViewModel
 
     public event EventHandler? TickCompleted;
 
+    public event Action<string>? NavigateToTopicExplorerRequested;
+
+    public event Action<string>? NavigateToInflightRequested;
+
     public SysMetricCardViewModel MessagesRateCard { get; }
+
+    public SysMetricCardViewModel OutboundMessagesRateCard { get; }
 
     public SysMetricCardViewModel BandwidthRateCard { get; }
 
@@ -189,6 +205,18 @@ public sealed class TrafficProfilerViewModel : BaseViewModel
         MaxTrackedTopics = Math.Min(MaxMaxTrackedTopics, MaxTrackedTopics + TopicLimitIncrement);
     }
 
+    public long TotalInboundMessages
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    public long TotalOutboundMessages
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
     public long TotalMessages
     {
         get;
@@ -200,6 +228,31 @@ public sealed class TrafficProfilerViewModel : BaseViewModel
         get;
         private set => this.RaiseAndSetIfChanged(ref field, value);
     } = "0 B";
+
+    public long RateSpikeCount
+    {
+        get;
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(HasRateSpikes));
+            this.RaisePropertyChanged(nameof(HasAnomalies));
+        }
+    }
+
+    public bool HasRateSpikes => RateSpikeCount > 0;
+
+    public bool IsRateSpikeActive
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    public string? LastRateSpikeSummary
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
 
     public long DupFlagCount
     {
@@ -234,13 +287,19 @@ public sealed class TrafficProfilerViewModel : BaseViewModel
         }
     }
 
-    public bool HasAnomalies => DupFlagCount > 0 || LargePayloadCount > 0 || TopicSmellCount > 0;
+    public bool HasAnomalies => DupFlagCount > 0 || LargePayloadCount > 0 || TopicSmellCount > 0 || RateSpikeCount > 0;
 
     public string PayloadDistributionSummary
     {
         get;
         private set => this.RaiseAndSetIfChanged(ref field, value);
     } = "Min — · P95 — · Max —";
+
+    public IReadOnlyList<SegmentedBarSegment> DirectionDistributionSegments
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = [];
 
     public IReadOnlyList<SegmentedBarSegment> QosDistributionSegments
     {
@@ -254,6 +313,22 @@ public sealed class TrafficProfilerViewModel : BaseViewModel
         private set => this.RaiseAndSetIfChanged(ref field, value);
     } = [];
 
+    public void InspectTopicInExplorer(TrafficProfilerTopicViewModel? topic)
+    {
+        if (topic is not null && !string.IsNullOrWhiteSpace(topic.Topic))
+        {
+            NavigateToTopicExplorerRequested?.Invoke(topic.Topic);
+        }
+    }
+
+    public void InspectTopicInInflight(TrafficProfilerTopicViewModel? topic)
+    {
+        if (topic is not null && !string.IsNullOrWhiteSpace(topic.Topic))
+        {
+            NavigateToInflightRequested?.Invoke(topic.Topic);
+        }
+    }
+
     public void Reset()
     {
         _accumulator.Clear();
@@ -262,10 +337,13 @@ public sealed class TrafficProfilerViewModel : BaseViewModel
         TopTopics.Clear();
 
         MessagesRateCard.Clear();
+        OutboundMessagesRateCard.Clear();
         BandwidthRateCard.Clear();
         UniqueTopicsCard.Clear();
         PayloadSizeCard.Clear();
 
+        TotalInboundMessages = 0;
+        TotalOutboundMessages = 0;
         TotalMessages = 0;
         _totalBytes = 0;
         TotalBytesFormatted = "0 B";
@@ -275,6 +353,9 @@ public sealed class TrafficProfilerViewModel : BaseViewModel
         _totalRetained = 0;
         _totalNonRetained = 0;
 
+        RateSpikeCount = 0;
+        IsRateSpikeActive = false;
+        LastRateSpikeSummary = null;
         DupFlagCount = 0;
         LargePayloadCount = 0;
         TopicSmellCount = 0;
@@ -298,13 +379,15 @@ public sealed class TrafficProfilerViewModel : BaseViewModel
         }
 
         var bucket = _accumulator.Drain();
-        if (bucket.Messages == 0 && TotalMessages == 0)
+        if (bucket.Messages == 0 && bucket.OutboundMessages == 0 && TotalMessages == 0)
         {
             return;
         }
 
-        TotalMessages += bucket.Messages;
-        _totalBytes += bucket.Bytes;
+        TotalInboundMessages += bucket.Messages;
+        TotalOutboundMessages += bucket.OutboundMessages;
+        TotalMessages = TotalInboundMessages + TotalOutboundMessages;
+        _totalBytes += bucket.Bytes + bucket.OutboundBytes;
         TotalBytesFormatted = SysMetricParser.FormatBytes(_totalBytes);
         _totalQos0 += bucket.Qos0;
         _totalQos1 += bucket.Qos1;
@@ -316,8 +399,24 @@ public sealed class TrafficProfilerViewModel : BaseViewModel
         LargePayloadCount += bucket.LargePayloads;
         TopicSmellCount += bucket.TopicSmells;
 
-        MessagesRateCard.AddSample(bucket.Messages / elapsed, now);
-        BandwidthRateCard.AddSample(bucket.Bytes / elapsed, now);
+        var inboundRate = bucket.Messages / elapsed;
+        var outboundRate = bucket.OutboundMessages / elapsed;
+
+        var inboundSpike = TrafficRateSpikeDetector.Evaluate(inboundRate, MessagesRateCard.Points);
+        var outboundSpike = TrafficRateSpikeDetector.Evaluate(outboundRate, OutboundMessagesRateCard.Points);
+
+        MessagesRateCard.AddSample(inboundRate, now);
+        OutboundMessagesRateCard.AddSample(outboundRate, now);
+        BandwidthRateCard.AddSample((bucket.Bytes + bucket.OutboundBytes) / elapsed, now);
+
+        MessagesRateCard.SetAlert(
+            inboundSpike.IsSpike,
+            "SPIKE",
+            FormatSpikeTooltip("Inbound", inboundRate, inboundSpike));
+        OutboundMessagesRateCard.SetAlert(
+            outboundSpike.IsSpike,
+            "SPIKE",
+            FormatSpikeTooltip("Outbound", outboundRate, outboundSpike));
 
         _tickNumber++;
 
@@ -349,9 +448,26 @@ public sealed class TrafficProfilerViewModel : BaseViewModel
             }
         }
 
+        TrafficProfilerTopicViewModel? spikingTopic = null;
         foreach (var topicVm in _topics.Values)
         {
-            topicVm.CommitBucket(now, elapsed);
+            if (topicVm.CommitBucket(now, elapsed)
+                && (spikingTopic is null || topicVm.MessagesPerSecond > spikingTopic.MessagesPerSecond))
+            {
+                spikingTopic = topicVm;
+            }
+        }
+
+        var tickHasSpike = inboundSpike.IsSpike || outboundSpike.IsSpike || spikingTopic is not null;
+        IsRateSpikeActive = tickHasSpike;
+        if (tickHasSpike)
+        {
+            RateSpikeCount++;
+            LastRateSpikeSummary = inboundSpike.IsSpike
+                ? FormatSpikeTooltip("Inbound", inboundRate, inboundSpike)
+                : outboundSpike.IsSpike
+                    ? FormatSpikeTooltip("Outbound", outboundRate, outboundSpike)
+                    : $"{spikingTopic!.Topic}: {spikingTopic.RateSpikeTooltip}";
         }
 
         UniqueTopicsCard.AddSample(_topics.Count, now);
@@ -428,8 +544,35 @@ public sealed class TrafficProfilerViewModel : BaseViewModel
         }
     }
 
+    void OnMessagePublishedOffThread(MqttApplicationMessage message)
+    {
+        if (!IsPaused)
+        {
+            _accumulator.RecordOutbound(message, IncludeSysTopics);
+        }
+    }
+
+    static string? FormatSpikeTooltip(string direction, double rate, RateSpikeEvaluation evaluation)
+    {
+        if (!evaluation.IsSpike)
+        {
+            return null;
+        }
+
+        var rateText = rate.ToString("0.0", CultureInfo.InvariantCulture);
+        return evaluation.Ratio > 0
+            ? $"{direction} rate spike: {rateText} msg/s ({evaluation.Ratio.ToString("0.0", CultureInfo.InvariantCulture)}× baseline avg of {evaluation.BaselineAverage.ToString("0.0", CultureInfo.InvariantCulture)} msg/s)"
+            : $"{direction} rate burst: {rateText} msg/s";
+    }
+
     void UpdateDistributionBars()
     {
+        DirectionDistributionSegments =
+        [
+            new SegmentedBarSegment($"Inbound ({SysMetricParser.FormatNumber(TotalInboundMessages)})", TotalInboundMessages, ResourceKey: "ChartSeries1Brush"),
+            new SegmentedBarSegment($"Outbound ({SysMetricParser.FormatNumber(TotalOutboundMessages)})", TotalOutboundMessages, ResourceKey: "ChartSeries3Brush")
+        ];
+
         QosDistributionSegments =
         [
             new SegmentedBarSegment($"QoS 0 ({SysMetricParser.FormatNumber(_totalQos0)})", _totalQos0, ResourceKey: "ChartSeries1Brush"),

@@ -90,4 +90,32 @@ public sealed class InflightPageViewModelTests
         Assert.IsFalse(page.HasFilterText);
         Assert.AreEqual(string.Empty, page.FilterText);
     }
+
+    [TestMethod]
+    public async Task NavigateToTopic_FiltersImmediatelySelectsLatestMatchingItemAndActivatesPage()
+    {
+        var (page, _) = CreateSubject();
+        var activated = 0;
+        page.ActivationRequested += (_, _) => activated++;
+
+        page.ImportMessages(
+        [
+            new InflightPageImportedMessage(new MqttApplicationMessageBuilder().WithTopic("sensors/temp").WithPayload("20").Build(), DateTime.Now),
+            new InflightPageImportedMessage(new MqttApplicationMessageBuilder().WithTopic("sensors/humidity").WithPayload("50").Build(), DateTime.Now),
+            new InflightPageImportedMessage(new MqttApplicationMessageBuilder().WithTopic("sensors/temp").WithPayload("21").Build(), DateTime.Now)
+        ]);
+
+        await Eventually.WaitUntilAsync(() => page.Items.Count == 3, timeoutMs: 2500);
+
+        page.NavigateToTopic("sensors/temp");
+
+        await Eventually.WaitUntilAsync(() => page.Items.Count == 2, timeoutMs: 500);
+
+        Assert.AreEqual(1, activated);
+        Assert.AreEqual("sensors/temp", page.FilterText);
+        Assert.HasCount(2, page.Items);
+        Assert.IsNotNull(page.SelectedItem);
+        Assert.AreEqual("sensors/temp", page.SelectedItem.Topic);
+        Assert.AreEqual(3, page.SelectedItem.Number);
+    }
 }

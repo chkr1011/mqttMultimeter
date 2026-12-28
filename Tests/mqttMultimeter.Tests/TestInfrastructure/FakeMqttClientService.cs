@@ -25,6 +25,8 @@ public sealed class FakeMqttClientService : IMqttClientService
 
     public event Action? MessageStreamDisconnected;
 
+    public event Action<MqttApplicationMessage>? MessagePublished;
+
     public event Action<StreamConnectedEventArgs<InspectMqttPacketEventArgs>>? PacketStreamConnected;
 
     public event Action? PacketStreamDisconnected;
@@ -117,6 +119,7 @@ public sealed class FakeMqttClientService : IMqttClientService
     public Task<MqttClientPublishResult> Publish(MqttApplicationMessage message, CancellationToken cancellationToken)
     {
         PublishedMessages.Add(message);
+        MessagePublished?.Invoke(message);
         return Task.FromResult(new MqttClientPublishResult(null, MqttClientPublishReasonCode.Success, null, []));
     }
 
@@ -126,6 +129,11 @@ public sealed class FakeMqttClientService : IMqttClientService
         var result = PublishItemResultFactory?.Invoke(item)
             ?? new MqttClientPublishResult(null, MqttClientPublishReasonCode.Success, null, []);
         return Task.FromResult(result);
+    }
+
+    public void EmitPublishedMessage(MqttApplicationMessage message)
+    {
+        MessagePublished?.Invoke(message);
     }
 
     public Task<MqttClientSubscribeResult> Subscribe(SubscriptionItemViewModel subscriptionItem)

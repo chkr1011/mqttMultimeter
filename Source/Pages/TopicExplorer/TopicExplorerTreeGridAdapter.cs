@@ -58,6 +58,62 @@ internal sealed class TopicExplorerTreeGridAdapter(
         }
     }
 
+    public bool RevealAndSelectNode(TopicExplorerTreeNodeViewModel targetNode)
+    {
+        ArgumentNullException.ThrowIfNull(targetNode);
+
+        var path = new List<TopicExplorerTreeNodeViewModel>();
+        var current = targetNode;
+        while (current is not null)
+        {
+            path.Add(current);
+            current = current.Parent;
+        }
+
+        path.Reverse();
+
+        for (var i = 0; i < path.Count - 1; i++)
+        {
+            path[i].IsExpanded = true;
+        }
+
+        if (_treeSource is null)
+        {
+            return false;
+        }
+
+        for (var p = 0; p < path.Count - 1; p++)
+        {
+            var ancestor = path[p];
+            for (var i = 0; i < _treeSource.Rows.Count; i++)
+            {
+                if (_treeSource.Rows[i] is HierarchicalRow<TopicExplorerTreeNodeViewModel> row &&
+                    ReferenceEquals(row.Model, ancestor))
+                {
+                    if (!row.IsExpanded)
+                    {
+                        row.IsExpanded = true;
+                    }
+
+                    break;
+                }
+            }
+        }
+
+        for (var i = 0; i < _treeSource.Rows.Count; i++)
+        {
+            if (_treeSource.Rows[i] is HierarchicalRow<TopicExplorerTreeNodeViewModel> row &&
+                ReferenceEquals(row.Model, targetNode))
+            {
+                var modelIndexPath = _treeSource.Rows.RowIndexToModelIndex(i);
+                _treeSource.RowSelection?.Select(modelIndexPath);
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public void ExpandSubtree(TopicExplorerTreeNodeViewModel targetNode)
     {
         if (_treeSource is null)

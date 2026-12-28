@@ -229,4 +229,162 @@ public sealed class TrafficProfilerViewModelTests
         Assert.AreEqual("steady/sensor", profiler.TopTopics[0].Topic);
         Assert.AreEqual(3, profiler.TopTopics[0].MessageCount);
     }
+
+    [TestMethod]
+    public async Task OutboundMessages_AreMeasuredInOutboundRateBandwidthAndDirectionBreakdown()
+    {
+        var mqtt = new FakeMqttClientService { IsConnected = true };
+        var profiler = new TrafficProfilerViewModel(mqtt, NullLogger.Instance);
+
+        mqtt.ConnectMessageStream(bufferMs: 10);
+
+        var payload = new ArraySegment<byte>(new byte[256]);
+        await mqtt.Publish(new MqttApplicationMessage { Topic = "commands/device1", PayloadSegment = payload }, default);
+        await mqtt.Publish(new MqttApplicationMessage { Topic = "commands/device2", PayloadSegment = payload }, default);
+
+        // $SYS outbound is ignored unless IncludeSysTopics is enabled.
+        await mqtt.Publish(new MqttApplicationMessage { Topic = "$SYS/custom/probe", PayloadSegment = payload }, default);
+
+        // Inbound message in the same tick.
+        mqtt.EmitMessage(new MqttApplicationMessage { Topic = "telemetry/device1", PayloadSegment = payload });
+
+        var t0 = DateTimeOffset.UtcNow;
+        profiler.FlushTick(t0, elapsedSecondsOverride: 1.0);
+
+        Assert.AreEqual(1, profiler.TotalInboundMessages);
+        Assert.AreEqual(2, profiler.TotalOutboundMessages);
+        Assert.AreEqual(3, profiler.TotalMessages);
+        Assert.AreEqual("1 msg/s", profiler.MessagesRateCard.FormattedValue);
+        Assert.AreEqual("2 msg/s", profiler.OutboundMessagesRateCard.FormattedValue);
+        Assert.AreEqual("768 B", profiler.TotalBytesFormatted);
+        Assert.AreEqual("768 B /s", profiler.BandwidthRateCard.FormattedValue);
+        Assert.HasCount(2, profiler.DirectionDistributionSegments);
+        Assert.AreEqual(1, profiler.DirectionDistributionSegments[0].Value);
+        Assert.AreEqual(2, profiler.DirectionDistributionSegments[1].Value);
+
+        // Paused profiler ignores outbound publications as well.
+        profiler.IsPaused = true;
+        await mqtt.Publish(new MqttApplicationMessage { Topic = "commands/paused", PayloadSegment = payload }, default);
+        profiler.IsPaused = false;
+        profiler.FlushTick(t0.AddSeconds(1), elapsedSecondsOverride: 1.0);
+
+        Assert.AreEqual(2, profiler.TotalOutboundMessages);
+        Assert.AreEqual("0 msg/s", profiler.OutboundMessagesRateCard.FormattedValue);
+
+        profiler.Reset();
+        Assert.AreEqual(0, profiler.TotalInboundMessages);
+        Assert.AreEqual(0, profiler.TotalOutboundMessages);
+        Assert.AreEqual(0, profiler.TotalMessages);
+        Assert.IsFalse(profiler.OutboundMessagesRateCard.HasData);
+    }
+
+    [TestMethod]
+    public async Task RateSpikes_HighlightGlobalInboundOutboundAndPerTopicSpikes()
+    {
+        var mqtt = new FakeMqttClientService { IsConnected = true };
+        var profiler = new TrafficProfilerViewModel(mqtt, NullLogger.Instance);
+
+        mqtt.ConnectMessageStream(bufferMs: 10);
+
+        var payload = new ArraySegment<byte>(Encoding.UTF8.GetBytes("ok"));
+        var t0 = DateTimeOffset.UtcNow;
+
+        // Establish 5-tick baseline of 2 inbound msg/s and 2 outbound msg/s.
+        for (var tick = 0; tick < 5; tick++)
+        {
+            for (var i = 0; i < 2; i++)
+            {
+                mqtt.EmitMessage(new MqttApplicationMessage { Topic = "sensors/steady", PayloadSegment = payload });
+                await mqtt.Publish(new MqttApplicationMessage { Topic = "commands/steady", PayloadSegment = payload }, default);
+            }
+
+            profiler.FlushTick(t0.AddSeconds(tick), elapsedSecondsOverride: 1.0);
+        }
+
+        Assert.AreEqual(0, profiler.RateSpikeCount);
+        Assert.IsFalse(profiler.IsRateSpikeActive);
+        Assert.IsFalse(profiler.MessagesRateCard.IsAlertActive);
+        Assert.IsFalse(profiler.OutboundMessagesRateCard.IsAlertActive);
+        Assert.IsFalse(profiler.TopTopics[0].IsRateSpiking);
+
+        // Sudden inbound spike on tick 6: 25 msg/s vs baseline 2 msg/s.
+        for (var i = 0; i < 25; i++)
+        {
+            mqtt.EmitMessage(new MqttApplicationMessage { Topic = "sensors/steady", PayloadSegment = payload });
+        }
+
+        profiler.FlushTick(t0.AddSeconds(5), elapsedSecondsOverride: 1.0);
+
+        Assert.IsTrue(profiler.IsRateSpikeActive);
+        Assert.IsTrue(profiler.HasRateSpikes);
+        Assert.IsTrue(profiler.HasAnomalies);
+        Assert.AreEqual(1, profiler.RateSpikeCount);
+        Assert.IsTrue(profiler.MessagesRateCard.IsAlertActive);
+        Assert.AreEqual("SPIKE", profiler.MessagesRateCard.AlertBadgeText);
+        Assert.IsFalse(profiler.OutboundMessagesRateCard.IsAlertActive);
+        Assert.IsTrue(profiler.TopTopics[0].IsRateSpiking);
+        Assert.AreEqual(1, profiler.TopTopics[0].RateSpikeCount);
+        Assert.IsNotNull(profiler.LastRateSpikeSummary);
+
+        // Next tick returns to normal inbound, but triggers an outbound spike (20 msg/s vs baseline ~1.7).
+        for (var i = 0; i < 2; i++)
+        {
+            mqtt.EmitMessage(new MqttApplicationMessage { Topic = "sensors/steady", PayloadSegment = payload });
+        }
+
+        for (var i = 0; i < 20; i++)
+        {
+            await mqtt.Publish(new MqttApplicationMessage { Topic = "commands/steady", PayloadSegment = payload }, default);
+        }
+
+        profiler.FlushTick(t0.AddSeconds(6), elapsedSecondsOverride: 1.0);
+
+        Assert.IsFalse(profiler.MessagesRateCard.IsAlertActive);
+        Assert.IsTrue(profiler.OutboundMessagesRateCard.IsAlertActive);
+        Assert.IsFalse(profiler.TopTopics[0].IsRateSpiking);
+        Assert.IsTrue(profiler.IsRateSpikeActive);
+        Assert.AreEqual(2, profiler.RateSpikeCount);
+
+        // Calm tick clears active alert state while preserving session spike counter.
+        profiler.FlushTick(t0.AddSeconds(7), elapsedSecondsOverride: 1.0);
+
+        Assert.IsFalse(profiler.IsRateSpikeActive);
+        Assert.IsFalse(profiler.MessagesRateCard.IsAlertActive);
+        Assert.IsFalse(profiler.OutboundMessagesRateCard.IsAlertActive);
+        Assert.AreEqual(2, profiler.RateSpikeCount);
+        Assert.IsTrue(profiler.HasAnomalies);
+
+        profiler.Reset();
+        Assert.AreEqual(0, profiler.RateSpikeCount);
+        Assert.IsFalse(profiler.HasRateSpikes);
+        Assert.IsFalse(profiler.IsRateSpikeActive);
+        Assert.IsNull(profiler.LastRateSpikeSummary);
+    }
+
+    [TestMethod]
+    public void InspectTopicActions_RaiseNavigationEventsWithTopicName()
+    {
+        var mqtt = new FakeMqttClientService { IsConnected = true };
+        var profiler = new TrafficProfilerViewModel(mqtt, NullLogger.Instance);
+
+        string? explorerTopic = null;
+        string? inflightTopic = null;
+        profiler.NavigateToTopicExplorerRequested += topic => explorerTopic = topic;
+        profiler.NavigateToInflightRequested += topic => inflightTopic = topic;
+
+        var topicVm = new TrafficProfilerTopicViewModel("factory/line1/temp");
+        profiler.InspectTopicInExplorer(topicVm);
+        profiler.InspectTopicInInflight(topicVm);
+
+        Assert.AreEqual("factory/line1/temp", explorerTopic);
+        Assert.AreEqual("factory/line1/temp", inflightTopic);
+
+        // Null topic is safely ignored.
+        explorerTopic = null;
+        inflightTopic = null;
+        profiler.InspectTopicInExplorer(null);
+        profiler.InspectTopicInInflight(null);
+        Assert.IsNull(explorerTopic);
+        Assert.IsNull(inflightTopic);
+    }
 }
