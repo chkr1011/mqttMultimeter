@@ -217,6 +217,11 @@ public sealed class InflightPageItemViewModel : BaseViewModel
     public string TopicAliasDisplay =>
         TopicAlias == 0 ? "0 (None)" : TopicAlias.ToString(CultureInfo.InvariantCulture);
 
+    public IReadOnlyList<string> BroaderExclusionPrefixes =>
+        field ??= InflightFilterMatcher.BuildBroaderPrefixPatterns(Topic);
+
+    public bool HasBroaderExclusionPrefixes => BroaderExclusionPrefixes.Count > 0;
+
     public string TopicPrefixForExclusion => InflightFilterMatcher.BuildPrefixPattern(Topic);
 
     public UserPropertiesViewModel UserProperties => field ??= CreateReadOnlyUserProperties(Message.UserProperties);

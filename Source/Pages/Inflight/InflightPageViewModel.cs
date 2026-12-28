@@ -145,6 +145,11 @@ public sealed class InflightPageViewModel : StreamRecordingPageViewModelBase<Inf
 
             this.RaiseAndSetIfChanged(ref field, value);
             this.RaisePropertyChanged(nameof(DirectionFilterModeIndex));
+            if (value == InflightDirectionFilterMode.PublishedOnly && !ShowPublishedMessages)
+            {
+                ShowPublishedMessages = true;
+            }
+
             NotifyFilterMetadataChanged();
             _immediateFilterTrigger.OnNext(Unit.Default);
         }
@@ -448,7 +453,22 @@ public sealed class InflightPageViewModel : StreamRecordingPageViewModelBase<Inf
     public bool ShowPublishedMessages
     {
         get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
+        set
+        {
+            if (field == value)
+            {
+                return;
+            }
+
+            this.RaiseAndSetIfChanged(ref field, value);
+            if (!value && DirectionFilterMode == InflightDirectionFilterMode.PublishedOnly)
+            {
+                DirectionFilterMode = InflightDirectionFilterMode.All;
+            }
+
+            NotifyFilterMetadataChanged();
+            _immediateFilterTrigger.OnNext(Unit.Default);
+        }
     } = true;
 
     public InflightTimeRangeMode TimeRangeMode
@@ -906,6 +926,11 @@ public sealed class InflightPageViewModel : StreamRecordingPageViewModelBase<Inf
     Func<InflightPageItemViewModel, bool> BuildFilterPredicate()
     {
         var criteria = BuildFilterCriteria();
+        if (!ShowPublishedMessages && criteria.DirectionMode == InflightDirectionFilterMode.All)
+        {
+            criteria.DirectionMode = InflightDirectionFilterMode.ReceivedOnly;
+        }
+
         var matcher = InflightFilterMatcher.Create(criteria, out var validationError);
         FilterValidationError = validationError;
         return matcher.IsMatch;

@@ -36,6 +36,8 @@ public sealed partial class InflightPageView : UserControl
         Loaded += OnViewLoaded;
         PART_Items.TemplateApplied += OnDataGridTemplateApplied;
         PART_Items.AddHandler(PointerPressedEvent, OnDataGridPointerPressed, RoutingStrategies.Tunnel);
+        PART_Items.AddHandler(PointerWheelChangedEvent, OnDataGridPointerWheelChanged, RoutingStrategies.Tunnel);
+        PART_Items.ContextMenu?.AddHandler(MenuItem.ClickEvent, OnBroaderPrefixMenuItemClick);
     }
 
     void OnViewDataContextChanged(object? sender, EventArgs e)
@@ -146,11 +148,34 @@ public sealed partial class InflightPageView : UserControl
 
         if (e.Source is Visual visual)
         {
-            var row = visual.FindAncestorOfType<DataGridRow>();
+            var row = visual as DataGridRow ?? visual.FindAncestorOfType<DataGridRow>();
             if (row?.DataContext is InflightPageItemViewModel item)
             {
                 _boundViewModel.SelectedItem = item;
             }
+        }
+    }
+
+    void OnDataGridPointerWheelChanged(object? sender, PointerWheelEventArgs e)
+    {
+        if (_boundViewModel is null || !_boundViewModel.IsAutoScrollEnabled || _gridScrollViewer is null)
+        {
+            return;
+        }
+
+        // Immediately pause auto-scroll when the user scrolls upward with the mouse wheel,
+        // even under high incoming traffic where programmatic ScrollIntoView ticks are active.
+        if (e.Delta.Y > 0 && _gridScrollViewer.Extent.Height > _gridScrollViewer.Viewport.Height)
+        {
+            _boundViewModel.PauseAutoScroll();
+        }
+    }
+
+    void OnPresetNameKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && DataContext is InflightPageViewModel vm && vm.SaveFilterPreset())
+        {
+            e.Handled = true;
         }
     }
 
@@ -167,6 +192,15 @@ public sealed partial class InflightPageView : UserControl
         if (sender is Button { Tag: InflightFilterPreset preset } && DataContext is InflightPageViewModel vm)
         {
             vm.ApplyFilterPreset(preset);
+            PART_PresetsButton.Flyout?.Hide();
+        }
+    }
+
+    void OnBroaderPrefixMenuItemClick(object? sender, RoutedEventArgs e)
+    {
+        if (e.Source is MenuItem { Tag: string prefix } && DataContext is InflightPageViewModel vm)
+        {
+            vm.ExcludeTopic(prefix);
         }
     }
 

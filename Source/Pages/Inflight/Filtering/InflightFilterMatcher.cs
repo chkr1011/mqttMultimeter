@@ -50,6 +50,8 @@ public sealed class InflightFilterMatcher
 
     readonly DateTime? _minTimestamp;
     readonly DateTime? _maxTimestamp;
+    readonly TimeSpan? _relativeTimeWindow;
+    readonly DateTime? _fixedReferenceNow;
 
     readonly string[] _excludedTopics;
 
@@ -71,6 +73,8 @@ public sealed class InflightFilterMatcher
         string? userPropertyValue,
         DateTime? minTimestamp,
         DateTime? maxTimestamp,
+        TimeSpan? relativeTimeWindow,
+        DateTime? fixedReferenceNow,
         string[] excludedTopics)
     {
         _topicQuery = topicQuery;
@@ -90,6 +94,8 @@ public sealed class InflightFilterMatcher
         _userPropertyValue = userPropertyValue;
         _minTimestamp = minTimestamp;
         _maxTimestamp = maxTimestamp;
+        _relativeTimeWindow = relativeTimeWindow;
+        _fixedReferenceNow = fixedReferenceNow;
         _excludedTopics = excludedTopics;
     }
 
@@ -145,19 +151,20 @@ public sealed class InflightFilterMatcher
 
         DateTime? minTimestamp = null;
         DateTime? maxTimestamp = null;
+        TimeSpan? relativeTimeWindow = null;
         switch (criteria.TimeRangeMode)
         {
             case InflightTimeRangeMode.Last1Minute:
-                minTimestamp = now.AddMinutes(-1);
+                relativeTimeWindow = TimeSpan.FromMinutes(1);
                 break;
             case InflightTimeRangeMode.Last5Minutes:
-                minTimestamp = now.AddMinutes(-5);
+                relativeTimeWindow = TimeSpan.FromMinutes(5);
                 break;
             case InflightTimeRangeMode.Last15Minutes:
-                minTimestamp = now.AddMinutes(-15);
+                relativeTimeWindow = TimeSpan.FromMinutes(15);
                 break;
             case InflightTimeRangeMode.Last1Hour:
-                minTimestamp = now.AddHours(-1);
+                relativeTimeWindow = TimeSpan.FromHours(1);
                 break;
             case InflightTimeRangeMode.Custom:
                 if (!TryParseTimestamp(criteria.CustomTimeFromText, now, out minTimestamp, out var fromError) && fromError is not null)
@@ -209,6 +216,8 @@ public sealed class InflightFilterMatcher
             propValue,
             minTimestamp,
             maxTimestamp,
+            relativeTimeWindow,
+            referenceNow,
             excluded);
     }
 
@@ -249,6 +258,15 @@ public sealed class InflightFilterMatcher
         if (_retainMode == InflightRetainFilterMode.NonRetainedOnly && item.Retain)
         {
             return false;
+        }
+
+        if (_relativeTimeWindow.HasValue)
+        {
+            var cutoff = (_fixedReferenceNow ?? DateTime.Now) - _relativeTimeWindow.Value;
+            if (item.Timestamp < cutoff)
+            {
+                return false;
+            }
         }
 
         if (_minTimestamp.HasValue && item.Timestamp < _minTimestamp.Value)
@@ -301,6 +319,35 @@ public sealed class InflightFilterMatcher
         return lastSlash > 0
             ? trimmed[..lastSlash] + "/#"
             : trimmed + "/#";
+    }
+
+    public static IReadOnlyList<string> BuildBroaderPrefixPatterns(string? topic)
+    {
+        if (string.IsNullOrWhiteSpace(topic))
+        {
+            return [];
+        }
+
+        var trimmed = topic.Trim().TrimEnd('/');
+        if (string.IsNullOrEmpty(trimmed))
+        {
+            return [];
+        }
+
+        var segments = trimmed.Split('/');
+        if (segments.Length <= 2)
+        {
+            return [];
+        }
+
+        // Exclude the immediate parent prefix (segments.Length - 1) since BuildPrefixPattern already offers it directly.
+        var patterns = new List<string>(segments.Length - 2);
+        for (var len = segments.Length - 2; len >= 1; len--)
+        {
+            patterns.Add(string.Join('/', segments, 0, len) + "/#");
+        }
+
+        return patterns;
     }
 
     public static bool IsTopicExcluded(string topic, IReadOnlyList<string> excludedPatterns)
