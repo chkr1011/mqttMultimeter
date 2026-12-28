@@ -22,7 +22,7 @@
         <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
         <PackageVersion Include="Moq" Version="4.21.0" />
         <PackageVersion Include="MQTTnet" Version="5.2.0.1603" />
-        <PackageVersion Include="MSTest.TestAdapter" Version="4.0.2" />
+        <PackageVersion Include="MSTest.TestAdapter" Version="4.5.3" />
         <PackageVersion Include="MSTest.TestFramework" Version="4.5.3" />
         <PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />
         <PackageVersion Include="ReactiveUI.Avalonia" Version="12.1.9" />
