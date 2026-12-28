@@ -36,15 +36,15 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/checkout@v7
 
       - name: Setup .NET SDK
-        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        uses: actions/setup-dotnet@v6
         with:
           global-json-file: Source/global.json
 
       - name: Cache NuGet packages
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache@v6
         with:
           path: ~/.nuget/packages
           key: nuget-${{ runner.os }}-${{ hashFiles('Source/Directory.Packages.props', '**/*.csproj') }}
@@ -74,7 +74,7 @@ jobs:
 
       - name: Upload test results
         if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        uses: actions/upload-artifact@v7
         with:
           name: test-results-${{ matrix.os }}
           path: TestResults/*.trx
@@ -92,7 +92,7 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/checkout@v7
 
       - name: Determine version
         id: compute
@@ -142,11 +142,9 @@ jobs:
           - rid: osx-x64
             os: ubuntu-latest
             artifact: mqttMultimeter-macOS-x64
-            extra_args: -p:IncludeAllContentForSelfExtract=true
           - rid: osx-arm64
             os: ubuntu-latest
             artifact: mqttMultimeter-macOS-arm64
-            extra_args: -p:IncludeAllContentForSelfExtract=true
           - rid: linux-x64
             os: ubuntu-latest
             artifact: mqttMultimeter-linux-x64
@@ -162,15 +160,15 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/checkout@v7
 
       - name: Setup .NET SDK
-        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        uses: actions/setup-dotnet@v6
         with:
           global-json-file: Source/global.json
 
       - name: Cache NuGet packages
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache@v6
         with:
           path: ~/.nuget/packages
           key: nuget-${{ runner.os }}-${{ matrix.rid }}-${{ hashFiles('Source/Directory.Packages.props', 'Source/mqttMultimeter/mqttMultimeter.csproj') }}
@@ -187,7 +185,6 @@ jobs:
           -p:PublishSingleFile=true
           -p:PublishReadyToRun=false
           -p:IncludeNativeLibrariesForSelfExtract=true
-          ${{ matrix.extra_args }}
           --self-contained true
           -p:Version=${{ needs.version.outputs.version }}
           -p:AssemblyVersion=${{ needs.version.outputs.assembly_version }}
@@ -205,7 +202,7 @@ jobs:
         run: (cd "Source/mqttMultimeter/bin/Release/${{ matrix.rid }}/publish" && zip -r "${{ github.workspace }}/${{ matrix.artifact }}.zip" .)
 
       - name: Upload artifact
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.artifact }}
           path: ${{ github.workspace }}/${{ matrix.artifact }}.zip
@@ -251,6 +248,9 @@ jobs:
           ln -sf io.github.chkr1011.mqttMultimeter.png "${APPDIR}/.DirIcon"
           cp Source/flatpak/io.github.chkr1011.mqttMultimeter.metainfo.xml "${APPDIR}/usr/share/metainfo/"
 
+          find "${APPDIR}/usr/bin" -type f -name '*.dll' -exec chmod 644 {} +
+          chmod -R u+rwX,go+rX,go-w "${APPDIR}"
+
           curl -fsSL -o appimagetool.AppImage "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage"
           curl -fsSL -o "runtime-${{ matrix.appimage_arch }}" "https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-${{ matrix.appimage_arch }}"
           chmod +x appimagetool.AppImage
@@ -264,7 +264,7 @@ jobs:
 
       - name: Upload AppImage artifact
         if: matrix.appimage_arch != ''
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.artifact }}-appimage
           path: ${{ github.workspace }}/${{ matrix.artifact }}.AppImage
@@ -283,7 +283,7 @@ jobs:
 
     steps:
       - name: Download release artifacts
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        uses: actions/download-artifact@v8
         with:
           pattern: mqttMultimeter-*
           path: artifacts
@@ -301,7 +301,7 @@ jobs:
           done
 
       - name: Create draft release
-        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
+        uses: softprops/action-gh-release@v3
         with:
           draft: true
           tag_name: v${{ needs.version.outputs.version }}
