@@ -15,7 +15,7 @@
   <a href="https://raw.githubusercontent.com/chkr1011/mqttMultimeter/main/LICENSE"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="License: MIT"></a>
 </p>
 
-**mqttMultimeter** (formerly *MQTTnetApp*) is built on [MQTTnet](https://github.com/dotnet/MQTTnet) and [Avalonia](https://avaloniaui.net/). It runs as a self-contained app on Windows, Linux, macOS, and Raspberry Pi OS without needing a separate .NET runtime.
+**mqttMultimeter** is built on [MQTTnet](https://github.com/dotnet/MQTTnet) and [Avalonia](https://avaloniaui.net/). It runs as a self-contained app on Windows, Linux, macOS, and Raspberry Pi OS without needing a separate .NET runtime.
 
 Full documentation and feature guides are available at **[chkr1011.github.io/mqttMultimeter](https://chkr1011.github.io/mqttMultimeter/)**.
 
