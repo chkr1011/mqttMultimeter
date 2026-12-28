@@ -98,4 +98,21 @@ public sealed class MqttClientServiceTests
             },
             dispatchedEvents);
     }
+
+    [TestMethod]
+    public void NotifyMessagePublished_RaisesMessagePublishedEvent()
+    {
+        var service = new MqttClientService(NullLogger<MqttClientService>.Instance);
+        MQTTnet.MqttApplicationMessage? captured = null;
+        service.MessagePublished += msg => captured = msg;
+
+        var message = new MQTTnet.MqttApplicationMessageBuilder()
+            .WithTopic("out/topic")
+            .WithPayload("hello")
+            .Build();
+
+        service.NotifyMessagePublished(message);
+
+        Assert.AreSame(message, captured);
+    }
 }

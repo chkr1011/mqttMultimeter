@@ -17,6 +17,8 @@ public interface IMqttClientService
 
     event Action? MessageStreamDisconnected;
 
+    event Action<MqttApplicationMessage>? MessagePublished;
+
     event Action<StreamConnectedEventArgs<InspectMqttPacketEventArgs>>? PacketStreamConnected;
 
     event Action? PacketStreamDisconnected;

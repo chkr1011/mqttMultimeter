@@ -73,6 +73,8 @@ public class MqttClientService : IMqttClientService
 
     public event Action? MessageStreamDisconnected;
 
+    public event Action<MqttApplicationMessage>? MessagePublished;
+
     public event Action<StreamConnectedEventArgs<InspectMqttPacketEventArgs>>? PacketStreamConnected;
 
     public event Action? PacketStreamDisconnected;
@@ -311,7 +313,9 @@ public class MqttClientService : IMqttClientService
 
         ThrowIfNotConnected();
 
-        return await _mqttClient!.PublishAsync(message, cancellationToken);
+        var result = await _mqttClient!.PublishAsync(message, cancellationToken).ConfigureAwait(false);
+        NotifyMessagePublished(message);
+        return result;
     }
 
     public async Task<MqttClientPublishResult> Publish(PublishItemViewModel item)
@@ -320,13 +324,15 @@ public class MqttClientService : IMqttClientService
 
         ThrowIfNotConnected();
 
-        var applicationMessage = await MqttMessageMapper.BuildPublishMessageAsync(item);
+        var applicationMessage = await MqttMessageMapper.BuildPublishMessageAsync(item).ConfigureAwait(false);
         if (_scriptHookService is not null)
         {
             applicationMessage = _scriptHookService.ApplyPublishPreProcessors(applicationMessage);
         }
 
-        return await _mqttClient!.PublishAsync(applicationMessage);
+        var result = await _mqttClient!.PublishAsync(applicationMessage).ConfigureAwait(false);
+        NotifyMessagePublished(applicationMessage);
+        return result;
     }
 
     public async Task<MqttClientSubscribeResult> Subscribe(SubscriptionItemViewModel subscriptionItem)
@@ -745,6 +751,11 @@ public class MqttClientService : IMqttClientService
     void OnPacketInspectionDropped(InspectMqttPacketEventArgs e)
     {
         _logger.LogPacketInspectionDropped();
+    }
+
+    internal void NotifyMessagePublished(MqttApplicationMessage message)
+    {
+        MessagePublished?.Invoke(message);
     }
 
     void OnLogMessagePublished(object? sender, MqttNetLogMessagePublishedEventArgs e)
