@@ -320,6 +320,53 @@ public sealed partial class TopicExplorerPageViewModel : BasePageViewModel
         ApplyFilterAndMute();
     }
 
+    public void NavigateToTopic(string topic)
+    {
+        if (string.IsNullOrWhiteSpace(topic))
+        {
+            return;
+        }
+
+        var node = _trieStore.FindNodeByTopic(topic);
+        if (node is not null)
+        {
+            if (HasMutedSubtrees)
+            {
+                var mutedMatches = _filterController.MutedPrefixesSnapshot
+                    .Where(prefix => TopicExplorerFilterController.IsTopicMuted(topic, [prefix]))
+                    .ToList();
+
+                foreach (var prefix in mutedMatches)
+                {
+                    _filterController.UnmuteSubtree(prefix);
+                }
+
+                if (mutedMatches.Count > 0)
+                {
+                    RaiseMutedPropertiesChanged();
+                    ApplyFilterAndMute();
+                }
+            }
+
+            if (!node.IsVisibleInTree && IsFilterActive)
+            {
+                ClearSearch();
+            }
+
+            _treeGridAdapter.RevealAndSelectNode(node);
+            SelectedNode = node;
+        }
+        else
+        {
+            FilterMode = TopicExplorerFilterMode.Substring;
+            ShowRetainedOnly = false;
+            SearchText = topic;
+            ApplyFilterNow();
+        }
+
+        RequestActivation();
+    }
+
     public void ApplyFilterNow() => ApplyFilterAndMute();
 
     public void CollapseAll() => _treeGridAdapter.CollapseAll();

@@ -1,5 +1,6 @@
 ﻿using System.Collections.ObjectModel;
 using System.Reactive.Linq;
+using System.Reactive.Subjects;
 using Avalonia.Threading;
 using DynamicData;
 using DynamicData.Binding;
@@ -20,6 +21,7 @@ public sealed class InflightPageViewModel : StreamRecordingPageViewModelBase<Inf
     readonly InflightPageItemExportService _exportService;
     readonly ILogger<InflightPageViewModel> _logger;
     readonly IMqttClientService _mqttClientService;
+    readonly Subject<string?> _immediateFilterSubject = new();
 
     long _counter;
 
@@ -32,9 +34,9 @@ public sealed class InflightPageViewModel : StreamRecordingPageViewModelBase<Inf
         _exportService = exportService ?? throw new ArgumentNullException(nameof(exportService));
         _logger = logger;
 
-        var filter = this
-            .WhenAnyValue(x => x.FilterText)
-            .Throttle(TimeSpan.FromMilliseconds(800))
+        var filter = Observable.Merge(
+                this.WhenAnyValue(x => x.FilterText).Throttle(TimeSpan.FromMilliseconds(800)),
+                _immediateFilterSubject)
             .Select(BuildFilter);
 
         Items = BindStreamItems(
@@ -79,6 +81,24 @@ public sealed class InflightPageViewModel : StreamRecordingPageViewModelBase<Inf
     public void ClearFilter()
     {
         FilterText = string.Empty;
+        _immediateFilterSubject.OnNext(string.Empty);
+    }
+
+    public void NavigateToTopic(string topic)
+    {
+        if (string.IsNullOrWhiteSpace(topic))
+        {
+            return;
+        }
+
+        FilterText = topic;
+        _immediateFilterSubject.OnNext(topic);
+
+        SelectedItem = Items.LastOrDefault(i => string.Equals(i.Topic, topic, StringComparison.Ordinal))
+            ?? ItemsSource.Items.LastOrDefault(i => string.Equals(i.Topic, topic, StringComparison.Ordinal))
+            ?? Items.LastOrDefault();
+
+        RequestActivation();
     }
 
     public override void ClearItems()
