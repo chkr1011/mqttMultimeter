@@ -130,7 +130,7 @@
                 </DataGrid.Columns>
             </DataGrid>
 
-            <controls:EmptyStateCard IconData="{StaticResource stethoscope_regular}"
+            <controls:EmptyStateCard IconData="{StaticResource window_console_regular}"
                                      Title="No log entries recorded"
                                      Description="Enable log recording in the toolbar above to capture internal MQTTnet client diagnostics."
                                      IsVisible="{CompiledBinding !HasItems, Mode=OneWay}" />
