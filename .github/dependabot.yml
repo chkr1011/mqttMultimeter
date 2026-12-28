@@ -8,7 +8,7 @@ updates:
       prefix: chore(ci)
 
   - package-ecosystem: nuget
-    directory: /
+    directory: /Source
     schedule:
       interval: weekly
     commit-message:

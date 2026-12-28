@@ -348,3 +348,7 @@ MigrationBackup/
 
 # JetBrains Rider
 .idea/
+
+# VitePress documentation build output
+docs/.vitepress/cache/
+docs/.vitepress/dist/
