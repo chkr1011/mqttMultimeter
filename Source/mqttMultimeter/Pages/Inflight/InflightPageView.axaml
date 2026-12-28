@@ -461,7 +461,7 @@
                         </StackPanel>
                     </Button>
 
-                    <controls:EmptyStateCard IconData="{StaticResource apps_list_regular}"
+                    <controls:EmptyStateCard IconData="{StaticResource mail_inbox_regular}"
                                              Title="No inflight messages"
                                              Description="Ensure recording is enabled, connect to a broker, and subscribe to topics (or publish messages) to capture traffic."
                                              IsVisible="{CompiledBinding !HasItems, Mode=OneWay}" />

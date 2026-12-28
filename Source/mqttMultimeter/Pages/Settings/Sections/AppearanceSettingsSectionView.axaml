@@ -37,5 +37,30 @@
                 </StackPanel>
             </Grid>
         </Border>
+
+        <Border Classes="category_card">
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Grid.Column="0"
+                            Spacing="4"
+                            Margin="0,0,20,0">
+                    <TextBlock Text="Navigation sidebar"
+                               Classes="category_card_title" />
+                    <TextBlock Text="Choose between a compact icon bar and an expanded sidebar with labels. You can also double-click any empty area in the sidebar to toggle."
+                               Classes="category_card_description" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1"
+                            Orientation="Horizontal"
+                            Spacing="12"
+                            VerticalAlignment="Center">
+                    <RadioButton GroupName="SidebarLayout"
+                                 Content="Compact"
+                                 IsChecked="{CompiledBinding IsSidebarCompact, Mode=TwoWay}" />
+                    <RadioButton GroupName="SidebarLayout"
+                                 Content="Expanded"
+                                 IsChecked="{CompiledBinding IsSidebarExpanded, Mode=TwoWay}" />
+                </StackPanel>
+            </Grid>
+        </Border>
     </StackPanel>
 </UserControl>

@@ -1,4 +1,5 @@
 using mqttMultimeter.Controls.Charts;
+using mqttMultimeter.Pages.TrafficProfiler;
 
 namespace mqttMultimeter.Pages.BrokerDashboard;
 

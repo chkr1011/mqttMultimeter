@@ -13,6 +13,7 @@ using mqttMultimeter.Pages.Scripts;
 using mqttMultimeter.Pages.Settings;
 using mqttMultimeter.Pages.Subscriptions;
 using mqttMultimeter.Pages.TopicExplorer;
+using mqttMultimeter.Pages.TrafficProfiler;
 
 namespace mqttMultimeter.Common;
 
@@ -40,6 +41,7 @@ sealed class ViewLocator : IDataTemplate
             PacketInspectorPageViewModel => new PacketInspectorPageView(),
             TopicExplorerPageViewModel => new TopicExplorerPageView(),
             BrokerDashboardPageViewModel => new BrokerDashboardPageView(),
+            TrafficProfilerPageViewModel => new TrafficProfilerPageView(),
             SysMetricDetailViewModel => new SysMetricDetailView(),
             TopicExplorerItemViewModel => new TopicExplorerItemView(),
             TopicExplorerTreeNodeViewModel => new TopicExplorerTreeNodeView(),

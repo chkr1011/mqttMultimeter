@@ -6,13 +6,14 @@ using Microsoft.Extensions.Logging;
 using mqttMultimeter.Common;
 using mqttMultimeter.Controls.Charts;
 using mqttMultimeter.Extensions;
+using mqttMultimeter.Pages.BrokerDashboard;
 using mqttMultimeter.Services.Mqtt;
 using MQTTnet;
 using ReactiveUI;
 
-namespace mqttMultimeter.Pages.BrokerDashboard;
+namespace mqttMultimeter.Pages.TrafficProfiler;
 
-public sealed class TrafficProfilerViewModel : BaseViewModel
+public sealed class TrafficProfilerPageViewModel : BasePageViewModel
 {
     const int LargePayloadThresholdBytes = 64 * 1024;
     const int MaxLeaderboardTopics = 50;
@@ -22,7 +23,8 @@ public sealed class TrafficProfilerViewModel : BaseViewModel
     const int TopicLimitIncrement = 2_000;
 
     readonly IMqttClientService _mqttClientService;
-    readonly ILogger _logger;
+    readonly ILogger<TrafficProfilerPageViewModel> _logger;
+    readonly SysMetricDetailCoordinator _detailCoordinator = new();
     readonly TrafficBucketAccumulator _accumulator = new(DefaultMaxTrackedTopics, LargePayloadThresholdBytes);
     readonly Dictionary<string, TrafficProfilerTopicViewModel> _topics = new(StringComparer.Ordinal);
 
@@ -39,10 +41,15 @@ public sealed class TrafficProfilerViewModel : BaseViewModel
     long _totalRetained;
     long _totalNonRetained;
 
-    public TrafficProfilerViewModel(IMqttClientService mqttClientService, ILogger logger)
+    public TrafficProfilerPageViewModel(
+        IMqttClientService mqttClientService,
+        ILogger<TrafficProfilerPageViewModel> logger)
     {
         _mqttClientService = mqttClientService ?? throw new ArgumentNullException(nameof(mqttClientService));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+
+        _detailCoordinator.ActiveDetailChanged += (_, _) => this.RaisePropertyChanged(nameof(ActiveDetail));
+        _detailCoordinator.DetachDetailWindowRequested += detail => DetachDetailWindowRequested?.Invoke(detail);
 
         MessagesRateCard = new SysMetricCardViewModel(
             "Inbound Rate",
@@ -101,6 +108,8 @@ public sealed class TrafficProfilerViewModel : BaseViewModel
 
     public event EventHandler? TickCompleted;
 
+    public event Action<SysMetricDetailViewModel>? DetachDetailWindowRequested;
+
     public event Action<string>? NavigateToTopicExplorerRequested;
 
     public event Action<string>? NavigateToInflightRequested;
@@ -114,6 +123,10 @@ public sealed class TrafficProfilerViewModel : BaseViewModel
     public SysMetricCardViewModel UniqueTopicsCard { get; }
 
     public SysMetricCardViewModel PayloadSizeCard { get; }
+
+    public SysMetricDetailViewModel? ActiveDetail => _detailCoordinator.ActiveDetail;
+
+    public IReadOnlyList<SysMetricDetailViewModel> DetachedDetails => _detailCoordinator.DetachedDetails;
 
     public ObservableCollection<TrafficProfilerTopicViewModel> TopTopics { get; } = [];
 
@@ -313,6 +326,20 @@ public sealed class TrafficProfilerViewModel : BaseViewModel
         private set => this.RaiseAndSetIfChanged(ref field, value);
     } = [];
 
+    public void OpenCardDetail(SysMetricCardViewModel card) => _detailCoordinator.OpenCardDetail(card);
+
+    public void OpenTrafficTopicDetail(TrafficProfilerTopicViewModel topic) =>
+        _detailCoordinator.OpenTrafficTopicDetail(
+            topic,
+            t => NavigateToTopicExplorerRequested?.Invoke(t),
+            t => NavigateToInflightRequested?.Invoke(t));
+
+    public void DetachDetail(SysMetricDetailViewModel detail) => _detailCoordinator.DetachDetail(detail);
+
+    public void RemoveDetachedDetail(SysMetricDetailViewModel detail) => _detailCoordinator.RemoveDetachedDetail(detail);
+
+    public void CloseDetail() => _detailCoordinator.CloseDetail();
+
     public void InspectTopicInExplorer(TrafficProfilerTopicViewModel? topic)
     {
         if (topic is not null && !string.IsNullOrWhiteSpace(topic.Topic))
@@ -363,7 +390,9 @@ public sealed class TrafficProfilerViewModel : BaseViewModel
         EvictedTopicsCount = 0;
         _tickNumber = 0;
         PayloadDistributionSummary = "Min — · P95 — · Max —";
+        _detailCoordinator.CloseDetail();
         UpdateDistributionBars();
+        _detailCoordinator.RefreshOpenDetails();
         TickCompleted?.Invoke(this, EventArgs.Empty);
     }
 
@@ -482,6 +511,7 @@ public sealed class TrafficProfilerViewModel : BaseViewModel
 
         UpdateDistributionBars();
         RebuildLeaderboard();
+        _detailCoordinator.RefreshOpenDetails();
         TickCompleted?.Invoke(this, EventArgs.Empty);
     }
 

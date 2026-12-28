@@ -23,12 +23,14 @@ using mqttMultimeter.Pages.Scripts;
 using mqttMultimeter.Pages.Settings;
 using mqttMultimeter.Pages.Subscriptions;
 using mqttMultimeter.Pages.TopicExplorer;
+using mqttMultimeter.Pages.TrafficProfiler;
 using mqttMultimeter.Services.Data;
 using mqttMultimeter.Services.Mqtt;
 using mqttMultimeter.Services.Mqtt.Auth;
 using mqttMultimeter.Services.Mqtt.Tls;
 using mqttMultimeter.Services.Scripting;
 using mqttMultimeter.Services.Secrets;
+using mqttMultimeter.Services.Sidebar;
 using mqttMultimeter.Services.State;
 using mqttMultimeter.Services.Theme;
 using mqttMultimeter.Services.Updates;
@@ -178,6 +180,7 @@ public sealed class App : Application
             .AddSingleton<JsonSerializerService>()
             .AddSingleton<IStateService, StateService>()
             .AddSingleton<ISecretStore, OsSecretStore>()
+            .AddSingleton<SidebarService>()
             .AddSingleton<ThemeService>()
             .AddSingleton<ConnectionExportService>()
             .AddSingleton<InflightPageItemExportService>()
@@ -189,6 +192,7 @@ public sealed class App : Application
             .AddSingleton<PacketInspectorPageViewModel>()
             .AddSingleton<TopicExplorerPageViewModel>()
             .AddSingleton<BrokerDashboardPageViewModel>()
+            .AddSingleton<TrafficProfilerPageViewModel>()
             .AddSingleton<InflightPageViewModel>()
             .AddSingleton<LogPageViewModel>()
             .AddSingleton<SettingsPageViewModel>()

@@ -121,7 +121,7 @@
                     </DataGrid.Columns>
                 </DataGrid>
 
-                <controls:EmptyStateCard IconData="{StaticResource arrow_swap_regular}"
+                <controls:EmptyStateCard IconData="{StaticResource box_search_regular}"
                                          Title="No packets captured"
                                          Description="Enable packet recording in the toolbar above (before or after connecting) to inspect CONNECT, AUTH, and all other raw MQTT packets."
                                          IsVisible="{CompiledBinding !HasPackets, Mode=OneWay}" />

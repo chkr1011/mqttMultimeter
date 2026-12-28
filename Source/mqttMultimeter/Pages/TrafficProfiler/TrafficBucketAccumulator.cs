@@ -1,8 +1,9 @@
 using mqttMultimeter.Controls.Charts;
+using mqttMultimeter.Pages.BrokerDashboard;
 using MQTTnet;
 using MQTTnet.Protocol;
 
-namespace mqttMultimeter.Pages.BrokerDashboard;
+namespace mqttMultimeter.Pages.TrafficProfiler;
 
 internal readonly record struct TrafficBucketSnapshot(
     long Messages,

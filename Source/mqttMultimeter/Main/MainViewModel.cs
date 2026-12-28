@@ -1,4 +1,3 @@
-using System.Reactive.Linq;
 using Avalonia.Threading;
 using mqttMultimeter.Common;
 using mqttMultimeter.Controls;
@@ -13,7 +12,9 @@ using mqttMultimeter.Pages.Scripts;
 using mqttMultimeter.Pages.Settings;
 using mqttMultimeter.Pages.Subscriptions;
 using mqttMultimeter.Pages.TopicExplorer;
+using mqttMultimeter.Pages.TrafficProfiler;
 using mqttMultimeter.Services.Mqtt;
+using mqttMultimeter.Services.Sidebar;
 using mqttMultimeter.Services.Theme;
 using mqttMultimeter.Services.Updates;
 using MQTTnet;
@@ -26,6 +27,7 @@ namespace mqttMultimeter.Main;
 public sealed class MainViewModel : BaseViewModel
 {
     readonly IMqttClientService _mqttClientService;
+    readonly SidebarService _sidebarService;
     readonly ThemeService _themeService;
     readonly AppUpdateService _appUpdateService;
     readonly OverlayQueueController _overlayQueue = new();
@@ -41,15 +43,18 @@ public sealed class MainViewModel : BaseViewModel
         InflightPageViewModel inflightPage,
         TopicExplorerPageViewModel topicExplorerPage,
         BrokerDashboardPageViewModel brokerDashboardPage,
+        TrafficProfilerPageViewModel trafficProfilerPage,
         PacketInspectorPageViewModel packetInspectorPage,
         InfoPageViewModel infoPage,
         LogPageViewModel logPage,
         SettingsPageViewModel settingsPage,
         IMqttClientService mqttClientService,
+        SidebarService sidebarService,
         ThemeService themeService,
         AppUpdateService appUpdateService)
     {
         _mqttClientService = mqttClientService ?? throw new ArgumentNullException(nameof(mqttClientService));
+        _sidebarService = sidebarService ?? throw new ArgumentNullException(nameof(sidebarService));
         _themeService = themeService ?? throw new ArgumentNullException(nameof(themeService));
         _appUpdateService = appUpdateService ?? throw new ArgumentNullException(nameof(appUpdateService));
 
@@ -60,37 +65,94 @@ public sealed class MainViewModel : BaseViewModel
         InflightPage = AttachEvents(inflightPage);
         TopicExplorerPage = AttachEvents(topicExplorerPage);
         BrokerDashboardPage = AttachEvents(brokerDashboardPage);
+        TrafficProfilerPage = AttachEvents(trafficProfilerPage);
         PacketInspectorPage = AttachEvents(packetInspectorPage);
         InfoPage = AttachEvents(infoPage);
         LogPage = AttachEvents(logPage);
         SettingsPage = AttachEvents(settingsPage);
 
+        SelectedPage = ConnectionPage;
+
         InflightPage.RepeatMessageRequested += item => PublishPage.RepeatMessage(item);
         topicExplorerPage.RepeatMessageRequested += item => PublishPage.RepeatMessage(item);
         topicExplorerPage.QuickPublishRequested += (topic, payload) => PublishPage.QuickPublish(topic, payload);
-        BrokerDashboardPage.NavigateToTopicExplorerRequested += topic => TopicExplorerPage.NavigateToTopic(topic);
-        BrokerDashboardPage.NavigateToInflightRequested += topic => InflightPage.NavigateToTopic(topic);
+        TrafficProfilerPage.NavigateToTopicExplorerRequested += topic => TopicExplorerPage.NavigateToTopic(topic);
+        TrafficProfilerPage.NavigateToInflightRequested += topic => InflightPage.NavigateToTopic(topic);
 
         // Update counters at the same frequency as the message batch buffer.
         // The observable is created on connect and disposed on disconnect.
         _mqttClientService.MessageStreamConnected += OnCounterStreamConnected;
         _mqttClientService.MessageStreamDisconnected += OnCounterStreamDisconnected;
 
+        _sidebarService.ExpandedChanged += OnSidebarExpandedChanged;
         _themeService.ThemeChanged += OnThemeChanged;
         _appUpdateService.UpdateCheckCompleted += OnUpdateCheckCompleted;
         _overlayQueue.CurrentContentChanged += (_, _) => OverlayContent = _overlayQueue.CurrentContent;
         InfoPage.ShowUpdateDialogRequested += OnShowUpdateDialogRequested;
         SettingsPage.ShowUpdateDialogRequested += OnShowUpdateDialogRequested;
 
+        SelectPageCommand = ReactiveCommand.Create<BasePageViewModel>(SelectPage);
+        ToggleSidebarCommand = ReactiveCommand.Create(_sidebarService.ToggleExpanded);
         ToggleConnectionCommand = ReactiveCommand.CreateFromTask(ToggleConnectionAsync);
         ToggleThemeCommand = ReactiveCommand.Create(_themeService.ToggleTheme);
     }
 
     public event EventHandler? ActivatePageRequested;
 
+    public ReactiveCommand<BasePageViewModel, RxVoid> SelectPageCommand { get; }
+
+    public ReactiveCommand<RxVoid, RxVoid> ToggleSidebarCommand { get; }
+
     public ReactiveCommand<RxVoid, RxVoid> ToggleConnectionCommand { get; }
 
     public ReactiveCommand<RxVoid, RxVoid> ToggleThemeCommand { get; }
+
+    public bool IsSidebarExpanded
+    {
+        get => _sidebarService.IsExpanded;
+        set => _sidebarService.SetExpanded(value);
+    }
+
+    public BasePageViewModel SelectedPage
+    {
+        get;
+        set
+        {
+            ArgumentNullException.ThrowIfNull(value);
+
+            if (ReferenceEquals(field, value))
+            {
+                return;
+            }
+
+            this.RaiseAndSetIfChanged(ref field, value);
+            NotifySelectedPageFlagsChanged();
+        }
+    }
+
+    public bool IsConnectionPageSelected => ReferenceEquals(SelectedPage, ConnectionPage);
+
+    public bool IsPublishPageSelected => ReferenceEquals(SelectedPage, PublishPage);
+
+    public bool IsSubscriptionsPageSelected => ReferenceEquals(SelectedPage, SubscriptionsPage);
+
+    public bool IsInflightPageSelected => ReferenceEquals(SelectedPage, InflightPage);
+
+    public bool IsTopicExplorerPageSelected => ReferenceEquals(SelectedPage, TopicExplorerPage);
+
+    public bool IsBrokerDashboardPageSelected => ReferenceEquals(SelectedPage, BrokerDashboardPage);
+
+    public bool IsTrafficProfilerPageSelected => ReferenceEquals(SelectedPage, TrafficProfilerPage);
+
+    public bool IsPacketInspectorPageSelected => ReferenceEquals(SelectedPage, PacketInspectorPage);
+
+    public bool IsScriptsPageSelected => ReferenceEquals(SelectedPage, ScriptsPage);
+
+    public bool IsLogPageSelected => ReferenceEquals(SelectedPage, LogPage);
+
+    public bool IsSettingsPageSelected => ReferenceEquals(SelectedPage, SettingsPage);
+
+    public bool IsInfoPageSelected => ReferenceEquals(SelectedPage, InfoPage);
 
     public bool IsDarkTheme => _themeService.IsDarkTheme;
 
@@ -160,10 +222,43 @@ public sealed class MainViewModel : BaseViewModel
 
     public BrokerDashboardPageViewModel BrokerDashboardPage { get; }
 
+    public TrafficProfilerPageViewModel TrafficProfilerPage { get; }
+
+    public void SelectPage(BasePageViewModel page)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+        SelectedPage = page;
+    }
+
     TPage AttachEvents<TPage>(TPage page) where TPage : BasePageViewModel
     {
-        page.ActivationRequested += (_, __) => ActivatePageRequested?.Invoke(page, EventArgs.Empty);
+        page.ActivationRequested += (_, __) =>
+        {
+            SelectedPage = page;
+            ActivatePageRequested?.Invoke(page, EventArgs.Empty);
+        };
         return page;
+    }
+
+    void NotifySelectedPageFlagsChanged()
+    {
+        this.RaisePropertyChanged(nameof(IsConnectionPageSelected));
+        this.RaisePropertyChanged(nameof(IsPublishPageSelected));
+        this.RaisePropertyChanged(nameof(IsSubscriptionsPageSelected));
+        this.RaisePropertyChanged(nameof(IsInflightPageSelected));
+        this.RaisePropertyChanged(nameof(IsTopicExplorerPageSelected));
+        this.RaisePropertyChanged(nameof(IsBrokerDashboardPageSelected));
+        this.RaisePropertyChanged(nameof(IsTrafficProfilerPageSelected));
+        this.RaisePropertyChanged(nameof(IsPacketInspectorPageSelected));
+        this.RaisePropertyChanged(nameof(IsScriptsPageSelected));
+        this.RaisePropertyChanged(nameof(IsLogPageSelected));
+        this.RaisePropertyChanged(nameof(IsSettingsPageSelected));
+        this.RaisePropertyChanged(nameof(IsInfoPageSelected));
+    }
+
+    void OnSidebarExpandedChanged(object? sender, EventArgs e)
+    {
+        this.RaisePropertyChanged(nameof(IsSidebarExpanded));
     }
 
     void OnCounterStreamConnected(StreamConnectedEventArgs<MqttApplicationMessageReceivedEventArgs> args)

@@ -1,0 +1,438 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:dashboard="clr-namespace:mqttMultimeter.Pages.BrokerDashboard"
+             xmlns:profiler="clr-namespace:mqttMultimeter.Pages.TrafficProfiler"
+             xmlns:charts="clr-namespace:mqttMultimeter.Controls.Charts"
+             xmlns:controls="clr-namespace:mqttMultimeter.Controls"
+             Design.Width="1050"
+             Design.Height="720"
+             x:Class="mqttMultimeter.Pages.TrafficProfiler.TrafficProfilerPageView"
+             x:DataType="profiler:TrafficProfilerPageViewModel">
+
+    <controls:Overlay IsOverlayVisible="{CompiledBinding ActiveDetail, Converter={x:Static ObjectConverters.IsNotNull}, Mode=OneWay}"
+                      OverlayContent="{CompiledBinding ActiveDetail, Mode=OneWay}">
+
+        <Grid RowDefinitions="Auto,*">
+
+            <!-- Toolbar -->
+            <Border Grid.Row="0"
+                    Classes="tool_bar_container">
+                <StackPanel Classes="tool_bar">
+
+                    <ToggleButton Classes="tool_bar_button"
+                                  Command="{CompiledBinding TogglePauseCommand, Mode=OneTime}"
+                                  IsChecked="{CompiledBinding !IsPaused, Mode=OneWay}"
+                                  ToolTip.Tip="{CompiledBinding PauseTooltip, Mode=OneWay}">
+                        <PathIcon Data="{StaticResource record_regular}" />
+                    </ToggleButton>
+
+                    <Button Classes="tool_bar_button"
+                            Command="{CompiledBinding ResetCommand, Mode=OneTime}"
+                            ToolTip.Tip="Reset live traffic profiler statistics">
+                        <PathIcon Data="{StaticResource delete_regular}" />
+                    </Button>
+
+                    <Separator Classes="tool_bar_separator" />
+
+                    <CheckBox Margin="6,0"
+                              VerticalAlignment="Center"
+                              FontSize="12"
+                              IsChecked="{CompiledBinding IncludeSysTopics, Mode=TwoWay}"
+                              Content="Include $SYS/#"
+                              ToolTip.Tip="Include $SYS/# messages in client-side traffic profiling" />
+                </StackPanel>
+            </Border>
+
+            <Grid Grid.Row="1"
+                  RowDefinitions="Auto,Auto,Auto,Auto,*"
+                  Margin="12,10,12,12">
+
+                <!-- Summary & anomaly badges -->
+                <WrapPanel Grid.Row="0"
+                           Orientation="Horizontal"
+                           Margin="0,0,0,8">
+                    <controls:KeyValueBadge Label="Inbound:"
+                                            Value="{CompiledBinding TotalInboundMessages, StringFormat={}{0:N0}, Mode=OneWay}"
+                                            ToolTip.Tip="Total inbound messages received by this client" />
+
+                    <controls:KeyValueBadge Label="Outbound:"
+                                            Value="{CompiledBinding TotalOutboundMessages, StringFormat={}{0:N0}, Mode=OneWay}"
+                                            ToolTip.Tip="Total outbound messages published by this client" />
+
+                    <controls:KeyValueBadge Label="Payload Total:"
+                                            Value="{CompiledBinding TotalBytesFormatted, Mode=OneWay}" />
+
+                    <controls:KeyValueBadge Label="Sizes:"
+                                            Value="{CompiledBinding PayloadDistributionSummary, Mode=OneWay}" />
+
+                    <Border Classes="badge badge_warning"
+                            Margin="0,0,8,4"
+                            IsVisible="{CompiledBinding IsRateSpikeActive, Mode=OneWay}"
+                            ToolTip.Tip="{CompiledBinding LastRateSpikeSummary, Mode=OneWay}">
+                        <StackPanel Orientation="Horizontal"
+                                    Spacing="4">
+                            <PathIcon Data="{StaticResource warning_regular}"
+                                      Width="12"
+                                      Height="12"
+                                      VerticalAlignment="Center" />
+                            <TextBlock Text="Rate spike!"
+                                       FontWeight="SemiBold"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Classes="badge"
+                            Margin="0,0,8,4"
+                            Background="{DynamicResource StatusWarningBackgroundBrush}"
+                            IsVisible="{CompiledBinding HasAnomalies, Mode=OneWay}"
+                            ToolTip.Tip="Traffic anomalies detected (rate spikes, DUP retransmissions, payloads over 64 KB, or malformed topic names)">
+                        <StackPanel Orientation="Horizontal"
+                                    Spacing="4">
+                            <PathIcon Data="{StaticResource warning_regular}"
+                                      Width="12"
+                                      Height="12"
+                                      Foreground="{DynamicResource StatusWarningForegroundBrush}"
+                                      VerticalAlignment="Center" />
+                            <TextBlock Text="Anomalies detected"
+                                       Foreground="{DynamicResource StatusWarningForegroundBrush}"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+
+                    <controls:KeyValueBadge Label="Rate spikes:"
+                                            Value="{CompiledBinding RateSpikeCount, StringFormat={}{0:N0}, Mode=OneWay}"
+                                            ValueForeground="{DynamicResource AppWarningForegroundBrush}"
+                                            IsVisible="{CompiledBinding HasRateSpikes, Mode=OneWay}"
+                                            ToolTip.Tip="{CompiledBinding LastRateSpikeSummary, Mode=OneWay}" />
+
+                    <controls:KeyValueBadge Label="DUP:"
+                                            Value="{CompiledBinding DupFlagCount, StringFormat={}{0:N0}, Mode=OneWay}"
+                                            ValueForeground="{DynamicResource AppWarningForegroundBrush}"
+                                            IsVisible="{CompiledBinding HasDupFlags, Mode=OneWay}"
+                                            ToolTip.Tip="Messages received with MQTT DUP (retransmission) flag set" />
+
+                    <controls:KeyValueBadge Label="Large (&gt;64KB):"
+                                            Value="{CompiledBinding LargePayloadCount, StringFormat={}{0:N0}, Mode=OneWay}"
+                                            ToolTip.Tip="Payloads exceeding 64 KB" />
+
+                    <controls:KeyValueBadge Label="Topic smells:"
+                                            Value="{CompiledBinding TopicSmellCount, StringFormat={}{0:N0}, Mode=OneWay}"
+                                            ToolTip.Tip="Topics with leading/trailing spaces or empty segments (//)" />
+                </WrapPanel>
+
+                <!-- Bounded memory topic cap warning banner -->
+                <Border Grid.Row="1"
+                        IsVisible="{CompiledBinding IsTopicLimitReached, Mode=OneWay}"
+                        Margin="0,0,0,8"
+                        Padding="8,6"
+                        CornerRadius="5"
+                        Background="{DynamicResource StatusWarningBackgroundBrush}">
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                        <PathIcon Grid.Column="0"
+                                  Data="{StaticResource warning_regular}"
+                                  Width="14"
+                                  Height="14"
+                                  Margin="0,0,8,0"
+                                  Foreground="{DynamicResource StatusWarningForegroundBrush}"
+                                  VerticalAlignment="Center" />
+
+                        <TextBlock Grid.Column="1"
+                                   Text="{CompiledBinding TopicLimitWarningText, Mode=OneWay}"
+                                   FontSize="11.5"
+                                   TextWrapping="Wrap"
+                                   Foreground="{DynamicResource StatusWarningForegroundBrush}"
+                                   VerticalAlignment="Center" />
+
+                        <Button Grid.Column="2"
+                                Classes="subtle_link"
+                                Foreground="{DynamicResource StatusWarningForegroundBrush}"
+                                Content="+2,000"
+                                Margin="8,0,0,0"
+                                IsVisible="{CompiledBinding CanIncreaseTopicLimit, Mode=OneWay}"
+                                ToolTip.Tip="Increase maximum tracked topics limit by 2,000"
+                                Command="{CompiledBinding IncreaseTopicLimitCommand, Mode=OneTime}" />
+                    </Grid>
+                </Border>
+
+                <!-- Top resizable pane: 5 KPI cards + Direction/QoS/Retain distribution bars -->
+                <ScrollViewer Grid.Row="2"
+                              MinHeight="110"
+                              VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="2">
+                        <UniformGrid Columns="5"
+                                     Margin="0,0,-10,0">
+                            <dashboard:SysMetricCardView DataContext="{CompiledBinding MessagesRateCard, Mode=OneWay}"
+                                                         CardPressed="OnKpiCardPressed" />
+                            <dashboard:SysMetricCardView DataContext="{CompiledBinding OutboundMessagesRateCard, Mode=OneWay}"
+                                                         CardPressed="OnKpiCardPressed" />
+                            <dashboard:SysMetricCardView DataContext="{CompiledBinding BandwidthRateCard, Mode=OneWay}"
+                                                         CardPressed="OnKpiCardPressed" />
+                            <dashboard:SysMetricCardView DataContext="{CompiledBinding UniqueTopicsCard, Mode=OneWay}"
+                                                         CardPressed="OnKpiCardPressed" />
+                            <dashboard:SysMetricCardView DataContext="{CompiledBinding PayloadSizeCard, Mode=OneWay}"
+                                                         CardPressed="OnKpiCardPressed" />
+                        </UniformGrid>
+
+                        <!-- Direction, QoS & Retain distribution bars -->
+                        <Grid ColumnDefinitions="*,10,*,10,*"
+                              Margin="0,0,0,6">
+                            <Border Grid.Column="0"
+                                    Classes="section_card">
+                                <StackPanel Spacing="6">
+                                    <TextBlock Classes="kpi_title"
+                                               Text="Traffic Direction" />
+                                    <charts:SegmentedBarControl Segments="{CompiledBinding DirectionDistributionSegments, Mode=OneWay}" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Grid.Column="2"
+                                    Classes="section_card">
+                                <StackPanel Spacing="6">
+                                    <TextBlock Classes="kpi_title"
+                                               Text="QoS Breakdown" />
+                                    <charts:SegmentedBarControl Segments="{CompiledBinding QosDistributionSegments, Mode=OneWay}" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Grid.Column="4"
+                                    Classes="section_card">
+                                <StackPanel Spacing="6">
+                                    <TextBlock Classes="kpi_title"
+                                               Text="Retained vs. Live" />
+                                    <charts:SegmentedBarControl Segments="{CompiledBinding RetainDistributionSegments, Mode=OneWay}" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- Horizontal splitter between charts and leaderboard -->
+                <GridSplitter Grid.Row="3"
+                              Classes="grid_splitter_vertical"
+                              Margin="0,4" />
+
+                <!-- Top Topics Leaderboard -->
+                <Grid Grid.Row="4"
+                      RowDefinitions="Auto,*"
+                      MinHeight="120"
+                      Margin="0,2,0,0">
+                    <Grid Grid.Row="0"
+                          ColumnDefinitions="*,Auto"
+                          Margin="0,0,0,6">
+                        <TextBlock Grid.Column="0"
+                                   FontWeight="SemiBold"
+                                   VerticalAlignment="Center"
+                                   Text="Top Topics Leaderboard" />
+
+                        <TextBlock Grid.Column="1"
+                                   Classes="kpi_sub"
+                                   VerticalAlignment="Center"
+                                   Text="Double-click a topic to inspect in Topic Explorer · Use row actions for Inflight or click sparkline for rate chart" />
+                    </Grid>
+
+                    <DataGrid Grid.Row="1"
+                              Background="{DynamicResource AppSurfaceBrush}"
+                              ItemsSource="{CompiledBinding TopTopics, Mode=OneWay}"
+                              SelectedItem="{CompiledBinding SelectedTopic, Mode=TwoWay}"
+                              CanUserReorderColumns="True"
+                              DoubleTapped="OnTrafficTopicDoubleTapped">
+                        <DataGrid.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem Header="Inspect in Topic Explorer"
+                                          IsEnabled="{CompiledBinding SelectedTopic, Converter={x:Static ObjectConverters.IsNotNull}, Mode=OneWay}"
+                                          Click="OnContextInspectInTopicExplorerClick">
+                                    <MenuItem.Icon>
+                                        <PathIcon Data="{StaticResource text_bullet_list_tree_regular}"
+                                                  Width="14"
+                                                  Height="14" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
+
+                                <MenuItem Header="Filter in Inflight"
+                                          IsEnabled="{CompiledBinding SelectedTopic, Converter={x:Static ObjectConverters.IsNotNull}, Mode=OneWay}"
+                                          Click="OnContextInspectInInflightClick">
+                                    <MenuItem.Icon>
+                                        <PathIcon Data="{StaticResource mail_inbox_regular}"
+                                                  Width="14"
+                                                  Height="14" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
+
+                                <MenuItem Header="Open Rate Chart"
+                                          IsEnabled="{CompiledBinding SelectedTopic, Converter={x:Static ObjectConverters.IsNotNull}, Mode=OneWay}"
+                                          Click="OnContextOpenRateChartClick">
+                                    <MenuItem.Icon>
+                                        <PathIcon Data="{StaticResource pulse_regular}"
+                                                  Width="14"
+                                                  Height="14" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
+
+                                <Separator />
+
+                                <MenuItem Header="Copy Topic"
+                                          IsEnabled="{CompiledBinding SelectedTopic, Converter={x:Static ObjectConverters.IsNotNull}, Mode=OneWay}"
+                                          Click="OnContextCopyTopicClick">
+                                    <MenuItem.Icon>
+                                        <PathIcon Data="{StaticResource copy_regular}"
+                                                  Width="14"
+                                                  Height="14" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
+                            </ContextMenu>
+                        </DataGrid.ContextMenu>
+
+                        <DataGrid.Columns>
+                            <DataGridTemplateColumn Header="Topic"
+                                                    Width="2*">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate x:DataType="profiler:TrafficProfilerTopicViewModel">
+                                        <Grid ColumnDefinitions="*,Auto,Auto"
+                                              Margin="6,0"
+                                              VerticalAlignment="Center">
+                                            <TextBlock Grid.Column="0"
+                                                       VerticalAlignment="Center"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       Classes="code_text"
+                                                       ToolTip.Tip="{CompiledBinding Topic, Mode=OneWay}"
+                                                       Text="{CompiledBinding Topic, Mode=OneWay}" />
+
+                                            <Border Grid.Column="1"
+                                                    Margin="6,0,0,0"
+                                                    Classes="badge_compact badge_warning"
+                                                    IsVisible="{CompiledBinding IsRateSpiking, Mode=OneWay}"
+                                                    ToolTip.Tip="{CompiledBinding RateSpikeTooltip, Mode=OneWay}">
+                                                <TextBlock Text="SPIKE" />
+                                            </Border>
+
+                                            <Border Grid.Column="2"
+                                                    Margin="4,0,0,0"
+                                                    Classes="badge_compact badge_error"
+                                                    IsVisible="{CompiledBinding HasTopicSmell, Mode=OneWay}"
+                                                    ToolTip.Tip="Malformed topic name (leading/trailing whitespace or empty segment)">
+                                                <TextBlock Text="SMELL" />
+                                            </Border>
+                                        </Grid>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTemplateColumn Header="Rate"
+                                                    Width="Auto"
+                                                    MinWidth="82">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate x:DataType="profiler:TrafficProfilerTopicViewModel">
+                                        <TextBlock Margin="8,0"
+                                                   HorizontalAlignment="Right"
+                                                   VerticalAlignment="Center"
+                                                   Classes="code_text"
+                                                   Classes.rate_spike="{CompiledBinding IsRateSpiking, Mode=OneWay}"
+                                                   ToolTip.Tip="{CompiledBinding RateSpikeTooltip, Mode=OneWay}"
+                                                   Text="{CompiledBinding MessagesPerSecondFormatted, Mode=OneWay}" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTemplateColumn Header="Activity"
+                                                    Width="120">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate x:DataType="profiler:TrafficProfilerTopicViewModel">
+                                        <charts:SparklineControl Margin="6,2"
+                                                                 Width="104"
+                                                                 Height="22"
+                                                                 Cursor="Hand"
+                                                                 Points="{CompiledBinding Points, Mode=OneWay}"
+                                                                 Mode="Area"
+                                                                 AccentIndex="2"
+                                                                 StrokeThickness="1.5"
+                                                                 ShowLastPointMarker="True"
+                                                                 Unit="msg/s"
+                                                                 PointerPressed="OnTrafficSparklinePointerPressed" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTemplateColumn Header="Messages"
+                                                    Width="Auto"
+                                                    MinWidth="88">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate x:DataType="profiler:TrafficProfilerTopicViewModel">
+                                        <TextBlock Margin="8,0"
+                                                   HorizontalAlignment="Right"
+                                                   VerticalAlignment="Center"
+                                                   Classes="code_text"
+                                                   Text="{CompiledBinding MessageCount, Mode=OneWay}" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTemplateColumn Header="Total Bytes"
+                                                    Width="Auto"
+                                                    MinWidth="96">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate x:DataType="profiler:TrafficProfilerTopicViewModel">
+                                        <TextBlock Margin="8,0"
+                                                   HorizontalAlignment="Right"
+                                                   VerticalAlignment="Center"
+                                                   Classes="code_text"
+                                                   Text="{CompiledBinding TotalBytesFormatted, Mode=OneWay}" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTemplateColumn Header="Avg Size"
+                                                    Width="Auto"
+                                                    MinWidth="86">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate x:DataType="profiler:TrafficProfilerTopicViewModel">
+                                        <TextBlock Margin="8,0"
+                                                   HorizontalAlignment="Right"
+                                                   VerticalAlignment="Center"
+                                                   Classes="code_text"
+                                                   Text="{CompiledBinding AveragePayloadFormatted, Mode=OneWay}" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTemplateColumn Header="Inspect"
+                                                    Width="96">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate x:DataType="profiler:TrafficProfilerTopicViewModel">
+                                        <StackPanel Orientation="Horizontal"
+                                                    HorizontalAlignment="Center"
+                                                    VerticalAlignment="Center"
+                                                    Spacing="2">
+                                            <Button Classes="pin_button"
+                                                    Click="OnInspectInTopicExplorerClick"
+                                                    ToolTip.Tip="Inspect topic in Topic Explorer">
+                                                <PathIcon Data="{StaticResource text_bullet_list_tree_regular}"
+                                                          Width="13"
+                                                          Height="13" />
+                                            </Button>
+
+                                            <Button Classes="pin_button"
+                                                    Click="OnInspectInInflightClick"
+                                                    ToolTip.Tip="Filter messages for this topic in Inflight">
+                                                <PathIcon Data="{StaticResource mail_inbox_regular}"
+                                                          Width="13"
+                                                          Height="13" />
+                                            </Button>
+
+                                            <Button Classes="pin_button"
+                                                    Click="OnOpenRateChartClick"
+                                                    ToolTip.Tip="Open interactive rate chart">
+                                                <PathIcon Data="{StaticResource pulse_regular}"
+                                                          Width="13"
+                                                          Height="13" />
+                                            </Button>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+            </Grid>
+        </Grid>
+    </controls:Overlay>
+</UserControl>

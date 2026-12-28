@@ -35,7 +35,7 @@
                                   Source="{CompiledBinding TreeSource, Mode=OneWay}"
                                   ShowColumnHeaders="False" />
 
-                    <controls:EmptyStateCard IconData="{StaticResource branch_regular}"
+                    <controls:EmptyStateCard IconData="{StaticResource text_bullet_list_tree_regular}"
                                              Title="No topics recorded yet"
                                              Description="1. Enable recording in the toolbar above&#x0a;2. Connect to an MQTT broker on the Connect page&#x0a;3. Subscribe to one or more topics on the Subscribe page"
                                              IsVisible="{CompiledBinding !HasNodes, Mode=OneWay}" />

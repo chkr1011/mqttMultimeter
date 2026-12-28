@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using mqttMultimeter.Pages.Settings;
 using mqttMultimeter.Services.Data;
+using mqttMultimeter.Services.Sidebar;
 using mqttMultimeter.Services.Theme;
 using mqttMultimeter.Services.Updates;
 using mqttMultimeter.Tests.TestInfrastructure;
@@ -18,6 +19,7 @@ public sealed class SettingsPageViewModelTests
         var state = new InMemoryStateService();
         var viewModel = new SettingsPageViewModel(
             new ThemeService(state),
+            new SidebarService(state),
             new AppUpdateService(new JsonSerializerService(), state));
 
         Assert.IsTrue(viewModel.IsAppearanceSelected);
@@ -36,6 +38,7 @@ public sealed class SettingsPageViewModelTests
         var themeService = new ThemeService(state);
         var viewModel = new SettingsPageViewModel(
             themeService,
+            new SidebarService(state),
             new AppUpdateService(new JsonSerializerService(), state));
 
         Assert.IsTrue(viewModel.IsDarkTheme);
@@ -46,6 +49,31 @@ public sealed class SettingsPageViewModelTests
         Assert.IsFalse(themeService.IsDarkTheme);
         Assert.IsFalse(viewModel.IsDarkTheme);
         Assert.IsTrue(viewModel.IsLightTheme);
+    }
+
+    [TestMethod]
+    public void SidebarLayoutSelection_SynchronizesWithSidebarService()
+    {
+        var state = new InMemoryStateService();
+        var sidebarService = new SidebarService(state);
+        var viewModel = new SettingsPageViewModel(
+            new ThemeService(state),
+            sidebarService,
+            new AppUpdateService(new JsonSerializerService(), state));
+
+        Assert.IsTrue(viewModel.IsSidebarCompact);
+        Assert.IsFalse(viewModel.IsSidebarExpanded);
+
+        viewModel.IsSidebarExpanded = true;
+
+        Assert.IsTrue(sidebarService.IsExpanded);
+        Assert.IsFalse(viewModel.IsSidebarCompact);
+        Assert.IsTrue(viewModel.IsSidebarExpanded);
+
+        sidebarService.SetExpanded(false);
+
+        Assert.IsTrue(viewModel.IsSidebarCompact);
+        Assert.IsFalse(viewModel.IsSidebarExpanded);
     }
 
     [TestMethod]
@@ -70,7 +98,7 @@ public sealed class SettingsPageViewModelTests
             "1.10.0.318",
             _ => Task.FromResult(json));
 
-        var viewModel = new SettingsPageViewModel(new ThemeService(state), updateService);
+        var viewModel = new SettingsPageViewModel(new ThemeService(state), new SidebarService(state), updateService);
         var dialogRequests = 0;
         viewModel.ShowUpdateDialogRequested += (_, _) => dialogRequests++;
 
@@ -100,7 +128,7 @@ public sealed class SettingsPageViewModelTests
             _ => Task.FromResult("[]"),
             isUpdateCheckExternallyDisabled: true);
 
-        var viewModel = new SettingsPageViewModel(new ThemeService(state), updateService);
+        var viewModel = new SettingsPageViewModel(new ThemeService(state), new SidebarService(state), updateService);
 
         Assert.IsFalse(viewModel.IsAutomaticUpdateCheckVisible);
         Assert.IsFalse(viewModel.CheckForUpdatesOnStartup);
