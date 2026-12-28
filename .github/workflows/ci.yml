@@ -251,6 +251,9 @@ jobs:
           ln -sf io.github.chkr1011.mqttMultimeter.png "${APPDIR}/.DirIcon"
           cp Source/flatpak/io.github.chkr1011.mqttMultimeter.metainfo.xml "${APPDIR}/usr/share/metainfo/"
 
+          find "${APPDIR}/usr/bin" -type f -name '*.dll' -exec chmod 644 {} +
+          chmod -R u+rwX,go+rX,go-w "${APPDIR}"
+
           curl -fsSL -o appimagetool.AppImage "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage"
           curl -fsSL -o "runtime-${{ matrix.appimage_arch }}" "https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-${{ matrix.appimage_arch }}"
           chmod +x appimagetool.AppImage
