@@ -8,6 +8,7 @@ using mqttMultimeter.Pages.Inflight;
 using mqttMultimeter.Pages.Info;
 using mqttMultimeter.Pages.Log;
 using mqttMultimeter.Pages.PacketInspector;
+using mqttMultimeter.Pages.PayloadCharts;
 using mqttMultimeter.Pages.Publish;
 using mqttMultimeter.Pages.Scripts;
 using mqttMultimeter.Pages.Settings;
@@ -40,6 +41,7 @@ sealed class ViewLocator : IDataTemplate
             InflightPageViewModel => new InflightPageView(),
             PacketInspectorPageViewModel => new PacketInspectorPageView(),
             TopicExplorerPageViewModel => new TopicExplorerPageView(),
+            PayloadChartsPageViewModel => new PayloadChartsPageView(),
             BrokerDashboardPageViewModel => new BrokerDashboardPageView(),
             TrafficProfilerPageViewModel => new TrafficProfilerPageView(),
             SysMetricDetailViewModel => new SysMetricDetailView(),
