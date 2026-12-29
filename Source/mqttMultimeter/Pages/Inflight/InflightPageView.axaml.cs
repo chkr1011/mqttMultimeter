@@ -7,7 +7,6 @@ using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using mqttMultimeter.Pages.Inflight.State;
-using mqttMultimeter.Services.Charting;
 
 namespace mqttMultimeter.Pages.Inflight;
 
@@ -202,11 +201,6 @@ public sealed partial class InflightPageView : UserControl
         if (e.Source is MenuItem { Tag: string prefix } && DataContext is InflightPageViewModel vm)
         {
             vm.ExcludeTopic(prefix);
-        }
-        else if (e.Source is MenuItem { Tag: DiscoveredPlottableField field } &&
-                 DataContext is InflightPageViewModel { SelectedItem: { } selected } inflightVm)
-        {
-            inflightVm.PlotMessage(selected, field);
         }
     }
 

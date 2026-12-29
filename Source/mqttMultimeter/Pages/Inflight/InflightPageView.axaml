@@ -4,7 +4,6 @@
              xmlns:inflightState="clr-namespace:mqttMultimeter.Pages.Inflight.State"
              xmlns:controls="clr-namespace:mqttMultimeter.Controls"
              xmlns:diff="clr-namespace:mqttMultimeter.Controls.PayloadDiff"
-             xmlns:charting="clr-namespace:mqttMultimeter.Services.Charting"
              Design.Width="1000"
              Design.Height="550"
              x:Class="mqttMultimeter.Pages.Inflight.InflightPageView"
@@ -221,8 +220,8 @@
                       Background="{DynamicResource AppSurfaceBrush}">
                     <DataGrid Background="Transparent"
                               x:Name="PART_Items"
-                              SelectedItem="{CompiledBinding SelectedItem, Mode=TwoWay}"
-                              ItemsSource="{CompiledBinding Items, Mode=OneTime}">
+                              ItemsSource="{CompiledBinding Items, Mode=OneWay}"
+                              SelectedItem="{CompiledBinding SelectedItem, Mode=TwoWay}">
                         <DataGrid.ContextMenu>
                             <ContextMenu>
                                 <MenuItem Header="{CompiledBinding SelectedItem.PinMenuHeader, FallbackValue='Pin Message', Mode=OneWay}"
@@ -280,33 +279,14 @@
 
                                 <Separator />
 
-                                <MenuItem Header="Plot Payload"
+                                <MenuItem Header="Plot Payload…"
                                           IsEnabled="{CompiledBinding SelectedItem, Converter={x:Static ObjectConverters.IsNotNull}, Mode=OneWay}"
                                           Click="OnContextPlotPayloadClick">
                                     <MenuItem.Icon>
-                                        <PathIcon Data="{StaticResource data_histogram_regular}"
+                                        <PathIcon Data="{StaticResource chart_line_regular}"
                                                   Width="14"
                                                   Height="14" />
                                     </MenuItem.Icon>
-                                </MenuItem>
-
-                                <MenuItem Header="Plot JSON Field"
-                                          IsVisible="{CompiledBinding SelectedItem.HasPlottableJsonFields, FallbackValue=False, Mode=OneWay}"
-                                          ItemsSource="{CompiledBinding SelectedItem.PlottableFields, Mode=OneWay}">
-                                    <MenuItem.Icon>
-                                        <PathIcon Data="{StaticResource data_histogram_regular}"
-                                                  Width="14"
-                                                  Height="14" />
-                                    </MenuItem.Icon>
-                                    <MenuItem.Styles>
-                                        <Style Selector="MenuItem"
-                                               x:DataType="charting:DiscoveredPlottableField">
-                                            <Setter Property="Header"
-                                                    Value="{CompiledBinding DisplayName, Mode=OneWay}" />
-                                            <Setter Property="Tag"
-                                                    Value="{CompiledBinding ., Mode=OneWay}" />
-                                        </Style>
-                                    </MenuItem.Styles>
                                 </MenuItem>
 
                                 <Separator />
@@ -560,9 +540,14 @@
                                              Description="Select a message on the left to inspect its payload, properties, correlation data, and user properties."
                                              IsVisible="{CompiledBinding ShowEmptyDetailState, Mode=OneWay}" />
 
-                    <Border IsVisible="{CompiledBinding ShowNormalDetailView, Mode=OneWay}">
-                        <inflight:InflightPageItemView DataContext="{CompiledBinding SelectedItem, Mode=OneWay}" />
-                    </Border>
+                    <ContentControl IsVisible="{CompiledBinding ShowNormalDetailView, Mode=OneWay}"
+                                    Content="{CompiledBinding SelectedItem, Mode=OneWay}">
+                        <ContentControl.ContentTemplate>
+                            <DataTemplate x:DataType="inflight:InflightPageItemViewModel">
+                                <inflight:InflightPageItemView />
+                            </DataTemplate>
+                        </ContentControl.ContentTemplate>
+                    </ContentControl>
 
                     <Border IsVisible="{CompiledBinding IsDiffViewOpen, Mode=OneWay}">
                         <diff:PayloadDiffView DataContext="{CompiledBinding PayloadDiff, Mode=OneTime}" />
