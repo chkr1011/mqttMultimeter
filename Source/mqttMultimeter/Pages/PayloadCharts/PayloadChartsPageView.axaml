@@ -320,7 +320,8 @@
                             <TextBox MinHeight="28"
                                      Height="28"
                                      FontSize="12"
-                                     PlaceholderText="JSON path (optional, e.g. temp or sensors.temp)"
+                                     PlaceholderText="JSONPath (Json.NET, e.g. $.sensors.temp)"
+                                     ToolTip.Tip="Optional Json.NET JSONPath expression, e.g. $.sensors.temp, $.items[0].value, $.devices[?(@.id=='a')].power, or $..temp"
                                      Text="{CompiledBinding NewSeriesJsonPath, Mode=TwoWay}"
                                      KeyDown="OnAddSeriesKeyDown" />
 

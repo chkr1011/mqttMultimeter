@@ -1,12 +1,20 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace mqttMultimeter.Services.Charting;
 
+public sealed record JsonPathPreviewResult(
+    bool IsMatched,
+    string DisplayText,
+    PlottableFieldKind? Kind = null,
+    double? NumericValue = null);
+
 /// <summary>
 /// Extracts numeric, boolean, and discrete state values from scalar or JSON MQTT payloads
-/// (supporting nested dot/bracket JSONPath expressions) and discovers plottable fields.
+/// using Json.NET JSONPath syntax (<see cref="JToken.SelectTokens(string)"/>) and discovers plottable fields.
 /// </summary>
 public static class PayloadValueExtractor
 {
@@ -32,7 +40,7 @@ public static class PayloadValueExtractor
             return false;
         }
 
-        var trimmedPath = NormalizePath(jsonPath);
+        var trimmedPath = jsonPath?.Trim();
         if (!string.IsNullOrEmpty(trimmedPath))
         {
             return TryExtractFromJsonPath(payload, trimmedPath, stateMapper, out value, out kind, out rawStateLabel);
@@ -54,7 +62,6 @@ public static class PayloadValueExtractor
             return false;
         }
 
-        // Strip matching quotes if payload is a bare JSON string like "21.5" or "ON".
         if (text.Length >= 2 && text[0] == '"' && text[^1] == '"')
         {
             text = text[1..^1].Trim();
@@ -76,7 +83,6 @@ public static class PayloadValueExtractor
             return true;
         }
 
-        // Allow mapping short non-JSON discrete scalar states (e.g. "idle", "heating") when a mapper is supplied.
         if (stateMapper is not null && IsPlausibleDiscreteStateToken(text))
         {
             kind = PlottableFieldKind.DiscreteState;
@@ -86,6 +92,75 @@ public static class PayloadValueExtractor
         }
 
         return false;
+    }
+
+    public static JsonPathPreviewResult EvaluateJsonPathPreview(byte[]? payload, string? jsonPath)
+    {
+        if (string.IsNullOrWhiteSpace(jsonPath))
+        {
+            return new JsonPathPreviewResult(false, "Enter a Json.NET path (e.g. $.sensors.temp or $.items[0].value)");
+        }
+
+        if (payload is null || payload.Length == 0)
+        {
+            return new JsonPathPreviewResult(false, "No payload available");
+        }
+
+        if (payload.Length > MaxPayloadBytesForExtraction)
+        {
+            return new JsonPathPreviewResult(false, "Payload exceeds preview limit");
+        }
+
+        string text;
+        try
+        {
+            text = Encoding.UTF8.GetString(payload).Trim();
+        }
+        catch
+        {
+            return new JsonPathPreviewResult(false, "Payload is not valid UTF-8");
+        }
+
+        if (text.Length == 0 || text[0] is not '{' and not '[')
+        {
+            return new JsonPathPreviewResult(false, "Payload is not a JSON object or array");
+        }
+
+        JToken root;
+        try
+        {
+            root = JToken.Parse(text);
+        }
+        catch (JsonReaderException ex)
+        {
+            return new JsonPathPreviewResult(false, $"Invalid JSON: {ex.Message}");
+        }
+
+        JToken? matched;
+        try
+        {
+            matched = root.SelectTokens(jsonPath.Trim()).FirstOrDefault();
+        }
+        catch (Newtonsoft.Json.JsonException ex)
+        {
+            return new JsonPathPreviewResult(false, $"Invalid path: {ex.Message}");
+        }
+
+        if (matched is null)
+        {
+            return new JsonPathPreviewResult(false, "No match in current payload");
+        }
+
+        var previewMapper = new DiscreteStateMapper();
+        if (TryConvertJToken(matched, previewMapper, out var num, out var kind, out var stateLabel))
+        {
+            var valText = kind == PlottableFieldKind.Number
+                ? num.ToString("0.####", CultureInfo.InvariantCulture)
+                : $"{stateLabel} ({num:0})";
+            return new JsonPathPreviewResult(true, $"Match: {valText} ({kind})", kind, num);
+        }
+
+        return new JsonPathPreviewResult(false, $"Matched {matched.Type}, expected number, boolean, or state string");
     }
 
     public static IReadOnlyList<DiscoveredPlottableField> DiscoverPlottableFields(byte[]? payload)
@@ -116,16 +191,15 @@ public static class PayloadValueExtractor
             {
                 using var doc = JsonDocument.Parse(text);
                 var fields = new List<DiscoveredPlottableField>();
-                WalkJsonElement(doc.RootElement, string.Empty, 0, fields);
+                WalkJsonElement(doc.RootElement, "$", 0, fields);
                 return fields;
             }
-            catch (JsonException)
+            catch (System.Text.Json.JsonException)
             {
                 return [];
             }
         }
 
-        // Scalar payload
         if (TryParseNumber(text, out var num))
         {
             return [new DiscoveredPlottableField(string.Empty, "(scalar value)", PlottableFieldKind.Number, text, num)];
@@ -149,7 +223,7 @@ public static class PayloadValueExtractor
 
     static bool TryExtractFromJsonPath(
         ReadOnlySpan<byte> payload,
-        string normalizedPath,
+        string jsonPath,
         DiscreteStateMapper? stateMapper,
         out double value,
         out PlottableFieldKind kind,
@@ -158,80 +232,41 @@ public static class PayloadValueExtractor
         value = 0;
         kind = PlottableFieldKind.Number;
         rawStateLabel = null;
+
+        string text;
+        try
+        {
+            text = Encoding.UTF8.GetString(payload).Trim();
+        }
+        catch
+        {
+            return false;
+        }
+
+        if (text.Length == 0 || text[0] is not '{' and not '[')
+        {
+            return false;
+        }
 
         try
         {
-            using var doc = JsonDocument.Parse(payload.ToArray());
-            if (!TryResolveElement(doc.RootElement, normalizedPath, out var element))
+            var root = JToken.Parse(text);
+            var token = root.SelectTokens(jsonPath).FirstOrDefault();
+            if (token is null)
             {
                 return false;
             }
 
-            return TryConvertJsonElement(element, stateMapper, out value, out kind, out rawStateLabel);
+            return TryConvertJToken(token, stateMapper, out value, out kind, out rawStateLabel);
         }
-        catch (JsonException)
+        catch (Newtonsoft.Json.JsonException)
         {
             return false;
         }
     }
 
-    static bool TryResolveElement(JsonElement root, string normalizedPath, out JsonElement element)
-    {
-        element = root;
-        var segments = ParsePathSegments(normalizedPath);
-        if (segments.Count == 0)
-        {
-            return false;
-        }
-
-        foreach (var seg in segments)
-        {
-            if (seg.ArrayIndex.HasValue)
-            {
-                if (element.ValueKind != JsonValueKind.Array ||
-                    seg.ArrayIndex.Value < 0 ||
-                    seg.ArrayIndex.Value >= element.GetArrayLength())
-                {
-                    return false;
-                }
-
-                element = element[seg.ArrayIndex.Value];
-            }
-            else
-            {
-                if (element.ValueKind != JsonValueKind.Object ||
-                    !TryGetPropertyCaseInsensitive(element, seg.PropertyName!, out element))
-                {
-                    return false;
-                }
-            }
-        }
-
-        return true;
-    }
-
-    static bool TryGetPropertyCaseInsensitive(JsonElement obj, string name, out JsonElement value)
-    {
-        if (obj.TryGetProperty(name, out value))
-        {
-            return true;
-        }
-
-        foreach (var prop in obj.EnumerateObject())
-        {
-            if (string.Equals(prop.Name, name, StringComparison.OrdinalIgnoreCase))
-            {
-                value = prop.Value;
-                return true;
-            }
-        }
-
-        value = default;
-        return false;
-    }
-
-    static bool TryConvertJsonElement(
-        JsonElement element,
+    static bool TryConvertJToken(
+        JToken token,
         DiscreteStateMapper? stateMapper,
         out double value,
         out PlottableFieldKind kind,
@@ -241,31 +276,28 @@ public static class PayloadValueExtractor
         kind = PlottableFieldKind.Number;
         rawStateLabel = null;
 
-        switch (element.ValueKind)
+        switch (token.Type)
         {
-            case JsonValueKind.Number:
-                if (element.TryGetDouble(out value) && !double.IsNaN(value) && !double.IsInfinity(value))
+            case JTokenType.Integer:
+            case JTokenType.Float:
+                value = token.Value<double>();
+                if (double.IsNaN(value) || double.IsInfinity(value))
                 {
-                    kind = PlottableFieldKind.Number;
-                    return true;
+                    return false;
                 }
 
-                return false;
-
-            case JsonValueKind.True:
-                kind = PlottableFieldKind.Boolean;
-                rawStateLabel = "true";
-                value = stateMapper is not null ? stateMapper.MapState("true") : 1.0;
+                kind = PlottableFieldKind.Number;
                 return true;
 
-            case JsonValueKind.False:
+            case JTokenType.Boolean:
+                var b = token.Value<bool>();
                 kind = PlottableFieldKind.Boolean;
-                rawStateLabel = "false";
-                value = stateMapper is not null ? stateMapper.MapState("false") : 0.0;
+                rawStateLabel = b ? "true" : "false";
+                value = stateMapper is not null ? stateMapper.MapState(rawStateLabel) : (b ? 1.0 : 0.0);
                 return true;
 
-            case JsonValueKind.String:
-                var s = element.GetString()?.Trim();
+            case JTokenType.String:
+                var s = token.Value<string>()?.Trim();
                 if (string.IsNullOrEmpty(s))
                 {
                     return false;
@@ -321,10 +353,7 @@ public static class PayloadValueExtractor
                         break;
                     }
 
-                    var childPath = string.IsNullOrEmpty(currentPath)
-                        ? FormatPropertySegment(prop.Name)
-                        : $"{currentPath}.{FormatPropertySegment(prop.Name)}";
-
+                    var childPath = AppendPropertyPath(currentPath, prop.Name);
                     WalkJsonElement(prop.Value, childPath, depth + 1, fields);
                 }
 
@@ -341,7 +370,7 @@ public static class PayloadValueExtractor
                 break;
 
             case JsonValueKind.Number:
-                if (!string.IsNullOrEmpty(currentPath) &&
+                if (currentPath != "$" &&
                     element.TryGetDouble(out var num) &&
                     !double.IsNaN(num) &&
                     !double.IsInfinity(num))
@@ -358,7 +387,7 @@ public static class PayloadValueExtractor
 
             case JsonValueKind.True:
             case JsonValueKind.False:
-                if (!string.IsNullOrEmpty(currentPath))
+                if (currentPath != "$")
                 {
                     var boolVal = element.ValueKind == JsonValueKind.True;
                     fields.Add(new DiscoveredPlottableField(
@@ -372,7 +401,7 @@ public static class PayloadValueExtractor
                 break;
 
             case JsonValueKind.String:
-                if (string.IsNullOrEmpty(currentPath))
+                if (currentPath == "$")
                 {
                     break;
                 }
@@ -406,88 +435,15 @@ public static class PayloadValueExtractor
         }
     }
 
-    static string FormatPropertySegment(string name) =>
-        name.Contains('.') || name.Contains('[') || name.Contains(' ')
-            ? $"['{name}']"
-            : name;
-
-    static string NormalizePath(string? jsonPath)
+    static string AppendPropertyPath(string parentPath, string name)
     {
-        if (string.IsNullOrWhiteSpace(jsonPath))
+        if (name.Contains('.') || name.Contains('[') || name.Contains(' ') || name.Contains('\''))
         {
-            return string.Empty;
+            var escaped = name.Replace("'", "\\'", StringComparison.Ordinal);
+            return $"{parentPath}['{escaped}']";
         }
 
-        var trimmed = jsonPath.Trim();
-        if (trimmed.StartsWith("$.", StringComparison.Ordinal))
-        {
-            trimmed = trimmed[2..];
-        }
-        else if (trimmed.StartsWith('$'))
-        {
-            trimmed = trimmed[1..];
-        }
-
-        return trimmed.Trim();
-    }
-
-    readonly record struct PathSegment(string? PropertyName, int? ArrayIndex);
-
-    static List<PathSegment> ParsePathSegments(string path)
-    {
-        var segments = new List<PathSegment>();
-        var i = 0;
-
-        while (i < path.Length)
-        {
-            if (path[i] == '.')
-            {
-                i++;
-                continue;
-            }
-
-            if (path[i] == '[')
-            {
-                var close = path.IndexOf(']', i + 1);
-                if (close < 0)
-                {
-                    return [];
-                }
-
-                var inside = path.Substring(i + 1, close - i - 1).Trim();
-                if ((inside.Length >= 2 && inside[0] == '\'' && inside[^1] == '\'') ||
-                    (inside.Length >= 2 && inside[0] == '"' && inside[^1] == '"'))
-                {
-                    segments.Add(new PathSegment(inside[1..^1], null));
-                }
-                else if (int.TryParse(inside, NumberStyles.Integer, CultureInfo.InvariantCulture, out var idx))
-                {
-                    segments.Add(new PathSegment(null, idx));
-                }
-                else
-                {
-                    return [];
-                }
-
-                i = close + 1;
-            }
-            else
-            {
-                var start = i;
-                while (i < path.Length && path[i] != '.' && path[i] != '[')
-                {
-                    i++;
-                }
-
-                var prop = path[start..i];
-                if (prop.Length > 0)
-                {
-                    segments.Add(new PathSegment(prop, null));
-                }
-            }
-        }
-
-        return segments;
+        return $"{parentPath}.{name}";
     }
 
     static bool TryParseNumber(string text, out double value)

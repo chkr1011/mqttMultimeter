@@ -37,6 +37,43 @@ public sealed class TopicExplorerItemViewModel : BaseViewModel
 
     public bool HasPlottableFieldChoices => PlottableFieldChoices.Count > 0;
 
+    public string CustomPlotJsonPath
+    {
+        get;
+        set
+        {
+            var next = value ?? string.Empty;
+            if (string.Equals(field, next, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            this.RaiseAndSetIfChanged(ref field, next);
+            this.RaisePropertyChanged(nameof(CanPlotCustomJsonPath));
+            UpdateCustomPlotPathPreview();
+        }
+    } = string.Empty;
+
+    public bool CustomPlotUseRightAxis
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    public bool CanPlotCustomJsonPath => !string.IsNullOrWhiteSpace(CustomPlotJsonPath);
+
+    public string CustomPlotPathPreviewText
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = "Enter a Json.NET path (e.g. $.sensors.temp or $.items[0].value)";
+
+    public bool IsCustomPlotPathMatched
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
     public string Topic { get; }
 
     public long CurrentPayloadLength
@@ -317,9 +354,36 @@ public sealed class TopicExplorerItemViewModel : BaseViewModel
             PlottableFieldChoices.Add(new PlottableFieldChoiceViewModel(discovered[i], isSelected: i == 0));
         }
 
+        UpdateCustomPlotPathPreview();
         this.RaisePropertyChanged(nameof(HasPlottableFieldChoices));
         return false;
     }
+
+    public bool PlotCustomJsonPath()
+    {
+        if (string.IsNullOrWhiteSpace(Topic) || string.IsNullOrWhiteSpace(CustomPlotJsonPath))
+        {
+            return false;
+        }
+
+        var path = CustomPlotJsonPath.Trim();
+        var preview = PayloadValueExtractor.EvaluateJsonPathPreview(GetCurrentSamplePayloadBytes(), path);
+        var axis = CustomPlotUseRightAxis ? ChartYAxis.Right : ChartYAxis.Left;
+
+        PlotFields([(path, preview.Kind, axis)]);
+        return true;
+    }
+
+    void UpdateCustomPlotPathPreview()
+    {
+        var result = PayloadValueExtractor.EvaluateJsonPathPreview(GetCurrentSamplePayloadBytes(), CustomPlotJsonPath);
+        IsCustomPlotPathMatched = result.IsMatched;
+        CustomPlotPathPreviewText = result.DisplayText;
+    }
+
+    byte[] GetCurrentSamplePayloadBytes() =>
+        SelectedMessage?.InflightItem.Payload
+        ?? (LatestApplicationMessage is { } msg && msg.Payload.Length > 0 ? msg.Payload.ToArray() : []);
 
     public bool PlotSelectedFields()
     {

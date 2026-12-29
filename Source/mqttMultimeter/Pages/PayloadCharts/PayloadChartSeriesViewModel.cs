@@ -58,7 +58,7 @@ public sealed class PayloadChartSeriesViewModel : BaseViewModel
 
     public string SourceSubtitle => string.IsNullOrEmpty(JsonPath)
         ? Topic
-        : $"{Topic}  ·  $.{JsonPath}";
+        : (JsonPath.StartsWith('$') ? $"{Topic}  ·  {JsonPath}" : $"{Topic}  ·  $.{JsonPath}");
 
     public string Label
     {
@@ -301,7 +301,16 @@ public sealed class PayloadChartSeriesViewModel : BaseViewModel
             shortTopic = topic;
         }
 
-        return string.IsNullOrWhiteSpace(jsonPath) ? shortTopic : $"{shortTopic}.{jsonPath}";
+        if (string.IsNullOrWhiteSpace(jsonPath))
+        {
+            return shortTopic;
+        }
+
+        var cleanPath = jsonPath.StartsWith("$.", StringComparison.Ordinal)
+            ? jsonPath[2..]
+            : (jsonPath.StartsWith('$') ? jsonPath[1..] : jsonPath);
+
+        return $"{shortTopic}.{cleanPath}";
     }
 
     static string NormalizeColorHex(string? hex)

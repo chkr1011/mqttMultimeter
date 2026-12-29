@@ -91,4 +91,21 @@ public partial class TopicExplorerItemView : UserControl
             FlyoutBase.GetAttachedFlyout(PART_PlotButton)?.Hide();
         }
     }
+
+    void OnPlotCustomJsonPathClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is TopicExplorerItemViewModel vm && vm.PlotCustomJsonPath())
+        {
+            FlyoutBase.GetAttachedFlyout(PART_PlotButton)?.Hide();
+        }
+    }
+
+    void OnCustomPlotJsonPathKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && DataContext is TopicExplorerItemViewModel vm && vm.PlotCustomJsonPath())
+        {
+            FlyoutBase.GetAttachedFlyout(PART_PlotButton)?.Hide();
+            e.Handled = true;
+        }
+    }
 }

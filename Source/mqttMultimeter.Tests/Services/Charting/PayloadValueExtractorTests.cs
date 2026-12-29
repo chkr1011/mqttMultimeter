@@ -84,9 +84,36 @@ public sealed class PayloadValueExtractorTests
         var fields = PayloadValueExtractor.DiscoverPlottableFields(json);
 
         Assert.AreEqual(4, fields.Count);
-        Assert.IsTrue(fields.Any(f => f.JsonPath == "temp" && f.Kind == PlottableFieldKind.Number));
-        Assert.IsTrue(fields.Any(f => f.JsonPath == "active" && f.Kind == PlottableFieldKind.Boolean));
-        Assert.IsTrue(fields.Any(f => f.JsonPath == "relay" && f.Kind == PlottableFieldKind.DiscreteState));
-        Assert.IsTrue(fields.Any(f => f.JsonPath == "nested.voltage" && f.Kind == PlottableFieldKind.Number));
+        Assert.IsTrue(fields.Any(f => f.JsonPath == "$.temp" && f.Kind == PlottableFieldKind.Number));
+        Assert.IsTrue(fields.Any(f => f.JsonPath == "$.active" && f.Kind == PlottableFieldKind.Boolean));
+        Assert.IsTrue(fields.Any(f => f.JsonPath == "$.relay" && f.Kind == PlottableFieldKind.DiscreteState));
+        Assert.IsTrue(fields.Any(f => f.JsonPath == "$.nested.voltage" && f.Kind == PlottableFieldKind.Number));
+    }
+
+    [TestMethod]
+    public void TryExtractValue_JsonNetFilterAndRecursiveDescent_ResolvesValues()
+    {
+        var json = Encoding.UTF8.GetBytes("""
+            {
+              "devices": [
+                { "id": "pump1", "power": 110.5 },
+                { "id": "pump2", "power": 245.0 }
+              ],
+              "deep": { "node": { "voltage": 12.4 } }
+            }
+            """);
+
+        Assert.IsTrue(PayloadValueExtractor.TryExtractValue(json, "$.devices[?(@.id == 'pump2')].power", null, out var power, out _, out _));
+        Assert.AreEqual(245.0, power, 1e-6);
+
+        Assert.IsTrue(PayloadValueExtractor.TryExtractValue(json, "$..voltage", null, out var voltage, out _, out _));
+        Assert.AreEqual(12.4, voltage, 1e-6);
+
+        var previewMatch = PayloadValueExtractor.EvaluateJsonPathPreview(json, "$.devices[?(@.id == 'pump1')].power");
+        Assert.IsTrue(previewMatch.IsMatched);
+        Assert.AreEqual(110.5, previewMatch.NumericValue!.Value, 1e-6);
+
+        var previewMiss = PayloadValueExtractor.EvaluateJsonPathPreview(json, "$.devices[?(@.id == 'unknown')].power");
+        Assert.IsFalse(previewMiss.IsMatched);
     }
 }

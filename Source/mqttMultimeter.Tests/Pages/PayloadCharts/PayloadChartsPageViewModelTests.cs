@@ -146,6 +146,15 @@ public sealed class PayloadChartsPageViewModelTests
         jsonItem.SelectAllPlottableFields();
         Assert.IsTrue(jsonItem.PlotSelectedFields());
         Assert.AreEqual(4, plots.Count);
+
+        // Custom Json.NET JSONPath with live preview
+        jsonItem.CustomPlotJsonPath = "$.temp";
+        Assert.IsTrue(jsonItem.IsCustomPlotPathMatched);
+        jsonItem.CustomPlotUseRightAxis = true;
+        Assert.IsTrue(jsonItem.PlotCustomJsonPath());
+        Assert.AreEqual(5, plots.Count);
+        Assert.AreEqual("$.temp", plots[4].JsonPath);
+        Assert.AreEqual(ChartYAxis.Right, plots[4].Axis);
     }
 
     static MqttApplicationMessage BuildMsg(string topic, string payload) =>

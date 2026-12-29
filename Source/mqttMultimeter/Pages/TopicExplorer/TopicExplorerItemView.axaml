@@ -136,6 +136,57 @@
                                                 IsVisible="{CompiledBinding HasPlottableFieldChoices, Mode=OneWay}"
                                                 Click="OnPlotSelectedFieldsClick" />
                                     </StackPanel>
+
+                                    <Separator />
+
+                                    <!-- Custom Json.NET JSONPath selector -->
+                                    <StackPanel Spacing="5">
+                                        <TextBlock Text="Custom JSONPath (Json.NET)"
+                                                   FontSize="12"
+                                                   FontWeight="SemiBold" />
+
+                                        <Grid ColumnDefinitions="*,Auto,Auto">
+                                            <TextBox Grid.Column="0"
+                                                     MinHeight="26"
+                                                     Height="26"
+                                                     FontSize="11.5"
+                                                     Classes="code_text"
+                                                     PlaceholderText="$.sensors.temp or $.items[?(@.id=='a')].val"
+                                                     ToolTip.Tip="Json.NET JSONPath syntax: $.a.b, $.arr[0].val, $.items[?(@.name=='x')].v, $..temp"
+                                                     Text="{CompiledBinding CustomPlotJsonPath, Mode=TwoWay}"
+                                                     KeyDown="OnCustomPlotJsonPathKeyDown" />
+
+                                            <CheckBox Grid.Column="1"
+                                                      Content="Y2"
+                                                      FontSize="11"
+                                                      MinWidth="0"
+                                                      Margin="6,0"
+                                                      IsChecked="{CompiledBinding CustomPlotUseRightAxis, Mode=TwoWay}"
+                                                      ToolTip.Tip="Plot on Right Y-axis (Y2)"
+                                                      VerticalAlignment="Center" />
+
+                                            <Button Grid.Column="2"
+                                                    Content="Plot Path"
+                                                    Padding="8,3"
+                                                    MinHeight="26"
+                                                    MinWidth="0"
+                                                    FontSize="11.5"
+                                                    IsEnabled="{CompiledBinding CanPlotCustomJsonPath, Mode=OneWay}"
+                                                    Click="OnPlotCustomJsonPathClick" />
+                                        </Grid>
+
+                                        <TextBlock Text="{CompiledBinding CustomPlotPathPreviewText, Mode=OneWay}"
+                                                   FontSize="11"
+                                                   TextWrapping="Wrap"
+                                                   IsVisible="{CompiledBinding IsCustomPlotPathMatched, Mode=OneWay}"
+                                                   Foreground="{DynamicResource AppSuccessForegroundBrush}" />
+
+                                        <TextBlock Text="{CompiledBinding CustomPlotPathPreviewText, Mode=OneWay}"
+                                                   FontSize="11"
+                                                   TextWrapping="Wrap"
+                                                   IsVisible="{CompiledBinding !IsCustomPlotPathMatched, Mode=OneWay}"
+                                                   Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+                                    </StackPanel>
                                 </StackPanel>
                             </Flyout>
                         </FlyoutBase.AttachedFlyout>
