@@ -78,7 +78,7 @@
 
                                 <controls:SidebarNavButton Label="Charts"
                                                            ToolTipText="Live Payload Charts"
-                                                           IconData="{StaticResource data_histogram_regular}"
+                                                           IconData="{StaticResource chart_line_regular}"
                                                            IsExpanded="{CompiledBinding IsSidebarExpanded, Mode=OneWay}"
                                                            IsActive="{CompiledBinding IsPayloadChartsPageSelected, Mode=OneWay}"
                                                            Command="{CompiledBinding SelectPageCommand, Mode=OneTime}"

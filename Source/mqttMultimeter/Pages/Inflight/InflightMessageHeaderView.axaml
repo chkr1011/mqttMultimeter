@@ -75,7 +75,7 @@
                         ToolTip.Tip="Plot numeric, JSON, or boolean/state payload values on a live chart"
                         Command="{CompiledBinding PlotMessage, Mode=OneTime}">
                     <StackPanel>
-                        <PathIcon Data="{StaticResource data_histogram_regular}" />
+                        <PathIcon Data="{StaticResource chart_line_regular}" />
                         <TextBlock Text="Plot" />
                     </StackPanel>
                 </Button>

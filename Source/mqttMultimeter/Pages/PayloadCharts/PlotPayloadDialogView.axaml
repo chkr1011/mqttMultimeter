@@ -23,7 +23,7 @@
                             Background="{DynamicResource AppInfoBadgeBackgroundBrush}"
                             Margin="0,0,14,0"
                             VerticalAlignment="Center">
-                        <PathIcon Data="{StaticResource data_histogram_regular}"
+                        <PathIcon Data="{StaticResource chart_line_regular}"
                                   Width="20"
                                   Height="20"
                                   Foreground="{DynamicResource AppInfoBadgeForegroundBrush}" />
@@ -367,7 +367,7 @@
                             <StackPanel Orientation="Horizontal"
                                         Spacing="7"
                                         VerticalAlignment="Center">
-                                <PathIcon Data="{StaticResource data_histogram_regular}"
+                                <PathIcon Data="{StaticResource chart_line_regular}"
                                           Width="14"
                                           Height="14" />
                                 <TextBlock Text="{CompiledBinding PrimaryActionText, Mode=OneWay}" />
