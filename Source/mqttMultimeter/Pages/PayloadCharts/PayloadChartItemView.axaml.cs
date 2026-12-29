@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Text;
 using Avalonia;
 using Avalonia.Controls;
@@ -28,6 +29,7 @@ public sealed partial class PayloadChartItemView : UserControl
         InitializeComponent();
         DataContextChanged += OnViewDataContextChanged;
         PART_Chart.PropertyChanged += OnChartPropertyChanged;
+        PART_Chart.PointClicked += OnChartPointClicked;
     }
 
     void OnViewDataContextChanged(object? sender, EventArgs e)
@@ -35,6 +37,7 @@ public sealed partial class PayloadChartItemView : UserControl
         if (_boundViewModel is not null)
         {
             _boundViewModel.ResetZoomRequested -= OnResetZoomRequested;
+            _boundViewModel.PropertyChanged -= OnViewModelPropertyChanged;
         }
 
         _boundViewModel = DataContext as PayloadChartItemViewModel;
@@ -42,9 +45,33 @@ public sealed partial class PayloadChartItemView : UserControl
         if (_boundViewModel is not null)
         {
             _boundViewModel.ResetZoomRequested += OnResetZoomRequested;
+            _boundViewModel.PropertyChanged += OnViewModelPropertyChanged;
             PART_Chart.ResetZoom();
             _boundViewModel.IsChartZoomed = PART_Chart.IsZoomed;
+            UpdateMessagesColumnWidth(_boundViewModel.ShowMessagesPane);
         }
+    }
+
+    void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(PayloadChartItemViewModel.ShowMessagesPane) && _boundViewModel is not null)
+        {
+            UpdateMessagesColumnWidth(_boundViewModel.ShowMessagesPane);
+        }
+    }
+
+    void UpdateMessagesColumnWidth(bool showMessagesPane)
+    {
+        if (PART_WorkspaceGrid.ColumnDefinitions.Count < 3)
+        {
+            return;
+        }
+
+        var col = PART_WorkspaceGrid.ColumnDefinitions[2];
+        col.Width = showMessagesPane
+            ? new GridLength(1, GridUnitType.Star)
+            : new GridLength(0, GridUnitType.Pixel);
+        col.MinWidth = showMessagesPane ? 280 : 0;
     }
 
     void OnChartPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
@@ -52,6 +79,20 @@ public sealed partial class PayloadChartItemView : UserControl
         if (e.Property == MultiSeriesChartControl.IsZoomedProperty && _boundViewModel is not null)
         {
             _boundViewModel.IsChartZoomed = PART_Chart.IsZoomed;
+        }
+    }
+
+    void OnChartPointClicked(ChartPointClickedEventArgs e)
+    {
+        if (_boundViewModel is null)
+        {
+            return;
+        }
+
+        _boundViewModel.SelectMessageForDataPoint(e.SeriesId, e.Timestamp);
+        if (_boundViewModel.SelectedMessage is { } selected)
+        {
+            PART_MessagesGrid.ScrollIntoView(selected, null);
         }
     }
 

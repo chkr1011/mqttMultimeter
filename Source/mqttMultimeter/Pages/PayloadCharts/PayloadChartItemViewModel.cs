@@ -1,7 +1,9 @@
 using System.Buffers;
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using mqttMultimeter.Common;
 using mqttMultimeter.Controls.Charts;
+using mqttMultimeter.Pages.Inflight;
 using mqttMultimeter.Pages.PayloadCharts.State;
 using mqttMultimeter.Services.Charting;
 using MQTTnet;
@@ -12,12 +14,14 @@ namespace mqttMultimeter.Pages.PayloadCharts;
 public sealed class PayloadChartItemViewModel : BaseViewModel
 {
     int _nextPaletteIndex;
+    bool _isClearingMessages;
 
     public PayloadChartItemViewModel(PayloadChartsPageViewModel ownerPage, string name = "Untitled Chart")
     {
         OwnerPage = ownerPage ?? throw new ArgumentNullException(nameof(ownerPage));
         Name = string.IsNullOrWhiteSpace(name) ? "Untitled Chart" : name.Trim();
         SelectedTimeWindow = PayloadChartsPageViewModel.TimeWindowOptions[2]; // 5 min default
+        Messages.CollectionChanged += OnMessagesCollectionChanged;
     }
 
     public event Action? ResetZoomRequested;
@@ -27,6 +31,56 @@ public sealed class PayloadChartItemViewModel : BaseViewModel
     public PayloadChartsPageViewModel OwnerPage { get; }
 
     public ObservableCollection<PayloadChartSeriesViewModel> Series { get; } = [];
+
+    public CollectionViewModel<PayloadChartMessageViewModel> Messages { get; } = new();
+
+    public PayloadChartMessageViewModel? SelectedMessage
+    {
+        get;
+        set
+        {
+            if (value is null && !_isClearingMessages && Messages.Count > 0)
+            {
+                value = Messages[0];
+            }
+
+            if (ReferenceEquals(field, value))
+            {
+                return;
+            }
+
+            this.RaiseAndSetIfChanged(ref field, value);
+        }
+    }
+
+    public bool TrackLatestMessage
+    {
+        get;
+        set
+        {
+            if (field == value)
+            {
+                return;
+            }
+
+            this.RaiseAndSetIfChanged(ref field, value);
+            if (value && Messages.Count > 0)
+            {
+                SelectedMessage = Messages[^1];
+            }
+        }
+    } = true;
+
+    public bool ShowMessagesPane
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = true;
+
+    public bool HasMessages => Messages.Count > 0;
+
+    public string MessagesCountSummaryText =>
+        Messages.Count == 1 ? "1 message" : $"{Messages.Count:N0} messages";
 
     public IReadOnlyList<MultiSeriesChartSeriesData> RenderSeries
     {
@@ -134,6 +188,7 @@ public sealed class PayloadChartItemViewModel : BaseViewModel
                 s.ResizeBuffer(clamped);
             }
 
+            EnforceMessageHistoryLimit(clamped);
             RefreshRenderSnapshot();
         }
     } = 2_000;
@@ -219,7 +274,63 @@ public sealed class PayloadChartItemViewModel : BaseViewModel
             s.Clear();
         }
 
+        ClearMessages();
         RefreshRenderSnapshot();
+    }
+
+    public void ClearMessages()
+    {
+        _isClearingMessages = true;
+        try
+        {
+            foreach (var message in Messages)
+            {
+                DetachMessage(message);
+            }
+
+            Messages.Clear();
+            SelectedMessage = null;
+        }
+        finally
+        {
+            _isClearingMessages = false;
+        }
+    }
+
+    public void SelectMessageForDataPoint(string seriesId, DateTimeOffset timestampUtc)
+    {
+        if (Messages.Count == 0)
+        {
+            return;
+        }
+
+        var series = Series.FirstOrDefault(s => string.Equals(s.Id, seriesId, StringComparison.Ordinal));
+        var targetTopic = series?.Topic;
+
+        PayloadChartMessageViewModel? best = null;
+        var bestTicksDelta = long.MaxValue;
+
+        foreach (var msg in Messages)
+        {
+            if (targetTopic is not null && !string.Equals(msg.Topic, targetTopic, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            var delta = Math.Abs(msg.TimestampUtc.UtcTicks - timestampUtc.UtcTicks);
+            if (delta < bestTicksDelta)
+            {
+                bestTicksDelta = delta;
+                best = msg;
+            }
+        }
+
+        if (best is not null)
+        {
+            TrackLatestMessage = false;
+            SelectedMessage = best;
+            ShowMessagesPane = true;
+        }
     }
 
     public void RemoveAllSeries()
@@ -230,6 +341,7 @@ public sealed class PayloadChartItemViewModel : BaseViewModel
         }
 
         Series.Clear();
+        ClearMessages();
         NotifySeriesCollectionChanged();
         RefreshRenderSnapshot();
     }
@@ -263,7 +375,8 @@ public sealed class PayloadChartItemViewModel : BaseViewModel
         IReadOnlyList<(DateTime Timestamp, byte[] Payload)>? seedHistory = null,
         PlottableFieldKind? hintKind = null,
         ChartYAxis axis = ChartYAxis.Left,
-        string? customLabel = null)
+        string? customLabel = null,
+        IReadOnlyList<(DateTime Timestamp, MqttApplicationMessage Message)>? seedMessages = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(topic);
 
@@ -272,18 +385,44 @@ public sealed class PayloadChartItemViewModel : BaseViewModel
 
         var series = AddOrGetSeries(topic, jsonPath, customLabel, axis, interpolation, isDiscrete);
 
-        if (seedHistory is { Count: > 0 } && series.SampleCount == 0)
+        if (seedMessages is { Count: > 0 })
         {
-            foreach (var (ts, payload) in seedHistory)
+            if (series.SampleCount == 0)
             {
-                var dto = ts.Kind == DateTimeKind.Utc
-                    ? new DateTimeOffset(ts, TimeSpan.Zero)
-                    : new DateTimeOffset(ts.ToUniversalTime(), TimeSpan.Zero);
-                series.TryIngest(payload, dto);
+                foreach (var (ts, msg) in seedMessages)
+                {
+                    var dto = ToUtcOffset(ts);
+                    var bytes = msg.Payload.Length > 0 ? msg.Payload.ToArray() : [];
+                    series.TryIngest(bytes, dto);
+                }
+
+                series.RefreshStatsFromBuffer();
+                RefreshRenderSnapshot();
             }
 
-            series.RefreshStatsFromBuffer();
-            RefreshRenderSnapshot();
+            SeedChartMessages(seedMessages);
+        }
+        else if (seedHistory is { Count: > 0 })
+        {
+            if (series.SampleCount == 0)
+            {
+                foreach (var (ts, payload) in seedHistory)
+                {
+                    var dto = ToUtcOffset(ts);
+                    series.TryIngest(payload, dto);
+                }
+
+                series.RefreshStatsFromBuffer();
+                RefreshRenderSnapshot();
+            }
+
+            var synthesized = seedHistory
+                .Select(entry => (entry.Timestamp, new MqttApplicationMessageBuilder()
+                    .WithTopic(topic.Trim())
+                    .WithPayload(entry.Payload ?? [])
+                    .Build()))
+                .ToList();
+            SeedChartMessages(synthesized);
         }
 
         return series;
@@ -372,6 +511,7 @@ public sealed class PayloadChartItemViewModel : BaseViewModel
             }
 
             byte[]? payloadBytes = null;
+            var matchedTopic = false;
             foreach (var series in Series)
             {
                 if (!string.Equals(series.Topic, message.Topic, StringComparison.Ordinal))
@@ -379,11 +519,17 @@ public sealed class PayloadChartItemViewModel : BaseViewModel
                     continue;
                 }
 
+                matchedTopic = true;
                 payloadBytes ??= message.Payload.Length > 0 ? message.Payload.ToArray() : [];
                 if (series.TryIngest(payloadBytes, now))
                 {
                     anyUpdated = true;
                 }
+            }
+
+            if (matchedTopic)
+            {
+                AppendChartMessage(now.LocalDateTime, now, message);
             }
         }
 
@@ -470,6 +616,118 @@ public sealed class PayloadChartItemViewModel : BaseViewModel
     }
 
     void OnSeriesVisualConfigChanged() => RefreshRenderSnapshot();
+
+    void OnMessagesCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        this.RaisePropertyChanged(nameof(HasMessages));
+        this.RaisePropertyChanged(nameof(MessagesCountSummaryText));
+    }
+
+    void SeedChartMessages(IReadOnlyList<(DateTime Timestamp, MqttApplicationMessage Message)> seedMessages)
+    {
+        if (seedMessages.Count == 0)
+        {
+            return;
+        }
+
+        var existingKeys = new HashSet<(string Topic, long UtcTicks)>(
+            Messages.Select(m => (m.Topic, m.TimestampUtc.UtcTicks)));
+
+        foreach (var (ts, msg) in seedMessages)
+        {
+            var dto = ToUtcOffset(ts);
+            var topic = msg.Topic ?? string.Empty;
+            if (!existingKeys.Add((topic, dto.UtcTicks)))
+            {
+                continue;
+            }
+
+            var displayTs = ts.Kind == DateTimeKind.Utc ? ts.ToLocalTime() : ts;
+            AppendChartMessage(displayTs, dto, msg);
+        }
+    }
+
+    void AppendChartMessage(DateTime displayTimestamp, DateTimeOffset timestampUtc, MqttApplicationMessage message)
+    {
+        var delay = Messages.Count > 0
+            ? displayTimestamp - Messages[^1].Timestamp
+            : TimeSpan.Zero;
+        if (delay < TimeSpan.Zero)
+        {
+            delay = TimeSpan.Zero;
+        }
+
+        var vm = new PayloadChartMessageViewModel(displayTimestamp, timestampUtc, message, delay);
+        vm.InflightItem.RepeatMessageRequested += OnInflightItemRepeatMessageRequested;
+        vm.InflightItem.DeleteRetainedMessageRequested += OnInflightItemDeleteRetainedMessageRequested;
+
+        Messages.Add(vm);
+        EnforceMessageHistoryLimit(MaxSamplesPerSeries);
+
+        if (TrackLatestMessage)
+        {
+            SelectedMessage = vm;
+        }
+        else if (SelectedMessage is null && Messages.Count > 0)
+        {
+            SelectedMessage = Messages[0];
+        }
+    }
+
+    void EnforceMessageHistoryLimit(int maxMessages)
+    {
+        if (maxMessages <= 0 || Messages.Count <= maxMessages)
+        {
+            return;
+        }
+
+        var excess = Messages.Count - maxMessages;
+        var selectedRemoved = false;
+
+        for (var i = 0; i < excess; i++)
+        {
+            var oldest = Messages[0];
+            if (ReferenceEquals(SelectedMessage, oldest))
+            {
+                selectedRemoved = true;
+            }
+
+            DetachMessage(oldest);
+            Messages.RemoveAt(0);
+        }
+
+        if (selectedRemoved)
+        {
+            SelectedMessage = Messages.Count > 0 ? Messages[0] : null;
+        }
+    }
+
+    void DetachMessage(PayloadChartMessageViewModel message)
+    {
+        message.InflightItem.RepeatMessageRequested -= OnInflightItemRepeatMessageRequested;
+        message.InflightItem.DeleteRetainedMessageRequested -= OnInflightItemDeleteRetainedMessageRequested;
+    }
+
+    void OnInflightItemRepeatMessageRequested(object? sender, EventArgs e)
+    {
+        if (sender is InflightPageItemViewModel item)
+        {
+            OwnerPage.RequestRepeatMessage(item);
+        }
+    }
+
+    void OnInflightItemDeleteRetainedMessageRequested(object? sender, EventArgs e)
+    {
+        if (sender is InflightPageItemViewModel item)
+        {
+            OwnerPage.DeleteRetainedMessage(item);
+        }
+    }
+
+    static DateTimeOffset ToUtcOffset(DateTime ts) =>
+        ts.Kind == DateTimeKind.Utc
+            ? new DateTimeOffset(ts, TimeSpan.Zero)
+            : new DateTimeOffset(ts.ToUniversalTime(), TimeSpan.Zero);
 
     void NotifySeriesCollectionChanged()
     {

@@ -8,10 +8,12 @@ using mqttMultimeter.Services.Charting;
 
 namespace mqttMultimeter.Controls.Charts;
 
+public sealed record ChartPointClickedEventArgs(string SeriesId, DateTimeOffset Timestamp, double Value);
+
 /// <summary>
 /// Interactive native Avalonia multi-series time-series chart supporting Dual Y-Axes (Left/Right),
 /// normalized 0–100% scaling, Linear/Stepped/Smooth interpolation, LTTB downsampling,
-/// mouse-wheel zoom &amp; drag pan, crosshair tooltips, and PNG export.
+/// mouse-wheel zoom &amp; drag pan, crosshair tooltips, click-to-inspect, and PNG export.
 /// </summary>
 public sealed class MultiSeriesChartControl : Control
 {
@@ -42,6 +44,7 @@ public sealed class MultiSeriesChartControl : Control
 
     double? _hoverX;
     bool _isPanning;
+    bool _panMoved;
     Point _panStartPoint;
     long _panStartMinTicks;
     long _panStartMaxTicks;
@@ -54,11 +57,14 @@ public sealed class MultiSeriesChartControl : Control
     double? _zoomYFractionMin; // 0..1 normalized Y viewport window (0=bottom, 1=top)
     double? _zoomYFractionMax;
 
-    // Last rendered bounds for zoom/pan math.
+    // Last rendered bounds and series screen points for zoom/pan and click hit-testing.
     Rect _lastPlotRect;
     long _lastMinTicks;
     long _lastMaxTicks;
     bool _isZoomed;
+    readonly List<(MultiSeriesChartSeriesData Series, IReadOnlyList<ChartDataPoint> Sampled, Point[] ScreenPoints)> _lastRenderedSeries = [];
+
+    public event Action<ChartPointClickedEventArgs>? PointClicked;
 
     static MultiSeriesChartControl()
     {
@@ -165,6 +171,17 @@ public sealed class MultiSeriesChartControl : Control
         if (_isPanning && _lastPlotRect.Width > 1)
         {
             var dx = pos.X - _panStartPoint.X;
+            var dy = pos.Y - _panStartPoint.Y;
+            if (!_panMoved && (Math.Abs(dx) > 4 || Math.Abs(dy) > 4))
+            {
+                _panMoved = true;
+            }
+
+            if (!_panMoved)
+            {
+                return;
+            }
+
             var tickSpan = _panStartMaxTicks - _panStartMinTicks;
             if (tickSpan > 0)
             {
@@ -175,7 +192,6 @@ public sealed class MultiSeriesChartControl : Control
 
             if (_zoomYFractionMin.HasValue && _zoomYFractionMax.HasValue && _lastPlotRect.Height > 1)
             {
-                var dy = pos.Y - _panStartPoint.Y;
                 var ySpan = _panStartYZoomMax - _panStartYZoomMin;
                 var yShift = dy / _lastPlotRect.Height * ySpan;
                 _zoomYFractionMin = _panStartYZoomMin + yShift;
@@ -216,6 +232,7 @@ public sealed class MultiSeriesChartControl : Control
         if (point.Properties.IsLeftButtonPressed && _lastPlotRect.Contains(point.Position) && _lastMaxTicks > _lastMinTicks)
         {
             _isPanning = true;
+            _panMoved = false;
             _panStartPoint = point.Position;
             _panStartMinTicks = _zoomMinTicks ?? _lastMinTicks;
             _panStartMaxTicks = _zoomMaxTicks ?? _lastMaxTicks;
@@ -231,9 +248,54 @@ public sealed class MultiSeriesChartControl : Control
         base.OnPointerReleased(e);
         if (_isPanning)
         {
+            var wasClick = !_panMoved;
+            var releasePos = e.GetPosition(this);
             _isPanning = false;
+            _panMoved = false;
             e.Pointer.Capture(null);
             e.Handled = true;
+
+            if (wasClick)
+            {
+                TryRaisePointClicked(releasePos);
+            }
+        }
+    }
+
+    void TryRaisePointClicked(Point clickPos)
+    {
+        if (PointClicked is null || _lastRenderedSeries.Count == 0 || !_lastPlotRect.Contains(clickPos))
+        {
+            return;
+        }
+
+        ChartPointClickedEventArgs? best = null;
+        var bestDistSq = double.MaxValue;
+
+        foreach (var (series, sampled, screenPoints) in _lastRenderedSeries)
+        {
+            if (screenPoints.Length == 0)
+            {
+                continue;
+            }
+
+            var nearestIdx = ChartGeometryBuilder.FindNearestIndex(screenPoints, clickPos.X);
+            var sp = screenPoints[nearestIdx];
+            var dx = sp.X - clickPos.X;
+            var dy = sp.Y - clickPos.Y;
+            var distSq = dx * dx + dy * dy;
+
+            if (distSq < bestDistSq)
+            {
+                bestDistSq = distSq;
+                var pt = sampled[nearestIdx];
+                best = new ChartPointClickedEventArgs(series.Id, pt.Timestamp, pt.Value);
+            }
+        }
+
+        if (best is not null)
+        {
+            PointClicked.Invoke(best);
         }
     }
 
@@ -475,6 +537,7 @@ public sealed class MultiSeriesChartControl : Control
         var maxDownsamplePoints = Math.Max(240, (int)(plotWidth * 2));
         var hoverHits = new List<(MultiSeriesChartSeriesData Series, ChartDataPoint Point, Point ScreenPos)>();
         var hasHover = _hoverX.HasValue && _hoverX.Value >= plotRect.Left && _hoverX.Value <= plotRect.Right;
+        _lastRenderedSeries.Clear();
 
         using (context.PushClip(plotRect))
         {
@@ -531,6 +594,8 @@ public sealed class MultiSeriesChartControl : Control
                     var sy = plotRect.Bottom - yFrac * plotRect.Height;
                     screenPoints[i] = new Point(sx, sy);
                 }
+
+                _lastRenderedSeries.Add((series, sampled, screenPoints));
 
                 var brush = new SolidColorBrush(series.Color);
                 var pen = new Pen(brush, 1.8, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);

@@ -3,8 +3,9 @@
              xmlns:charts="clr-namespace:mqttMultimeter.Pages.PayloadCharts"
              xmlns:chartControls="clr-namespace:mqttMultimeter.Controls.Charts"
              xmlns:controls="clr-namespace:mqttMultimeter.Controls"
-             Design.Width="860"
-             Design.Height="600"
+             xmlns:converters="clr-namespace:mqttMultimeter.Converters"
+             Design.Width="1080"
+             Design.Height="640"
              x:Class="mqttMultimeter.Pages.PayloadCharts.PayloadChartItemView"
              x:DataType="charts:PayloadChartItemViewModel">
 
@@ -35,6 +36,11 @@
                             VerticalAlignment="Center"
                             IsVisible="{CompiledBinding HasSeries, Mode=OneWay}">
                         <TextBlock Text="{CompiledBinding SeriesCountSummaryText, Mode=OneWay}" />
+                    </Border>
+                    <Border Classes="badge badge_info"
+                            VerticalAlignment="Center"
+                            IsVisible="{CompiledBinding HasMessages, Mode=OneWay}">
+                        <TextBlock Text="{CompiledBinding MessagesCountSummaryText, Mode=OneWay}" />
                     </Border>
                 </StackPanel>
 
@@ -127,7 +133,7 @@
                 <Button Classes="tool_bar_button"
                         Command="{CompiledBinding ClearAllData, Mode=OneTime}"
                         IsEnabled="{CompiledBinding HasSeries, Mode=OneWay}"
-                        ToolTip.Tip="Clear chart history (keeps series configuration)">
+                        ToolTip.Tip="Clear chart history and messages (keeps series configuration)">
                     <PathIcon Data="{StaticResource delete_regular}" />
                 </Button>
 
@@ -201,237 +207,431 @@
                                    FontSize="11.5" />
                     </StackPanel>
                 </Button>
+
+                <Separator Classes="tool_bar_separator"
+                           Height="18" />
+
+                <ToggleButton Classes="filter_chip"
+                              IsChecked="{CompiledBinding ShowMessagesPane, Mode=TwoWay}"
+                              MinHeight="26"
+                              Padding="9,3"
+                              ToolTip.Tip="Show or hide the message history and message details pane on the right">
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="5">
+                        <PathIcon Data="{StaticResource mail_inbox_regular}"
+                                  Width="12"
+                                  Height="12" />
+                        <TextBlock Text="Messages"
+                                   FontSize="11.5"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                </ToggleButton>
             </WrapPanel>
         </Border>
 
-        <!-- Main Workspace: Interactive Chart + Right Series Sidebar -->
+        <!-- Main Workspace: Left (Chart + Series) | Right (Message History + Details like Topic Explorer) -->
         <Grid Grid.Row="2"
-              ColumnDefinitions="*,Auto,290">
+              x:Name="PART_WorkspaceGrid">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1.25*"
+                                  MinWidth="320" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
 
-            <!-- Chart Surface -->
+            <!-- Left Column: Interactive Chart (top) + Series Manager (bottom) -->
             <Grid Grid.Column="0"
-                  RowDefinitions="*,Auto"
-                  Margin="10">
+                  RowDefinitions="*,Auto,235">
 
-                <Border Grid.Row="0"
-                        CornerRadius="8"
-                        BorderThickness="1"
-                        BorderBrush="{DynamicResource AppDividerBrush}"
-                        Background="{DynamicResource TextControlBackground}"
-                        Padding="8">
-                    <Panel>
-                        <chartControls:MultiSeriesChartControl x:Name="PART_Chart"
-                                                               Series="{CompiledBinding RenderSeries, Mode=OneWay}"
-                                                               UseNormalizedScaling="{CompiledBinding UseNormalizedScaling, Mode=OneWay}"
-                                                               RollingWindow="{CompiledBinding RollingWindow, Mode=OneWay}"
-                                                               FrozenUntil="{CompiledBinding FrozenUntil, Mode=OneWay}" />
+                <!-- Chart Surface -->
+                <Grid Grid.Row="0"
+                      RowDefinitions="*,Auto"
+                      Margin="10,10,10,6">
 
-                        <controls:EmptyStateCard IconData="{StaticResource chart_line_regular}"
-                                                 Title="No series in this chart"
-                                                 Description="Click Plot on any message in Topic Explorer or Inflight, or add a topic and optional Json.NET JSONPath on the right."
-                                                 IsVisible="{CompiledBinding !HasSeries, Mode=OneWay}" />
-                    </Panel>
-                </Border>
-
-                <TextBlock Grid.Row="1"
-                           Margin="4,6,4,0"
-                           FontSize="11"
-                           Foreground="{DynamicResource AppSubtleForegroundBrush}"
-                           Text="Scroll wheel to zoom X · Ctrl+Scroll to zoom Y · Drag to pan · Double-click chart to reset zoom · Click series Y1/Y2 for dual axes" />
-            </Grid>
-
-            <GridSplitter Grid.Column="1" />
-
-            <!-- Right Sidebar: Add Series + Active Series Legend -->
-            <Border Grid.Column="2"
-                    Background="{DynamicResource AppSurfaceBrush}"
-                    BorderBrush="{DynamicResource AppDividerBrush}"
-                    BorderThickness="1,0,0,0">
-                <Grid RowDefinitions="Auto,Auto,*">
-
-                    <!-- Add Series Form -->
                     <Border Grid.Row="0"
-                            Padding="10"
+                            CornerRadius="8"
+                            BorderThickness="1"
                             BorderBrush="{DynamicResource AppDividerBrush}"
-                            BorderThickness="0,0,0,1">
-                        <StackPanel Spacing="6">
-                            <TextBlock Text="Add Chart Series"
-                                       FontSize="12.5"
-                                       FontWeight="SemiBold" />
+                            Background="{DynamicResource TextControlBackground}"
+                            Padding="8">
+                        <Panel>
+                            <chartControls:MultiSeriesChartControl x:Name="PART_Chart"
+                                                                   Series="{CompiledBinding RenderSeries, Mode=OneWay}"
+                                                                   UseNormalizedScaling="{CompiledBinding UseNormalizedScaling, Mode=OneWay}"
+                                                                   RollingWindow="{CompiledBinding RollingWindow, Mode=OneWay}"
+                                                                   FrozenUntil="{CompiledBinding FrozenUntil, Mode=OneWay}" />
 
-                            <TextBox MinHeight="28"
-                                     Height="28"
-                                     FontSize="12"
-                                     PlaceholderText="Topic (e.g. sensors/room1/env)"
-                                     Text="{CompiledBinding NewSeriesTopic, Mode=TwoWay}"
-                                     KeyDown="OnAddSeriesKeyDown" />
+                            <controls:EmptyStateCard IconData="{StaticResource chart_line_regular}"
+                                                     Title="No series in this chart"
+                                                     Description="Click Plot on any message in Topic Explorer or Inflight, or add a topic and optional Json.NET JSONPath below."
+                                                     IsVisible="{CompiledBinding !HasSeries, Mode=OneWay}" />
+                        </Panel>
+                    </Border>
 
-                            <TextBox MinHeight="28"
-                                     Height="28"
-                                     FontSize="12"
-                                     PlaceholderText="JSONPath (Json.NET, e.g. $.sensors.temp)"
-                                     ToolTip.Tip="Optional Json.NET JSONPath expression, e.g. $.sensors.temp, $.items[0].value, $.devices[?(@.id=='a')].power, or $..temp"
-                                     Text="{CompiledBinding NewSeriesJsonPath, Mode=TwoWay}"
-                                     KeyDown="OnAddSeriesKeyDown" />
+                    <TextBlock Grid.Row="1"
+                               Margin="4,6,4,0"
+                               FontSize="11"
+                               Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                               Text="Click a data point to inspect its message · Scroll wheel to zoom X · Ctrl+Scroll to zoom Y · Drag to pan · Double-click to reset zoom"
+                               TextTrimming="CharacterEllipsis" />
+                </Grid>
 
-                            <Grid ColumnDefinitions="*,Auto,Auto">
+                <GridSplitter Grid.Row="1"
+                              Classes="grid_splitter_vertical" />
+
+                <!-- Bottom Series Panel: Add Series + Active Series Legend -->
+                <Border Grid.Row="2"
+                        Background="{DynamicResource AppSurfaceBrush}"
+                        BorderBrush="{DynamicResource AppDividerBrush}"
+                        BorderThickness="0,1,0,0">
+                    <Grid RowDefinitions="Auto,Auto,*">
+
+                        <!-- Compact Add Series Bar -->
+                        <Border Grid.Row="0"
+                                Padding="8,6"
+                                BorderBrush="{DynamicResource AppDividerBrush}"
+                                BorderThickness="0,0,0,1">
+                            <Grid ColumnDefinitions="1.3*,1.1*,0.8*,Auto,Auto"
+                                  ColumnSpacing="6">
                                 <TextBox Grid.Column="0"
-                                         MinHeight="28"
-                                         Height="28"
-                                         FontSize="12"
+                                         MinHeight="26"
+                                         Height="26"
+                                         FontSize="11.5"
+                                         PlaceholderText="Topic (e.g. sensors/room1/env)"
+                                         Text="{CompiledBinding NewSeriesTopic, Mode=TwoWay}"
+                                         KeyDown="OnAddSeriesKeyDown" />
+
+                                <TextBox Grid.Column="1"
+                                         MinHeight="26"
+                                         Height="26"
+                                         FontSize="11.5"
+                                         PlaceholderText="JSONPath (optional, e.g. $.temp)"
+                                         ToolTip.Tip="Optional Json.NET JSONPath expression, e.g. $.sensors.temp, $.items[0].value, $.devices[?(@.id=='a')].power, or $..temp"
+                                         Text="{CompiledBinding NewSeriesJsonPath, Mode=TwoWay}"
+                                         KeyDown="OnAddSeriesKeyDown" />
+
+                                <TextBox Grid.Column="2"
+                                         MinHeight="26"
+                                         Height="26"
+                                         FontSize="11.5"
                                          PlaceholderText="Label (optional)"
                                          Text="{CompiledBinding NewSeriesLabel, Mode=TwoWay}"
                                          KeyDown="OnAddSeriesKeyDown" />
 
-                                <CheckBox Grid.Column="1"
-                                          Margin="8,0,6,0"
+                                <CheckBox Grid.Column="3"
                                           Content="Y2"
                                           FontSize="11.5"
                                           VerticalAlignment="Center"
                                           IsChecked="{CompiledBinding NewSeriesUseRightAxis, Mode=TwoWay}"
                                           ToolTip.Tip="Plot this series on the Right Y-axis (Y2)" />
 
-                                <Button Grid.Column="2"
+                                <Button Grid.Column="4"
                                         Classes="accent"
                                         Content="Add"
-                                        MinHeight="28"
-                                        Height="28"
-                                        MinWidth="54"
+                                        MinHeight="26"
+                                        Height="26"
+                                        MinWidth="48"
                                         Padding="10,0"
                                         IsEnabled="{CompiledBinding CanAddManualSeries, Mode=OneWay}"
                                         Click="OnAddSeriesClick" />
                             </Grid>
-                        </StackPanel>
-                    </Border>
+                        </Border>
 
-                    <!-- Legend Header -->
-                    <Border Grid.Row="1"
-                            Padding="10,6"
-                            Background="{DynamicResource AppHeaderSurfaceBrush}"
-                            BorderBrush="{DynamicResource AppDividerBrush}"
-                            BorderThickness="0,0,0,1">
-                        <Grid ColumnDefinitions="*,Auto">
-                            <TextBlock Grid.Column="0"
-                                       Text="Active Series"
-                                       FontSize="12"
-                                       FontWeight="SemiBold"
-                                       VerticalAlignment="Center" />
-                            <Button Grid.Column="1"
-                                    Content="Clear All"
-                                    Padding="6,2"
-                                    MinWidth="0"
-                                    MinHeight="22"
-                                    FontSize="11"
-                                    IsVisible="{CompiledBinding HasSeries, Mode=OneWay}"
-                                    Command="{CompiledBinding RemoveAllSeries, Mode=OneTime}" />
-                        </Grid>
-                    </Border>
+                        <!-- Active Series Header -->
+                        <Border Grid.Row="1"
+                                Padding="10,4"
+                                Background="{DynamicResource AppHeaderSurfaceBrush}"
+                                BorderBrush="{DynamicResource AppDividerBrush}"
+                                BorderThickness="0,0,0,1">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Grid.Column="0"
+                                           Text="Active Series"
+                                           FontSize="11.5"
+                                           FontWeight="SemiBold"
+                                           VerticalAlignment="Center" />
+                                <Button Grid.Column="1"
+                                        Content="Clear All"
+                                        Padding="6,1"
+                                        MinWidth="0"
+                                        MinHeight="20"
+                                        FontSize="11"
+                                        IsVisible="{CompiledBinding HasSeries, Mode=OneWay}"
+                                        Command="{CompiledBinding RemoveAllSeries, Mode=OneTime}" />
+                            </Grid>
+                        </Border>
 
-                    <!-- Active Series List -->
-                    <ScrollViewer Grid.Row="2"
-                                  VerticalScrollBarVisibility="Auto">
-                        <ItemsControl ItemsSource="{CompiledBinding Series, Mode=OneTime}"
-                                      Margin="8">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="charts:PayloadChartSeriesViewModel">
-                                    <Border Margin="0,0,0,6"
-                                            Padding="8"
-                                            CornerRadius="6"
-                                            Background="{DynamicResource AppBackgroundBrush}"
-                                            BorderBrush="{DynamicResource AppDividerBrush}"
-                                            BorderThickness="1">
-                                        <StackPanel Spacing="4">
-                                            <Grid ColumnDefinitions="Auto,Auto,*,Auto">
+                        <!-- Active Series List -->
+                        <ScrollViewer Grid.Row="2"
+                                      VerticalScrollBarVisibility="Auto">
+                            <ItemsControl ItemsSource="{CompiledBinding Series, Mode=OneTime}"
+                                          Margin="8,6">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="charts:PayloadChartSeriesViewModel">
+                                        <Border Margin="0,0,0,5"
+                                                Padding="8,6"
+                                                CornerRadius="6"
+                                                Background="{DynamicResource AppBackgroundBrush}"
+                                                BorderBrush="{DynamicResource AppDividerBrush}"
+                                                BorderThickness="1">
+                                            <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto,Auto"
+                                                  ColumnSpacing="6">
                                                 <CheckBox Grid.Column="0"
                                                           IsChecked="{CompiledBinding IsVisible, Mode=TwoWay}"
                                                           MinWidth="0"
-                                                          Margin="0,0,4,0"
                                                           VerticalAlignment="Center"
                                                           ToolTip.Tip="Show or hide series" />
 
+                                                <!-- Color Swatch Button with Color Picker Flyout -->
                                                 <Button Grid.Column="1"
-                                                        Width="14"
-                                                        Height="14"
-                                                        MinWidth="14"
-                                                        MinHeight="14"
+                                                        Width="18"
+                                                        Height="18"
+                                                        MinWidth="18"
+                                                        MinHeight="18"
                                                         Padding="0"
-                                                        Margin="0,0,6,0"
-                                                        CornerRadius="7"
-                                                        BorderThickness="0"
+                                                        CornerRadius="9"
+                                                        BorderThickness="1.5"
+                                                        BorderBrush="{DynamicResource AppDividerBrush}"
                                                         Background="{CompiledBinding ColorBrush, Mode=OneWay}"
-                                                        Command="{CompiledBinding CycleColor, Mode=OneTime}"
-                                                        ToolTip.Tip="Click to change series color" />
+                                                        VerticalAlignment="Center"
+                                                        ToolTip.Tip="Click to pick series color">
+                                                    <Button.Flyout>
+                                                        <Flyout Placement="TopEdgeAlignedLeft">
+                                                            <charts:ChartSeriesColorPickerView />
+                                                        </Flyout>
+                                                    </Button.Flyout>
+                                                </Button>
 
-                                                <TextBlock Grid.Column="2"
-                                                           Text="{CompiledBinding Label, Mode=OneWay}"
-                                                           ToolTip.Tip="{CompiledBinding SourceSubtitle, Mode=OneWay}"
-                                                           FontSize="12"
-                                                           FontWeight="SemiBold"
-                                                           TextTrimming="CharacterEllipsis"
-                                                           VerticalAlignment="Center" />
+                                                <StackPanel Grid.Column="2"
+                                                            Spacing="1"
+                                                            VerticalAlignment="Center">
+                                                    <StackPanel Orientation="Horizontal"
+                                                                Spacing="8">
+                                                        <TextBlock Text="{CompiledBinding Label, Mode=OneWay}"
+                                                                   ToolTip.Tip="{CompiledBinding SourceSubtitle, Mode=OneWay}"
+                                                                   FontSize="12"
+                                                                   FontWeight="SemiBold"
+                                                                   TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Text="{CompiledBinding SourceSubtitle, Mode=OneWay}"
+                                                                   ToolTip.Tip="{CompiledBinding SourceSubtitle, Mode=OneWay}"
+                                                                   Classes="code_text"
+                                                                   FontSize="10.5"
+                                                                   TextTrimming="CharacterEllipsis"
+                                                                   Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                                                                   VerticalAlignment="Center" />
+                                                    </StackPanel>
+                                                    <TextBlock Text="{CompiledBinding StatsSummaryText, Mode=OneWay}"
+                                                               FontSize="10.5"
+                                                               TextTrimming="CharacterEllipsis"
+                                                               Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+                                                </StackPanel>
 
                                                 <TextBlock Grid.Column="3"
                                                            Text="{CompiledBinding LatestDisplay, Mode=OneWay}"
                                                            Classes="code_text"
                                                            FontSize="12"
                                                            FontWeight="SemiBold"
-                                                           Margin="6,0,0,0"
-                                                           VerticalAlignment="Center" />
-                                            </Grid>
-
-                                            <TextBlock Text="{CompiledBinding SourceSubtitle, Mode=OneWay}"
-                                                       ToolTip.Tip="{CompiledBinding SourceSubtitle, Mode=OneWay}"
-                                                       Classes="code_text"
-                                                       FontSize="10.5"
-                                                       TextTrimming="CharacterEllipsis"
-                                                       Foreground="{DynamicResource AppSubtleForegroundBrush}" />
-
-                                            <Grid ColumnDefinitions="*,Auto,Auto,Auto"
-                                                  Margin="0,2,0,0">
-                                                <TextBlock Grid.Column="0"
-                                                           Text="{CompiledBinding StatsSummaryText, Mode=OneWay}"
-                                                           FontSize="10.5"
-                                                           TextTrimming="CharacterEllipsis"
-                                                           Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                                                           Margin="4,0"
                                                            VerticalAlignment="Center" />
 
-                                                <Button Grid.Column="1"
+                                                <Button Grid.Column="4"
                                                         Content="{CompiledBinding AxisBadgeText, Mode=OneWay}"
                                                         Padding="5,1"
                                                         MinWidth="0"
                                                         MinHeight="20"
                                                         FontSize="10.5"
-                                                        Margin="4,0,0,0"
+                                                        VerticalAlignment="Center"
                                                         Command="{CompiledBinding ToggleAxis, Mode=OneTime}"
                                                         ToolTip.Tip="Toggle between Left (Y1) and Right (Y2) Y-axis" />
 
-                                                <Button Grid.Column="2"
+                                                <Button Grid.Column="5"
                                                         Content="{CompiledBinding InterpolationShortLabel, Mode=OneWay}"
                                                         Padding="5,1"
                                                         MinWidth="0"
                                                         MinHeight="20"
                                                         FontSize="10.5"
-                                                        Margin="4,0,0,0"
+                                                        VerticalAlignment="Center"
                                                         Command="{CompiledBinding CycleInterpolation, Mode=OneTime}"
                                                         ToolTip.Tip="Cycle curve interpolation (Linear / Step / Smooth)" />
 
-                                                <Button Grid.Column="3"
+                                                <Button Grid.Column="6"
                                                         Content="×"
                                                         Padding="5,1"
                                                         MinWidth="0"
                                                         MinHeight="20"
                                                         FontSize="11.5"
-                                                        Margin="4,0,0,0"
+                                                        VerticalAlignment="Center"
                                                         Tag="{CompiledBinding ., Mode=OneWay}"
                                                         Click="OnRemoveSeriesClick"
                                                         ToolTip.Tip="Remove series" />
                                             </Grid>
-                                        </StackPanel>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </ScrollViewer>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <GridSplitter Grid.Column="1"
+                          IsVisible="{CompiledBinding ShowMessagesPane, Mode=OneWay}" />
+
+            <!-- Right Column: Message History + Message Details (Topic Explorer style) -->
+            <Border Grid.Column="2"
+                    IsVisible="{CompiledBinding ShowMessagesPane, Mode=OneWay}"
+                    Background="{DynamicResource AppBackgroundBrush}"
+                    BorderBrush="{DynamicResource AppDividerBrush}"
+                    BorderThickness="1,0,0,0">
+                <Grid RowDefinitions="Auto,*,Auto,2*">
+
+                    <!-- Messages Pane Header -->
+                    <Border Grid.Row="0"
+                            Background="{DynamicResource AppHeaderSurfaceBrush}"
+                            BorderBrush="{DynamicResource AppDividerBrush}"
+                            BorderThickness="0,0,0,1"
+                            Padding="10,5">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Grid.Column="0"
+                                        Orientation="Horizontal"
+                                        Spacing="8"
+                                        VerticalAlignment="Center">
+                                <TextBlock Text="Message History"
+                                           FontSize="12"
+                                           FontWeight="SemiBold"
+                                           VerticalAlignment="Center" />
+                                <Border Classes="badge"
+                                        VerticalAlignment="Center">
+                                    <TextBlock Text="{CompiledBinding MessagesCountSummaryText, Mode=OneWay}" />
+                                </Border>
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1"
+                                        Orientation="Horizontal"
+                                        Spacing="2"
+                                        VerticalAlignment="Center">
+                                <ToggleButton Classes="tool_bar_button"
+                                              IsChecked="{CompiledBinding TrackLatestMessage, Mode=TwoWay}"
+                                              ToolTip.Tip="Automatically select latest incoming message">
+                                    <PathIcon Data="{StaticResource arrow_next_regular}" />
+                                </ToggleButton>
+
+                                <Button Classes="tool_bar_button"
+                                        Command="{CompiledBinding ClearMessages, Mode=OneTime}"
+                                        IsEnabled="{CompiledBinding HasMessages, Mode=OneWay}"
+                                        ToolTip.Tip="Clear recorded message history">
+                                    <PathIcon Data="{StaticResource delete_regular}" />
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- Message History Grid -->
+                    <Panel Grid.Row="1">
+                        <DataGrid x:Name="PART_MessagesGrid"
+                                  Background="Transparent"
+                                  ItemsSource="{CompiledBinding Messages, Mode=OneWay}"
+                                  SelectedItem="{CompiledBinding SelectedMessage, Mode=TwoWay}">
+                            <DataGrid.Columns>
+                                <DataGridTemplateColumn Header="Timestamp"
+                                                        Width="Auto">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate x:DataType="charts:PayloadChartMessageViewModel">
+                                            <TextBlock Margin="8,0"
+                                                       Text="{CompiledBinding Timestamp, StringFormat={}{0:HH:mm:ss.fff}, Mode=OneWay}"
+                                                       ToolTip.Tip="{CompiledBinding Timestamp, StringFormat={}{0:yyyy-MM-dd HH:mm:ss.ffff}, Mode=OneWay}"
+                                                       Classes="code_text"
+                                                       VerticalAlignment="Center" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+
+                                <DataGridTemplateColumn Header="Topic"
+                                                        Width="Auto"
+                                                        MaxWidth="160">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate x:DataType="charts:PayloadChartMessageViewModel">
+                                            <TextBlock Margin="8,0"
+                                                       Text="{CompiledBinding Topic, Mode=OneWay}"
+                                                       ToolTip.Tip="{CompiledBinding Topic, Mode=OneWay}"
+                                                       Classes="code_text"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                                                       VerticalAlignment="Center" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+
+                                <DataGridTemplateColumn Header="Payload"
+                                                        Width="*">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate x:DataType="charts:PayloadChartMessageViewModel">
+                                            <TextBlock Margin="8,0"
+                                                       Text="{CompiledBinding PayloadPreview, Mode=OneWay}"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       Classes="code_text"
+                                                       VerticalAlignment="Center" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+
+                                <DataGridTemplateColumn Header="Flags"
+                                                        Width="Auto">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate x:DataType="charts:PayloadChartMessageViewModel">
+                                            <StackPanel Orientation="Horizontal"
+                                                        HorizontalAlignment="Right"
+                                                        Spacing="4"
+                                                        Margin="6,0"
+                                                        VerticalAlignment="Center">
+                                                <Border IsVisible="{CompiledBinding HasUserProperties, Mode=OneWay}"
+                                                        Classes="badge_compact badge_info"
+                                                        ToolTip.Tip="Message contains MQTT v5 User Properties">
+                                                    <TextBlock Text="{CompiledBinding UserPropertiesBadgeText, Mode=OneWay}" />
+                                                </Border>
+                                                <Border IsVisible="{CompiledBinding Retain, Mode=OneWay}"
+                                                        Classes="badge badge_retain">
+                                                    <TextBlock />
+                                                </Border>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+
+                                <DataGridTemplateColumn Header="Delay"
+                                                        Width="Auto">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate x:DataType="charts:PayloadChartMessageViewModel">
+                                            <TextBlock Margin="8,0"
+                                                       Text="{CompiledBinding Delay, Converter={x:Static converters:TimeSpanToLongStringConverter.Instance}, Mode=OneWay}"
+                                                       Classes="code_text"
+                                                       Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                                                       VerticalAlignment="Center" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+
+                        <TextBlock Text="Messages for plotted topics will appear here."
+                                   FontSize="12"
+                                   Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"
+                                   IsVisible="{CompiledBinding !HasMessages, Mode=OneWay}" />
+                    </Panel>
+
+                    <GridSplitter Grid.Row="2"
+                                  Classes="grid_splitter_vertical" />
+
+                    <!-- Message Details (Payload, Properties, Correlation Data, User Properties) -->
+                    <Panel Grid.Row="3">
+                        <ContentControl Content="{CompiledBinding SelectedMessage.InflightItem, FallbackValue={x:Null}, Mode=OneWay}" />
+
+                        <controls:EmptyStateCard IconData="{StaticResource mail_inbox_regular}"
+                                                 Title="No message selected"
+                                                 Description="Select a message above or click any data point on the chart to inspect its payload, metadata, and User Properties."
+                                                 IsVisible="{CompiledBinding SelectedMessage, Converter={x:Static ObjectConverters.IsNull}, Mode=OneWay}" />
+                    </Panel>
                 </Grid>
             </Border>
         </Grid>
