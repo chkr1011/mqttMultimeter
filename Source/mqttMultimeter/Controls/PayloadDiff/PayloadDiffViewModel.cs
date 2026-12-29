@@ -618,17 +618,15 @@ public sealed class PayloadDiffViewModel : BaseViewModel, IDisposable
             HexRows.Add(new HexDiffRowViewModel(hexRow));
         }
 
-        // Smart default view selection when the user has not explicitly pinned a view mode,
-        // or when the previously selected view mode is incompatible with the current payload type.
+        // Default to Side-by-Side for text/JSON payloads and HEX for binary payloads,
+        // while respecting explicit user mode choices where compatible.
         if (result.Summary.IsBinary)
         {
             ViewMode = PayloadDiffViewMode.Hex;
         }
         else if (!_hasExplicitUserMode)
         {
-            ViewMode = result.Summary.IsJson
-                ? PayloadDiffViewMode.SemanticJson
-                : PayloadDiffViewMode.SideBySide;
+            ViewMode = PayloadDiffViewMode.SideBySide;
         }
         else if (ViewMode == PayloadDiffViewMode.SemanticJson && !result.Summary.IsJson)
         {

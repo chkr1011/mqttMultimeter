@@ -22,7 +22,7 @@ public sealed class PayloadDiffViewModelTests
     }
 
     [TestMethod]
-    public async Task ViewModel_AutoSelectsSemanticJsonAndNavigatesChanges()
+    public async Task ViewModel_DefaultsToSideBySideAndNavigatesSemanticJsonChanges()
     {
         using var vm = new PayloadDiffViewModel();
         var left = new PayloadDiffInput("t", DateTime.UtcNow, Encoding.UTF8.GetBytes("""{"a":1,"b":2,"c":3}"""), "L");
@@ -31,6 +31,10 @@ public sealed class PayloadDiffViewModelTests
         vm.SetInputs(left, right, isBaselinePinned: false);
         await vm.ComputeNowAsync();
 
+        Assert.AreEqual(PayloadDiffViewMode.SideBySide, vm.ViewMode);
+        Assert.IsTrue(vm.IsJsonAvailable);
+
+        vm.SelectSemanticJsonMode();
         Assert.AreEqual(PayloadDiffViewMode.SemanticJson, vm.ViewMode);
         Assert.AreEqual(2, vm.JsonChanges.Count);
         Assert.AreEqual(2, vm.TotalChangeCount);

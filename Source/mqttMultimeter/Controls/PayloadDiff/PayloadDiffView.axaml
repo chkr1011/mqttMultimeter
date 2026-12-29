@@ -236,18 +236,18 @@
                                 Spacing="3"
                                 VerticalAlignment="Center">
                         <Button Classes="diff_mode_btn"
-                                Classes.active="{CompiledBinding IsSemanticJsonMode, Mode=OneWay}"
-                                IsVisible="{CompiledBinding IsJsonAvailable, Mode=OneWay}"
-                                Command="{CompiledBinding SelectSemanticJsonMode, Mode=OneTime}"
-                                Content="JSON Changes"
-                                ToolTip.Tip="Show only added, removed, and modified JSON fields with numeric deltas" />
-
-                        <Button Classes="diff_mode_btn"
                                 Classes.active="{CompiledBinding IsSideBySideMode, Mode=OneWay}"
                                 IsVisible="{CompiledBinding !IsBinaryPayload, Mode=OneWay}"
                                 Command="{CompiledBinding SelectSideBySideMode, Mode=OneTime}"
                                 Content="Side-by-Side"
                                 ToolTip.Tip="Two-column side-by-side diff with intra-line highlights" />
+
+                        <Button Classes="diff_mode_btn"
+                                Classes.active="{CompiledBinding IsSemanticJsonMode, Mode=OneWay}"
+                                IsVisible="{CompiledBinding IsJsonAvailable, Mode=OneWay}"
+                                Command="{CompiledBinding SelectSemanticJsonMode, Mode=OneTime}"
+                                Content="JSON Changes"
+                                ToolTip.Tip="Show only added, removed, and modified JSON fields with numeric deltas" />
 
                         <Button Classes="diff_mode_btn"
                                 Classes.active="{CompiledBinding IsUnifiedMode, Mode=OneWay}"
