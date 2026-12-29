@@ -1,7 +1,10 @@
-﻿using System.Collections.Specialized;
+﻿using System.Buffers;
+using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using mqttMultimeter.Common;
 using mqttMultimeter.Controls.PayloadDiff;
 using mqttMultimeter.Pages.Inflight;
+using mqttMultimeter.Services.Charting;
 using mqttMultimeter.Services.Diff;
 using mqttMultimeter.Text;
 using MQTTnet;
@@ -29,6 +32,10 @@ public sealed class TopicExplorerItemViewModel : BaseViewModel
     }
 
     public PayloadDiffViewModel PayloadDiff => _payloadDiff ??= CreatePayloadDiff();
+
+    public ObservableCollection<PlottableFieldChoiceViewModel> PlottableFieldChoices { get; } = [];
+
+    public bool HasPlottableFieldChoices => PlottableFieldChoices.Count > 0;
 
     public string Topic { get; }
 
@@ -277,6 +284,94 @@ public sealed class TopicExplorerItemViewModel : BaseViewModel
         if (!string.IsNullOrEmpty(Topic))
         {
             _ownerPage.QuickPublish(Topic, LatestPayloadText);
+        }
+    }
+
+    /// <summary>
+    /// Plots immediately in 1 click when the payload is a scalar number/boolean/state;
+    /// otherwise populates <see cref="PlottableFieldChoices"/> for the JSON field picker flyout.
+    /// Returns true if plotted immediately (no flyout needed).
+    /// </summary>
+    public bool TryQuickPlotOrPrepareFieldPicker()
+    {
+        if (string.IsNullOrWhiteSpace(Topic))
+        {
+            return true;
+        }
+
+        var sampleBytes = SelectedMessage?.InflightItem.Payload
+            ?? (LatestApplicationMessage is { } msg && msg.Payload.Length > 0 ? msg.Payload.ToArray() : []);
+
+        var discovered = PayloadValueExtractor.DiscoverPlottableFields(sampleBytes);
+        PlottableFieldChoices.Clear();
+
+        if (discovered.Count == 1 && string.IsNullOrEmpty(discovered[0].JsonPath))
+        {
+            PlotFields([(null, discovered[0].Kind, ChartYAxis.Left)]);
+            this.RaisePropertyChanged(nameof(HasPlottableFieldChoices));
+            return true;
+        }
+
+        for (var i = 0; i < discovered.Count; i++)
+        {
+            PlottableFieldChoices.Add(new PlottableFieldChoiceViewModel(discovered[i], isSelected: i == 0));
+        }
+
+        this.RaisePropertyChanged(nameof(HasPlottableFieldChoices));
+        return false;
+    }
+
+    public bool PlotSelectedFields()
+    {
+        var selected = PlottableFieldChoices
+            .Where(c => c.IsSelected)
+            .Select(c => (
+                JsonPath: string.IsNullOrEmpty(c.JsonPath) ? null : c.JsonPath,
+                Kind: (PlottableFieldKind?)c.Field.Kind,
+                Axis: c.UseRightAxis ? ChartYAxis.Right : ChartYAxis.Left))
+            .ToList();
+
+        if (selected.Count == 0)
+        {
+            return false;
+        }
+
+        PlotFields(selected);
+        return true;
+    }
+
+    public void SelectAllPlottableFields()
+    {
+        foreach (var choice in PlottableFieldChoices)
+        {
+            choice.IsSelected = true;
+        }
+    }
+
+    public void PlotRawTopic()
+    {
+        if (!string.IsNullOrWhiteSpace(Topic))
+        {
+            PlotFields([(null, null, ChartYAxis.Left)]);
+        }
+    }
+
+    void PlotFields(IReadOnlyList<(string? JsonPath, PlottableFieldKind? Kind, ChartYAxis Axis)> fields)
+    {
+        var seedHistory = Messages
+            .Select(m => (m.Timestamp, m.InflightItem.Payload))
+            .ToList();
+
+        for (var i = 0; i < fields.Count; i++)
+        {
+            var (jsonPath, kind, axis) = fields[i];
+            _ownerPage.RequestPlot(new PlotPayloadRequest(
+                Topic,
+                jsonPath,
+                seedHistory,
+                kind,
+                axis,
+                ActivatePage: i == fields.Count - 1));
         }
     }
 

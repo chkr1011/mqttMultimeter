@@ -16,6 +16,7 @@ using mqttMultimeter.Pages.Inflight.Export.Model;
 using mqttMultimeter.Pages.Inflight.Filtering;
 using mqttMultimeter.Pages.Inflight.State;
 using mqttMultimeter.Pages.Subscriptions;
+using mqttMultimeter.Services.Charting;
 using mqttMultimeter.Services.Diff;
 using mqttMultimeter.Services.Mqtt;
 using mqttMultimeter.Services.State;
@@ -107,6 +108,8 @@ public sealed class InflightPageViewModel : StreamRecordingPageViewModelBase<Inf
     public event Action<InflightPageItemViewModel>? RepeatMessageRequested;
 
     public event Action<InflightPageItemViewModel>? ScrollToItemRequested;
+
+    public event Action<PlotPayloadRequest>? PlotPayloadRequested;
 
     public int ActiveFilterCount => BuildFilterCriteria().CountActiveCriteria();
 
@@ -883,6 +886,60 @@ public sealed class InflightPageViewModel : StreamRecordingPageViewModelBase<Inf
     {
         _swapDiffDirection = !_swapDiffDirection;
         UpdateDiffView();
+    }
+
+    public void PlotMessage(InflightPageItemViewModel? item, DiscoveredPlottableField? specificField = null)
+    {
+        if (item is null || string.IsNullOrWhiteSpace(item.Topic))
+        {
+            return;
+        }
+
+        var seedHistory = CollectTopicHistory(item.Topic);
+
+        if (specificField is not null)
+        {
+            PlotPayloadRequested?.Invoke(new PlotPayloadRequest(
+                item.Topic,
+                string.IsNullOrEmpty(specificField.JsonPath) ? null : specificField.JsonPath,
+                seedHistory,
+                specificField.Kind,
+                ChartYAxis.Left,
+                ActivatePage: true));
+            return;
+        }
+
+        var discovered = item.PlottableFields;
+        if (discovered.Count == 0)
+        {
+            PlotPayloadRequested?.Invoke(new PlotPayloadRequest(
+                item.Topic,
+                null,
+                seedHistory,
+                null,
+                ChartYAxis.Left,
+                ActivatePage: true));
+            return;
+        }
+
+        // Scalar or single JSON field -> plot directly; multiple JSON fields -> plot first numeric/discovered field.
+        var chosen = discovered.FirstOrDefault(f => f.Kind == PlottableFieldKind.Number) ?? discovered[0];
+        PlotPayloadRequested?.Invoke(new PlotPayloadRequest(
+            item.Topic,
+            string.IsNullOrEmpty(chosen.JsonPath) ? null : chosen.JsonPath,
+            seedHistory,
+            chosen.Kind,
+            ChartYAxis.Left,
+            ActivatePage: true));
+    }
+
+    List<(DateTime Timestamp, byte[] Payload)> CollectTopicHistory(string topic)
+    {
+        return ItemsSource.Items
+            .Where(i => string.Equals(i.Topic, topic, StringComparison.Ordinal))
+            .OrderBy(i => i.Number)
+            .Select(i => (i.Timestamp, i.Payload))
+            .ToList();
     }
 
     InflightPageItemViewModel? FindPreviousMessageForTopic(InflightPageItemViewModel target)

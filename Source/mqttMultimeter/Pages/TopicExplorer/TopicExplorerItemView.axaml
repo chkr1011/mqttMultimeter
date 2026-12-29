@@ -4,6 +4,7 @@
              xmlns:converters="clr-namespace:mqttMultimeter.Converters"
              xmlns:inflight="clr-namespace:mqttMultimeter.Pages.Inflight"
              xmlns:diff="clr-namespace:mqttMultimeter.Controls.PayloadDiff"
+             xmlns:charting="clr-namespace:mqttMultimeter.Services.Charting"
              Design.Width="800"
              Design.Height="500"
              x:Class="mqttMultimeter.Pages.TopicExplorer.TopicExplorerItemView"
@@ -35,6 +36,114 @@
                             Orientation="Horizontal"
                             Spacing="4"
                             VerticalAlignment="Center">
+
+                    <Button x:Name="PART_PlotButton"
+                            Classes="image_button"
+                            Padding="10,4"
+                            MinHeight="26"
+                            MinWidth="0"
+                            IsEnabled="{CompiledBinding HasMessages, Mode=OneWay}"
+                            Click="OnPlotButtonClick"
+                            ToolTip.Tip="Plot numeric, JSON, or boolean/state payload values on a live chart">
+                        <FlyoutBase.AttachedFlyout>
+                            <Flyout Placement="BottomEdgeAlignedRight">
+                                <StackPanel Width="340"
+                                            Spacing="8"
+                                            Margin="4">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <TextBlock Grid.Column="0"
+                                                   Text="Plot Payload Fields"
+                                                   FontSize="13"
+                                                   FontWeight="SemiBold"
+                                                   VerticalAlignment="Center" />
+                                        <Button Grid.Column="1"
+                                                Content="Select All"
+                                                Padding="6,2"
+                                                MinWidth="0"
+                                                MinHeight="22"
+                                                FontSize="11"
+                                                IsVisible="{CompiledBinding HasPlottableFieldChoices, Mode=OneWay}"
+                                                Command="{CompiledBinding SelectAllPlottableFields, Mode=OneTime}" />
+                                    </Grid>
+
+                                    <TextBlock Text="No numeric, boolean, or state JSON fields were detected in this message. You can still plot the raw topic payload."
+                                               FontSize="11.5"
+                                               TextWrapping="Wrap"
+                                               Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                                               IsVisible="{CompiledBinding !HasPlottableFieldChoices, Mode=OneWay}" />
+
+                                    <ScrollViewer MaxHeight="260"
+                                                  IsVisible="{CompiledBinding HasPlottableFieldChoices, Mode=OneWay}">
+                                        <ItemsControl ItemsSource="{CompiledBinding PlottableFieldChoices, Mode=OneTime}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="charting:PlottableFieldChoiceViewModel">
+                                                    <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto"
+                                                          Margin="0,2">
+                                                        <CheckBox Grid.Column="0"
+                                                                  IsChecked="{CompiledBinding IsSelected, Mode=TwoWay}"
+                                                                  MinWidth="0"
+                                                                  Margin="0,0,6,0"
+                                                                  VerticalAlignment="Center" />
+                                                        <TextBlock Grid.Column="1"
+                                                                   Text="{CompiledBinding DisplayName, Mode=OneWay}"
+                                                                   ToolTip.Tip="{CompiledBinding DisplayName, Mode=OneWay}"
+                                                                   Classes="code_text"
+                                                                   FontSize="11.5"
+                                                                   TextTrimming="CharacterEllipsis"
+                                                                   VerticalAlignment="Center" />
+                                                        <TextBlock Grid.Column="2"
+                                                                   Text="{CompiledBinding PreviewValue, Mode=OneWay}"
+                                                                   Classes="code_text"
+                                                                   FontSize="11"
+                                                                   Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                                                                   Margin="6,0"
+                                                                   VerticalAlignment="Center" />
+                                                        <Border Grid.Column="3"
+                                                                Classes="badge_compact badge_muted"
+                                                                VerticalAlignment="Center"
+                                                                Margin="0,0,6,0">
+                                                            <TextBlock Text="{CompiledBinding KindLabel, Mode=OneWay}" />
+                                                        </Border>
+                                                        <CheckBox Grid.Column="4"
+                                                                  Content="Y2"
+                                                                  FontSize="10.5"
+                                                                  MinWidth="0"
+                                                                  IsChecked="{CompiledBinding UseRightAxis, Mode=TwoWay}"
+                                                                  ToolTip.Tip="Plot on Right Y-axis (Y2)"
+                                                                  VerticalAlignment="Center" />
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </ScrollViewer>
+
+                                    <StackPanel Orientation="Horizontal"
+                                                HorizontalAlignment="Right"
+                                                Spacing="6">
+                                        <Button Content="Plot Raw Topic"
+                                                Padding="8,4"
+                                                MinHeight="26"
+                                                MinWidth="0"
+                                                FontSize="11.5"
+                                                IsVisible="{CompiledBinding !HasPlottableFieldChoices, Mode=OneWay}"
+                                                Click="OnPlotRawTopicClick" />
+                                        <Button Classes="accent"
+                                                Content="Plot Selected"
+                                                Padding="10,4"
+                                                MinHeight="26"
+                                                MinWidth="0"
+                                                FontSize="11.5"
+                                                IsVisible="{CompiledBinding HasPlottableFieldChoices, Mode=OneWay}"
+                                                Click="OnPlotSelectedFieldsClick" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Flyout>
+                        </FlyoutBase.AttachedFlyout>
+                        <StackPanel>
+                            <PathIcon Data="{StaticResource data_histogram_regular}" />
+                            <TextBlock Text="Plot" />
+                        </StackPanel>
+                    </Button>
 
                     <ToggleButton Classes="filter_chip"
                                   MinHeight="26"

@@ -9,6 +9,7 @@ using Microsoft.Extensions.Logging;
 using mqttMultimeter.Common;
 using mqttMultimeter.Controls;
 using mqttMultimeter.Pages.Inflight;
+using mqttMultimeter.Services.Charting;
 using mqttMultimeter.Services.Mqtt;
 using MQTTnet;
 using MQTTnet.Protocol;
@@ -71,6 +72,8 @@ public sealed partial class TopicExplorerPageViewModel : BasePageViewModel
     public event Action<InflightPageItemViewModel>? RepeatMessageRequested;
 
     public event Action<string, string?>? QuickPublishRequested;
+
+    public event Action<PlotPayloadRequest>? PlotPayloadRequested;
 
     public bool HasNodes => _trieStore.HasNodes;
 
@@ -423,6 +426,12 @@ public sealed partial class TopicExplorerPageViewModel : BasePageViewModel
         {
             QuickPublishRequested?.Invoke(topic, payload);
         }
+    }
+
+    public void RequestPlot(PlotPayloadRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        PlotPayloadRequested?.Invoke(request);
     }
 
     public void QuickPublishSelectedNode()

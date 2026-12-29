@@ -7,6 +7,7 @@ using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using mqttMultimeter.Pages.Inflight.State;
+using mqttMultimeter.Services.Charting;
 
 namespace mqttMultimeter.Pages.Inflight;
 
@@ -202,6 +203,11 @@ public sealed partial class InflightPageView : UserControl
         {
             vm.ExcludeTopic(prefix);
         }
+        else if (e.Source is MenuItem { Tag: DiscoveredPlottableField field } &&
+                 DataContext is InflightPageViewModel { SelectedItem: { } selected } inflightVm)
+        {
+            inflightVm.PlotMessage(selected, field);
+        }
     }
 
     void OnDeletePresetClick(object? sender, RoutedEventArgs e)
@@ -249,6 +255,14 @@ public sealed partial class InflightPageView : UserControl
         if (DataContext is InflightPageViewModel { SelectedItem: { } item } vm)
         {
             vm.CompareWithBaseline(item);
+        }
+    }
+
+    void OnContextPlotPayloadClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is InflightPageViewModel { SelectedItem: { } item } vm)
+        {
+            vm.PlotMessage(item);
         }
     }
 

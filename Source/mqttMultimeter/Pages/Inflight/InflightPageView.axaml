@@ -4,6 +4,7 @@
              xmlns:inflightState="clr-namespace:mqttMultimeter.Pages.Inflight.State"
              xmlns:controls="clr-namespace:mqttMultimeter.Controls"
              xmlns:diff="clr-namespace:mqttMultimeter.Controls.PayloadDiff"
+             xmlns:charting="clr-namespace:mqttMultimeter.Services.Charting"
              Design.Width="1000"
              Design.Height="550"
              x:Class="mqttMultimeter.Pages.Inflight.InflightPageView"
@@ -275,6 +276,37 @@
                                                   Width="14"
                                                   Height="14" />
                                     </MenuItem.Icon>
+                                </MenuItem>
+
+                                <Separator />
+
+                                <MenuItem Header="Plot Payload"
+                                          IsEnabled="{CompiledBinding SelectedItem, Converter={x:Static ObjectConverters.IsNotNull}, Mode=OneWay}"
+                                          Click="OnContextPlotPayloadClick">
+                                    <MenuItem.Icon>
+                                        <PathIcon Data="{StaticResource data_histogram_regular}"
+                                                  Width="14"
+                                                  Height="14" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
+
+                                <MenuItem Header="Plot JSON Field"
+                                          IsVisible="{CompiledBinding SelectedItem.HasPlottableJsonFields, FallbackValue=False, Mode=OneWay}"
+                                          ItemsSource="{CompiledBinding SelectedItem.PlottableFields, Mode=OneWay}">
+                                    <MenuItem.Icon>
+                                        <PathIcon Data="{StaticResource data_histogram_regular}"
+                                                  Width="14"
+                                                  Height="14" />
+                                    </MenuItem.Icon>
+                                    <MenuItem.Styles>
+                                        <Style Selector="MenuItem"
+                                               x:DataType="charting:DiscoveredPlottableField">
+                                            <Setter Property="Header"
+                                                    Value="{CompiledBinding DisplayName, Mode=OneWay}" />
+                                            <Setter Property="Tag"
+                                                    Value="{CompiledBinding ., Mode=OneWay}" />
+                                        </Style>
+                                    </MenuItem.Styles>
                                 </MenuItem>
 
                                 <Separator />

@@ -6,6 +6,7 @@ using mqttMultimeter.Common;
 using mqttMultimeter.Controls;
 using mqttMultimeter.Pages.Inflight.Filtering;
 using mqttMultimeter.Pages.Subscriptions;
+using mqttMultimeter.Services.Charting;
 using mqttMultimeter.Text;
 using MQTTnet;
 using MQTTnet.Packets;
@@ -239,6 +240,14 @@ public sealed class InflightPageItemViewModel : BaseViewModel
         field ??= InflightFilterMatcher.BuildBroaderPrefixPatterns(Topic);
 
     public bool HasBroaderExclusionPrefixes => BroaderExclusionPrefixes.Count > 0;
+
+    public IReadOnlyList<DiscoveredPlottableField> PlottableFields =>
+        field ??= PayloadValueExtractor.DiscoverPlottableFields(Payload);
+
+    public bool HasPlottableFields => PlottableFields.Count > 0;
+
+    public bool HasPlottableJsonFields =>
+        PlottableFields.Count > 0 && PlottableFields.Any(f => !string.IsNullOrEmpty(f.JsonPath));
 
     public string TopicPrefixForExclusion => InflightFilterMatcher.BuildPrefixPattern(Topic);
 
