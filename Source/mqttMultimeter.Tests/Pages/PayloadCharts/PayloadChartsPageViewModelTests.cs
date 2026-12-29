@@ -156,11 +156,16 @@ public sealed class PayloadChartsPageViewModelTests
         Assert.AreSame(scalarItem.Messages[0], scalarItem.SelectedMessage);
 
         scalarItem.Plot();
+        Assert.IsInstanceOfType<PlotPayloadDialogViewModel>(explorer.OverlayContent);
+        var scalarDialog = (PlotPayloadDialogViewModel)explorer.OverlayContent!;
+        Assert.IsTrue(scalarDialog.IsCreatingNewChart);
+        scalarDialog.ConfirmPrimaryAction();
         Assert.IsNull(explorer.OverlayContent);
         Assert.AreEqual(1, plots.Count);
         Assert.AreEqual("home/temp", plots[0].Topic);
         Assert.IsNull(plots[0].JsonPath);
         Assert.AreEqual(2, plots[0].SeedHistory?.Count);
+        Assert.AreEqual(2, plots[0].SeedMessages?.Count);
 
         var jsonItem = new TopicExplorerItemViewModel(explorer, "home/env");
         jsonItem.AddMessage(BuildMsg("home/env", """{"temp":21.4,"hum":48,"relay":"ON"}"""));
@@ -232,6 +237,167 @@ public sealed class PayloadChartsPageViewModelTests
         Assert.AreEqual(1, plots.Count);
         Assert.AreEqual("tele/meter/STATE", plots[0].Topic);
         Assert.AreEqual("$.UptimeSec", plots[0].JsonPath);
+    }
+
+    [TestMethod]
+    public void PlotPayloadDialog_SelectsExistingChartOrCreatesSingleNewChartForMultiSelect()
+    {
+        var mqtt = new FakeMqttClientService();
+        var chartsPage = new PayloadChartsPageViewModel(mqtt, NullLogger<PayloadChartsPageViewModel>.Instance);
+        var existingChart = chartsPage.AddItem("Existing Telemetry");
+
+        var (options, selectedId) = chartsPage.GetTargetChartOptions();
+        var samplePayload = Encoding.UTF8.GetBytes("""{"temp":21.5,"hum":52}""");
+
+        // Case 1: Defaults to currently selected existing chart and adds series to it.
+        var dialog1 = new PlotPayloadDialogViewModel(
+            "home/env",
+            samplePayload,
+            [],
+            requests =>
+            {
+                foreach (var req in requests)
+                {
+                    chartsPage.PlotTopic(req);
+                }
+            },
+            () => { },
+            options,
+            selectedId);
+
+        Assert.IsFalse(dialog1.IsCreatingNewChart);
+        Assert.AreEqual(existingChart.Id, dialog1.SelectedTargetChart.ChartId);
+        dialog1.ConfirmSelectedProperties();
+        Assert.AreEqual(1, chartsPage.Items.Collection.Count);
+        Assert.AreEqual(1, existingChart.Series.Count);
+
+        // Case 2: Switch to "+ Create new chart…", select all properties -> creates ONE new chart with both series.
+        (options, selectedId) = chartsPage.GetTargetChartOptions();
+        var dialog2 = new PlotPayloadDialogViewModel(
+            "home/env",
+            samplePayload,
+            [],
+            requests =>
+            {
+                foreach (var req in requests)
+                {
+                    chartsPage.PlotTopic(req);
+                }
+            },
+            () => { },
+            options,
+            selectedId);
+
+        dialog2.SelectedTargetChart = dialog2.TargetChartOptions[^1];
+        Assert.IsTrue(dialog2.IsCreatingNewChart);
+        dialog2.NewChartName = "Living Room";
+        dialog2.SelectAllVisible();
+        dialog2.ConfirmSelectedProperties();
+
+        Assert.AreEqual(2, chartsPage.Items.Collection.Count);
+        var created = chartsPage.Items.SelectedItem!;
+        Assert.AreEqual("Living Room", created.Name);
+        Assert.AreEqual(2, created.Series.Count);
+    }
+
+    [TestMethod]
+    public void SeriesColorPicker_UpdatesSwatchHexAndHslComponents()
+    {
+        var series = new PayloadChartSeriesViewModel(
+            "sensors/temp",
+            null,
+            "Temp",
+            "#2563EB",
+            ChartYAxis.Left,
+            ChartInterpolationMode.Linear,
+            500);
+
+        var configChangedCount = 0;
+        series.VisualConfigChanged += () => configChangedCount++;
+
+        // Pick a preset swatch
+        series.SelectColor("#E11D48");
+        Assert.AreEqual("#E11D48", series.ColorHex);
+        Assert.AreEqual("#E11D48", series.EditableColorHex);
+        Assert.IsFalse(series.HasInvalidCustomColor);
+        Assert.AreEqual(1, configChangedCount);
+
+        // Invalid hex marks error without corrupting ColorHex
+        series.EditableColorHex = "not-a-color";
+        Assert.IsTrue(series.HasInvalidCustomColor);
+        Assert.AreEqual("#E11D48", series.ColorHex);
+
+        // Valid 3-char hex normalizes to #RRGGBB
+        series.EditableColorHex = "#0f0";
+        Assert.IsFalse(series.HasInvalidCustomColor);
+        Assert.AreEqual("#00FF00", series.ColorHex);
+
+        // Adjusting HSL updates ColorHex
+        series.ColorHue = 240;
+        series.ColorSaturation = 100;
+        series.ColorLightness = 50;
+        Assert.AreEqual("#0000FF", series.ColorHex);
+    }
+
+    [TestMethod]
+    public void ChartMessages_RecordsLiveAndSeededMessagesWithUserPropertiesAndPointLookup()
+    {
+        var mqtt = new FakeMqttClientService();
+        var page = new PayloadChartsPageViewModel(mqtt, NullLogger<PayloadChartsPageViewModel>.Instance);
+
+        var t0 = new DateTimeOffset(2026, 12, 29, 12, 0, 0, TimeSpan.Zero);
+        var msg0 = new MqttApplicationMessageBuilder()
+            .WithTopic("factory/pump")
+            .WithPayload(Encoding.UTF8.GetBytes("""{"temp":40.0,"rpm":1200}"""))
+            .WithUserProperty("unit", Encoding.UTF8.GetBytes("C"))
+            .WithUserProperty("sensor", Encoding.UTF8.GetBytes("pt100"))
+            .Build();
+        var msg1 = new MqttApplicationMessageBuilder()
+            .WithTopic("factory/pump")
+            .WithPayload(Encoding.UTF8.GetBytes("""{"temp":45.5,"rpm":1500}"""))
+            .WithUserProperty("unit", Encoding.UTF8.GetBytes("C"))
+            .WithUserProperty("alarm", Encoding.UTF8.GetBytes("high"))
+            .Build();
+
+        // Seed two series from the same topic/messages -> should not duplicate messages.
+        var tempSeries = page.PlotTopic(
+            "factory/pump",
+            "$.temp",
+            seedHistory: null,
+            hintKind: PlottableFieldKind.Number,
+            axis: ChartYAxis.Left,
+            activatePage: false,
+            seedMessages: [(t0.UtcDateTime, msg0)]);
+        page.PlotTopic(
+            "factory/pump",
+            "$.rpm",
+            seedHistory: null,
+            hintKind: PlottableFieldKind.Number,
+            axis: ChartYAxis.Right,
+            activatePage: false,
+            seedMessages: [(t0.UtcDateTime, msg0)]);
+
+        var chart = page.Items.SelectedItem!;
+        Assert.AreEqual(1, chart.Messages.Count);
+        Assert.AreEqual(2, chart.Messages[0].UserPropertyCount);
+        Assert.IsTrue(chart.Messages[0].HasUserProperties);
+        Assert.AreEqual(2, chart.Messages[0].InflightItem.UserProperties.Items.Count);
+
+        // Live ingestion of a message matching 2 series adds ONE message entry and selects it (TrackLatestMessage = true).
+        page.IngestBatch([msg1], t0.AddSeconds(5));
+        Assert.AreEqual(2, chart.Messages.Count);
+        Assert.AreSame(chart.Messages[1], chart.SelectedMessage);
+
+        // Clicking the first data point jumps back to msg0 and disables TrackLatestMessage.
+        chart.SelectMessageForDataPoint(tempSeries.Id, t0);
+        Assert.IsFalse(chart.TrackLatestMessage);
+        Assert.AreSame(chart.Messages[0], chart.SelectedMessage);
+        Assert.AreEqual("pt100", chart.SelectedMessage!.InflightItem.UserProperties.Items[1].Value);
+
+        // Clearing data clears messages too.
+        chart.ClearAllData();
+        Assert.AreEqual(0, chart.Messages.Count);
+        Assert.IsNull(chart.SelectedMessage);
     }
 
     static MqttApplicationMessage BuildMsg(string topic, string payload) =>
