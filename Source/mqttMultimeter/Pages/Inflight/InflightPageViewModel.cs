@@ -112,6 +112,8 @@ public sealed class InflightPageViewModel : StreamRecordingPageViewModelBase<Inf
 
     public event Action<PlotPayloadRequest>? PlotPayloadRequested;
 
+    public Func<(IReadOnlyList<PlotTargetChartOption> Charts, Guid? SelectedChartId)>? TargetChartOptionsProvider { get; set; }
+
     public int ActiveFilterCount => BuildFilterCriteria().CountActiveCriteria();
 
     public string ActiveFiltersSummaryText =>
@@ -896,7 +898,16 @@ public sealed class InflightPageViewModel : StreamRecordingPageViewModelBase<Inf
             return;
         }
 
-        var seedHistory = CollectTopicHistory(item.Topic);
+        var topicItems = ItemsSource.Items
+            .Where(i => string.Equals(i.Topic, item.Topic, StringComparison.Ordinal))
+            .OrderBy(i => i.Number)
+            .ToList();
+        var seedMessages = topicItems
+            .Select(i => (i.Timestamp, i.Message))
+            .ToList();
+        var seedHistory = topicItems
+            .Select(i => (i.Timestamp, i.Payload))
+            .ToList();
 
         if (specificField is not null)
         {
@@ -906,24 +917,14 @@ public sealed class InflightPageViewModel : StreamRecordingPageViewModelBase<Inf
                 seedHistory,
                 specificField.Kind,
                 ChartYAxis.Left,
-                ActivatePage: true));
+                ActivatePage: true,
+                SeedMessages: seedMessages));
             return;
         }
 
-        var discovered = item.PlottableFields;
-        if (discovered.Count == 1 && string.IsNullOrEmpty(discovered[0].JsonPath))
-        {
-            PlotPayloadRequested?.Invoke(new PlotPayloadRequest(
-                item.Topic,
-                null,
-                seedHistory,
-                discovered[0].Kind,
-                ChartYAxis.Left,
-                ActivatePage: true));
-            return;
-        }
-
-        // Open the 2-tab Plot Payload overlay for JSON or custom JSONPath selection.
+        // Open the Plot Payload overlay so the user can choose the target chart (or create a new one)
+        // and select detected properties or a custom Json.NET JSONPath.
+        var targetInfo = TargetChartOptionsProvider?.Invoke();
         OverlayContent = new PlotPayloadDialogViewModel(
             item.Topic,
             item.Payload,
@@ -936,16 +937,10 @@ public sealed class InflightPageViewModel : StreamRecordingPageViewModelBase<Inf
                     PlotPayloadRequested?.Invoke(req);
                 }
             },
-            () => OverlayContent = null);
-    }
-
-    List<(DateTime Timestamp, byte[] Payload)> CollectTopicHistory(string topic)
-    {
-        return ItemsSource.Items
-            .Where(i => string.Equals(i.Topic, topic, StringComparison.Ordinal))
-            .OrderBy(i => i.Number)
-            .Select(i => (i.Timestamp, i.Payload))
-            .ToList();
+            () => OverlayContent = null,
+            targetInfo?.Charts,
+            targetInfo?.SelectedChartId,
+            seedMessages);
     }
 
     InflightPageItemViewModel? FindPreviousMessageForTopic(InflightPageItemViewModel target)

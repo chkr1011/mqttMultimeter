@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Text;
 using mqttMultimeter.Common;
 using mqttMultimeter.Services.Charting;
+using MQTTnet;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using ReactiveUI;
@@ -9,13 +10,14 @@ using ReactiveUI;
 namespace mqttMultimeter.Pages.PayloadCharts;
 
 /// <summary>
-/// Two-tab modal overlay for selecting detected JSON properties or typing a custom Json.NET
-/// JSONPath expression with live match evaluation and formatted JSON payload preview.
+/// Two-tab modal overlay for selecting a target chart (or creating a new one), choosing detected
+/// properties, or typing a custom Json.NET JSONPath expression with live match evaluation.
 /// </summary>
 public sealed class PlotPayloadDialogViewModel : BaseViewModel
 {
     readonly byte[] _samplePayload;
     readonly IReadOnlyList<(DateTime Timestamp, byte[] Payload)> _seedHistory;
+    readonly IReadOnlyList<(DateTime Timestamp, MqttApplicationMessage Message)>? _seedMessages;
     readonly List<PlottableFieldChoiceViewModel> _allChoices = [];
     readonly Action<IReadOnlyList<PlotPayloadRequest>> _onConfirm;
     readonly Action _onCancel;
@@ -25,13 +27,32 @@ public sealed class PlotPayloadDialogViewModel : BaseViewModel
         byte[] samplePayload,
         IReadOnlyList<(DateTime Timestamp, byte[] Payload)> seedHistory,
         Action<IReadOnlyList<PlotPayloadRequest>> onConfirm,
-        Action onCancel)
+        Action onCancel,
+        IReadOnlyList<PlotTargetChartOption>? existingCharts = null,
+        Guid? defaultTargetChartId = null,
+        IReadOnlyList<(DateTime Timestamp, MqttApplicationMessage Message)>? seedMessages = null)
     {
         Topic = topic ?? string.Empty;
         _samplePayload = samplePayload ?? [];
         _seedHistory = seedHistory ?? [];
+        _seedMessages = seedMessages;
         _onConfirm = onConfirm ?? throw new ArgumentNullException(nameof(onConfirm));
         _onCancel = onCancel ?? throw new ArgumentNullException(nameof(onCancel));
+
+        var targetOptions = new List<PlotTargetChartOption>();
+        if (existingCharts is { Count: > 0 })
+        {
+            targetOptions.AddRange(existingCharts);
+        }
+
+        var createNewOption = PlotTargetChartOption.CreateNew();
+        targetOptions.Add(createNewOption);
+        TargetChartOptions = targetOptions;
+
+        SelectedTargetChart = existingCharts is { Count: > 0 }
+            ? (targetOptions.FirstOrDefault(o => o.ChartId == defaultTargetChartId) ?? targetOptions[0])
+            : createNewOption;
+        NewChartName = PayloadChartsPageViewModel.BuildDefaultChartName(Topic);
 
         var discovered = PayloadValueExtractor.DiscoverPlottableFields(_samplePayload);
         for (var i = 0; i < discovered.Count; i++)
@@ -56,6 +77,31 @@ public sealed class PlotPayloadDialogViewModel : BaseViewModel
     }
 
     public string Topic { get; }
+
+    public IReadOnlyList<PlotTargetChartOption> TargetChartOptions { get; }
+
+    public PlotTargetChartOption SelectedTargetChart
+    {
+        get;
+        set
+        {
+            if (value is null || Equals(field, value))
+            {
+                return;
+            }
+
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(IsCreatingNewChart));
+        }
+    }
+
+    public bool IsCreatingNewChart => SelectedTargetChart.IsCreateNew;
+
+    public string NewChartName
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value ?? string.Empty);
+    } = string.Empty;
 
     public string BufferedHistoryBadgeText =>
         _seedHistory.Count == 1 ? "1 buffered sample" : $"{_seedHistory.Count:N0} buffered samples";
@@ -212,6 +258,7 @@ public sealed class PlotPayloadDialogViewModel : BaseViewModel
             return;
         }
 
+        var (targetChartId, newChartName) = ResolveTargetChart();
         var requests = new List<PlotPayloadRequest>(selected.Count);
         for (var i = 0; i < selected.Count; i++)
         {
@@ -222,7 +269,10 @@ public sealed class PlotPayloadDialogViewModel : BaseViewModel
                 _seedHistory,
                 c.Field.Kind,
                 c.UseRightAxis ? ChartYAxis.Right : ChartYAxis.Left,
-                ActivatePage: i == selected.Count - 1));
+                ActivatePage: i == selected.Count - 1,
+                TargetChartId: targetChartId,
+                NewChartName: newChartName,
+                SeedMessages: _seedMessages));
         }
 
         _onConfirm(requests);
@@ -238,6 +288,7 @@ public sealed class PlotPayloadDialogViewModel : BaseViewModel
         var path = CustomJsonPath.Trim();
         var axis = CustomAxisIndex == 1 ? ChartYAxis.Right : ChartYAxis.Left;
         var label = string.IsNullOrWhiteSpace(CustomSeriesLabel) ? null : CustomSeriesLabel.Trim();
+        var (targetChartId, newChartName) = ResolveTargetChart();
 
         _onConfirm(
         [
@@ -248,12 +299,17 @@ public sealed class PlotPayloadDialogViewModel : BaseViewModel
                 CustomPathMatchedKind,
                 axis,
                 ActivatePage: true,
-                CustomLabel: label)
+                CustomLabel: label,
+                TargetChartId: targetChartId,
+                NewChartName: newChartName,
+                SeedMessages: _seedMessages)
         ]);
     }
 
     public void ConfirmRawTopic()
     {
+        var (targetChartId, newChartName) = ResolveTargetChart();
+
         _onConfirm(
         [
             new PlotPayloadRequest(
@@ -262,8 +318,24 @@ public sealed class PlotPayloadDialogViewModel : BaseViewModel
                 _seedHistory,
                 null,
                 ChartYAxis.Left,
-                ActivatePage: true)
+                ActivatePage: true,
+                TargetChartId: targetChartId,
+                NewChartName: newChartName,
+                SeedMessages: _seedMessages)
         ]);
+    }
+
+    (Guid? TargetChartId, string? NewChartName) ResolveTargetChart()
+    {
+        if (IsCreatingNewChart)
+        {
+            var chartName = string.IsNullOrWhiteSpace(NewChartName)
+                ? PayloadChartsPageViewModel.BuildDefaultChartName(Topic)
+                : NewChartName.Trim();
+            return (Guid.NewGuid(), chartName);
+        }
+
+        return (SelectedTargetChart.ChartId, null);
     }
 
     public void Cancel() => _onCancel();

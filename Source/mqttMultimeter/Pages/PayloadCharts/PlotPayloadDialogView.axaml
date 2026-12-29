@@ -10,7 +10,7 @@
              x:DataType="charts:PlotPayloadDialogViewModel">
 
     <Border Classes="modal_card">
-        <Grid RowDefinitions="Auto,*,Auto">
+        <Grid RowDefinitions="Auto,Auto,*,Auto">
 
             <!-- Header -->
             <Border Grid.Row="0"
@@ -52,8 +52,52 @@
                 </Grid>
             </Border>
 
+            <!-- Target Chart Selector -->
+            <Border Grid.Row="1"
+                    Background="{DynamicResource AppSurfaceBrush}"
+                    BorderBrush="{DynamicResource AppDividerBrush}"
+                    BorderThickness="0,0,0,1"
+                    Padding="16,10">
+                <Grid ColumnDefinitions="Auto,*,*"
+                      ColumnSpacing="10">
+                    <TextBlock Grid.Column="0"
+                               Text="Target chart:"
+                               FontSize="12"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                               VerticalAlignment="Center" />
+
+                    <ComboBox Grid.Column="1"
+                              MinWidth="190"
+                              Height="28"
+                              MinHeight="28"
+                              FontSize="12"
+                              HorizontalAlignment="Stretch"
+                              ItemsSource="{CompiledBinding TargetChartOptions, Mode=OneTime}"
+                              SelectedItem="{CompiledBinding SelectedTargetChart, Mode=TwoWay}"
+                              ToolTip.Tip="Choose an existing chart or create a new one">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="charting:PlotTargetChartOption">
+                                <TextBlock Text="{CompiledBinding DisplayName, Mode=OneWay}"
+                                           TextTrimming="CharacterEllipsis" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+
+                    <TextBox Grid.Column="2"
+                             Height="28"
+                             MinHeight="28"
+                             FontSize="12"
+                             HorizontalAlignment="Stretch"
+                             PlaceholderText="New chart name…"
+                             IsVisible="{CompiledBinding IsCreatingNewChart, Mode=OneWay}"
+                             Text="{CompiledBinding NewChartName, Mode=TwoWay}"
+                             KeyDown="OnCustomPathKeyDown" />
+                </Grid>
+            </Border>
+
             <!-- 2-Tab Body -->
-            <TabControl Grid.Row="1"
+            <TabControl Grid.Row="2"
                         Margin="16,10,16,0"
                         SelectedIndex="{CompiledBinding SelectedTabIndex, Mode=TwoWay}">
 
@@ -345,7 +389,7 @@
             </TabControl>
 
             <!-- Footer -->
-            <Border Grid.Row="2"
+            <Border Grid.Row="3"
                     Classes="modal_footer"
                     Margin="0,14,0,0">
                 <Grid ColumnDefinitions="Auto,*,Auto">

@@ -298,8 +298,8 @@ public sealed class TopicExplorerItemViewModel : BaseViewModel
     }
 
     /// <summary>
-    /// Plots immediately in 1 click when the payload is a scalar number/boolean/state;
-    /// otherwise opens the 2-tab Plot Payload overlay dialog for detected properties and custom Json.NET JSONPath.
+    /// Opens the Plot Payload overlay dialog so the user can choose a target chart (or create a new one)
+    /// and pick detected properties or enter a custom Json.NET JSONPath.
     /// </summary>
     public void Plot()
     {
@@ -309,24 +309,14 @@ public sealed class TopicExplorerItemViewModel : BaseViewModel
         }
 
         var sampleBytes = GetCurrentSamplePayloadBytes();
-        var discovered = PayloadValueExtractor.DiscoverPlottableFields(sampleBytes);
         var seedHistory = Messages
             .Select(m => (m.Timestamp, m.InflightItem.Payload))
             .ToList();
+        var seedMessages = Messages
+            .Select(m => (m.Timestamp, m.InflightItem.Message))
+            .ToList();
 
-        if (discovered.Count == 1 && string.IsNullOrEmpty(discovered[0].JsonPath))
-        {
-            _ownerPage.RequestPlot(new PlotPayloadRequest(
-                Topic,
-                null,
-                seedHistory,
-                discovered[0].Kind,
-                ChartYAxis.Left,
-                ActivatePage: true));
-            return;
-        }
-
-        _ownerPage.OpenPlotDialog(Topic, sampleBytes, seedHistory);
+        _ownerPage.OpenPlotDialog(Topic, sampleBytes, seedHistory, seedMessages);
     }
 
     byte[] GetCurrentSamplePayloadBytes() =>

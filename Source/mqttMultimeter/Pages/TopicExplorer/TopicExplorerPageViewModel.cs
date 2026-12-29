@@ -76,6 +76,8 @@ public sealed partial class TopicExplorerPageViewModel : BasePageViewModel
 
     public event Action<PlotPayloadRequest>? PlotPayloadRequested;
 
+    public Func<(IReadOnlyList<PlotTargetChartOption> Charts, Guid? SelectedChartId)>? TargetChartOptionsProvider { get; set; }
+
     public bool HasNodes => _trieStore.HasNodes;
 
     public bool HasVisibleNodes => Nodes.Count > 0;
@@ -439,10 +441,12 @@ public sealed partial class TopicExplorerPageViewModel : BasePageViewModel
     public void OpenPlotDialog(
         string topic,
         byte[] samplePayload,
-        IReadOnlyList<(DateTime Timestamp, byte[] Payload)> seedHistory)
+        IReadOnlyList<(DateTime Timestamp, byte[] Payload)> seedHistory,
+        IReadOnlyList<(DateTime Timestamp, MqttApplicationMessage Message)>? seedMessages = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(topic);
 
+        var targetInfo = TargetChartOptionsProvider?.Invoke();
         OverlayContent = new PlotPayloadDialogViewModel(
             topic,
             samplePayload,
@@ -455,7 +459,10 @@ public sealed partial class TopicExplorerPageViewModel : BasePageViewModel
                     PlotPayloadRequested?.Invoke(req);
                 }
             },
-            () => OverlayContent = null);
+            () => OverlayContent = null,
+            targetInfo?.Charts,
+            targetInfo?.SelectedChartId,
+            seedMessages);
     }
 
     public void QuickPublishSelectedNode()

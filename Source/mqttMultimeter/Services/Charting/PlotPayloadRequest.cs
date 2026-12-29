@@ -1,7 +1,13 @@
 using mqttMultimeter.Common;
+using MQTTnet;
 using ReactiveUI;
 
 namespace mqttMultimeter.Services.Charting;
+
+public sealed record PlotTargetChartOption(Guid? ChartId, string DisplayName, bool IsCreateNew = false)
+{
+    public static PlotTargetChartOption CreateNew() => new(null, "+ Create new chart…", IsCreateNew: true);
+}
 
 public sealed record PlotPayloadRequest(
     string Topic,
@@ -10,7 +16,10 @@ public sealed record PlotPayloadRequest(
     PlottableFieldKind? HintKind = null,
     ChartYAxis Axis = ChartYAxis.Left,
     bool ActivatePage = true,
-    string? CustomLabel = null);
+    string? CustomLabel = null,
+    Guid? TargetChartId = null,
+    string? NewChartName = null,
+    IReadOnlyList<(DateTime Timestamp, MqttApplicationMessage Message)>? SeedMessages = null);
 
 public sealed class PlottableFieldChoiceViewModel : BaseViewModel
 {

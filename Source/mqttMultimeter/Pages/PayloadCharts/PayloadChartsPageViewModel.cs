@@ -2,6 +2,7 @@ using System.Reactive.Disposables;
 using System.Reactive.Linq;
 using Microsoft.Extensions.Logging;
 using mqttMultimeter.Common;
+using mqttMultimeter.Pages.Inflight;
 using mqttMultimeter.Pages.PayloadCharts.State;
 using mqttMultimeter.Services.Charting;
 using mqttMultimeter.Services.Mqtt;
@@ -64,11 +65,21 @@ public sealed class PayloadChartsPageViewModel : BasePageViewModel
         _mqttClientService.MessageStreamDisconnected += OnMessageStreamDisconnected;
     }
 
+    public event Action<InflightPageItemViewModel>? RepeatMessageRequested;
+
     public PageItemsViewModel<PayloadChartItemViewModel> Items { get; } = new();
 
-    public PayloadChartItemViewModel AddItem() => AddItem(name: null);
+    public (IReadOnlyList<PlotTargetChartOption> Charts, Guid? SelectedChartId) GetTargetChartOptions()
+    {
+        var charts = Items.Collection
+            .Select(c => new PlotTargetChartOption(c.Id, c.Name))
+            .ToList();
+        return (charts, Items.SelectedItem?.Id);
+    }
 
-    public PayloadChartItemViewModel AddItem(string? name)
+    public PayloadChartItemViewModel AddItem() => AddItem(name: null, id: null);
+
+    public PayloadChartItemViewModel AddItem(string? name, Guid? id = null)
     {
         var chartName = string.IsNullOrWhiteSpace(name)
             ? $"Chart {Items.Collection.Count + 1}"
@@ -77,12 +88,45 @@ public sealed class PayloadChartsPageViewModel : BasePageViewModel
         var connectionName = _activeConnectionNameProvider?.Invoke();
         var item = new PayloadChartItemViewModel(this, chartName)
         {
+            Id = id ?? Guid.NewGuid(),
             ConnectionName = string.IsNullOrWhiteSpace(connectionName) ? null : connectionName
         };
 
         Items.Collection.Add(item);
         Items.SelectedItem = item;
         return item;
+    }
+
+    public void RequestRepeatMessage(InflightPageItemViewModel item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        RepeatMessageRequested?.Invoke(item);
+    }
+
+    public async void DeleteRetainedMessage(InflightPageItemViewModel item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        if (string.IsNullOrWhiteSpace(item.Topic))
+        {
+            return;
+        }
+
+        try
+        {
+            var message = new MqttApplicationMessageBuilder()
+                .WithTopic(item.Topic)
+                .WithQualityOfServiceLevel(item.QualityOfServiceLevel)
+                .WithRetainFlag(true)
+                .WithPayload(ArraySegment<byte>.Empty)
+                .Build();
+
+            await _mqttClientService.Publish(message, CancellationToken.None).ConfigureAwait(true);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error deleting retained message on topic {Topic}", item.Topic);
+            App.ShowException(ex);
+        }
     }
 
     public PayloadChartItemViewModel DuplicateItem(PayloadChartItemViewModel? source)
@@ -101,6 +145,23 @@ public sealed class PayloadChartsPageViewModel : BasePageViewModel
         return copy;
     }
 
+    public PayloadChartSeriesViewModel PlotTopic(PlotPayloadRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        return PlotTopic(
+            request.Topic,
+            request.JsonPath,
+            request.SeedHistory,
+            request.HintKind,
+            request.Axis,
+            request.ActivatePage,
+            request.CustomLabel,
+            request.TargetChartId,
+            request.NewChartName,
+            request.SeedMessages);
+    }
+
     public PayloadChartSeriesViewModel PlotTopic(
         string topic,
         string? jsonPath = null,
@@ -108,12 +169,34 @@ public sealed class PayloadChartsPageViewModel : BasePageViewModel
         PlottableFieldKind? hintKind = null,
         ChartYAxis axis = ChartYAxis.Left,
         bool activatePage = true,
-        string? customLabel = null)
+        string? customLabel = null,
+        Guid? targetChartId = null,
+        string? newChartName = null,
+        IReadOnlyList<(DateTime Timestamp, MqttApplicationMessage Message)>? seedMessages = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(topic);
 
-        var targetChart = Items.SelectedItem ?? AddItem(BuildDefaultChartName(topic));
-        var series = targetChart.PlotTopic(topic, jsonPath, seedHistory, hintKind, axis, customLabel);
+        PayloadChartItemViewModel targetChart;
+        if (targetChartId.HasValue)
+        {
+            var existing = Items.Collection.FirstOrDefault(c => c.Id == targetChartId.Value);
+            if (existing is not null)
+            {
+                targetChart = existing;
+                Items.SelectedItem = existing;
+            }
+            else
+            {
+                var name = string.IsNullOrWhiteSpace(newChartName) ? BuildDefaultChartName(topic) : newChartName;
+                targetChart = AddItem(name, targetChartId.Value);
+            }
+        }
+        else
+        {
+            targetChart = Items.SelectedItem ?? AddItem(string.IsNullOrWhiteSpace(newChartName) ? BuildDefaultChartName(topic) : newChartName);
+        }
+
+        var series = targetChart.PlotTopic(topic, jsonPath, seedHistory, hintKind, axis, customLabel, seedMessages);
 
         if (activatePage)
         {
@@ -137,7 +220,7 @@ public sealed class PayloadChartsPageViewModel : BasePageViewModel
         }
     }
 
-    static string BuildDefaultChartName(string topic)
+    internal static string BuildDefaultChartName(string topic)
     {
         var trimmed = topic.Trim('/');
         if (string.IsNullOrWhiteSpace(trimmed))

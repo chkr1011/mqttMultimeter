@@ -77,10 +77,13 @@ public sealed class MainViewModel : BaseViewModel
         SelectedPage = ConnectionPage;
 
         InflightPage.RepeatMessageRequested += item => PublishPage.RepeatMessage(item);
-        InflightPage.PlotPayloadRequested += req => PayloadChartsPage.PlotTopic(req.Topic, req.JsonPath, req.SeedHistory, req.HintKind, req.Axis, req.ActivatePage, req.CustomLabel);
+        InflightPage.TargetChartOptionsProvider = PayloadChartsPage.GetTargetChartOptions;
+        InflightPage.PlotPayloadRequested += req => PayloadChartsPage.PlotTopic(req);
         topicExplorerPage.RepeatMessageRequested += item => PublishPage.RepeatMessage(item);
         topicExplorerPage.QuickPublishRequested += (topic, payload) => PublishPage.QuickPublish(topic, payload);
-        topicExplorerPage.PlotPayloadRequested += req => PayloadChartsPage.PlotTopic(req.Topic, req.JsonPath, req.SeedHistory, req.HintKind, req.Axis, req.ActivatePage, req.CustomLabel);
+        topicExplorerPage.TargetChartOptionsProvider = PayloadChartsPage.GetTargetChartOptions;
+        topicExplorerPage.PlotPayloadRequested += req => PayloadChartsPage.PlotTopic(req);
+        PayloadChartsPage.RepeatMessageRequested += item => PublishPage.RepeatMessage(item);
         TrafficProfilerPage.NavigateToTopicExplorerRequested += topic => TopicExplorerPage.NavigateToTopic(topic);
         TrafficProfilerPage.NavigateToInflightRequested += topic => InflightPage.NavigateToTopic(topic);
 
