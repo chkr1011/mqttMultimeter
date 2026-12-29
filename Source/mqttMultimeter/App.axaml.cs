@@ -196,7 +196,11 @@ public sealed class App : Application
                 sp.GetRequiredService<IMqttClientService>(),
                 sp.GetRequiredService<ILogger<PayloadChartsPageViewModel>>(),
                 sp.GetRequiredService<IStateService>(),
-                () => sp.GetRequiredService<ConnectionPageViewModel>().Items.SelectedItem?.Name))
+                () =>
+                {
+                    var connPage = sp.GetRequiredService<ConnectionPageViewModel>();
+                    return connPage.ActiveConnectionName ?? connPage.Items.SelectedItem?.Name;
+                }))
             .AddSingleton<BrokerDashboardPageViewModel>()
             .AddSingleton<TrafficProfilerPageViewModel>()
             .AddSingleton<InflightPageViewModel>()

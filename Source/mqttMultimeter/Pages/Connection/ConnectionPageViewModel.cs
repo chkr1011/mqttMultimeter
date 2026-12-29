@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using Avalonia.Threading;
 using mqttMultimeter.Common;
 using mqttMultimeter.Controls;
@@ -64,8 +65,60 @@ public class ConnectionPageViewModel : BasePageViewModel
                 return;
             }
 
+            if (!value)
+            {
+                ActiveConnection = null;
+            }
+
             this.RaisePropertyChanged(nameof(CanConnect));
             this.RaisePropertyChanged(nameof(CanDisconnect));
+            this.RaisePropertyChanged(nameof(ActiveConnectionName));
+        }
+    }
+
+    public ConnectionItemViewModel? ActiveConnection
+    {
+        get;
+        private set
+        {
+            if (ReferenceEquals(field, value))
+            {
+                return;
+            }
+
+            if (field is not null)
+            {
+                field.PropertyChanged -= OnActiveConnectionPropertyChanged;
+            }
+
+            this.RaiseAndSetIfChanged(ref field, value);
+
+            if (field is not null)
+            {
+                field.PropertyChanged += OnActiveConnectionPropertyChanged;
+            }
+
+            this.RaisePropertyChanged(nameof(ActiveConnectionName));
+        }
+    }
+
+    public string? ActiveConnectionName
+    {
+        get
+        {
+            if (!IsConnected || ActiveConnection is null)
+            {
+                return null;
+            }
+
+            if (!string.IsNullOrWhiteSpace(ActiveConnection.Name))
+            {
+                return ActiveConnection.Name.Trim();
+            }
+
+            return !string.IsNullOrWhiteSpace(ActiveConnection.ServerOptions.Host)
+                ? ActiveConnection.ServerOptions.Host.Trim()
+                : null;
         }
     }
 
@@ -145,12 +198,14 @@ public class ConnectionPageViewModel : BasePageViewModel
             var response = await _mqttClientService.Connect(item);
             item.Response.ApplyResponse(response);
 
+            ActiveConnection = _mqttClientService.IsConnected ? item : null;
             IsConnected = _mqttClientService.IsConnected;
             DisconnectedReason.Clear();
         }
         catch (Exception exception)
         {
             IsConnecting = false;
+            ActiveConnection = null;
             IsConnected = false;
 
             App.ShowException(exception);
@@ -270,6 +325,14 @@ public class ConnectionPageViewModel : BasePageViewModel
         {
             item.TlsInspection.IsInspecting = false;
             OverlayContent = null;
+        }
+    }
+
+    void OnActiveConnectionPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(ConnectionItemViewModel.Name) or null)
+        {
+            this.RaisePropertyChanged(nameof(ActiveConnectionName));
         }
     }
 

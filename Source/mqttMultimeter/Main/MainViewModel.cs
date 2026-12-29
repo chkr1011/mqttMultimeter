@@ -77,10 +77,10 @@ public sealed class MainViewModel : BaseViewModel
         SelectedPage = ConnectionPage;
 
         InflightPage.RepeatMessageRequested += item => PublishPage.RepeatMessage(item);
-        InflightPage.PlotPayloadRequested += req => PayloadChartsPage.PlotTopic(req.Topic, req.JsonPath, req.SeedHistory, req.HintKind, req.Axis, req.ActivatePage);
+        InflightPage.PlotPayloadRequested += req => PayloadChartsPage.PlotTopic(req.Topic, req.JsonPath, req.SeedHistory, req.HintKind, req.Axis, req.ActivatePage, req.CustomLabel);
         topicExplorerPage.RepeatMessageRequested += item => PublishPage.RepeatMessage(item);
         topicExplorerPage.QuickPublishRequested += (topic, payload) => PublishPage.QuickPublish(topic, payload);
-        topicExplorerPage.PlotPayloadRequested += req => PayloadChartsPage.PlotTopic(req.Topic, req.JsonPath, req.SeedHistory, req.HintKind, req.Axis, req.ActivatePage);
+        topicExplorerPage.PlotPayloadRequested += req => PayloadChartsPage.PlotTopic(req.Topic, req.JsonPath, req.SeedHistory, req.HintKind, req.Axis, req.ActivatePage, req.CustomLabel);
         TrafficProfilerPage.NavigateToTopicExplorerRequested += topic => TopicExplorerPage.NavigateToTopic(topic);
         TrafficProfilerPage.NavigateToInflightRequested += topic => InflightPage.NavigateToTopic(topic);
 
@@ -93,6 +93,7 @@ public sealed class MainViewModel : BaseViewModel
         _themeService.ThemeChanged += OnThemeChanged;
         _appUpdateService.UpdateCheckCompleted += OnUpdateCheckCompleted;
         _overlayQueue.CurrentContentChanged += (_, _) => OverlayContent = _overlayQueue.CurrentContent;
+        ConnectionPage.PropertyChanged += OnConnectionPagePropertyChanged;
         InfoPage.ShowUpdateDialogRequested += OnShowUpdateDialogRequested;
         SettingsPage.ShowUpdateDialogRequested += OnShowUpdateDialogRequested;
 
@@ -162,6 +163,10 @@ public sealed class MainViewModel : BaseViewModel
     public bool IsInfoPageSelected => ReferenceEquals(SelectedPage, InfoPage);
 
     public bool IsDarkTheme => _themeService.IsDarkTheme;
+
+    public string WindowTitle => string.IsNullOrWhiteSpace(ConnectionPage.ActiveConnectionName)
+        ? "mqttMultimeter"
+        : $"{ConnectionPage.ActiveConnectionName} - mqttMultimeter";
 
     public string ThemeToggleTooltip => IsDarkTheme ? "Switch to Light theme" : "Switch to Dark theme";
 
@@ -269,6 +274,16 @@ public sealed class MainViewModel : BaseViewModel
     void OnSidebarExpandedChanged(object? sender, EventArgs e)
     {
         this.RaisePropertyChanged(nameof(IsSidebarExpanded));
+    }
+
+    void OnConnectionPagePropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(ConnectionPageViewModel.ActiveConnectionName)
+            or nameof(ConnectionPageViewModel.IsConnected)
+            or null)
+        {
+            this.RaisePropertyChanged(nameof(WindowTitle));
+        }
     }
 
     void OnCounterStreamConnected(StreamConnectedEventArgs<MqttApplicationMessageReceivedEventArgs> args)

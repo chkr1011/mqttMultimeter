@@ -95,12 +95,20 @@ public sealed class MainViewModelTests
     {
         var (main, mqtt, _, _) = CreateSubject();
         main.ConnectionPage.AddItem();
+        main.ConnectionPage.Items.SelectedItem!.Name = "Home Assistant";
+
+        Assert.AreEqual("mqttMultimeter", main.WindowTitle);
 
         await main.ToggleConnectionAsync();
         Assert.IsTrue(main.ConnectionPage.IsConnected);
         Assert.HasCount(1, mqtt.ConnectCalls);
+        Assert.AreEqual("Home Assistant - mqttMultimeter", main.WindowTitle);
+
+        main.ConnectionPage.Items.SelectedItem.Name = "Smart Home";
+        Assert.AreEqual("Smart Home - mqttMultimeter", main.WindowTitle);
 
         await main.ToggleConnectionAsync();
+        Assert.AreEqual("mqttMultimeter", main.WindowTitle);
         Assert.IsFalse(main.ConnectionPage.IsConnected);
         Assert.AreEqual(1, mqtt.DisconnectCalls);
     }

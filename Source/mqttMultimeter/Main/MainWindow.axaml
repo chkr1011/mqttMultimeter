@@ -5,6 +5,7 @@
         Design.Height="600"
         Icon="/Assets/Icons/App.ico"
         x:Class="mqttMultimeter.Main.MainWindow"
-        Title="mqttMultimeter">
+        x:DataType="main:MainViewModel"
+        Title="{CompiledBinding WindowTitle, FallbackValue='mqttMultimeter', Mode=OneWay}">
     <main:MainView />
 </Window>
