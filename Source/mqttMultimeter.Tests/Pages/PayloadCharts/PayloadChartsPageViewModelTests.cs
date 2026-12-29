@@ -378,6 +378,7 @@ public sealed class PayloadChartsPageViewModelTests
             seedMessages: [(t0.UtcDateTime, msg0)]);
 
         var chart = page.Items.SelectedItem!;
+        Assert.IsFalse(chart.ShowMessagesPane);
         Assert.AreEqual(1, chart.Messages.Count);
         Assert.AreEqual(2, chart.Messages[0].UserPropertyCount);
         Assert.IsTrue(chart.Messages[0].HasUserProperties);
@@ -388,8 +389,9 @@ public sealed class PayloadChartsPageViewModelTests
         Assert.AreEqual(2, chart.Messages.Count);
         Assert.AreSame(chart.Messages[1], chart.SelectedMessage);
 
-        // Clicking the first data point jumps back to msg0 and disables TrackLatestMessage.
+        // Clicking the first data point jumps back to msg0, opens the Messages pane, and disables TrackLatestMessage.
         chart.SelectMessageForDataPoint(tempSeries.Id, t0);
+        Assert.IsTrue(chart.ShowMessagesPane);
         Assert.IsFalse(chart.TrackLatestMessage);
         Assert.AreSame(chart.Messages[0], chart.SelectedMessage);
         Assert.AreEqual("pt100", chart.SelectedMessage!.InflightItem.UserProperties.Items[1].Value);

@@ -75,7 +75,7 @@ public sealed class PayloadChartItemViewModel : BaseViewModel
     {
         get;
         set => this.RaiseAndSetIfChanged(ref field, value);
-    } = true;
+    }
 
     public bool HasMessages => Messages.Count > 0;
 

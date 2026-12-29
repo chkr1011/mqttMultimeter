@@ -67,11 +67,14 @@ public sealed partial class PayloadChartItemView : UserControl
             return;
         }
 
-        var col = PART_WorkspaceGrid.ColumnDefinitions[2];
-        col.Width = showMessagesPane
+        var chartCol = PART_WorkspaceGrid.ColumnDefinitions[0];
+        var messagesCol = PART_WorkspaceGrid.ColumnDefinitions[2];
+
+        chartCol.Width = new GridLength(1, GridUnitType.Star);
+        messagesCol.Width = showMessagesPane
             ? new GridLength(1, GridUnitType.Star)
             : new GridLength(0, GridUnitType.Pixel);
-        col.MinWidth = showMessagesPane ? 200 : 0;
+        messagesCol.MinWidth = showMessagesPane ? 260 : 0;
     }
 
     void OnChartPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
