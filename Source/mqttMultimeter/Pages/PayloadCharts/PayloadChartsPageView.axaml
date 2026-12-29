@@ -40,8 +40,8 @@
             <ListBox Grid.Row="1"
                      Background="Transparent"
                      ItemTemplate="{StaticResource PayloadChartItemViewModelListItem}"
-                     SelectedItem="{CompiledBinding Items.SelectedItem, Mode=TwoWay}"
                      ItemsSource="{CompiledBinding Items.Collection, Mode=OneWay}"
+                     SelectedItem="{CompiledBinding Items.SelectedItem, Mode=TwoWay}"
                      x:Name="PART_Items" />
         </Grid>
 
