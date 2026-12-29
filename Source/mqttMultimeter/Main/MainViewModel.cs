@@ -7,6 +7,7 @@ using mqttMultimeter.Pages.Inflight;
 using mqttMultimeter.Pages.Info;
 using mqttMultimeter.Pages.Log;
 using mqttMultimeter.Pages.PacketInspector;
+using mqttMultimeter.Pages.PayloadCharts;
 using mqttMultimeter.Pages.Publish;
 using mqttMultimeter.Pages.Scripts;
 using mqttMultimeter.Pages.Settings;
@@ -42,6 +43,7 @@ public sealed class MainViewModel : BaseViewModel
         ScriptsPageViewModel scriptsPage,
         InflightPageViewModel inflightPage,
         TopicExplorerPageViewModel topicExplorerPage,
+        PayloadChartsPageViewModel payloadChartsPage,
         BrokerDashboardPageViewModel brokerDashboardPage,
         TrafficProfilerPageViewModel trafficProfilerPage,
         PacketInspectorPageViewModel packetInspectorPage,
@@ -64,6 +66,7 @@ public sealed class MainViewModel : BaseViewModel
         ScriptsPage = AttachEvents(scriptsPage);
         InflightPage = AttachEvents(inflightPage);
         TopicExplorerPage = AttachEvents(topicExplorerPage);
+        PayloadChartsPage = AttachEvents(payloadChartsPage);
         BrokerDashboardPage = AttachEvents(brokerDashboardPage);
         TrafficProfilerPage = AttachEvents(trafficProfilerPage);
         PacketInspectorPage = AttachEvents(packetInspectorPage);
@@ -74,8 +77,10 @@ public sealed class MainViewModel : BaseViewModel
         SelectedPage = ConnectionPage;
 
         InflightPage.RepeatMessageRequested += item => PublishPage.RepeatMessage(item);
+        InflightPage.PlotPayloadRequested += req => PayloadChartsPage.PlotTopic(req.Topic, req.JsonPath, req.SeedHistory, req.HintKind, req.Axis, req.ActivatePage);
         topicExplorerPage.RepeatMessageRequested += item => PublishPage.RepeatMessage(item);
         topicExplorerPage.QuickPublishRequested += (topic, payload) => PublishPage.QuickPublish(topic, payload);
+        topicExplorerPage.PlotPayloadRequested += req => PayloadChartsPage.PlotTopic(req.Topic, req.JsonPath, req.SeedHistory, req.HintKind, req.Axis, req.ActivatePage);
         TrafficProfilerPage.NavigateToTopicExplorerRequested += topic => TopicExplorerPage.NavigateToTopic(topic);
         TrafficProfilerPage.NavigateToInflightRequested += topic => InflightPage.NavigateToTopic(topic);
 
@@ -139,6 +144,8 @@ public sealed class MainViewModel : BaseViewModel
     public bool IsInflightPageSelected => ReferenceEquals(SelectedPage, InflightPage);
 
     public bool IsTopicExplorerPageSelected => ReferenceEquals(SelectedPage, TopicExplorerPage);
+
+    public bool IsPayloadChartsPageSelected => ReferenceEquals(SelectedPage, PayloadChartsPage);
 
     public bool IsBrokerDashboardPageSelected => ReferenceEquals(SelectedPage, BrokerDashboardPage);
 
@@ -220,6 +227,8 @@ public sealed class MainViewModel : BaseViewModel
 
     public TopicExplorerPageViewModel TopicExplorerPage { get; }
 
+    public PayloadChartsPageViewModel PayloadChartsPage { get; }
+
     public BrokerDashboardPageViewModel BrokerDashboardPage { get; }
 
     public TrafficProfilerPageViewModel TrafficProfilerPage { get; }
@@ -247,6 +256,7 @@ public sealed class MainViewModel : BaseViewModel
         this.RaisePropertyChanged(nameof(IsSubscriptionsPageSelected));
         this.RaisePropertyChanged(nameof(IsInflightPageSelected));
         this.RaisePropertyChanged(nameof(IsTopicExplorerPageSelected));
+        this.RaisePropertyChanged(nameof(IsPayloadChartsPageSelected));
         this.RaisePropertyChanged(nameof(IsBrokerDashboardPageSelected));
         this.RaisePropertyChanged(nameof(IsTrafficProfilerPageSelected));
         this.RaisePropertyChanged(nameof(IsPacketInspectorPageSelected));

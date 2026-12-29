@@ -76,6 +76,14 @@
                                                            Command="{CompiledBinding SelectPageCommand, Mode=OneTime}"
                                                            CommandParameter="{CompiledBinding TopicExplorerPage, Mode=OneTime}" />
 
+                                <controls:SidebarNavButton Label="Charts"
+                                                           ToolTipText="Live Payload Charts"
+                                                           IconData="{StaticResource data_histogram_regular}"
+                                                           IsExpanded="{CompiledBinding IsSidebarExpanded, Mode=OneWay}"
+                                                           IsActive="{CompiledBinding IsPayloadChartsPageSelected, Mode=OneWay}"
+                                                           Command="{CompiledBinding SelectPageCommand, Mode=OneTime}"
+                                                           CommandParameter="{CompiledBinding PayloadChartsPage, Mode=OneTime}" />
+
                                 <Border Classes="sidebar_divider" />
 
                                 <!-- Monitoring & Protocol Analysis -->

@@ -18,6 +18,7 @@ using mqttMultimeter.Pages.Inflight.Export;
 using mqttMultimeter.Pages.Info;
 using mqttMultimeter.Pages.Log;
 using mqttMultimeter.Pages.PacketInspector;
+using mqttMultimeter.Pages.PayloadCharts;
 using mqttMultimeter.Pages.Publish;
 using mqttMultimeter.Pages.Scripts;
 using mqttMultimeter.Pages.Settings;
@@ -191,6 +192,11 @@ public sealed class App : Application
             .AddSingleton<ScriptsPageViewModel>()
             .AddSingleton<PacketInspectorPageViewModel>()
             .AddSingleton<TopicExplorerPageViewModel>()
+            .AddSingleton<PayloadChartsPageViewModel>(sp => new PayloadChartsPageViewModel(
+                sp.GetRequiredService<IMqttClientService>(),
+                sp.GetRequiredService<ILogger<PayloadChartsPageViewModel>>(),
+                sp.GetRequiredService<IStateService>(),
+                () => sp.GetRequiredService<ConnectionPageViewModel>().Items.SelectedItem?.Name))
             .AddSingleton<BrokerDashboardPageViewModel>()
             .AddSingleton<TrafficProfilerPageViewModel>()
             .AddSingleton<InflightPageViewModel>()
