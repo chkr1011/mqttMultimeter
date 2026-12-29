@@ -131,7 +131,16 @@ public sealed class PayloadChartsPageViewModelTests
         var page2 = new PayloadChartsPageViewModel(mqtt, NullLogger<PayloadChartsPageViewModel>.Instance, state);
         Assert.AreEqual(3, page2.Items.Collection.Count);
         Assert.AreEqual("Heating", page2.Items.Collection[0].Name);
-        Assert.AreEqual("Prod Broker", page2.Items.Collection[0].ConnectionName);
+        Assert.AreEqual("1 series", page2.Items.Collection[0].Subtitle);
+        Assert.IsTrue(page2.Items.Collection[0].IsDisconnected);
+        Assert.IsFalse(page2.Items.Collection[0].IsLiveRecording);
+
+        mqtt.ConnectMessageStream(bufferMs: 10, maxUiItems: 100);
+        Assert.IsTrue(page2.Items.Collection[0].IsLiveRecording);
+        Assert.IsFalse(page2.Items.Collection[0].IsDisconnected);
+        page2.Items.Collection[0].IsPaused = true;
+        Assert.IsFalse(page2.Items.Collection[0].IsLiveRecording);
+        Assert.IsTrue(page2.Items.Collection[0].IsLivePaused);
         Assert.IsTrue(page2.Items.Collection[0].UseNormalizedScaling);
         Assert.AreEqual(5_000, page2.Items.Collection[0].MaxSamplesPerSeries);
         Assert.AreEqual("Power", page2.Items.Collection[1].Name);

@@ -32,6 +32,37 @@
                              FontWeight="SemiBold"
                              PlaceholderText="Chart name…"
                              Text="{CompiledBinding Name, Mode=TwoWay}" />
+
+                    <!-- Red "On Air" LIVE recording badge -->
+                    <Border Classes="badge badge_error"
+                            VerticalAlignment="Center"
+                            IsVisible="{CompiledBinding IsLiveRecording, Mode=OneWay}"
+                            ToolTip.Tip="Connected — recording live data">
+                        <StackPanel Orientation="Horizontal"
+                                    Spacing="5"
+                                    VerticalAlignment="Center">
+                            <Ellipse Width="7"
+                                     Height="7"
+                                     Fill="{DynamicResource AppErrorBadgeForegroundBrush}"
+                                     VerticalAlignment="Center" />
+                            <TextBlock Text="LIVE" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Classes="badge badge_warning"
+                            VerticalAlignment="Center"
+                            IsVisible="{CompiledBinding IsLivePaused, Mode=OneWay}"
+                            ToolTip.Tip="Chart updates paused (buffering incoming samples)">
+                        <TextBlock Text="PAUSED" />
+                    </Border>
+
+                    <Border Classes="badge badge_muted"
+                            VerticalAlignment="Center"
+                            IsVisible="{CompiledBinding IsDisconnected, Mode=OneWay}"
+                            ToolTip.Tip="Not connected to a broker">
+                        <TextBlock Text="OFFLINE" />
+                    </Border>
+
                     <Border Classes="badge"
                             VerticalAlignment="Center"
                             IsVisible="{CompiledBinding HasSeries, Mode=OneWay}">

@@ -97,29 +97,27 @@ public sealed class PayloadChartItemViewModel : BaseViewModel
     public string? ConnectionName
     {
         get;
-        set
-        {
-            this.RaiseAndSetIfChanged(ref field, value);
-            this.RaisePropertyChanged(nameof(Subtitle));
-        }
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
-    public string Subtitle
+    public string Subtitle => Series.Count switch
     {
-        get
-        {
-            var countPart = Series.Count switch
-            {
-                0 => "Empty chart",
-                1 => "1 series",
-                _ => $"{Series.Count} series"
-            };
+        0 => "Empty chart",
+        1 => "1 series",
+        _ => $"{Series.Count} series"
+    };
 
-            var statusPart = IsPaused ? "Paused" : "Live";
-            return Series.Count == 0
-                ? (string.IsNullOrWhiteSpace(ConnectionName) ? countPart : $"{countPart} · {ConnectionName}")
-                : (string.IsNullOrWhiteSpace(ConnectionName) ? $"{countPart} · {statusPart}" : $"{countPart} · {statusPart} · {ConnectionName}");
-        }
+    public bool IsLiveRecording => OwnerPage.IsConnected && !IsPaused;
+
+    public bool IsLivePaused => OwnerPage.IsConnected && IsPaused;
+
+    public bool IsDisconnected => !OwnerPage.IsConnected;
+
+    public void NotifyConnectionStateChanged()
+    {
+        this.RaisePropertyChanged(nameof(IsLiveRecording));
+        this.RaisePropertyChanged(nameof(IsLivePaused));
+        this.RaisePropertyChanged(nameof(IsDisconnected));
     }
 
     public bool HasSeries => Series.Count > 0;
@@ -137,7 +135,8 @@ public sealed class PayloadChartItemViewModel : BaseViewModel
             this.RaiseAndSetIfChanged(ref field, value);
             FrozenUntil = value ? DateTimeOffset.UtcNow : null;
             this.RaisePropertyChanged(nameof(PauseButtonLabel));
-            this.RaisePropertyChanged(nameof(Subtitle));
+            this.RaisePropertyChanged(nameof(IsLiveRecording));
+            this.RaisePropertyChanged(nameof(IsLivePaused));
 
             if (!value)
             {

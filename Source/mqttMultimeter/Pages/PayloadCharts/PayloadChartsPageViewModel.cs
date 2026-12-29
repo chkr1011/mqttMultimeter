@@ -61,11 +61,30 @@ public sealed class PayloadChartsPageViewModel : BasePageViewModel
             LoadState(stateService);
         }
 
+        IsConnected = _mqttClientService.IsConnected;
         _mqttClientService.MessageStreamConnected += OnMessageStreamConnected;
         _mqttClientService.MessageStreamDisconnected += OnMessageStreamDisconnected;
     }
 
     public event Action<InflightPageItemViewModel>? RepeatMessageRequested;
+
+    public bool IsConnected
+    {
+        get;
+        private set
+        {
+            if (field == value)
+            {
+                return;
+            }
+
+            this.RaiseAndSetIfChanged(ref field, value);
+            foreach (var chart in Items.Collection)
+            {
+                chart.NotifyConnectionStateChanged();
+            }
+        }
+    }
 
     public PageItemsViewModel<PayloadChartItemViewModel> Items { get; } = new();
 
@@ -236,6 +255,7 @@ public sealed class PayloadChartsPageViewModel : BasePageViewModel
 
     void OnMessageStreamConnected(StreamConnectedEventArgs<MqttApplicationMessageReceivedEventArgs> args)
     {
+        IsConnected = true;
         _streamCleanup.Dispose();
         _streamCleanup = new CompositeDisposable();
 
@@ -254,6 +274,7 @@ public sealed class PayloadChartsPageViewModel : BasePageViewModel
 
     void OnMessageStreamDisconnected()
     {
+        IsConnected = false;
         _streamCleanup.Dispose();
         _streamCleanup = new CompositeDisposable();
     }
