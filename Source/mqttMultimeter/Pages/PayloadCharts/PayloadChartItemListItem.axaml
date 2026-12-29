@@ -1,0 +1,13 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:charts="clr-namespace:mqttMultimeter.Pages.PayloadCharts"
+                    xmlns:controls="clr-namespace:mqttMultimeter.Controls">
+
+    <DataTemplate x:Key="PayloadChartItemViewModelListItem"
+                  x:DataType="charts:PayloadChartItemViewModel">
+        <controls:PageSidebarItemCard Title="{CompiledBinding Name, Mode=OneWay}"
+                                      Subtitle="{CompiledBinding Subtitle, Mode=OneWay}"
+                                      ItemsList="{CompiledBinding OwnerPage.Items, Mode=OneTime}"
+                                      Item="{CompiledBinding ., Mode=OneWay}" />
+    </DataTemplate>
+</ResourceDictionary>

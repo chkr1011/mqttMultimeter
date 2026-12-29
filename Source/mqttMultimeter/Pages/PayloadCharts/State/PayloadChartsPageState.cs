@@ -6,11 +6,15 @@ public sealed class PayloadChartsPageState
 {
     public const string Key = "PayloadChartsPage";
 
+    public List<PayloadChartPreset> Charts { get; set; } = [];
+
     public List<PayloadChartPreset> Presets { get; set; } = [];
 }
 
 public sealed class PayloadChartPreset
 {
+    public Guid Id { get; set; } = Guid.NewGuid();
+
     public string Name { get; set; } = string.Empty;
 
     public string? ConnectionName { get; set; }

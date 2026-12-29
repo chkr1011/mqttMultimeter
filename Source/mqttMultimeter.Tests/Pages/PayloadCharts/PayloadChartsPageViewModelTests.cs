@@ -14,7 +14,7 @@ namespace mqttMultimeter.Tests.Pages.PayloadCharts;
 public sealed class PayloadChartsPageViewModelTests
 {
     [TestMethod]
-    public void PlotTopic_SeedsHistoryAndAutoSteppedForBooleanState()
+    public void PlotTopic_CreatesChartSeedsHistoryAndAutoSteppedForBooleanState()
     {
         var mqtt = new FakeMqttClientService();
         var page = new PayloadChartsPageViewModel(mqtt, NullLogger<PayloadChartsPageViewModel>.Instance);
@@ -26,10 +26,13 @@ public sealed class PayloadChartsPageViewModelTests
             (now.AddSeconds(-5), Encoding.UTF8.GetBytes("""{"temp": 21.0, "relay": "ON"}"""))
         };
 
-        var tempSeries = page.PlotTopic("home/env", "temp", history, PlottableFieldKind.Number, ChartYAxis.Left, activatePage: false);
-        var relaySeries = page.PlotTopic("home/env", "relay", history, PlottableFieldKind.DiscreteState, ChartYAxis.Right, activatePage: false);
+        var tempSeries = page.PlotTopic("home/env", "$.temp", history, PlottableFieldKind.Number, ChartYAxis.Left, activatePage: false);
+        var relaySeries = page.PlotTopic("home/env", "$.relay", history, PlottableFieldKind.DiscreteState, ChartYAxis.Right, activatePage: false);
 
-        Assert.AreEqual(2, page.Series.Count);
+        Assert.AreEqual(1, page.Items.Collection.Count);
+        var chart = page.Items.SelectedItem!;
+        Assert.AreEqual("env", chart.Name);
+        Assert.AreEqual(2, chart.Series.Count);
         Assert.AreEqual(2, tempSeries.SampleCount);
         Assert.AreEqual(ChartYAxis.Left, tempSeries.Axis);
         Assert.AreEqual(ChartInterpolationMode.Linear, tempSeries.Interpolation);
@@ -48,32 +51,32 @@ public sealed class PayloadChartsPageViewModelTests
         var page = new PayloadChartsPageViewModel(mqtt, NullLogger<PayloadChartsPageViewModel>.Instance);
 
         var series = page.PlotTopic("sensors/temp", null, activatePage: false);
+        var chart = page.Items.SelectedItem!;
         var t0 = DateTimeOffset.UtcNow;
 
         page.IngestBatch([BuildMsg("sensors/temp", "20.0")], t0);
-        Assert.AreEqual(1, page.RenderSeries[0].Points.Count);
+        Assert.AreEqual(1, chart.RenderSeries[0].Points.Count);
 
         // Pause chart updates -> ingest two more samples -> render snapshot stays frozen at 1 point.
-        page.IsPaused = true;
+        chart.IsPaused = true;
         page.IngestBatch([BuildMsg("sensors/temp", "21.0")], t0.AddSeconds(1));
         page.IngestBatch([BuildMsg("sensors/temp", "22.0")], t0.AddSeconds(2));
 
         Assert.AreEqual(3, series.SampleCount);
-        Assert.AreEqual(1, page.RenderSeries[0].Points.Count);
+        Assert.AreEqual(1, chart.RenderSeries[0].Points.Count);
 
         // Resume -> all 3 buffered samples are immediately rendered.
-        page.IsPaused = false;
-        Assert.AreEqual(3, page.RenderSeries[0].Points.Count);
+        chart.IsPaused = false;
+        Assert.AreEqual(3, chart.RenderSeries[0].Points.Count);
     }
 
     [TestMethod]
     public void MaxSamplesPerSeries_EnforcesRingBufferCap()
     {
         var mqtt = new FakeMqttClientService();
-        var page = new PayloadChartsPageViewModel(mqtt, NullLogger<PayloadChartsPageViewModel>.Instance)
-        {
-            MaxSamplesPerSeries = 50
-        };
+        var page = new PayloadChartsPageViewModel(mqtt, NullLogger<PayloadChartsPageViewModel>.Instance);
+        var chart = page.AddItem("Fast Sensor");
+        chart.MaxSamplesPerSeries = 50;
 
         var series = page.PlotTopic("sensors/fast", null, activatePage: false);
         var t0 = DateTimeOffset.UtcNow;
@@ -84,11 +87,11 @@ public sealed class PayloadChartsPageViewModelTests
         page.IngestBatch(batch, t0);
 
         Assert.AreEqual(50, series.SampleCount);
-        Assert.AreEqual(50, page.RenderSeries[0].Points.Count);
+        Assert.AreEqual(50, chart.RenderSeries[0].Points.Count);
     }
 
     [TestMethod]
-    public async Task Presets_SaveLoadAndPersistAcrossStateService()
+    public async Task MultipleCharts_IngestConcurrentlyAndPersistAcrossStateService()
     {
         var mqtt = new FakeMqttClientService();
         var state = new InMemoryStateService();
@@ -99,30 +102,44 @@ public sealed class PayloadChartsPageViewModelTests
             state,
             () => "Prod Broker");
 
-        page1.PlotTopic("factory/line1/temp", "value", null, PlottableFieldKind.Number, ChartYAxis.Left, activatePage: false);
-        page1.PlotTopic("factory/line1/pressure", "bar", null, PlottableFieldKind.Number, ChartYAxis.Right, activatePage: false);
-        page1.UseNormalizedScaling = true;
-        page1.MaxSamplesPerSeries = 5_000;
+        var chartA = page1.AddItem("Heating");
+        chartA.PlotTopic("factory/line1/temp", "$.value", null, PlottableFieldKind.Number, ChartYAxis.Left);
+        chartA.UseNormalizedScaling = true;
+        chartA.MaxSamplesPerSeries = 5_000;
 
-        Assert.IsTrue(page1.SavePreset("Line 1 Overview"));
-        Assert.AreEqual(1, page1.Presets.Count);
-        Assert.AreEqual("Prod Broker", page1.Presets[0].ConnectionName);
+        var chartB = page1.AddItem("Power");
+        chartB.PlotTopic("factory/line1/power", "$.watt", null, PlottableFieldKind.Number, ChartYAxis.Right);
+
+        // Both charts ingest simultaneously even when only chartB is selected.
+        var t0 = DateTimeOffset.UtcNow;
+        page1.IngestBatch(
+        [
+            BuildMsg("factory/line1/temp", """{"value": 42.5}"""),
+            BuildMsg("factory/line1/power", """{"watt": 1350}""")
+        ], t0);
+
+        Assert.AreEqual(1, chartA.Series[0].SampleCount);
+        Assert.AreEqual(1, chartB.Series[0].SampleCount);
+
+        var duplicated = page1.DuplicateItem(chartA);
+        Assert.AreEqual("Heating (Copy)", duplicated.Name);
+        Assert.AreEqual(3, page1.Items.Collection.Count);
 
         await state.Write();
 
         // Reload in a fresh ViewModel instance
         var page2 = new PayloadChartsPageViewModel(mqtt, NullLogger<PayloadChartsPageViewModel>.Instance, state);
-        Assert.AreEqual(1, page2.Presets.Count);
-
-        page2.LoadPreset(page2.Presets[0]);
-        Assert.AreEqual(2, page2.Series.Count);
-        Assert.IsTrue(page2.UseNormalizedScaling);
-        Assert.AreEqual(5_000, page2.MaxSamplesPerSeries);
-        Assert.AreEqual(ChartYAxis.Right, page2.Series[1].Axis);
+        Assert.AreEqual(3, page2.Items.Collection.Count);
+        Assert.AreEqual("Heating", page2.Items.Collection[0].Name);
+        Assert.AreEqual("Prod Broker", page2.Items.Collection[0].ConnectionName);
+        Assert.IsTrue(page2.Items.Collection[0].UseNormalizedScaling);
+        Assert.AreEqual(5_000, page2.Items.Collection[0].MaxSamplesPerSeries);
+        Assert.AreEqual("Power", page2.Items.Collection[1].Name);
+        Assert.AreEqual(ChartYAxis.Right, page2.Items.Collection[1].Series[0].Axis);
     }
 
     [TestMethod]
-    public void TopicExplorerItem_ScalarPlotsDirectlyAndJsonOpensTwoTabOverlayDialog()
+    public void TopicExplorerItem_AlwaysKeepsFirstMessageSelectedAndOpensOverlayForJson()
     {
         var mqtt = new FakeMqttClientService();
         var explorer = new TopicExplorerPageViewModel(mqtt, NullLogger<TopicExplorerPageViewModel>.Instance);
@@ -132,6 +149,11 @@ public sealed class PayloadChartsPageViewModelTests
         var scalarItem = new TopicExplorerItemViewModel(explorer, "home/temp");
         scalarItem.AddMessage(BuildMsg("home/temp", "21.4"));
         scalarItem.AddMessage(BuildMsg("home/temp", "22.1"));
+
+        // Attempting to clear selection while messages exist falls back to first message.
+        Assert.AreSame(scalarItem.Messages[0], scalarItem.SelectedMessage);
+        scalarItem.SelectedMessage = null;
+        Assert.AreSame(scalarItem.Messages[0], scalarItem.SelectedMessage);
 
         scalarItem.Plot();
         Assert.IsNull(explorer.OverlayContent);
@@ -177,7 +199,7 @@ public sealed class PayloadChartsPageViewModelTests
     }
 
     [TestMethod]
-    public async Task InflightItem_PlotButtonOpensOverlayDialogForJsonPayload()
+    public async Task InflightItem_SelectionUpdatesDetailVisibilityAndPlotOpensOverlay()
     {
         var mqtt = new FakeMqttClientService();
         var inflight = new InflightPageViewModel(
@@ -187,11 +209,17 @@ public sealed class PayloadChartsPageViewModelTests
         var plots = new List<PlotPayloadRequest>();
         inflight.PlotPayloadRequested += req => plots.Add(req);
 
+        Assert.IsTrue(inflight.ShowEmptyDetailState);
+        Assert.IsFalse(inflight.ShowNormalDetailView);
+
         mqtt.ConnectMessageStream(bufferMs: 10, maxUiItems: 100);
         mqtt.EmitMessage(BuildMsg("tele/meter/STATE", """{"UptimeSec":120,"Heap":96}"""));
         await Eventually.WaitUntilAsync(() => inflight.Items.Count == 1);
 
         var item = inflight.Items[0];
+        inflight.SelectedItem = item;
+        Assert.IsFalse(inflight.ShowEmptyDetailState);
+        Assert.IsTrue(inflight.ShowNormalDetailView);
         Assert.IsTrue(item.ShowPlotButton);
 
         item.PlotMessage();
