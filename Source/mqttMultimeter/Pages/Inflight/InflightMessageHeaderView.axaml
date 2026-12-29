@@ -31,7 +31,7 @@
                         MinWidth="0"
                         IsVisible="{CompiledBinding HasCorrelatedMessages, Mode=OneWay}"
                         ToolTip.Tip="{CompiledBinding CorrelatedCountBadgeText, Mode=OneWay}"
-                        Command="{CompiledBinding JumpToCorrelated, Mode=OneTime}">
+                        Command="{CompiledBinding JumpToCorrelated, Mode=OneWay}">
                     <StackPanel>
                         <PathIcon Data="{StaticResource link_regular}" />
                         <TextBlock Text="{CompiledBinding JumpToCorrelatedLabel, Mode=OneWay}" />
@@ -40,7 +40,7 @@
 
                 <ToggleButton Classes="filter_chip"
                               IsChecked="{CompiledBinding IsPinned, Mode=OneWay}"
-                              Command="{CompiledBinding TogglePin, Mode=OneTime}"
+                              Command="{CompiledBinding TogglePin, Mode=OneWay}"
                               ToolTip.Tip="{CompiledBinding PinTooltip, Mode=OneWay}"
                               MinHeight="26"
                               Padding="8,4">
@@ -60,7 +60,7 @@
                         MinHeight="26"
                         MinWidth="0"
                         ToolTip.Tip="Copy this message to a new Publish item"
-                        Command="{CompiledBinding RepeatMessage, Mode=OneTime}">
+                        Command="{CompiledBinding RepeatMessage, Mode=OneWay}">
                     <StackPanel>
                         <PathIcon Data="{StaticResource mail_copy_regular}" />
                         <TextBlock Text="Repeat" />
@@ -73,7 +73,7 @@
                         MinWidth="0"
                         IsVisible="{CompiledBinding ShowPlotButton, Mode=OneWay}"
                         ToolTip.Tip="Plot numeric, JSON, or boolean/state payload values on a live chart"
-                        Command="{CompiledBinding PlotMessage, Mode=OneTime}">
+                        Command="{CompiledBinding PlotMessage, Mode=OneWay}">
                     <StackPanel>
                         <PathIcon Data="{StaticResource chart_line_regular}" />
                         <TextBlock Text="Plot" />
@@ -85,7 +85,7 @@
                         MinHeight="26"
                         MinWidth="0"
                         ToolTip.Tip="Publish an empty retained message to clear this topic on the broker"
-                        Command="{CompiledBinding DeleteRetainedMessage, Mode=OneTime}">
+                        Command="{CompiledBinding DeleteRetainedMessage, Mode=OneWay}">
                     <StackPanel>
                         <PathIcon Data="{StaticResource delete_regular}" />
                         <TextBlock Text="Delete Retained" />

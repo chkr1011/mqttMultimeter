@@ -20,7 +20,9 @@ namespace mqttMultimeter.Common;
 
 sealed class ViewLocator : IDataTemplate
 {
-    public Control Build(object? viewModel)
+    public Control Build(object? viewModel) => BuildControl(viewModel);
+
+    internal static Control BuildControl(object? viewModel)
     {
         if (viewModel is null)
         {
@@ -39,6 +41,7 @@ sealed class ViewLocator : IDataTemplate
             ScriptsPageViewModel => new ScriptsPageView(),
             ScriptItemViewModel => new ScriptItemView(),
             InflightPageViewModel => new InflightPageView(),
+            InflightPageItemViewModel => new InflightPageItemView(),
             PacketInspectorPageViewModel => new PacketInspectorPageView(),
             TopicExplorerPageViewModel => new TopicExplorerPageView(),
             PayloadChartsPageViewModel => new PayloadChartsPageView(),

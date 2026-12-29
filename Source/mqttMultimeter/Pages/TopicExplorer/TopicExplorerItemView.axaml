@@ -2,7 +2,6 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:topicExplorer="clr-namespace:mqttMultimeter.Pages.TopicExplorer"
              xmlns:converters="clr-namespace:mqttMultimeter.Converters"
-             xmlns:inflight="clr-namespace:mqttMultimeter.Pages.Inflight"
              xmlns:diff="clr-namespace:mqttMultimeter.Controls.PayloadDiff"
              Design.Width="800"
              Design.Height="500"
@@ -257,13 +256,7 @@
         <!-- Message details or Payload Diff View -->
         <Panel Grid.Row="3">
             <ContentControl IsVisible="{CompiledBinding !IsDiffModeActive, Mode=OneWay}"
-                            Content="{CompiledBinding SelectedMessage.InflightItem, FallbackValue={x:Null}, Mode=OneWay}">
-                <ContentControl.ContentTemplate>
-                    <DataTemplate x:DataType="inflight:InflightPageItemViewModel">
-                        <inflight:InflightPageItemView />
-                    </DataTemplate>
-                </ContentControl.ContentTemplate>
-            </ContentControl>
+                            Content="{CompiledBinding SelectedMessage.InflightItem, FallbackValue={x:Null}, Mode=OneWay}" />
 
             <Border IsVisible="{CompiledBinding IsDiffModeActive, Mode=OneWay}">
                 <diff:PayloadDiffView DataContext="{CompiledBinding PayloadDiff, Mode=OneTime}" />

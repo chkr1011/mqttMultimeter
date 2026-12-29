@@ -540,14 +540,9 @@
                                              Description="Select a message on the left to inspect its payload, properties, correlation data, and user properties."
                                              IsVisible="{CompiledBinding ShowEmptyDetailState, Mode=OneWay}" />
 
-                    <ContentControl IsVisible="{CompiledBinding ShowNormalDetailView, Mode=OneWay}"
-                                    Content="{CompiledBinding SelectedItem, Mode=OneWay}">
-                        <ContentControl.ContentTemplate>
-                            <DataTemplate x:DataType="inflight:InflightPageItemViewModel">
-                                <inflight:InflightPageItemView />
-                            </DataTemplate>
-                        </ContentControl.ContentTemplate>
-                    </ContentControl>
+                    <ContentControl x:Name="PART_DetailContent"
+                                    IsVisible="{CompiledBinding ShowNormalDetailView, Mode=OneWay}"
+                                    Content="{CompiledBinding SelectedItem, Mode=OneWay}" />
 
                     <Border IsVisible="{CompiledBinding IsDiffViewOpen, Mode=OneWay}">
                         <diff:PayloadDiffView DataContext="{CompiledBinding PayloadDiff, Mode=OneTime}" />
