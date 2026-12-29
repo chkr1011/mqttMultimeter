@@ -3,6 +3,7 @@
              xmlns:inflight="clr-namespace:mqttMultimeter.Pages.Inflight"
              xmlns:inflightState="clr-namespace:mqttMultimeter.Pages.Inflight.State"
              xmlns:controls="clr-namespace:mqttMultimeter.Controls"
+             xmlns:diff="clr-namespace:mqttMultimeter.Controls.PayloadDiff"
              Design.Width="1000"
              Design.Height="550"
              x:Class="mqttMultimeter.Pages.Inflight.InflightPageView"
@@ -107,6 +108,16 @@
                                       Command="{CompiledBinding ToggleAutoScroll, Mode=OneTime}"
                                       ToolTip.Tip="Auto-scroll to latest messages (pauses automatically when scrolling up)">
                             <PathIcon Data="{StaticResource arrow_down_regular}" />
+                        </ToggleButton>
+
+                        <Separator Classes="tool_bar_separator" />
+
+                        <ToggleButton Classes="tool_bar_button"
+                                      IsChecked="{CompiledBinding IsDiffViewOpen, Mode=OneWay}"
+                                      IsEnabled="{CompiledBinding CanToggleDiffView, Mode=OneWay}"
+                                      Command="{CompiledBinding ToggleDiffView, Mode=OneTime}"
+                                      ToolTip.Tip="Toggle Payload Diff View (compare selected message with baseline or previous message on same topic)">
+                            <PathIcon Data="{StaticResource arrow_swap_regular}" />
                         </ToggleButton>
 
                         <Button x:Name="PART_PresetsButton"
@@ -228,6 +239,39 @@
                                           Click="OnContextJumpToCorrelatedClick">
                                     <MenuItem.Icon>
                                         <PathIcon Data="{StaticResource link_regular}"
+                                                  Width="14"
+                                                  Height="14" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
+
+                                <Separator />
+
+                                <MenuItem Header="Compare with Previous (Same Topic)"
+                                          IsEnabled="{CompiledBinding SelectedItem, Converter={x:Static ObjectConverters.IsNotNull}, Mode=OneWay}"
+                                          Click="OnContextCompareWithPreviousSameTopicClick">
+                                    <MenuItem.Icon>
+                                        <PathIcon Data="{StaticResource arrow_swap_regular}"
+                                                  Width="14"
+                                                  Height="14" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
+
+                                <MenuItem Header="{CompiledBinding SelectedItem.DiffBaselineMenuHeader, FallbackValue='Set as Diff Baseline (Left)', Mode=OneWay}"
+                                          IsEnabled="{CompiledBinding SelectedItem, Converter={x:Static ObjectConverters.IsNotNull}, Mode=OneWay}"
+                                          Click="OnContextToggleDiffBaselineClick">
+                                    <MenuItem.Icon>
+                                        <PathIcon Data="{StaticResource pin_regular}"
+                                                  Width="14"
+                                                  Height="14" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
+
+                                <MenuItem Header="Compare with Diff Baseline (Right)"
+                                          IsVisible="{CompiledBinding HasDiffBaseline, Mode=OneWay}"
+                                          IsEnabled="{CompiledBinding SelectedItem, Converter={x:Static ObjectConverters.IsNotNull}, Mode=OneWay}"
+                                          Click="OnContextCompareWithBaselineClick">
+                                    <MenuItem.Icon>
+                                        <PathIcon Data="{StaticResource arrow_swap_regular}"
                                                   Width="14"
                                                   Height="14" />
                                     </MenuItem.Icon>
@@ -383,6 +427,12 @@
                                                         Margin="6,0,0,0"
                                                         VerticalAlignment="Center">
                                                 <Border Classes="badge_compact badge_warning"
+                                                        IsVisible="{CompiledBinding IsDiffBaseline, Mode=OneWay}"
+                                                        ToolTip.Tip="Pinned as Diff Baseline (Left)">
+                                                    <TextBlock Text="BASE" />
+                                                </Border>
+
+                                                <Border Classes="badge_compact badge_warning"
                                                         IsVisible="{CompiledBinding IsPinned, Mode=OneWay}"
                                                         ToolTip.Tip="Pinned message">
                                                     <TextBlock Text="Pinned" />
@@ -470,16 +520,20 @@
                 <!-- The splitter -->
                 <GridSplitter Grid.Column="1" />
 
-                <!-- The details of the selected item -->
+                <!-- The details of the selected item or Payload Diff View -->
                 <Grid Grid.Column="2"
                       Background="{DynamicResource AppBackgroundBrush}">
                     <controls:EmptyStateCard IconData="{StaticResource mail_regular}"
                                              Title="No message selected"
                                              Description="Select a message on the left to inspect its payload, properties, correlation data, and user properties."
-                                             IsVisible="{CompiledBinding SelectedItem, Converter={x:Static ObjectConverters.IsNull}, Mode=OneWay}" />
+                                             IsVisible="{CompiledBinding ShowEmptyDetailState, Mode=OneWay}" />
 
-                    <Border IsVisible="{CompiledBinding SelectedItem, Converter={x:Static ObjectConverters.IsNotNull}, Mode=OneWay}">
+                    <Border IsVisible="{CompiledBinding ShowNormalDetailView, Mode=OneWay}">
                         <inflight:InflightPageItemView DataContext="{CompiledBinding SelectedItem, Mode=OneWay}" />
+                    </Border>
+
+                    <Border IsVisible="{CompiledBinding IsDiffViewOpen, Mode=OneWay}">
+                        <diff:PayloadDiffView DataContext="{CompiledBinding PayloadDiff, Mode=OneTime}" />
                     </Border>
                 </Grid>
             </Grid>

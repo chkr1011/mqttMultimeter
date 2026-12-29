@@ -9,12 +9,14 @@ using DynamicData.Binding;
 using Microsoft.Extensions.Logging;
 using mqttMultimeter.Common;
 using mqttMultimeter.Controls;
+using mqttMultimeter.Controls.PayloadDiff;
 using mqttMultimeter.Extensions;
 using mqttMultimeter.Pages.Inflight.Export;
 using mqttMultimeter.Pages.Inflight.Export.Model;
 using mqttMultimeter.Pages.Inflight.Filtering;
 using mqttMultimeter.Pages.Inflight.State;
 using mqttMultimeter.Pages.Subscriptions;
+using mqttMultimeter.Services.Diff;
 using mqttMultimeter.Services.Mqtt;
 using mqttMultimeter.Services.State;
 using MQTTnet;
@@ -36,6 +38,8 @@ public sealed class InflightPageViewModel : StreamRecordingPageViewModelBase<Inf
     readonly List<InflightPageItemViewModel> _highlightedCorrelatedItems = [];
 
     InflightPageItemViewModel? _lastSelectedForCorrelation;
+    InflightPageItemViewModel? _diffLeftOverride;
+    bool _swapDiffDirection;
     IReadOnlyList<SubscriptionTagRule> _subscriptionTagRules = [];
     long _counter;
 
@@ -87,8 +91,18 @@ public sealed class InflightPageViewModel : StreamRecordingPageViewModelBase<Inf
         _mqttClientService.MessageStreamDisconnected += DisconnectBufferedStream;
         _mqttClientService.MessagePublished += OnMessagePublished;
 
+        PayloadDiff = new PayloadDiffViewModel
+        {
+            ShowCloseButton = true
+        };
+        PayloadDiff.CloseRequested += CloseDiffView;
+        PayloadDiff.UnpinBaselineRequested += ClearDiffBaseline;
+        PayloadDiff.SwapRequested += SwapDiffSides;
+
         IsRecordingEnabled = true;
     }
+
+    public PayloadDiffViewModel PayloadDiff { get; }
 
     public event Action<InflightPageItemViewModel>? RepeatMessageRequested;
 
@@ -428,9 +442,81 @@ public sealed class InflightPageViewModel : StreamRecordingPageViewModelBase<Inf
             }
 
             this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(ShowNormalDetailView));
+            this.RaisePropertyChanged(nameof(ShowEmptyDetailState));
+            this.RaisePropertyChanged(nameof(CanToggleDiffView));
             UpdateCorrelationHighlights();
+            if (IsDiffViewOpen)
+            {
+                _swapDiffDirection = false;
+                if (DiffBaselineItem is null)
+                {
+                    _diffLeftOverride = null;
+                }
+
+                UpdateDiffView();
+            }
         }
     }
+
+    public InflightPageItemViewModel? DiffBaselineItem
+    {
+        get;
+        private set
+        {
+            if (ReferenceEquals(field, value))
+            {
+                return;
+            }
+
+            if (field is not null)
+            {
+                field.IsDiffBaseline = false;
+            }
+
+            this.RaiseAndSetIfChanged(ref field, value);
+
+            if (field is not null)
+            {
+                field.IsDiffBaseline = true;
+            }
+
+            this.RaisePropertyChanged(nameof(HasDiffBaseline));
+            this.RaisePropertyChanged(nameof(CanToggleDiffView));
+            if (IsDiffViewOpen)
+            {
+                UpdateDiffView();
+            }
+        }
+    }
+
+    public bool HasDiffBaseline => DiffBaselineItem is not null;
+
+    public bool IsDiffViewOpen
+    {
+        get;
+        set
+        {
+            if (field == value)
+            {
+                return;
+            }
+
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(ShowNormalDetailView));
+            this.RaisePropertyChanged(nameof(ShowEmptyDetailState));
+            if (value)
+            {
+                UpdateDiffView();
+            }
+        }
+    }
+
+    public bool ShowNormalDetailView => SelectedItem is not null && !IsDiffViewOpen;
+
+    public bool ShowEmptyDetailState => SelectedItem is null && !IsDiffViewOpen;
+
+    public bool CanToggleDiffView => IsDiffViewOpen || HasDiffBaseline || SelectedItem is not null;
 
     public bool ShowJumpToLatestButton => !IsAutoScrollEnabled && HasItems;
 
@@ -687,6 +773,10 @@ public sealed class InflightPageViewModel : StreamRecordingPageViewModelBase<Inf
     public override void ClearItems()
     {
         ClearCorrelationHighlights();
+        DiffBaselineItem = null;
+        _diffLeftOverride = null;
+        IsDiffViewOpen = false;
+        PayloadDiff.SetInputs(null, null, isBaselinePinned: false);
         SelectedItem = null;
         UnseenNewItemsCount = 0;
         PinnedCount = 0;
@@ -694,6 +784,188 @@ public sealed class InflightPageViewModel : StreamRecordingPageViewModelBase<Inf
         this.RaisePropertyChanged(nameof(TotalItemCount));
         this.RaisePropertyChanged(nameof(ItemCountSummaryText));
     }
+
+    public void ToggleDiffView()
+    {
+        if (IsDiffViewOpen)
+        {
+            CloseDiffView();
+            return;
+        }
+
+        _swapDiffDirection = false;
+        IsDiffViewOpen = true;
+        UpdateDiffView();
+    }
+
+    public void CloseDiffView()
+    {
+        IsDiffViewOpen = false;
+    }
+
+    public void ToggleDiffBaseline(InflightPageItemViewModel? item)
+    {
+        if (item is null)
+        {
+            return;
+        }
+
+        if (ReferenceEquals(DiffBaselineItem, item))
+        {
+            ClearDiffBaseline();
+            return;
+        }
+
+        _diffLeftOverride = null;
+        _swapDiffDirection = false;
+        DiffBaselineItem = item;
+    }
+
+    public void ClearDiffBaseline()
+    {
+        _swapDiffDirection = false;
+        DiffBaselineItem = null;
+    }
+
+    public void CompareWithBaseline(InflightPageItemViewModel? targetItem)
+    {
+        if (targetItem is null || DiffBaselineItem is null)
+        {
+            return;
+        }
+
+        _diffLeftOverride = null;
+        _swapDiffDirection = false;
+        SelectedItem = targetItem;
+        IsDiffViewOpen = true;
+        UpdateDiffView();
+    }
+
+    public void CompareWithPreviousSameTopic(InflightPageItemViewModel? targetItem)
+    {
+        if (targetItem is null)
+        {
+            return;
+        }
+
+        var previous = FindPreviousMessageForTopic(targetItem);
+        _swapDiffDirection = false;
+        DiffBaselineItem = null;
+        _diffLeftOverride = previous;
+        SelectedItem = targetItem;
+        IsDiffViewOpen = true;
+        UpdateDiffView();
+    }
+
+    public void CompareMessages(InflightPageItemViewModel left, InflightPageItemViewModel right, bool pinLeftAsBaseline = false)
+    {
+        ArgumentNullException.ThrowIfNull(left);
+        ArgumentNullException.ThrowIfNull(right);
+
+        _swapDiffDirection = false;
+        if (pinLeftAsBaseline)
+        {
+            _diffLeftOverride = null;
+            DiffBaselineItem = left;
+        }
+        else
+        {
+            DiffBaselineItem = null;
+            _diffLeftOverride = left;
+        }
+
+        SelectedItem = right;
+        IsDiffViewOpen = true;
+        UpdateDiffView();
+    }
+
+    public void SwapDiffSides()
+    {
+        _swapDiffDirection = !_swapDiffDirection;
+        UpdateDiffView();
+    }
+
+    InflightPageItemViewModel? FindPreviousMessageForTopic(InflightPageItemViewModel target)
+    {
+        InflightPageItemViewModel? best = null;
+        foreach (var candidate in ItemsSource.Items)
+        {
+            if (candidate.Number < target.Number &&
+                string.Equals(candidate.Topic, target.Topic, StringComparison.Ordinal))
+            {
+                if (best is null || candidate.Number > best.Number)
+                {
+                    best = candidate;
+                }
+            }
+        }
+
+        return best;
+    }
+
+    InflightPageItemViewModel? FindPreviousVisibleMessage(InflightPageItemViewModel target)
+    {
+        var idx = Items.IndexOf(target);
+        return idx > 0 ? Items[idx - 1] : null;
+    }
+
+    void UpdateDiffView()
+    {
+        if (!IsDiffViewOpen)
+        {
+            return;
+        }
+
+        var isPinned = DiffBaselineItem is not null;
+        var rightItem = SelectedItem;
+        InflightPageItemViewModel? leftItem;
+
+        if (isPinned)
+        {
+            leftItem = DiffBaselineItem;
+        }
+        else if (_diffLeftOverride is not null)
+        {
+            leftItem = _diffLeftOverride;
+        }
+        else if (rightItem is not null)
+        {
+            leftItem = FindPreviousMessageForTopic(rightItem) ?? FindPreviousVisibleMessage(rightItem);
+        }
+        else
+        {
+            leftItem = null;
+        }
+
+        if (leftItem is null || rightItem is null)
+        {
+            PayloadDiff.EmptyStateTitle = "Select a second message to compare";
+            PayloadDiff.EmptyStateDescription = "Right-click any message to set it as Diff Baseline (Left), then click another message to compare.";
+            PayloadDiff.SetInputs(null, null, isPinned);
+            return;
+        }
+
+        var leftInput = CreateDiffInput(leftItem);
+        var rightInput = CreateDiffInput(rightItem);
+
+        if (_swapDiffDirection)
+        {
+            PayloadDiff.SetInputs(rightInput, leftInput, isPinned);
+        }
+        else
+        {
+            PayloadDiff.SetInputs(leftInput, rightInput, isPinned);
+        }
+    }
+
+    static PayloadDiffInput CreateDiffInput(InflightPageItemViewModel item) =>
+        new(
+            Topic: item.Topic,
+            Timestamp: item.Timestamp,
+            Payload: item.Payload,
+            Label: $"#{item.Number} {item.Topic}",
+            Message: item.Message,
+            Retain: item.Retain);
 
     public void ExcludeTopic(string topicPattern)
     {

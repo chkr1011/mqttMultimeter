@@ -3,6 +3,7 @@
              xmlns:topicExplorer="clr-namespace:mqttMultimeter.Pages.TopicExplorer"
              xmlns:converters="clr-namespace:mqttMultimeter.Converters"
              xmlns:inflight="clr-namespace:mqttMultimeter.Pages.Inflight"
+             xmlns:diff="clr-namespace:mqttMultimeter.Controls.PayloadDiff"
              Design.Width="800"
              Design.Height="500"
              x:Class="mqttMultimeter.Pages.TopicExplorer.TopicExplorerItemView"
@@ -34,6 +35,23 @@
                             Orientation="Horizontal"
                             Spacing="4"
                             VerticalAlignment="Center">
+
+                    <ToggleButton Classes="filter_chip"
+                                  MinHeight="26"
+                                  Padding="9,4"
+                                  IsChecked="{CompiledBinding IsDiffModeActive, Mode=TwoWay}"
+                                  IsEnabled="{CompiledBinding CanOpenDiff, Mode=OneWay}"
+                                  ToolTip.Tip="Toggle Payload Diff View (compares selected message with previous message or pinned baseline)">
+                        <StackPanel Orientation="Horizontal"
+                                    Spacing="5">
+                            <PathIcon Data="{StaticResource arrow_swap_regular}"
+                                      Width="13"
+                                      Height="13" />
+                            <TextBlock Text="Diff"
+                                       FontSize="12"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </ToggleButton>
 
                     <Button Classes="image_button"
                             Padding="10,4"
@@ -117,9 +135,44 @@
 
         <!-- Message history grid -->
         <DataGrid Grid.Row="1"
+                  x:Name="PART_MessagesGrid"
                   Background="Transparent"
                   ItemsSource="{CompiledBinding Messages, Mode=OneTime}"
                   SelectedItem="{CompiledBinding SelectedMessage, Mode=TwoWay}">
+            <DataGrid.ContextMenu>
+                <ContextMenu>
+                    <MenuItem Header="Compare with Previous Message"
+                              IsEnabled="{CompiledBinding SelectedMessage, Converter={x:Static ObjectConverters.IsNotNull}, Mode=OneWay}"
+                              Click="OnContextCompareWithPreviousClick">
+                        <MenuItem.Icon>
+                            <PathIcon Data="{StaticResource arrow_swap_regular}"
+                                      Width="14"
+                                      Height="14" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+
+                    <MenuItem Header="{CompiledBinding SelectedMessage.PinBaselineMenuHeader, FallbackValue='Pin as Diff Baseline (Left)', Mode=OneWay}"
+                              IsEnabled="{CompiledBinding SelectedMessage, Converter={x:Static ObjectConverters.IsNotNull}, Mode=OneWay}"
+                              Click="OnContextTogglePinBaselineClick">
+                        <MenuItem.Icon>
+                            <PathIcon Data="{StaticResource pin_regular}"
+                                      Width="14"
+                                      Height="14" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+
+                    <MenuItem Header="Compare with Pinned Baseline (Right)"
+                              IsVisible="{CompiledBinding HasPinnedDiffBaseline, Mode=OneWay}"
+                              IsEnabled="{CompiledBinding SelectedMessage, Converter={x:Static ObjectConverters.IsNotNull}, Mode=OneWay}"
+                              Click="OnContextCompareWithBaselineClick">
+                        <MenuItem.Icon>
+                            <PathIcon Data="{StaticResource arrow_swap_regular}"
+                                      Width="14"
+                                      Height="14" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                </ContextMenu>
+            </DataGrid.ContextMenu>
             <DataGrid.Columns>
                 <DataGridTemplateColumn Header="Timestamp"
                                         Width="Auto">
@@ -153,8 +206,14 @@
                         <DataTemplate x:DataType="topicExplorer:TopicExplorerItemMessageViewModel">
                             <StackPanel Orientation="Horizontal"
                                         HorizontalAlignment="Right"
+                                        Spacing="4"
                                         Margin="6,0"
                                         VerticalAlignment="Center">
+                                <Border IsVisible="{CompiledBinding IsDiffBaseline, Mode=OneWay}"
+                                        Classes="badge_compact badge_warning"
+                                        ToolTip.Tip="Pinned as Left / Baseline for Payload Diff">
+                                    <TextBlock Text="BASELINE" />
+                                </Border>
                                 <Border IsVisible="{CompiledBinding Retain, Mode=OneWay}"
                                         Classes="badge badge_retain">
                                     <TextBlock />
@@ -182,14 +241,20 @@
         <GridSplitter Grid.Row="2"
                       Classes="grid_splitter_vertical" />
 
-        <!-- Message details -->
-        <ContentControl Grid.Row="3"
-                        Content="{CompiledBinding SelectedMessage.InflightItem, FallbackValue={x:Null}, Mode=OneWay}">
-            <ContentControl.ContentTemplate>
-                <DataTemplate x:DataType="inflight:InflightPageItemViewModel">
-                    <inflight:InflightPageItemView />
-                </DataTemplate>
-            </ContentControl.ContentTemplate>
-        </ContentControl>
+        <!-- Message details or Payload Diff View -->
+        <Panel Grid.Row="3">
+            <ContentControl IsVisible="{CompiledBinding !IsDiffModeActive, Mode=OneWay}"
+                            Content="{CompiledBinding SelectedMessage.InflightItem, FallbackValue={x:Null}, Mode=OneWay}">
+                <ContentControl.ContentTemplate>
+                    <DataTemplate x:DataType="inflight:InflightPageItemViewModel">
+                        <inflight:InflightPageItemView />
+                    </DataTemplate>
+                </ContentControl.ContentTemplate>
+            </ContentControl>
+
+            <Border IsVisible="{CompiledBinding IsDiffModeActive, Mode=OneWay}">
+                <diff:PayloadDiffView DataContext="{CompiledBinding PayloadDiff, Mode=OneTime}" />
+            </Border>
+        </Panel>
     </Grid>
 </UserControl>

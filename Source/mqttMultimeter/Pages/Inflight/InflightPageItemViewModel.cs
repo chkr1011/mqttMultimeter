@@ -127,6 +127,24 @@ public sealed class InflightPageItemViewModel : BaseViewModel
         }
     }
 
+    public bool IsDiffBaseline
+    {
+        get;
+        set
+        {
+            if (field == value)
+            {
+                return;
+            }
+
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(DiffBaselineMenuHeader));
+        }
+    }
+
+    public string DiffBaselineMenuHeader =>
+        IsDiffBaseline ? "Clear Diff Baseline" : "Set as Diff Baseline (Left)";
+
     public bool IsPublished => Direction == InflightMessageDirection.Published;
 
     public bool IsReceived => Direction == InflightMessageDirection.Received;

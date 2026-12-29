@@ -228,6 +228,30 @@ public sealed partial class InflightPageView : UserControl
         }
     }
 
+    void OnContextCompareWithPreviousSameTopicClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is InflightPageViewModel { SelectedItem: { } item } vm)
+        {
+            vm.CompareWithPreviousSameTopic(item);
+        }
+    }
+
+    void OnContextToggleDiffBaselineClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is InflightPageViewModel { SelectedItem: { } item } vm)
+        {
+            vm.ToggleDiffBaseline(item);
+        }
+    }
+
+    void OnContextCompareWithBaselineClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is InflightPageViewModel { SelectedItem: { } item } vm)
+        {
+            vm.CompareWithBaseline(item);
+        }
+    }
+
     void OnContextExcludeTopicClick(object? sender, RoutedEventArgs e)
     {
         if (DataContext is InflightPageViewModel { SelectedItem: { } item } vm)
