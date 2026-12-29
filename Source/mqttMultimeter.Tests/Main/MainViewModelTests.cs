@@ -13,6 +13,7 @@ using mqttMultimeter.Pages.Inflight.Export;
 using mqttMultimeter.Pages.Info;
 using mqttMultimeter.Pages.Log;
 using mqttMultimeter.Pages.PacketInspector;
+using mqttMultimeter.Pages.PayloadCharts;
 using mqttMultimeter.Pages.Publish;
 using mqttMultimeter.Pages.Publish.State;
 using mqttMultimeter.Pages.Scripts;
@@ -59,6 +60,7 @@ public sealed class MainViewModelTests
         var scriptsPage = new ScriptsPageViewModel(scriptEngine, scriptHooks, scriptSessionStore, scriptAdapter, state);
         var inflightPage = new InflightPageViewModel(mqtt, new InflightPageItemExportService(), NullLogger<InflightPageViewModel>.Instance);
         var topicExplorerPage = new TopicExplorerPageViewModel(mqtt, NullLogger<TopicExplorerPageViewModel>.Instance);
+        var payloadChartsPage = new PayloadChartsPageViewModel(mqtt, NullLogger<PayloadChartsPageViewModel>.Instance, state);
         var brokerDashboardPage = new BrokerDashboardPageViewModel(mqtt, NullLogger<BrokerDashboardPageViewModel>.Instance);
         var trafficProfilerPage = new TrafficProfilerPageViewModel(mqtt, NullLogger<TrafficProfilerPageViewModel>.Instance);
         var packetInspectorPage = new PacketInspectorPageViewModel(mqtt);
@@ -73,6 +75,7 @@ public sealed class MainViewModelTests
             scriptsPage,
             inflightPage,
             topicExplorerPage,
+            payloadChartsPage,
             brokerDashboardPage,
             trafficProfilerPage,
             packetInspectorPage,

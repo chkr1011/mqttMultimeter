@@ -12,6 +12,7 @@ using mqttMultimeter.Pages.Inflight.Export;
 using mqttMultimeter.Pages.Info;
 using mqttMultimeter.Pages.Log;
 using mqttMultimeter.Pages.PacketInspector;
+using mqttMultimeter.Pages.PayloadCharts;
 using mqttMultimeter.Pages.Publish;
 using mqttMultimeter.Pages.Publish.State;
 using mqttMultimeter.Pages.Scripts;
@@ -71,6 +72,7 @@ public sealed class MqttMessageFlowIntegrationTests
             scriptsPage,
             new InflightPageViewModel(mqtt, new InflightPageItemExportService(), NullLogger<InflightPageViewModel>.Instance),
             new TopicExplorerPageViewModel(mqtt, NullLogger<TopicExplorerPageViewModel>.Instance),
+            new PayloadChartsPageViewModel(mqtt, NullLogger<PayloadChartsPageViewModel>.Instance, state),
             new BrokerDashboardPageViewModel(mqtt, NullLogger<BrokerDashboardPageViewModel>.Instance),
             new TrafficProfilerPageViewModel(mqtt, NullLogger<TrafficProfilerPageViewModel>.Instance),
             new PacketInspectorPageViewModel(mqtt),
