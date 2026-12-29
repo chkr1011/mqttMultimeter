@@ -33,47 +33,6 @@ public sealed class TopicExplorerItemViewModel : BaseViewModel
 
     public PayloadDiffViewModel PayloadDiff => _payloadDiff ??= CreatePayloadDiff();
 
-    public ObservableCollection<PlottableFieldChoiceViewModel> PlottableFieldChoices { get; } = [];
-
-    public bool HasPlottableFieldChoices => PlottableFieldChoices.Count > 0;
-
-    public string CustomPlotJsonPath
-    {
-        get;
-        set
-        {
-            var next = value ?? string.Empty;
-            if (string.Equals(field, next, StringComparison.Ordinal))
-            {
-                return;
-            }
-
-            this.RaiseAndSetIfChanged(ref field, next);
-            this.RaisePropertyChanged(nameof(CanPlotCustomJsonPath));
-            UpdateCustomPlotPathPreview();
-        }
-    } = string.Empty;
-
-    public bool CustomPlotUseRightAxis
-    {
-        get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
-    }
-
-    public bool CanPlotCustomJsonPath => !string.IsNullOrWhiteSpace(CustomPlotJsonPath);
-
-    public string CustomPlotPathPreviewText
-    {
-        get;
-        private set => this.RaiseAndSetIfChanged(ref field, value);
-    } = "Enter a Json.NET path (e.g. $.sensors.temp or $.items[0].value)";
-
-    public bool IsCustomPlotPathMatched
-    {
-        get;
-        private set => this.RaiseAndSetIfChanged(ref field, value);
-    }
-
     public string Topic { get; }
 
     public long CurrentPayloadLength
@@ -326,118 +285,39 @@ public sealed class TopicExplorerItemViewModel : BaseViewModel
 
     /// <summary>
     /// Plots immediately in 1 click when the payload is a scalar number/boolean/state;
-    /// otherwise populates <see cref="PlottableFieldChoices"/> for the JSON field picker flyout.
-    /// Returns true if plotted immediately (no flyout needed).
+    /// otherwise opens the 2-tab Plot Payload overlay dialog for detected properties and custom Json.NET JSONPath.
     /// </summary>
-    public bool TryQuickPlotOrPrepareFieldPicker()
+    public void Plot()
     {
         if (string.IsNullOrWhiteSpace(Topic))
         {
-            return true;
+            return;
         }
 
-        var sampleBytes = SelectedMessage?.InflightItem.Payload
-            ?? (LatestApplicationMessage is { } msg && msg.Payload.Length > 0 ? msg.Payload.ToArray() : []);
-
+        var sampleBytes = GetCurrentSamplePayloadBytes();
         var discovered = PayloadValueExtractor.DiscoverPlottableFields(sampleBytes);
-        PlottableFieldChoices.Clear();
+        var seedHistory = Messages
+            .Select(m => (m.Timestamp, m.InflightItem.Payload))
+            .ToList();
 
         if (discovered.Count == 1 && string.IsNullOrEmpty(discovered[0].JsonPath))
         {
-            PlotFields([(null, discovered[0].Kind, ChartYAxis.Left)]);
-            this.RaisePropertyChanged(nameof(HasPlottableFieldChoices));
-            return true;
+            _ownerPage.RequestPlot(new PlotPayloadRequest(
+                Topic,
+                null,
+                seedHistory,
+                discovered[0].Kind,
+                ChartYAxis.Left,
+                ActivatePage: true));
+            return;
         }
 
-        for (var i = 0; i < discovered.Count; i++)
-        {
-            PlottableFieldChoices.Add(new PlottableFieldChoiceViewModel(discovered[i], isSelected: i == 0));
-        }
-
-        UpdateCustomPlotPathPreview();
-        this.RaisePropertyChanged(nameof(HasPlottableFieldChoices));
-        return false;
-    }
-
-    public bool PlotCustomJsonPath()
-    {
-        if (string.IsNullOrWhiteSpace(Topic) || string.IsNullOrWhiteSpace(CustomPlotJsonPath))
-        {
-            return false;
-        }
-
-        var path = CustomPlotJsonPath.Trim();
-        var preview = PayloadValueExtractor.EvaluateJsonPathPreview(GetCurrentSamplePayloadBytes(), path);
-        var axis = CustomPlotUseRightAxis ? ChartYAxis.Right : ChartYAxis.Left;
-
-        PlotFields([(path, preview.Kind, axis)]);
-        return true;
-    }
-
-    void UpdateCustomPlotPathPreview()
-    {
-        var result = PayloadValueExtractor.EvaluateJsonPathPreview(GetCurrentSamplePayloadBytes(), CustomPlotJsonPath);
-        IsCustomPlotPathMatched = result.IsMatched;
-        CustomPlotPathPreviewText = result.DisplayText;
+        _ownerPage.OpenPlotDialog(Topic, sampleBytes, seedHistory);
     }
 
     byte[] GetCurrentSamplePayloadBytes() =>
         SelectedMessage?.InflightItem.Payload
         ?? (LatestApplicationMessage is { } msg && msg.Payload.Length > 0 ? msg.Payload.ToArray() : []);
-
-    public bool PlotSelectedFields()
-    {
-        var selected = PlottableFieldChoices
-            .Where(c => c.IsSelected)
-            .Select(c => (
-                JsonPath: string.IsNullOrEmpty(c.JsonPath) ? null : c.JsonPath,
-                Kind: (PlottableFieldKind?)c.Field.Kind,
-                Axis: c.UseRightAxis ? ChartYAxis.Right : ChartYAxis.Left))
-            .ToList();
-
-        if (selected.Count == 0)
-        {
-            return false;
-        }
-
-        PlotFields(selected);
-        return true;
-    }
-
-    public void SelectAllPlottableFields()
-    {
-        foreach (var choice in PlottableFieldChoices)
-        {
-            choice.IsSelected = true;
-        }
-    }
-
-    public void PlotRawTopic()
-    {
-        if (!string.IsNullOrWhiteSpace(Topic))
-        {
-            PlotFields([(null, null, ChartYAxis.Left)]);
-        }
-    }
-
-    void PlotFields(IReadOnlyList<(string? JsonPath, PlottableFieldKind? Kind, ChartYAxis Axis)> fields)
-    {
-        var seedHistory = Messages
-            .Select(m => (m.Timestamp, m.InflightItem.Payload))
-            .ToList();
-
-        for (var i = 0; i < fields.Count; i++)
-        {
-            var (jsonPath, kind, axis) = fields[i];
-            _ownerPage.RequestPlot(new PlotPayloadRequest(
-                Topic,
-                jsonPath,
-                seedHistory,
-                kind,
-                axis,
-                ActivatePage: i == fields.Count - 1));
-        }
-    }
 
     public void DeleteRetained()
     {

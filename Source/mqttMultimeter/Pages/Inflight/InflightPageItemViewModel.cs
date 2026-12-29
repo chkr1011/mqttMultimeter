@@ -40,6 +40,8 @@ public sealed class InflightPageItemViewModel : BaseViewModel
 
     public event EventHandler? JumpToCorrelatedRequested;
 
+    public event EventHandler? PlotMessageRequested;
+
     public event EventHandler? RepeatMessageRequested;
 
     public event EventHandler? TogglePinRequested;
@@ -185,6 +187,8 @@ public sealed class InflightPageItemViewModel : BaseViewModel
 
     public bool Retain => Message.Retain;
 
+    public bool ShowPlotButton { get; set; }
+
     public string SizeBadgeText => $"{Length:N0} bytes";
 
     public IBrush? SubscriptionColorBrush => SubscriptionColorPalette.GetBrush(SubscriptionColorTag);
@@ -324,6 +328,11 @@ public sealed class InflightPageItemViewModel : BaseViewModel
     public void JumpToCorrelated()
     {
         JumpToCorrelatedRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void PlotMessage()
+    {
+        PlotMessageRequested?.Invoke(this, EventArgs.Empty);
     }
 
     public void RepeatMessage()

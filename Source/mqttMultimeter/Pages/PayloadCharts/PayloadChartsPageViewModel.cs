@@ -288,14 +288,15 @@ public sealed class PayloadChartsPageViewModel : BasePageViewModel
         IReadOnlyList<(DateTime Timestamp, byte[] Payload)>? seedHistory = null,
         PlottableFieldKind? hintKind = null,
         ChartYAxis axis = ChartYAxis.Left,
-        bool activatePage = true)
+        bool activatePage = true,
+        string? customLabel = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(topic);
 
         var isDiscrete = hintKind is PlottableFieldKind.Boolean or PlottableFieldKind.DiscreteState;
         var interpolation = isDiscrete ? ChartInterpolationMode.Stepped : DefaultInterpolation;
 
-        var series = AddOrGetSeries(topic, jsonPath, label: null, axis, interpolation, isDiscrete);
+        var series = AddOrGetSeries(topic, jsonPath, customLabel, axis, interpolation, isDiscrete);
 
         if (seedHistory is { Count: > 0 } && series.SampleCount == 0)
         {

@@ -42,6 +42,7 @@ sealed class ViewLocator : IDataTemplate
             PacketInspectorPageViewModel => new PacketInspectorPageView(),
             TopicExplorerPageViewModel => new TopicExplorerPageView(),
             PayloadChartsPageViewModel => new PayloadChartsPageView(),
+            PlotPayloadDialogViewModel => new PlotPayloadDialogView(),
             BrokerDashboardPageViewModel => new BrokerDashboardPageView(),
             TrafficProfilerPageViewModel => new TrafficProfilerPageView(),
             SysMetricDetailViewModel => new SysMetricDetailView(),

@@ -9,7 +9,8 @@ public sealed record PlotPayloadRequest(
     IReadOnlyList<(DateTime Timestamp, byte[] Payload)>? SeedHistory = null,
     PlottableFieldKind? HintKind = null,
     ChartYAxis Axis = ChartYAxis.Left,
-    bool ActivatePage = true);
+    bool ActivatePage = true,
+    string? CustomLabel = null);
 
 public sealed class PlottableFieldChoiceViewModel : BaseViewModel
 {
@@ -18,6 +19,8 @@ public sealed class PlottableFieldChoiceViewModel : BaseViewModel
         Field = field;
         IsSelected = isSelected;
     }
+
+    public event Action? SelectionChanged;
 
     public DiscoveredPlottableField Field { get; }
 
@@ -37,12 +40,34 @@ public sealed class PlottableFieldChoiceViewModel : BaseViewModel
     public bool IsSelected
     {
         get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
+        set
+        {
+            if (field == value)
+            {
+                return;
+            }
+
+            this.RaiseAndSetIfChanged(ref field, value);
+            SelectionChanged?.Invoke();
+        }
     }
 
     public bool UseRightAxis
     {
         get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
+        set
+        {
+            if (field == value)
+            {
+                return;
+            }
+
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(AxisBadgeText));
+        }
     }
+
+    public string AxisBadgeText => UseRightAxis ? "Y2 (R)" : "Y1 (L)";
+
+    public void ToggleAxis() => UseRightAxis = !UseRightAxis;
 }

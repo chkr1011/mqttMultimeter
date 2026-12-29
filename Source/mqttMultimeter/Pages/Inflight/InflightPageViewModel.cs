@@ -15,6 +15,7 @@ using mqttMultimeter.Pages.Inflight.Export;
 using mqttMultimeter.Pages.Inflight.Export.Model;
 using mqttMultimeter.Pages.Inflight.Filtering;
 using mqttMultimeter.Pages.Inflight.State;
+using mqttMultimeter.Pages.PayloadCharts;
 using mqttMultimeter.Pages.Subscriptions;
 using mqttMultimeter.Services.Charting;
 using mqttMultimeter.Services.Diff;
@@ -910,27 +911,32 @@ public sealed class InflightPageViewModel : StreamRecordingPageViewModelBase<Inf
         }
 
         var discovered = item.PlottableFields;
-        if (discovered.Count == 0)
+        if (discovered.Count == 1 && string.IsNullOrEmpty(discovered[0].JsonPath))
         {
             PlotPayloadRequested?.Invoke(new PlotPayloadRequest(
                 item.Topic,
                 null,
                 seedHistory,
-                null,
+                discovered[0].Kind,
                 ChartYAxis.Left,
                 ActivatePage: true));
             return;
         }
 
-        // Scalar or single JSON field -> plot directly; multiple JSON fields -> plot first numeric/discovered field.
-        var chosen = discovered.FirstOrDefault(f => f.Kind == PlottableFieldKind.Number) ?? discovered[0];
-        PlotPayloadRequested?.Invoke(new PlotPayloadRequest(
+        // Open the 2-tab Plot Payload overlay for JSON or custom JSONPath selection.
+        OverlayContent = new PlotPayloadDialogViewModel(
             item.Topic,
-            string.IsNullOrEmpty(chosen.JsonPath) ? null : chosen.JsonPath,
+            item.Payload,
             seedHistory,
-            chosen.Kind,
-            ChartYAxis.Left,
-            ActivatePage: true));
+            requests =>
+            {
+                OverlayContent = null;
+                foreach (var req in requests)
+                {
+                    PlotPayloadRequested?.Invoke(req);
+                }
+            },
+            () => OverlayContent = null);
     }
 
     List<(DateTime Timestamp, byte[] Payload)> CollectTopicHistory(string topic)
@@ -1276,6 +1282,8 @@ public sealed class InflightPageViewModel : StreamRecordingPageViewModelBase<Inf
         var matchedRule = SubscriptionColorPalette.MatchColorTag(itemViewModel.Topic, Volatile.Read(ref _subscriptionTagRules));
         itemViewModel.ApplySubscriptionTag(matchedRule);
 
+        itemViewModel.ShowPlotButton = true;
+        itemViewModel.PlotMessageRequested += (_, _) => PlotMessage(itemViewModel);
         itemViewModel.RepeatMessageRequested += (_, _) => RepeatMessageRequested?.Invoke(itemViewModel);
         itemViewModel.DeleteRetainedMessageRequested += OnDeleteRetainedMessageRequested;
         itemViewModel.TogglePinRequested += (_, _) => TogglePin(itemViewModel);

@@ -9,6 +9,7 @@ using Microsoft.Extensions.Logging;
 using mqttMultimeter.Common;
 using mqttMultimeter.Controls;
 using mqttMultimeter.Pages.Inflight;
+using mqttMultimeter.Pages.PayloadCharts;
 using mqttMultimeter.Services.Charting;
 using mqttMultimeter.Services.Mqtt;
 using MQTTnet;
@@ -432,6 +433,28 @@ public sealed partial class TopicExplorerPageViewModel : BasePageViewModel
     {
         ArgumentNullException.ThrowIfNull(request);
         PlotPayloadRequested?.Invoke(request);
+    }
+
+    public void OpenPlotDialog(
+        string topic,
+        byte[] samplePayload,
+        IReadOnlyList<(DateTime Timestamp, byte[] Payload)> seedHistory)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(topic);
+
+        OverlayContent = new PlotPayloadDialogViewModel(
+            topic,
+            samplePayload,
+            seedHistory,
+            requests =>
+            {
+                OverlayContent = null;
+                foreach (var req in requests)
+                {
+                    PlotPayloadRequested?.Invoke(req);
+                }
+            },
+            () => OverlayContent = null);
     }
 
     public void QuickPublishSelectedNode()

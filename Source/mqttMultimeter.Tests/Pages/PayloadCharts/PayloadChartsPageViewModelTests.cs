@@ -1,5 +1,7 @@
 using System.Text;
 using Microsoft.Extensions.Logging.Abstractions;
+using mqttMultimeter.Pages.Inflight;
+using mqttMultimeter.Pages.Inflight.Export;
 using mqttMultimeter.Pages.PayloadCharts;
 using mqttMultimeter.Pages.TopicExplorer;
 using mqttMultimeter.Services.Charting;
@@ -120,7 +122,7 @@ public sealed class PayloadChartsPageViewModelTests
     }
 
     [TestMethod]
-    public void TopicExplorerItem_ScalarPayloadPlotsInOneClickAndJsonOpensFieldPicker()
+    public void TopicExplorerItem_ScalarPlotsDirectlyAndJsonOpensTwoTabOverlayDialog()
     {
         var mqtt = new FakeMqttClientService();
         var explorer = new TopicExplorerPageViewModel(mqtt, NullLogger<TopicExplorerPageViewModel>.Instance);
@@ -131,7 +133,8 @@ public sealed class PayloadChartsPageViewModelTests
         scalarItem.AddMessage(BuildMsg("home/temp", "21.4"));
         scalarItem.AddMessage(BuildMsg("home/temp", "22.1"));
 
-        Assert.IsTrue(scalarItem.TryQuickPlotOrPrepareFieldPicker());
+        scalarItem.Plot();
+        Assert.IsNull(explorer.OverlayContent);
         Assert.AreEqual(1, plots.Count);
         Assert.AreEqual("home/temp", plots[0].Topic);
         Assert.IsNull(plots[0].JsonPath);
@@ -140,21 +143,67 @@ public sealed class PayloadChartsPageViewModelTests
         var jsonItem = new TopicExplorerItemViewModel(explorer, "home/env");
         jsonItem.AddMessage(BuildMsg("home/env", """{"temp":21.4,"hum":48,"relay":"ON"}"""));
 
-        Assert.IsFalse(jsonItem.TryQuickPlotOrPrepareFieldPicker());
-        Assert.AreEqual(3, jsonItem.PlottableFieldChoices.Count);
+        jsonItem.Plot();
+        Assert.IsInstanceOfType<PlotPayloadDialogViewModel>(explorer.OverlayContent);
+        var dialog = (PlotPayloadDialogViewModel)explorer.OverlayContent!;
 
-        jsonItem.SelectAllPlottableFields();
-        Assert.IsTrue(jsonItem.PlotSelectedFields());
+        // Tab 1: Detected properties
+        Assert.AreEqual(0, dialog.SelectedTabIndex);
+        Assert.AreEqual(3, dialog.FilteredChoices.Count);
+        dialog.PropertyFilterText = "hum";
+        Assert.AreEqual(1, dialog.FilteredChoices.Count);
+        dialog.PropertyFilterText = string.Empty;
+        dialog.SelectAllVisible();
+        dialog.ConfirmSelectedProperties();
+
+        Assert.IsNull(explorer.OverlayContent);
         Assert.AreEqual(4, plots.Count);
 
-        // Custom Json.NET JSONPath with live preview
-        jsonItem.CustomPlotJsonPath = "$.temp";
-        Assert.IsTrue(jsonItem.IsCustomPlotPathMatched);
-        jsonItem.CustomPlotUseRightAxis = true;
-        Assert.IsTrue(jsonItem.PlotCustomJsonPath());
+        // Tab 2: Custom Json.NET JSONPath with live preview
+        jsonItem.Plot();
+        dialog = (PlotPayloadDialogViewModel)explorer.OverlayContent!;
+        dialog.SelectedTabIndex = 1;
+        dialog.CustomJsonPath = "$.temp";
+        Assert.IsTrue(dialog.IsCustomPathMatched);
+        dialog.CustomAxisIndex = 1;
+        dialog.CustomSeriesLabel = "Living Room Temp";
+        dialog.ConfirmPrimaryAction();
+
+        Assert.IsNull(explorer.OverlayContent);
         Assert.AreEqual(5, plots.Count);
         Assert.AreEqual("$.temp", plots[4].JsonPath);
         Assert.AreEqual(ChartYAxis.Right, plots[4].Axis);
+        Assert.AreEqual("Living Room Temp", plots[4].CustomLabel);
+    }
+
+    [TestMethod]
+    public async Task InflightItem_PlotButtonOpensOverlayDialogForJsonPayload()
+    {
+        var mqtt = new FakeMqttClientService();
+        var inflight = new InflightPageViewModel(
+            mqtt,
+            new InflightPageItemExportService(),
+            NullLogger<InflightPageViewModel>.Instance);
+        var plots = new List<PlotPayloadRequest>();
+        inflight.PlotPayloadRequested += req => plots.Add(req);
+
+        mqtt.ConnectMessageStream(bufferMs: 10, maxUiItems: 100);
+        mqtt.EmitMessage(BuildMsg("tele/meter/STATE", """{"UptimeSec":120,"Heap":96}"""));
+        await Eventually.WaitUntilAsync(() => inflight.Items.Count == 1);
+
+        var item = inflight.Items[0];
+        Assert.IsTrue(item.ShowPlotButton);
+
+        item.PlotMessage();
+        Assert.IsInstanceOfType<PlotPayloadDialogViewModel>(inflight.OverlayContent);
+
+        var dialog = (PlotPayloadDialogViewModel)inflight.OverlayContent!;
+        dialog.ConfirmSelectedProperties();
+
+        Assert.IsNull(inflight.OverlayContent);
+        Assert.AreEqual(1, plots.Count);
+        Assert.AreEqual("tele/meter/STATE", plots[0].Topic);
+        Assert.AreEqual("$.UptimeSec", plots[0].JsonPath);
     }
 
     static MqttApplicationMessage BuildMsg(string topic, string payload) =>
