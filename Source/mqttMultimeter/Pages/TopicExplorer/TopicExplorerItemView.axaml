@@ -44,7 +44,7 @@
                             Command="{CompiledBinding Plot, Mode=OneTime}"
                             ToolTip.Tip="Plot numeric, JSON, or boolean/state payload values on a live chart">
                         <StackPanel>
-                            <PathIcon Data="{StaticResource data_histogram_regular}" />
+                            <PathIcon Data="{StaticResource chart_line_regular}" />
                             <TextBlock Text="Plot" />
                         </StackPanel>
                     </Button>
@@ -150,7 +150,7 @@
         <DataGrid Grid.Row="1"
                   x:Name="PART_MessagesGrid"
                   Background="Transparent"
-                  ItemsSource="{CompiledBinding Messages, Mode=OneTime}"
+                  ItemsSource="{CompiledBinding Messages, Mode=OneWay}"
                   SelectedItem="{CompiledBinding SelectedMessage, Mode=TwoWay}">
             <DataGrid.ContextMenu>
                 <ContextMenu>

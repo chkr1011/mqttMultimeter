@@ -282,6 +282,7 @@ public sealed partial class TopicExplorerPageViewModel : BasePageViewModel
         set
         {
             this.RaiseAndSetIfChanged(ref field, value);
+            field?.Item.EnsureFirstMessageSelected();
             SelectedItem = field?.Item;
             this.RaisePropertyChanged(nameof(HasSelectedNode));
             this.RaisePropertyChanged(nameof(CanDeleteRetainedForSelection));

@@ -22,6 +22,7 @@ public sealed class TopicExplorerItemViewModel : BaseViewModel
     string? _cachedLatestPayloadText;
     bool _isLatestPayloadDecoded;
     bool _swapDiffDirection;
+    bool _isClearing;
 
     public TopicExplorerItemViewModel(TopicExplorerPageViewModel ownerPage, string topic = "")
     {
@@ -108,6 +109,11 @@ public sealed class TopicExplorerItemViewModel : BaseViewModel
         get;
         set
         {
+            if (value is null && !_isClearing && Messages.Count > 0)
+            {
+                value = Messages[0];
+            }
+
             if (ReferenceEquals(field, value))
             {
                 return;
@@ -116,6 +122,14 @@ public sealed class TopicExplorerItemViewModel : BaseViewModel
             this.RaiseAndSetIfChanged(ref field, value);
             _swapDiffDirection = false;
             UpdateDiffComparison();
+        }
+    }
+
+    public void EnsureFirstMessageSelected()
+    {
+        if (SelectedMessage is null && Messages.Count > 0)
+        {
+            SelectedMessage = Messages[0];
         }
     }
 
@@ -330,17 +344,25 @@ public sealed class TopicExplorerItemViewModel : BaseViewModel
 
     public void Clear()
     {
-        PinnedBaselineMessage = null;
-        IsDiffModeActive = false;
-
-        foreach (var message in Messages)
+        _isClearing = true;
+        try
         {
-            DetachMessage(message);
-        }
+            PinnedBaselineMessage = null;
+            IsDiffModeActive = false;
 
-        Messages.Clear();
-        SelectedMessage = null;
-        _payloadDiff?.SetInputs(null, null, isBaselinePinned: false);
+            foreach (var message in Messages)
+            {
+                DetachMessage(message);
+            }
+
+            Messages.Clear();
+            SelectedMessage = null;
+            _payloadDiff?.SetInputs(null, null, isBaselinePinned: false);
+        }
+        finally
+        {
+            _isClearing = false;
+        }
     }
 
     PayloadDiffViewModel CreatePayloadDiff()
