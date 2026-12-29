@@ -233,10 +233,11 @@
         <Grid Grid.Row="2"
               x:Name="PART_WorkspaceGrid">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="1.25*"
+                <ColumnDefinition Width="3*"
                                   MinWidth="320" />
                 <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*"
+                                  MinWidth="200" />
             </Grid.ColumnDefinitions>
 
             <!-- Left Column: Interactive Chart (top) + Series Manager (bottom) -->
@@ -512,7 +513,7 @@
                                 <ToggleButton Classes="tool_bar_button"
                                               IsChecked="{CompiledBinding TrackLatestMessage, Mode=TwoWay}"
                                               ToolTip.Tip="Automatically select latest incoming message">
-                                    <PathIcon Data="{StaticResource arrow_next_regular}" />
+                                    <PathIcon Data="{StaticResource arrow_down_regular}" />
                                 </ToggleButton>
 
                                 <Button Classes="tool_bar_button"
@@ -546,8 +547,8 @@
                                 </DataGridTemplateColumn>
 
                                 <DataGridTemplateColumn Header="Topic"
-                                                        Width="Auto"
-                                                        MaxWidth="160">
+                                                        Width="120"
+                                                        MinWidth="60">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate x:DataType="charts:PayloadChartMessageViewModel">
                                             <TextBlock Margin="8,0"

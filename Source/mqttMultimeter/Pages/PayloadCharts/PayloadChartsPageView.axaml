@@ -15,7 +15,7 @@
         </ResourceDictionary>
     </UserControl.Resources>
 
-    <Grid ColumnDefinitions="*,Auto,3*">
+    <Grid ColumnDefinitions="*,Auto,4*">
 
         <!-- Left sidebar: list of saved charts -->
         <Grid Background="{DynamicResource AppSurfaceBrush}"

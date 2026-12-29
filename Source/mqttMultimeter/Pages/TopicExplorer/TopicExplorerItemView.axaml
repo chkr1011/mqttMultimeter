@@ -97,7 +97,7 @@
                     <ToggleButton Classes="tool_bar_button"
                                   IsChecked="{CompiledBinding TrackLatestMessage, Mode=TwoWay}"
                                   ToolTip.Tip="Automatically select latest incoming message">
-                        <PathIcon Data="{StaticResource arrow_next_regular}" />
+                        <PathIcon Data="{StaticResource arrow_down_regular}" />
                     </ToggleButton>
 
                     <Button ToolTip.Tip="Clear message history for this topic"

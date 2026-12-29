@@ -71,7 +71,7 @@ public sealed partial class PayloadChartItemView : UserControl
         col.Width = showMessagesPane
             ? new GridLength(1, GridUnitType.Star)
             : new GridLength(0, GridUnitType.Pixel);
-        col.MinWidth = showMessagesPane ? 280 : 0;
+        col.MinWidth = showMessagesPane ? 200 : 0;
     }
 
     void OnChartPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
