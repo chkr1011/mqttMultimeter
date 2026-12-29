@@ -412,8 +412,7 @@
                                     <DataTemplate x:DataType="inflight:InflightPageItemViewModel">
                                         <TextBlock Margin="6,0"
                                                    HorizontalAlignment="Right"
-                                                   Foreground="{DynamicResource AppSubtleForegroundBrush}"
-                                                   Classes="code_text"
+                                                   Classes="code_text grid_subtle"
                                                    Text="{CompiledBinding Number, Mode=OneWay}" />
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
@@ -479,7 +478,7 @@
                                                       Width="11"
                                                       Height="11"
                                                       VerticalAlignment="Center"
-                                                      Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                                                      Classes="grid_subtle"
                                                       IsVisible="{CompiledBinding HasCorrelationMetadata, Mode=OneWay}"
                                                       ToolTip.Tip="Contains MQTT 5.0 Correlation Data or Response Topic" />
                                             <Border Classes="badge badge_muted">

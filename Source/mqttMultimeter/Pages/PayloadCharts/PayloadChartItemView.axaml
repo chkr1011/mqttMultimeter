@@ -558,7 +558,6 @@
                                                        ToolTip.Tip="{CompiledBinding Topic, Mode=OneWay}"
                                                        Classes="code_text"
                                                        TextTrimming="CharacterEllipsis"
-                                                       Foreground="{DynamicResource AppSubtleForegroundBrush}"
                                                        VerticalAlignment="Center" />
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
@@ -606,8 +605,7 @@
                                         <DataTemplate x:DataType="charts:PayloadChartMessageViewModel">
                                             <TextBlock Margin="8,0"
                                                        Text="{CompiledBinding Delay, Converter={x:Static converters:TimeSpanToLongStringConverter.Instance}, Mode=OneWay}"
-                                                       Classes="code_text"
-                                                       Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                                                       Classes="code_text grid_subtle"
                                                        VerticalAlignment="Center" />
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>

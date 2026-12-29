@@ -70,4 +70,24 @@
         <Setter Property="IsVisible"
                 Value="False" />
     </Style>
+
+    <Style Selector="TextBlock.grid_subtle">
+        <Setter Property="Foreground"
+                Value="{DynamicResource AppSubtleForegroundBrush}" />
+    </Style>
+
+    <Style Selector="PathIcon.grid_subtle">
+        <Setter Property="Foreground"
+                Value="{DynamicResource AppSubtleForegroundBrush}" />
+    </Style>
+
+    <Style Selector="DataGridRow:selected TextBlock.grid_subtle, TreeDataGridRow:selected TextBlock.grid_subtle">
+        <Setter Property="Foreground"
+                Value="{DynamicResource AppListItemSelectedSubtitleBrush}" />
+    </Style>
+
+    <Style Selector="DataGridRow:selected PathIcon.grid_subtle, TreeDataGridRow:selected PathIcon.grid_subtle">
+        <Setter Property="Foreground"
+                Value="{DynamicResource AppListItemSelectedSubtitleBrush}" />
+    </Style>
 </Styles>

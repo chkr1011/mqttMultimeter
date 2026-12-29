@@ -241,8 +241,7 @@
                         <DataTemplate x:DataType="topicExplorer:TopicExplorerItemMessageViewModel">
                             <TextBlock Margin="10,0"
                                        Text="{CompiledBinding Delay, Converter={x:Static converters:TimeSpanToLongStringConverter.Instance}, Mode=OneWay}"
-                                       Classes="code_text"
-                                       Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                                       Classes="code_text grid_subtle"
                                        VerticalAlignment="Center" />
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>

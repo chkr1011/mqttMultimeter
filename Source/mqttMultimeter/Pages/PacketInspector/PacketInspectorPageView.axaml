@@ -66,8 +66,7 @@
                                 <DataTemplate x:DataType="packetInspector:PacketViewModel">
                                     <TextBlock Margin="8,0"
                                                HorizontalAlignment="Right"
-                                               Foreground="{DynamicResource AppSubtleForegroundBrush}"
-                                               Classes="code_text"
+                                               Classes="code_text grid_subtle"
                                                Text="{CompiledBinding Number, Mode=OneWay}" />
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
@@ -98,7 +97,7 @@
                                         </Border>
                                         <TextBlock Text="{CompiledBinding AuthSummary, Mode=OneWay}"
                                                    IsVisible="{CompiledBinding HasAuthSummary, Mode=OneWay}"
-                                                   Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                                                   Classes="grid_subtle"
                                                    FontSize="11.5"
                                                    VerticalAlignment="Center"
                                                    TextTrimming="CharacterEllipsis" />

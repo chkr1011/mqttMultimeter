@@ -68,6 +68,10 @@
                         <Setter Property="Foreground"
                                 Value="{DynamicResource LogVerboseBrush}" />
                     </Style>
+                    <Style Selector="DataGridRow:selected TextBlock.log_verbose">
+                        <Setter Property="Foreground"
+                                Value="{DynamicResource AppListItemSelectedSubtitleBrush}" />
+                    </Style>
                 </DataGrid.Styles>
                 <DataGrid.Columns>
                     <DataGridTemplateColumn Header="Timestamp"
@@ -75,8 +79,7 @@
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate x:DataType="log:LogItemViewModel">
                                 <TextBlock Margin="10,0"
-                                           Foreground="{DynamicResource AppSubtleForegroundBrush}"
-                                           Classes="code_text"
+                                           Classes="code_text grid_subtle"
                                            Text="{CompiledBinding Timestamp, Mode=OneWay}" />
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
@@ -104,8 +107,7 @@
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate x:DataType="log:LogItemViewModel">
                                 <TextBlock Margin="10,0"
-                                           Foreground="{DynamicResource AppSubtleForegroundBrush}"
-                                           Classes="code_text"
+                                           Classes="code_text grid_subtle"
                                            Text="{CompiledBinding Source, Mode=OneWay}" />
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
