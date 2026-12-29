@@ -34,7 +34,8 @@ internal static class BuiltInBufferConverters
             b =>
             {
                 var json = MessagePackSerializer.ConvertToJson(b);
-                return JsonSerializerService.Instance?.Format(json) ?? string.Empty;
+                return JsonSerializerService.Instance?.Format(json)
+                    ?? JsonSerializer.Serialize(JsonNode.Parse(json), IndentedJsonOptions);
             }),
         new BufferConverter("Picture", null, _ => "PICTURE"),
         new BufferConverter("RAW", null, _ => "RAW"),
