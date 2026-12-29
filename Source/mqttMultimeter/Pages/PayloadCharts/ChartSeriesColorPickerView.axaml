@@ -1,0 +1,157 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:charts="clr-namespace:mqttMultimeter.Pages.PayloadCharts"
+             Width="248"
+             x:Class="mqttMultimeter.Pages.PayloadCharts.ChartSeriesColorPickerView"
+             x:DataType="charts:PayloadChartSeriesViewModel">
+
+    <StackPanel Spacing="10">
+        <!-- Header with live preview -->
+        <Grid ColumnDefinitions="Auto,*,Auto">
+            <Border Grid.Column="0"
+                    Width="18"
+                    Height="18"
+                    CornerRadius="9"
+                    Margin="0,0,8,0"
+                    BorderThickness="1"
+                    BorderBrush="{DynamicResource AppDividerBrush}"
+                    Background="{CompiledBinding ColorBrush, Mode=OneWay}"
+                    VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1"
+                       Text="Series Color"
+                       FontSize="12.5"
+                       FontWeight="SemiBold"
+                       VerticalAlignment="Center" />
+            <TextBlock Grid.Column="2"
+                       Text="{CompiledBinding ColorHex, Mode=OneWay}"
+                       Classes="code_text"
+                       FontSize="11.5"
+                       Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                       VerticalAlignment="Center" />
+        </Grid>
+
+        <!-- Curated 16-color swatch grid -->
+        <ItemsControl ItemsSource="{x:Static charts:PayloadChartSeriesViewModel.ColorSwatches}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <UniformGrid Columns="8" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="charts:ChartColorSwatch">
+                    <Button MinWidth="0"
+                            MinHeight="0"
+                            Width="24"
+                            Height="24"
+                            Margin="2"
+                            Padding="0"
+                            CornerRadius="12"
+                            BorderThickness="1.5"
+                            BorderBrush="{DynamicResource AppDividerBrush}"
+                            Background="{CompiledBinding Brush, Mode=OneTime}"
+                            ToolTip.Tip="{CompiledBinding Name, Mode=OneTime}"
+                            Tag="{CompiledBinding Hex, Mode=OneTime}"
+                            Click="OnSwatchClick" />
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <Border Height="1"
+                Background="{DynamicResource AppDividerBrush}" />
+
+        <!-- HSL Fine-Tuning Sliders -->
+        <StackPanel Spacing="6">
+            <!-- Hue with rainbow reference bar -->
+            <StackPanel Spacing="2">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Grid.Column="0"
+                               Text="Hue"
+                               FontSize="11"
+                               Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+                    <TextBlock Grid.Column="1"
+                               Text="{CompiledBinding ColorHue, StringFormat={}{0:0}°, Mode=OneWay}"
+                               Classes="code_text"
+                               FontSize="11"
+                               Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+                </Grid>
+                <Border Height="6"
+                        CornerRadius="3"
+                        Margin="0,1,0,0">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0%,50%"
+                                             EndPoint="100%,50%">
+                            <GradientStop Color="#FF0000" Offset="0.00" />
+                            <GradientStop Color="#FFFF00" Offset="0.17" />
+                            <GradientStop Color="#00FF00" Offset="0.33" />
+                            <GradientStop Color="#00FFFF" Offset="0.50" />
+                            <GradientStop Color="#0000FF" Offset="0.67" />
+                            <GradientStop Color="#FF00FF" Offset="0.83" />
+                            <GradientStop Color="#FF0000" Offset="1.00" />
+                        </LinearGradientBrush>
+                    </Border.Background>
+                </Border>
+                <Slider Minimum="0"
+                        Maximum="360"
+                        Value="{CompiledBinding ColorHue, Mode=TwoWay}" />
+            </StackPanel>
+
+            <!-- Saturation -->
+            <StackPanel Spacing="0">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Grid.Column="0"
+                               Text="Saturation"
+                               FontSize="11"
+                               Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+                    <TextBlock Grid.Column="1"
+                               Text="{CompiledBinding ColorSaturation, StringFormat={}{0:0}%, Mode=OneWay}"
+                               Classes="code_text"
+                               FontSize="11"
+                               Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+                </Grid>
+                <Slider Minimum="0"
+                        Maximum="100"
+                        Value="{CompiledBinding ColorSaturation, Mode=TwoWay}" />
+            </StackPanel>
+
+            <!-- Lightness -->
+            <StackPanel Spacing="0">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Grid.Column="0"
+                               Text="Lightness"
+                               FontSize="11"
+                               Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+                    <TextBlock Grid.Column="1"
+                               Text="{CompiledBinding ColorLightness, StringFormat={}{0:0}%, Mode=OneWay}"
+                               Classes="code_text"
+                               FontSize="11"
+                               Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+                </Grid>
+                <Slider Minimum="10"
+                        Maximum="90"
+                        Value="{CompiledBinding ColorLightness, Mode=TwoWay}" />
+            </StackPanel>
+        </StackPanel>
+
+        <!-- Custom Hex Input -->
+        <Grid ColumnDefinitions="Auto,*"
+              ColumnSpacing="8">
+            <TextBlock Grid.Column="0"
+                       Text="Hex"
+                       FontSize="11.5"
+                       Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                       VerticalAlignment="Center" />
+            <TextBox Grid.Column="1"
+                     MinHeight="26"
+                     Height="26"
+                     FontSize="12"
+                     Classes="code_text"
+                     PlaceholderText="#2563EB"
+                     Text="{CompiledBinding EditableColorHex, Mode=TwoWay}" />
+        </Grid>
+
+        <TextBlock Text="Enter a valid #RGB or #RRGGBB hex color"
+                   FontSize="11"
+                   Foreground="{DynamicResource StatusWarningForegroundBrush}"
+                   IsVisible="{CompiledBinding HasInvalidCustomColor, Mode=OneWay}" />
+    </StackPanel>
+</UserControl>

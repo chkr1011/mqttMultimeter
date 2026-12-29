@@ -7,6 +7,11 @@ using ReactiveUI;
 
 namespace mqttMultimeter.Pages.PayloadCharts;
 
+public sealed record ChartColorSwatch(string Name, string Hex)
+{
+    public IBrush Brush { get; } = new SolidColorBrush(Color.Parse(Hex)).ToImmutable();
+}
+
 public sealed class PayloadChartSeriesViewModel : BaseViewModel
 {
     public static readonly string[] PaletteHexColors =
@@ -21,9 +26,30 @@ public sealed class PayloadChartSeriesViewModel : BaseViewModel
         "#0D9488"  // Teal
     ];
 
+    public static readonly IReadOnlyList<ChartColorSwatch> ColorSwatches =
+    [
+        new("Blue", "#2563EB"),
+        new("Green", "#16A34A"),
+        new("Amber", "#D97706"),
+        new("Violet", "#7C3AED"),
+        new("Cyan", "#0891B2"),
+        new("Rose", "#E11D48"),
+        new("Orange", "#EA580C"),
+        new("Teal", "#0D9488"),
+        new("Indigo", "#4F46E5"),
+        new("Emerald", "#10B981"),
+        new("Yellow", "#EAB308"),
+        new("Fuchsia", "#C026D3"),
+        new("Sky", "#0284C7"),
+        new("Red", "#DC2626"),
+        new("Lime", "#65A30D"),
+        new("Slate", "#64748B")
+    ];
+
     readonly DiscreteStateMapper _stateMapper = new();
     TimeSeriesRingBuffer _ringBuffer;
     int _colorIndex;
+    bool _isSyncingColorComponents;
 
     public PayloadChartSeriesViewModel(
         string topic,
@@ -45,6 +71,7 @@ public sealed class PayloadChartSeriesViewModel : BaseViewModel
         _ringBuffer = new TimeSeriesRingBuffer(Math.Max(50, maxSamples));
 
         ColorHex = NormalizeColorHex(colorHex);
+        SyncColorComponentsFromColor(Color);
         _colorIndex = Math.Max(0, Array.FindIndex(PaletteHexColors, c => string.Equals(c, ColorHex, StringComparison.OrdinalIgnoreCase)));
     }
 
@@ -82,6 +109,12 @@ public sealed class PayloadChartSeriesViewModel : BaseViewModel
             ColorBrush = new SolidColorBrush(Color);
             this.RaisePropertyChanged(nameof(Color));
             this.RaisePropertyChanged(nameof(ColorBrush));
+
+            if (!_isSyncingColorComponents)
+            {
+                SyncColorComponentsFromColor(Color);
+            }
+
             VisualConfigChanged?.Invoke();
         }
     } = PaletteHexColors[0];
@@ -89,6 +122,107 @@ public sealed class PayloadChartSeriesViewModel : BaseViewModel
     public Color Color { get; private set; } = Color.Parse(PaletteHexColors[0]);
 
     public IBrush ColorBrush { get; private set; } = new SolidColorBrush(Color.Parse(PaletteHexColors[0]));
+
+    public double ColorHue
+    {
+        get;
+        set
+        {
+            var clamped = Math.Clamp(value, 0.0, 360.0);
+            if (Math.Abs(field - clamped) < 0.01)
+            {
+                return;
+            }
+
+            this.RaiseAndSetIfChanged(ref field, clamped);
+            if (!_isSyncingColorComponents)
+            {
+                ApplyHslToColorHex();
+            }
+        }
+    }
+
+    public double ColorSaturation
+    {
+        get;
+        set
+        {
+            var clamped = Math.Clamp(value, 0.0, 100.0);
+            if (Math.Abs(field - clamped) < 0.01)
+            {
+                return;
+            }
+
+            this.RaiseAndSetIfChanged(ref field, clamped);
+            if (!_isSyncingColorComponents)
+            {
+                ApplyHslToColorHex();
+            }
+        }
+    }
+
+    public double ColorLightness
+    {
+        get;
+        set
+        {
+            var clamped = Math.Clamp(value, 5.0, 95.0);
+            if (Math.Abs(field - clamped) < 0.01)
+            {
+                return;
+            }
+
+            this.RaiseAndSetIfChanged(ref field, clamped);
+            if (!_isSyncingColorComponents)
+            {
+                ApplyHslToColorHex();
+            }
+        }
+    }
+
+    public string EditableColorHex
+    {
+        get;
+        set
+        {
+            var next = value ?? string.Empty;
+            if (string.Equals(field, next, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            this.RaiseAndSetIfChanged(ref field, next);
+            if (_isSyncingColorComponents)
+            {
+                return;
+            }
+
+            if (TryNormalizeStrictHex(next, out var normalized))
+            {
+                HasInvalidCustomColor = false;
+                ColorHex = normalized;
+            }
+            else
+            {
+                HasInvalidCustomColor = true;
+            }
+        }
+    } = PaletteHexColors[0];
+
+    public bool HasInvalidCustomColor
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    public void SelectColor(string? hex)
+    {
+        if (TryNormalizeStrictHex(hex, out var normalized))
+        {
+            HasInvalidCustomColor = false;
+            ColorHex = normalized;
+        }
+    }
 
     public bool IsVisible
     {
@@ -315,12 +449,173 @@ public sealed class PayloadChartSeriesViewModel : BaseViewModel
 
     static string NormalizeColorHex(string? hex)
     {
-        if (!string.IsNullOrWhiteSpace(hex) && Color.TryParse(hex.Trim(), out _))
+        if (TryNormalizeStrictHex(hex, out var normalized))
         {
-            return hex.Trim();
+            return normalized;
         }
 
         return PaletteHexColors[0];
+    }
+
+    static bool TryNormalizeStrictHex(string? input, out string normalized)
+    {
+        normalized = PaletteHexColors[0];
+        if (string.IsNullOrWhiteSpace(input))
+        {
+            return false;
+        }
+
+        var trimmed = input.Trim();
+        var raw = trimmed.StartsWith('#') ? trimmed[1..] : trimmed;
+
+        if (raw.Length == 3 && IsAllHex(raw))
+        {
+            normalized = $"#{char.ToUpperInvariant(raw[0])}{char.ToUpperInvariant(raw[0])}" +
+                         $"{char.ToUpperInvariant(raw[1])}{char.ToUpperInvariant(raw[1])}" +
+                         $"{char.ToUpperInvariant(raw[2])}{char.ToUpperInvariant(raw[2])}";
+            return true;
+        }
+
+        if (raw.Length == 6 && IsAllHex(raw))
+        {
+            normalized = "#" + raw.ToUpperInvariant();
+            return true;
+        }
+
+        return false;
+    }
+
+    static bool IsAllHex(string value)
+    {
+        for (var i = 0; i < value.Length; i++)
+        {
+            if (!Uri.IsHexDigit(value[i]))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    void SyncColorComponentsFromColor(Color color)
+    {
+        _isSyncingColorComponents = true;
+        try
+        {
+            var (h, s, l) = RgbToHsl(color.R, color.G, color.B);
+            ColorHue = h;
+            ColorSaturation = s;
+            ColorLightness = l;
+            EditableColorHex = $"#{color.R:X2}{color.G:X2}{color.B:X2}";
+            HasInvalidCustomColor = false;
+        }
+        finally
+        {
+            _isSyncingColorComponents = false;
+        }
+    }
+
+    void ApplyHslToColorHex()
+    {
+        var (r, g, b) = HslToRgb(ColorHue, ColorSaturation, ColorLightness);
+        var hex = $"#{r:X2}{g:X2}{b:X2}";
+        _isSyncingColorComponents = true;
+        try
+        {
+            EditableColorHex = hex;
+            HasInvalidCustomColor = false;
+            ColorHex = hex;
+        }
+        finally
+        {
+            _isSyncingColorComponents = false;
+        }
+    }
+
+    static (double H, double S, double L) RgbToHsl(byte rByte, byte gByte, byte bByte)
+    {
+        var r = rByte / 255.0;
+        var g = gByte / 255.0;
+        var b = bByte / 255.0;
+        var max = Math.Max(r, Math.Max(g, b));
+        var min = Math.Min(r, Math.Min(g, b));
+        var l = (max + min) / 2.0;
+
+        if (Math.Abs(max - min) < 1e-6)
+        {
+            return (0.0, 0.0, l * 100.0);
+        }
+
+        var d = max - min;
+        var s = l > 0.5 ? d / (2.0 - max - min) : d / (max + min);
+
+        double h;
+        if (Math.Abs(max - r) < 1e-6)
+        {
+            h = (g - b) / d + (g < b ? 6.0 : 0.0);
+        }
+        else if (Math.Abs(max - g) < 1e-6)
+        {
+            h = (b - r) / d + 2.0;
+        }
+        else
+        {
+            h = (r - g) / d + 4.0;
+        }
+
+        return (h * 60.0, s * 100.0, l * 100.0);
+    }
+
+    static (byte R, byte G, byte B) HslToRgb(double hDeg, double sPct, double lPct)
+    {
+        var h = ((hDeg % 360.0) + 360.0) % 360.0 / 360.0;
+        var s = Math.Clamp(sPct, 0.0, 100.0) / 100.0;
+        var l = Math.Clamp(lPct, 0.0, 100.0) / 100.0;
+
+        if (s < 1e-6)
+        {
+            var gray = (byte)Math.Round(l * 255.0);
+            return (gray, gray, gray);
+        }
+
+        var q = l < 0.5 ? l * (1.0 + s) : l + s - l * s;
+        var p = 2.0 * l - q;
+
+        static double HueToRgb(double pVal, double qVal, double t)
+        {
+            if (t < 0.0)
+            {
+                t += 1.0;
+            }
+
+            if (t > 1.0)
+            {
+                t -= 1.0;
+            }
+
+            if (t < 1.0 / 6.0)
+            {
+                return pVal + (qVal - pVal) * 6.0 * t;
+            }
+
+            if (t < 0.5)
+            {
+                return qVal;
+            }
+
+            if (t < 2.0 / 3.0)
+            {
+                return pVal + (qVal - pVal) * (2.0 / 3.0 - t) * 6.0;
+            }
+
+            return pVal;
+        }
+
+        var r = (byte)Math.Round(HueToRgb(p, q, h + 1.0 / 3.0) * 255.0);
+        var g = (byte)Math.Round(HueToRgb(p, q, h) * 255.0);
+        var b = (byte)Math.Round(HueToRgb(p, q, h - 1.0 / 3.0) * 255.0);
+        return (r, g, b);
     }
 
     static string FormatNumeric(double value) =>
