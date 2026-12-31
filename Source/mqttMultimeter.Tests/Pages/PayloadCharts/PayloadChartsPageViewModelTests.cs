@@ -411,6 +411,102 @@ public sealed class PayloadChartsPageViewModelTests
         Assert.IsNull(chart.SelectedMessage);
     }
 
+    [TestMethod]
+    public void SeriesEditAndMismatch_PreservesSamplesOnRenameReevaluatesOnJsonPathAndTracksUnmatched()
+    {
+        var mqtt = new FakeMqttClientService();
+        var page = new PayloadChartsPageViewModel(mqtt, NullLogger<PayloadChartsPageViewModel>.Instance);
+        var chart = page.AddItem("Sensors");
+
+        // Intentional typo in JSONPath -> incoming messages increment UnmatchedMessageCount.
+        var series = chart.AddOrGetSeries("lab/env", "$.temprature", "Temp", ChartYAxis.Left, ChartInterpolationMode.Linear, false);
+        var t0 = DateTimeOffset.UtcNow.AddSeconds(-20);
+        page.IngestBatch(
+        [
+            (t0, BuildMsg("lab/env", """{"temperature": 21.5}""")),
+            (t0.AddSeconds(5), BuildMsg("lab/env", """{"temperature": 22.0}"""))
+        ]);
+
+        Assert.AreEqual(0, series.SampleCount);
+        Assert.AreEqual(2, series.UnmatchedMessageCount);
+        Assert.IsTrue(series.HasUnmatchedMessages);
+        Assert.AreEqual(2, chart.Messages.Count);
+
+        // Fix JSONPath via edit flow -> re-evaluates recorded chart messages immediately!
+        chart.PrepareSeriesEdit(series);
+        series.EditJsonPath = "$.temperature";
+        Assert.IsTrue(series.IsEditJsonPathMatched);
+        series.EditLabel = "Lab Temp (°C)";
+        chart.ApplySeriesEdit(series);
+
+        Assert.AreEqual("Lab Temp (°C)", series.Label);
+        Assert.AreEqual("$.temperature", series.JsonPath);
+        Assert.AreEqual(2, series.SampleCount);
+        Assert.AreEqual(0, series.UnmatchedMessageCount);
+        Assert.IsFalse(series.HasUnmatchedMessages);
+
+        // Rename only -> preserves existing samples without clearing buffer.
+        chart.PrepareSeriesEdit(series);
+        series.EditLabel = "Renamed Temp";
+        chart.ApplySeriesEdit(series);
+        Assert.AreEqual("Renamed Temp", series.Label);
+        Assert.AreEqual(2, series.SampleCount);
+    }
+
+    [TestMethod]
+    public void ChartMessageTopicFilter_FiltersMultiTopicHistoryAndResetsOnPointClick()
+    {
+        var mqtt = new FakeMqttClientService();
+        var page = new PayloadChartsPageViewModel(mqtt, NullLogger<PayloadChartsPageViewModel>.Instance);
+        var chart = page.AddItem("Multi");
+
+        var s1 = chart.PlotTopic("room/a", null);
+        chart.PlotTopic("room/b", null);
+
+        var t0 = DateTimeOffset.UtcNow.AddSeconds(-10);
+        page.IngestBatch(
+        [
+            (t0, BuildMsg("room/a", "10")),
+            (t0.AddSeconds(2), BuildMsg("room/b", "20")),
+            (t0.AddSeconds(4), BuildMsg("room/a", "12"))
+        ]);
+
+        Assert.IsTrue(chart.HasMultipleMessageTopics);
+        Assert.AreEqual(3, chart.FilteredMessages.Count);
+        Assert.AreEqual(t0.AddSeconds(4), chart.SelectedMessageTimestamp);
+
+        // Filter to room/b only
+        chart.SelectedMessageTopicFilter = "room/b";
+        Assert.AreEqual(1, chart.FilteredMessages.Count);
+        Assert.AreEqual("room/b", chart.SelectedMessage!.Topic);
+
+        // Clicking a data point on room/a resets filter to All topics and selects that exact message.
+        chart.SelectMessageForDataPoint(s1.Id, t0);
+        Assert.AreEqual(PayloadChartItemViewModel.AllTopicsFilter, chart.SelectedMessageTopicFilter);
+        Assert.AreEqual(3, chart.FilteredMessages.Count);
+        Assert.AreEqual(t0, chart.SelectedMessageTimestamp);
+    }
+
+    [TestMethod]
+    public void PlotTopic_AutoSwitchesTimeWindowToAllWhenSeededHistoryExceedsWindow()
+    {
+        var mqtt = new FakeMqttClientService();
+        var page = new PayloadChartsPageViewModel(mqtt, NullLogger<PayloadChartsPageViewModel>.Instance);
+
+        var oldStart = DateTime.UtcNow.AddMinutes(-30);
+        var history = new List<(DateTime, byte[])>
+        {
+            (oldStart, Encoding.UTF8.GetBytes("10.0")),
+            (oldStart.AddMinutes(10), Encoding.UTF8.GetBytes("12.5"))
+        };
+
+        page.PlotTopic("archive/sensor", null, history, PlottableFieldKind.Number, ChartYAxis.Left, activatePage: false);
+        var chart = page.Items.SelectedItem!;
+
+        // Default 5 min window would hide 20-30 min old seeded data -> automatically switched to "All" (Window == null).
+        Assert.IsNull(chart.RollingWindow);
+    }
+
     static MqttApplicationMessage BuildMsg(string topic, string payload) =>
         new MqttApplicationMessageBuilder()
             .WithTopic(topic)

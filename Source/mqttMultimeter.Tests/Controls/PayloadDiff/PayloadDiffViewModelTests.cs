@@ -180,4 +180,96 @@ public sealed class PayloadDiffViewModelTests
         page.CloseDiffView();
         Assert.IsFalse(page.IsDiffViewOpen);
     }
+
+    [TestMethod]
+    public async Task TopicExplorerDiff_AutoSelectsLatestMessageWhenFirstMessageWasSelected()
+    {
+        var mqtt = new FakeMqttClientService();
+        var explorer = new TopicExplorerPageViewModel(mqtt, NullLogger<TopicExplorerPageViewModel>.Instance);
+        var topicItem = new TopicExplorerItemViewModel(explorer, "zigbee2mqtt/meter");
+
+        topicItem.AddMessage(new MqttApplicationMessageBuilder()
+            .WithTopic("zigbee2mqtt/meter")
+            .WithPayload(Encoding.UTF8.GetBytes("""{"power":10}"""))
+            .Build());
+        topicItem.AddMessage(new MqttApplicationMessageBuilder()
+            .WithTopic("zigbee2mqtt/meter")
+            .WithPayload(Encoding.UTF8.GetBytes("""{"power":15}"""))
+            .Build());
+        topicItem.AddMessage(new MqttApplicationMessageBuilder()
+            .WithTopic("zigbee2mqtt/meter")
+            .WithPayload(Encoding.UTF8.GetBytes("""{"power":22}"""))
+            .Build());
+
+        // Initially message #0 (oldest) is selected.
+        Assert.AreSame(topicItem.Messages[0], topicItem.SelectedMessage);
+
+        // Enabling Diff jumps to the latest message so it immediately compares #2 vs #3 instead of showing empty state.
+        topicItem.IsDiffModeActive = true;
+        await topicItem.PayloadDiff.ComputeNowAsync();
+
+        Assert.AreSame(topicItem.Messages[2], topicItem.SelectedMessage);
+        Assert.IsTrue(topicItem.PayloadDiff.HasBothInputs);
+        Assert.AreEqual(1, topicItem.PayloadDiff.JsonChanges.Count);
+        Assert.AreEqual("15", topicItem.PayloadDiff.JsonChanges[0].LeftDisplay);
+        Assert.AreEqual("22", topicItem.PayloadDiff.JsonChanges[0].RightDisplay);
+    }
+
+    [TestMethod]
+    public async Task InflightDiffButton_OpensDiffAgainstPreviousOrPinnedBaseline()
+    {
+        var mqtt = new FakeMqttClientService();
+        var page = new InflightPageViewModel(
+            mqtt,
+            new InflightPageItemExportService(),
+            NullLogger<InflightPageViewModel>.Instance);
+
+        mqtt.ConnectMessageStream(bufferMs: 10, maxUiItems: 100);
+        mqtt.EmitMessage(new MqttApplicationMessageBuilder()
+            .WithTopic("sensors/a")
+            .WithPayload(Encoding.UTF8.GetBytes("""{"v":1}"""))
+            .Build());
+        mqtt.EmitMessage(new MqttApplicationMessageBuilder()
+            .WithTopic("sensors/a")
+            .WithPayload(Encoding.UTF8.GetBytes("""{"v":2}"""))
+            .Build());
+
+        await Eventually.WaitUntilAsync(() => page.Items.Count == 2);
+
+        var second = page.Items[1];
+        Assert.IsTrue(second.ShowDiffButton);
+
+        second.DiffMessage();
+        await page.PayloadDiff.ComputeNowAsync();
+
+        Assert.IsTrue(page.IsDiffViewOpen);
+        Assert.IsTrue(page.PayloadDiff.HasBothInputs);
+        Assert.AreEqual("1", page.PayloadDiff.JsonChanges[0].LeftDisplay);
+        Assert.AreEqual("2", page.PayloadDiff.JsonChanges[0].RightDisplay);
+    }
+
+    [TestMethod]
+    public async Task PayloadDiffPreferences_PersistsIgnoredFieldsViaStateService()
+    {
+        var state = new InMemoryStateService();
+        PayloadDiffPreferences.Initialize(state);
+
+        CollectionAssert.Contains(PayloadDiffPreferences.CommonVolatileFields, "last_seen");
+        PayloadDiffPreferences.AddIgnoredField("last_seen");
+        PayloadDiffPreferences.AddIgnoredField("uptime");
+
+        await state.Write();
+
+        // Simulate clearing memory and re-initializing from persisted state.
+        PayloadDiffPreferences.ClearIgnoredFields();
+        Assert.AreEqual(0, PayloadDiffPreferences.GetIgnoredFields().Count);
+
+        PayloadDiffPreferences.Initialize(state);
+        var loaded = PayloadDiffPreferences.GetIgnoredFields();
+        Assert.AreEqual(2, loaded.Count);
+        Assert.AreEqual("last_seen", loaded[0]);
+        Assert.AreEqual("uptime", loaded[1]);
+
+        PayloadDiffPreferences.ClearIgnoredFields();
+    }
 }
