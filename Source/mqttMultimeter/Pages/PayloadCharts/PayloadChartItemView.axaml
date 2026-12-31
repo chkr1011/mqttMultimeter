@@ -291,7 +291,8 @@
                                                                    Series="{CompiledBinding RenderSeries, Mode=OneWay}"
                                                                    UseNormalizedScaling="{CompiledBinding UseNormalizedScaling, Mode=OneWay}"
                                                                    RollingWindow="{CompiledBinding RollingWindow, Mode=OneWay}"
-                                                                   FrozenUntil="{CompiledBinding FrozenUntil, Mode=OneWay}" />
+                                                                   FrozenUntil="{CompiledBinding FrozenUntil, Mode=OneWay}"
+                                                                   SelectedTimestamp="{CompiledBinding SelectedMessageTimestamp, Mode=OneWay}" />
 
                             <controls:EmptyStateCard IconData="{StaticResource chart_line_regular}"
                                                      Title="No series in this chart"
@@ -323,15 +324,19 @@
                                 Padding="8,6"
                                 BorderBrush="{DynamicResource AppDividerBrush}"
                                 BorderThickness="0,0,0,1">
-                            <Grid ColumnDefinitions="1.3*,1.1*,0.8*,Auto,Auto"
+                            <Grid ColumnDefinitions="1.4*,1.0*,0.75*,Auto,Auto,Auto"
                                   ColumnSpacing="6">
-                                <TextBox Grid.Column="0"
-                                         MinHeight="26"
-                                         Height="26"
-                                         FontSize="11.5"
-                                         PlaceholderText="Topic (e.g. sensors/room1/env)"
-                                         Text="{CompiledBinding NewSeriesTopic, Mode=TwoWay}"
-                                         KeyDown="OnAddSeriesKeyDown" />
+                                <AutoCompleteBox Grid.Column="0"
+                                                 MinHeight="26"
+                                                 Height="26"
+                                                 FontSize="11.5"
+                                                 FilterMode="Contains"
+                                                 MinimumPrefixLength="0"
+                                                 PlaceholderText="Topic (type or pick known topic)"
+                                                 ItemsSource="{CompiledBinding KnownTopics, Mode=OneWay}"
+                                                 Text="{CompiledBinding NewSeriesTopic, Mode=TwoWay}"
+                                                 GotFocus="OnTopicInputGotFocus"
+                                                 KeyDown="OnAddSeriesKeyDown" />
 
                                 <TextBox Grid.Column="1"
                                          MinHeight="26"
@@ -358,6 +363,17 @@
                                           ToolTip.Tip="Plot this series on the Right Y-axis (Y2)" />
 
                                 <Button Grid.Column="4"
+                                        Content="Fields…"
+                                        MinHeight="26"
+                                        Height="26"
+                                        MinWidth="0"
+                                        Padding="8,0"
+                                        FontSize="11.5"
+                                        IsEnabled="{CompiledBinding CanAddManualSeries, Mode=OneWay}"
+                                        Command="{CompiledBinding OpenAddSeriesPlotDialog, Mode=OneTime}"
+                                        ToolTip.Tip="Inspect this topic's payload and pick detected fields or test a custom JSONPath" />
+
+                                <Button Grid.Column="5"
                                         Classes="accent"
                                         Content="Add"
                                         MinHeight="26"
@@ -405,7 +421,7 @@
                                                 Background="{DynamicResource AppBackgroundBrush}"
                                                 BorderBrush="{DynamicResource AppDividerBrush}"
                                                 BorderThickness="1">
-                                            <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto,Auto"
+                                            <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto,Auto,Auto"
                                                   ColumnSpacing="6">
                                                 <CheckBox Grid.Column="0"
                                                           IsChecked="{CompiledBinding IsVisible, Mode=TwoWay}"
@@ -437,7 +453,7 @@
                                                             Spacing="1"
                                                             VerticalAlignment="Center">
                                                     <StackPanel Orientation="Horizontal"
-                                                                Spacing="8">
+                                                                Spacing="6">
                                                         <TextBlock Text="{CompiledBinding Label, Mode=OneWay}"
                                                                    ToolTip.Tip="{CompiledBinding SourceSubtitle, Mode=OneWay}"
                                                                    FontSize="12"
@@ -450,6 +466,12 @@
                                                                    TextTrimming="CharacterEllipsis"
                                                                    Foreground="{DynamicResource AppSubtleForegroundBrush}"
                                                                    VerticalAlignment="Center" />
+                                                        <Border Classes="badge_compact badge_warning"
+                                                                IsVisible="{CompiledBinding HasUnmatchedMessages, Mode=OneWay}"
+                                                                ToolTip.Tip="{CompiledBinding UnmatchedTooltip, Mode=OneWay}"
+                                                                VerticalAlignment="Center">
+                                                            <TextBlock Text="{CompiledBinding UnmatchedBadgeText, Mode=OneWay}" />
+                                                        </Border>
                                                     </StackPanel>
                                                     <TextBlock Text="{CompiledBinding StatsSummaryText, Mode=OneWay}"
                                                                FontSize="10.5"
@@ -486,6 +508,23 @@
                                                         ToolTip.Tip="Cycle curve interpolation (Linear / Step / Smooth)" />
 
                                                 <Button Grid.Column="6"
+                                                        Padding="5,1"
+                                                        MinWidth="0"
+                                                        MinHeight="20"
+                                                        VerticalAlignment="Center"
+                                                        ToolTip.Tip="Edit series label or JSONPath">
+                                                    <PathIcon Data="{StaticResource options_regular}"
+                                                              Width="12"
+                                                              Height="12" />
+                                                    <Button.Flyout>
+                                                        <Flyout Placement="TopEdgeAlignedRight"
+                                                                Opening="OnEditSeriesFlyoutOpening">
+                                                            <charts:ChartSeriesEditView ApplyRequested="OnSeriesEditApplyRequested" />
+                                                        </Flyout>
+                                                    </Button.Flyout>
+                                                </Button>
+
+                                                <Button Grid.Column="7"
                                                         Content="×"
                                                         Padding="5,1"
                                                         MinWidth="0"
@@ -541,8 +580,18 @@
 
                             <StackPanel Grid.Column="1"
                                         Orientation="Horizontal"
-                                        Spacing="2"
+                                        Spacing="4"
                                         VerticalAlignment="Center">
+                                <ComboBox MinWidth="110"
+                                          MaxWidth="180"
+                                          Height="24"
+                                          MinHeight="24"
+                                          FontSize="11"
+                                          IsVisible="{CompiledBinding HasMultipleMessageTopics, Mode=OneWay}"
+                                          ItemsSource="{CompiledBinding MessageTopicFilterOptions, Mode=OneWay}"
+                                          SelectedItem="{CompiledBinding SelectedMessageTopicFilter, Mode=TwoWay}"
+                                          ToolTip.Tip="Filter message history by topic" />
+
                                 <ToggleButton Classes="tool_bar_button"
                                               IsChecked="{CompiledBinding TrackLatestMessage, Mode=TwoWay}"
                                               ToolTip.Tip="Automatically select latest incoming message">
@@ -563,7 +612,7 @@
                     <Panel Grid.Row="1">
                         <DataGrid x:Name="PART_MessagesGrid"
                                   Background="Transparent"
-                                  ItemsSource="{CompiledBinding Messages, Mode=OneWay}"
+                                  ItemsSource="{CompiledBinding FilteredMessages, Mode=OneWay}"
                                   SelectedItem="{CompiledBinding SelectedMessage, Mode=TwoWay}">
                             <DataGrid.Columns>
                                 <DataGridTemplateColumn Header="Timestamp"

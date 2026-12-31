@@ -83,6 +83,8 @@ public sealed class MainViewModel : BaseViewModel
         topicExplorerPage.QuickPublishRequested += (topic, payload) => PublishPage.QuickPublish(topic, payload);
         topicExplorerPage.TargetChartOptionsProvider = PayloadChartsPage.GetTargetChartOptions;
         topicExplorerPage.PlotPayloadRequested += req => PayloadChartsPage.PlotTopic(req);
+        PayloadChartsPage.KnownTopicsProvider = topicExplorerPage.GetKnownTopics;
+        PayloadChartsPage.TopicPayloadSnapshotProvider = topicExplorerPage.TryGetTopicPayloadSnapshot;
         PayloadChartsPage.RepeatMessageRequested += item => PublishPage.RepeatMessage(item);
         TrafficProfilerPage.NavigateToTopicExplorerRequested += topic => TopicExplorerPage.NavigateToTopic(topic);
         TrafficProfilerPage.NavigateToInflightRequested += topic => InflightPage.NavigateToTopic(topic);

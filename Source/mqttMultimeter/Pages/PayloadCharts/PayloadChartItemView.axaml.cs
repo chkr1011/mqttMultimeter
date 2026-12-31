@@ -23,6 +23,7 @@ public sealed partial class PayloadChartItemView : UserControl
     ];
 
     PayloadChartItemViewModel? _boundViewModel;
+    Flyout? _activeEditFlyout;
 
     public PayloadChartItemView()
     {
@@ -102,6 +103,30 @@ public sealed partial class PayloadChartItemView : UserControl
     void OnResetZoomRequested() => PART_Chart.ResetZoom();
 
     void OnResetZoomClick(object? sender, RoutedEventArgs e) => PART_Chart.ResetZoom();
+
+    void OnTopicInputGotFocus(object? sender, FocusChangedEventArgs e)
+    {
+        _boundViewModel?.RefreshKnownTopics();
+    }
+
+    void OnEditSeriesFlyoutOpening(object? sender, EventArgs e)
+    {
+        if (sender is Flyout flyout)
+        {
+            _activeEditFlyout = flyout;
+            if (flyout.Target?.DataContext is PayloadChartSeriesViewModel series)
+            {
+                _boundViewModel?.PrepareSeriesEdit(series);
+            }
+        }
+    }
+
+    void OnSeriesEditApplyRequested(PayloadChartSeriesViewModel series)
+    {
+        _boundViewModel?.ApplySeriesEdit(series);
+        _activeEditFlyout?.Hide();
+        _activeEditFlyout = null;
+    }
 
     void OnAddSeriesClick(object? sender, RoutedEventArgs e)
     {

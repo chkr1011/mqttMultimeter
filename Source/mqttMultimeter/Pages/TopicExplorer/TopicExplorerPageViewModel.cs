@@ -1,4 +1,5 @@
-﻿using System.Collections.ObjectModel;
+﻿using System.Buffers;
+using System.Collections.ObjectModel;
 using System.Reactive.Disposables;
 using System.Reactive.Linq;
 using Avalonia.Controls;
@@ -430,6 +431,25 @@ public sealed partial class TopicExplorerPageViewModel : BasePageViewModel
         {
             QuickPublishRequested?.Invoke(topic, payload);
         }
+    }
+
+    public IReadOnlyList<string> GetKnownTopics() => _trieStore.CollectTopicsWithMessages();
+
+    public (byte[] SamplePayload, IReadOnlyList<(DateTime Timestamp, MqttApplicationMessage Message)> SeedMessages)? TryGetTopicPayloadSnapshot(string topic)
+    {
+        var node = _trieStore.FindNodeByTopic(topic);
+        if (node is null || !node.Item.HasMessages)
+        {
+            return null;
+        }
+
+        var messages = node.Item.Messages
+            .Select(m => (m.Timestamp, m.InflightItem.Message))
+            .ToList();
+        var latestPayload = node.Item.SelectedMessage?.InflightItem.Payload
+            ?? (messages.Count > 0 ? messages[^1].Message.Payload.ToArray() : []);
+
+        return (latestPayload, messages);
     }
 
     public void RequestPlot(PlotPayloadRequest request)

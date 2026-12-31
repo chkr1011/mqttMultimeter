@@ -50,6 +50,7 @@ public sealed class PayloadChartSeriesViewModel : BaseViewModel
     TimeSeriesRingBuffer _ringBuffer;
     int _colorIndex;
     bool _isSyncingColorComponents;
+    byte[]? _editSamplePayload;
 
     public PayloadChartSeriesViewModel(
         string topic,
@@ -81,7 +82,20 @@ public sealed class PayloadChartSeriesViewModel : BaseViewModel
 
     public string Topic { get; }
 
-    public string? JsonPath { get; }
+    public string? JsonPath
+    {
+        get;
+        private set
+        {
+            if (string.Equals(field, value, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(SourceSubtitle));
+        }
+    }
 
     public string SourceSubtitle => string.IsNullOrEmpty(JsonPath)
         ? Topic
@@ -90,8 +104,80 @@ public sealed class PayloadChartSeriesViewModel : BaseViewModel
     public string Label
     {
         get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
+        set
+        {
+            var next = value ?? string.Empty;
+            if (string.Equals(field, next, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            this.RaiseAndSetIfChanged(ref field, next);
+            VisualConfigChanged?.Invoke();
+        }
     }
+
+    public int UnmatchedMessageCount
+    {
+        get;
+        private set
+        {
+            if (field == value)
+            {
+                return;
+            }
+
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(HasUnmatchedMessages));
+            this.RaisePropertyChanged(nameof(UnmatchedBadgeText));
+            this.RaisePropertyChanged(nameof(UnmatchedTooltip));
+        }
+    }
+
+    public bool HasUnmatchedMessages => UnmatchedMessageCount > 0;
+
+    public string UnmatchedBadgeText =>
+        UnmatchedMessageCount == 1 ? "1 unmatched" : $"{UnmatchedMessageCount:N0} unmatched";
+
+    public string UnmatchedTooltip => string.IsNullOrEmpty(JsonPath)
+        ? $"{UnmatchedMessageCount:N0} incoming message(s) on '{Topic}' could not be parsed as a number, boolean, or state."
+        : $"{UnmatchedMessageCount:N0} incoming message(s) on '{Topic}' did not match JSONPath '{JsonPath}'.";
+
+    public string EditLabel
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value ?? string.Empty);
+    } = string.Empty;
+
+    public string EditJsonPath
+    {
+        get;
+        set
+        {
+            var next = value ?? string.Empty;
+            if (string.Equals(field, next, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            this.RaiseAndSetIfChanged(ref field, next);
+            UpdateEditJsonPathPreview();
+        }
+    } = string.Empty;
+
+    public bool IsEditJsonPathMatched
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    public string EditJsonPathPreviewText
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
+
+    public bool HasEditJsonPathPreview => !string.IsNullOrEmpty(EditJsonPathPreviewText);
 
     public string ColorHex
     {
@@ -317,6 +403,7 @@ public sealed class PayloadChartSeriesViewModel : BaseViewModel
                 out var kind,
                 out _))
         {
+            UnmatchedMessageCount++;
             return false;
         }
 
@@ -329,8 +416,93 @@ public sealed class PayloadChartSeriesViewModel : BaseViewModel
             }
         }
 
+        UnmatchedMessageCount = 0;
         _ringBuffer.Add(value, timestamp);
         return true;
+    }
+
+    public void PrepareEdit(byte[]? samplePayload)
+    {
+        _editSamplePayload = samplePayload;
+        EditLabel = Label;
+        EditJsonPath = JsonPath ?? string.Empty;
+        UpdateEditJsonPathPreview();
+    }
+
+    public void ApplyEdit(IReadOnlyList<PayloadChartMessageViewModel>? chartMessages = null)
+    {
+        var nextPath = string.IsNullOrWhiteSpace(EditJsonPath) ? null : EditJsonPath.Trim();
+        var nextLabel = string.IsNullOrWhiteSpace(EditLabel)
+            ? BuildDefaultLabel(Topic, nextPath)
+            : EditLabel.Trim();
+
+        var pathChanged = !string.Equals(JsonPath ?? string.Empty, nextPath ?? string.Empty, StringComparison.Ordinal);
+
+        Label = nextLabel;
+
+        if (!pathChanged)
+        {
+            return;
+        }
+
+        JsonPath = nextPath;
+        _ringBuffer.Clear();
+        _stateMapper.Clear();
+        IsDiscreteState = false;
+        UnmatchedMessageCount = 0;
+
+        if (chartMessages is { Count: > 0 })
+        {
+            foreach (var msg in chartMessages)
+            {
+                if (!string.Equals(msg.Topic, Topic, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                TryIngest(msg.InflightItem.Payload, msg.TimestampUtc);
+            }
+        }
+
+        RefreshStatsFromBuffer();
+        VisualConfigChanged?.Invoke();
+    }
+
+    void UpdateEditJsonPathPreview()
+    {
+        if (_editSamplePayload is null || _editSamplePayload.Length == 0)
+        {
+            IsEditJsonPathMatched = false;
+            EditJsonPathPreviewText = string.Empty;
+            this.RaisePropertyChanged(nameof(HasEditJsonPathPreview));
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(EditJsonPath))
+        {
+            var mapper = new DiscreteStateMapper();
+            if (PayloadValueExtractor.TryExtractValue(_editSamplePayload, null, mapper, out var val, out var kind, out var stateLabel))
+            {
+                IsEditJsonPathMatched = true;
+                var valText = kind == PlottableFieldKind.Number
+                    ? FormatNumeric(val)
+                    : $"{stateLabel} ({val:0})";
+                EditJsonPathPreviewText = $"Raw match: {valText} ({kind})";
+            }
+            else
+            {
+                IsEditJsonPathMatched = false;
+                EditJsonPathPreviewText = "Raw payload is not a scalar number/state — specify a JSONPath";
+            }
+
+            this.RaisePropertyChanged(nameof(HasEditJsonPathPreview));
+            return;
+        }
+
+        var result = PayloadValueExtractor.EvaluateJsonPathPreview(_editSamplePayload, EditJsonPath);
+        IsEditJsonPathMatched = result.IsMatched;
+        EditJsonPathPreviewText = result.DisplayText;
+        this.RaisePropertyChanged(nameof(HasEditJsonPathPreview));
     }
 
     public void RefreshStatsFromBuffer()
@@ -400,6 +572,7 @@ public sealed class PayloadChartSeriesViewModel : BaseViewModel
     {
         _ringBuffer.Clear();
         _stateMapper.Clear();
+        UnmatchedMessageCount = 0;
         RefreshStatsFromBuffer();
     }
 

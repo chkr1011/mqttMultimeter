@@ -37,6 +37,9 @@ public sealed class MultiSeriesChartControl : Control
     public static readonly StyledProperty<DateTimeOffset?> FrozenUntilProperty =
         AvaloniaProperty.Register<MultiSeriesChartControl, DateTimeOffset?>(nameof(FrozenUntil));
 
+    public static readonly StyledProperty<DateTimeOffset?> SelectedTimestampProperty =
+        AvaloniaProperty.Register<MultiSeriesChartControl, DateTimeOffset?>(nameof(SelectedTimestamp));
+
     public static readonly DirectProperty<MultiSeriesChartControl, bool> IsZoomedProperty =
         AvaloniaProperty.RegisterDirect<MultiSeriesChartControl, bool>(
             nameof(IsZoomed),
@@ -72,7 +75,8 @@ public sealed class MultiSeriesChartControl : Control
             SeriesProperty,
             UseNormalizedScalingProperty,
             RollingWindowProperty,
-            FrozenUntilProperty);
+            FrozenUntilProperty,
+            SelectedTimestampProperty);
     }
 
     public MultiSeriesChartControl()
@@ -102,6 +106,12 @@ public sealed class MultiSeriesChartControl : Control
     {
         get => GetValue(FrozenUntilProperty);
         set => SetValue(FrozenUntilProperty, value);
+    }
+
+    public DateTimeOffset? SelectedTimestamp
+    {
+        get => GetValue(SelectedTimestampProperty);
+        set => SetValue(SelectedTimestampProperty, value);
     }
 
     public bool IsZoomed
@@ -413,7 +423,9 @@ public sealed class MultiSeriesChartControl : Control
         }
         else if (RollingWindow is { } window && window > TimeSpan.Zero)
         {
-            var anchorEnd = FrozenUntil?.Ticks ?? Math.Max(dataMaxTicks, DateTimeOffset.UtcNow.Ticks);
+            // Anchor on FrozenUntil or the latest recorded data point so hovering an idle chart
+            // never causes points to suddenly jump or scroll off-screen.
+            var anchorEnd = FrozenUntil?.Ticks ?? dataMaxTicks;
             maxTicks = anchorEnd;
             minTicks = anchorEnd - window.Ticks;
         }
@@ -622,6 +634,37 @@ public sealed class MultiSeriesChartControl : Control
                 {
                     var nearestIdx = ChartGeometryBuilder.FindNearestIndex(screenPoints, _hoverX!.Value);
                     hoverHits.Add((series, sampled[nearestIdx], screenPoints[nearestIdx]));
+                }
+            }
+        }
+
+        // Draw selected message marker (vertical accent line + point rings) when synchronized with Message History.
+        if (SelectedTimestamp is { } selTs)
+        {
+            var selTicks = selTs.UtcTicks;
+            if (selTicks >= minTicks && selTicks <= maxTicks && spanTicks > 0)
+            {
+                var selX = plotRect.Left + (selTicks - minTicks) / spanTicks * plotRect.Width;
+                var accentBrush = ChartThemeHelper.ResolveBrush(this, "AppSidebarSelectedIconBrush", Brushes.DodgerBlue);
+                var selectionPen = new Pen(accentBrush, 1.5);
+                context.DrawLine(selectionPen, new Point(selX, plotRect.Top), new Point(selX, plotRect.Bottom));
+
+                foreach (var (series, sampled, screenPoints) in _lastRenderedSeries)
+                {
+                    if (sampled.Count == 0)
+                    {
+                        continue;
+                    }
+
+                    var nearestIdx = ChartGeometryBuilder.FindNearestIndex(screenPoints, selX);
+                    var deltaTicks = Math.Abs(sampled[nearestIdx].Timestamp.UtcTicks - selTicks);
+                    if (deltaTicks <= TimeSpan.TicksPerMillisecond * 250 && plotRect.Contains(screenPoints[nearestIdx]))
+                    {
+                        var sp = screenPoints[nearestIdx];
+                        var seriesBrush = new SolidColorBrush(series.Color);
+                        context.DrawEllipse(tooltipBg, new Pen(seriesBrush, 2.2), sp, 6.0, 6.0);
+                        context.DrawEllipse(seriesBrush, null, sp, 3.0, 3.0);
+                    }
                 }
             }
         }

@@ -1,0 +1,90 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:charts="clr-namespace:mqttMultimeter.Pages.PayloadCharts"
+             Width="320"
+             x:Class="mqttMultimeter.Pages.PayloadCharts.ChartSeriesEditView"
+             x:DataType="charts:PayloadChartSeriesViewModel">
+
+    <StackPanel Spacing="10">
+        <StackPanel Spacing="2">
+            <TextBlock Text="Edit Series"
+                       FontSize="12.5"
+                       FontWeight="SemiBold" />
+            <TextBlock Text="{CompiledBinding Topic, Mode=OneWay}"
+                       ToolTip.Tip="{CompiledBinding Topic, Mode=OneWay}"
+                       Classes="code_text"
+                       FontSize="11"
+                       TextTrimming="CharacterEllipsis"
+                       Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+        </StackPanel>
+
+        <StackPanel Spacing="4">
+            <TextBlock Text="Label"
+                       FontSize="11.5"
+                       Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+            <TextBox MinHeight="28"
+                     Height="28"
+                     FontSize="12"
+                     PlaceholderText="Series legend name…"
+                     Text="{CompiledBinding EditLabel, Mode=TwoWay}"
+                     KeyDown="OnInputKeyDown" />
+        </StackPanel>
+
+        <StackPanel Spacing="4">
+            <TextBlock Text="JSONPath (optional, Json.NET)"
+                       FontSize="11.5"
+                       Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+            <TextBox MinHeight="28"
+                     Height="28"
+                     FontSize="12"
+                     Classes="code_text"
+                     PlaceholderText="Leave empty for raw scalar payload"
+                     Text="{CompiledBinding EditJsonPath, Mode=TwoWay}"
+                     KeyDown="OnInputKeyDown" />
+        </StackPanel>
+
+        <!-- Live Match Preview -->
+        <Panel IsVisible="{CompiledBinding HasEditJsonPathPreview, Mode=OneWay}">
+            <Border IsVisible="{CompiledBinding IsEditJsonPathMatched, Mode=OneWay}"
+                    Padding="8,5"
+                    CornerRadius="5"
+                    Background="{DynamicResource StatusBarConnectedBackgroundBrush}"
+                    BorderBrush="{DynamicResource StatusBarConnectedBorderBrush}"
+                    BorderThickness="1">
+                <TextBlock Text="{CompiledBinding EditJsonPathPreviewText, Mode=OneWay}"
+                           Classes="code_text"
+                           FontSize="11"
+                           Foreground="{DynamicResource AppSuccessForegroundBrush}"
+                           TextWrapping="Wrap" />
+            </Border>
+
+            <Border IsVisible="{CompiledBinding !IsEditJsonPathMatched, Mode=OneWay}"
+                    Padding="8,5"
+                    CornerRadius="5"
+                    Background="{DynamicResource AppSurfaceBrush}"
+                    BorderBrush="{DynamicResource AppDividerBrush}"
+                    BorderThickness="1">
+                <TextBlock Text="{CompiledBinding EditJsonPathPreviewText, Mode=OneWay}"
+                           FontSize="11"
+                           Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                           TextWrapping="Wrap" />
+            </Border>
+        </Panel>
+
+        <TextBlock Text="Changing JSONPath re-evaluates recorded messages in this chart; renaming preserves all points."
+                   FontSize="10.5"
+                   TextWrapping="Wrap"
+                   Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+
+        <StackPanel Orientation="Horizontal"
+                    HorizontalAlignment="Right"
+                    Spacing="6">
+            <Button Content="Apply"
+                    Classes="accent"
+                    MinHeight="26"
+                    Height="26"
+                    Padding="12,0"
+                    Click="OnApplyClick" />
+        </StackPanel>
+    </StackPanel>
+</UserControl>

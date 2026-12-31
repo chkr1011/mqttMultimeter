@@ -13,6 +13,8 @@ namespace mqttMultimeter.Pages.PayloadCharts;
 
 public sealed class PayloadChartItemViewModel : BaseViewModel
 {
+    public const string AllTopicsFilter = "All topics";
+
     int _nextPaletteIndex;
     bool _isClearingMessages;
 
@@ -32,16 +34,40 @@ public sealed class PayloadChartItemViewModel : BaseViewModel
 
     public ObservableCollection<PayloadChartSeriesViewModel> Series { get; } = [];
 
+    public ObservableCollection<string> KnownTopics { get; } = [];
+
     public CollectionViewModel<PayloadChartMessageViewModel> Messages { get; } = new();
+
+    public CollectionViewModel<PayloadChartMessageViewModel> FilteredMessages { get; } = new();
+
+    public ObservableCollection<string> MessageTopicFilterOptions { get; } = [AllTopicsFilter];
+
+    public string SelectedMessageTopicFilter
+    {
+        get;
+        set
+        {
+            var next = string.IsNullOrWhiteSpace(value) ? AllTopicsFilter : value;
+            if (string.Equals(field, next, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            this.RaiseAndSetIfChanged(ref field, next);
+            RebuildFilteredMessages();
+        }
+    } = AllTopicsFilter;
+
+    public bool HasMultipleMessageTopics => MessageTopicFilterOptions.Count > 2;
 
     public PayloadChartMessageViewModel? SelectedMessage
     {
         get;
         set
         {
-            if (value is null && !_isClearingMessages && Messages.Count > 0)
+            if (value is null && !_isClearingMessages && FilteredMessages.Count > 0)
             {
-                value = Messages[0];
+                value = FilteredMessages[0];
             }
 
             if (ReferenceEquals(field, value))
@@ -50,8 +76,11 @@ public sealed class PayloadChartItemViewModel : BaseViewModel
             }
 
             this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(SelectedMessageTimestamp));
         }
     }
+
+    public DateTimeOffset? SelectedMessageTimestamp => SelectedMessage?.TimestampUtc;
 
     public bool TrackLatestMessage
     {
@@ -64,9 +93,9 @@ public sealed class PayloadChartItemViewModel : BaseViewModel
             }
 
             this.RaiseAndSetIfChanged(ref field, value);
-            if (value && Messages.Count > 0)
+            if (value && FilteredMessages.Count > 0)
             {
-                SelectedMessage = Messages[^1];
+                SelectedMessage = FilteredMessages[^1];
             }
         }
     } = true;
@@ -288,12 +317,54 @@ public sealed class PayloadChartItemViewModel : BaseViewModel
             }
 
             Messages.Clear();
+            FilteredMessages.Clear();
             SelectedMessage = null;
+            RebuildMessageTopicFilterOptions();
         }
         finally
         {
             _isClearingMessages = false;
         }
+    }
+
+    public void RefreshKnownTopics()
+    {
+        var topics = OwnerPage.GetKnownTopics();
+        KnownTopics.Clear();
+        foreach (var topic in topics)
+        {
+            KnownTopics.Add(topic);
+        }
+    }
+
+    public void OpenAddSeriesPlotDialog()
+    {
+        if (!string.IsNullOrWhiteSpace(NewSeriesTopic))
+        {
+            OwnerPage.OpenPlotDialogForChart(this, NewSeriesTopic);
+        }
+    }
+
+    public void PrepareSeriesEdit(PayloadChartSeriesViewModel? series)
+    {
+        if (series is null)
+        {
+            return;
+        }
+
+        var samplePayload = OwnerPage.GetLatestPayloadForTopic(this, series.Topic);
+        series.PrepareEdit(samplePayload);
+    }
+
+    public void ApplySeriesEdit(PayloadChartSeriesViewModel? series)
+    {
+        if (series is null)
+        {
+            return;
+        }
+
+        series.ApplyEdit(Messages);
+        RefreshRenderSnapshot();
     }
 
     public void SelectMessageForDataPoint(string seriesId, DateTimeOffset timestampUtc)
@@ -326,6 +397,11 @@ public sealed class PayloadChartItemViewModel : BaseViewModel
 
         if (best is not null)
         {
+            if (!MatchesMessageTopicFilter(best))
+            {
+                SelectedMessageTopicFilter = AllTopicsFilter;
+            }
+
             TrackLatestMessage = false;
             SelectedMessage = best;
             ShowMessagesPane = true;
@@ -388,14 +464,21 @@ public sealed class PayloadChartItemViewModel : BaseViewModel
         {
             if (series.SampleCount == 0)
             {
+                var minTicks = long.MaxValue;
+                var maxTicks = long.MinValue;
                 foreach (var (ts, msg) in seedMessages)
                 {
                     var dto = ToUtcOffset(ts);
                     var bytes = msg.Payload.Length > 0 ? msg.Payload.ToArray() : [];
-                    series.TryIngest(bytes, dto);
+                    if (series.TryIngest(bytes, dto))
+                    {
+                        if (dto.UtcTicks < minTicks) minTicks = dto.UtcTicks;
+                        if (dto.UtcTicks > maxTicks) maxTicks = dto.UtcTicks;
+                    }
                 }
 
                 series.RefreshStatsFromBuffer();
+                AutoAdjustWindowForSeededRange(minTicks, maxTicks);
                 RefreshRenderSnapshot();
             }
 
@@ -405,13 +488,20 @@ public sealed class PayloadChartItemViewModel : BaseViewModel
         {
             if (series.SampleCount == 0)
             {
+                var minTicks = long.MaxValue;
+                var maxTicks = long.MinValue;
                 foreach (var (ts, payload) in seedHistory)
                 {
                     var dto = ToUtcOffset(ts);
-                    series.TryIngest(payload, dto);
+                    if (series.TryIngest(payload, dto))
+                    {
+                        if (dto.UtcTicks < minTicks) minTicks = dto.UtcTicks;
+                        if (dto.UtcTicks > maxTicks) maxTicks = dto.UtcTicks;
+                    }
                 }
 
                 series.RefreshStatsFromBuffer();
+                AutoAdjustWindowForSeededRange(minTicks, maxTicks);
                 RefreshRenderSnapshot();
             }
 
@@ -500,9 +590,25 @@ public sealed class PayloadChartItemViewModel : BaseViewModel
             return;
         }
 
+        var timestamped = new List<(DateTimeOffset Timestamp, MqttApplicationMessage Message)>(batch.Count);
+        foreach (var message in batch)
+        {
+            timestamped.Add((now, message));
+        }
+
+        IngestBatch(timestamped);
+    }
+
+    public void IngestBatch(IList<(DateTimeOffset Timestamp, MqttApplicationMessage Message)> batch)
+    {
+        if (Series.Count == 0 || batch.Count == 0)
+        {
+            return;
+        }
+
         var anyUpdated = false;
 
-        foreach (var message in batch)
+        foreach (var (timestamp, message) in batch)
         {
             if (string.IsNullOrEmpty(message.Topic))
             {
@@ -520,7 +626,7 @@ public sealed class PayloadChartItemViewModel : BaseViewModel
 
                 matchedTopic = true;
                 payloadBytes ??= message.Payload.Length > 0 ? message.Payload.ToArray() : [];
-                if (series.TryIngest(payloadBytes, now))
+                if (series.TryIngest(payloadBytes, timestamp))
                 {
                     anyUpdated = true;
                 }
@@ -528,7 +634,7 @@ public sealed class PayloadChartItemViewModel : BaseViewModel
 
             if (matchedTopic)
             {
-                AppendChartMessage(now.LocalDateTime, now, message);
+                AppendChartMessage(timestamp.LocalDateTime, timestamp, message);
             }
         }
 
@@ -661,15 +767,23 @@ public sealed class PayloadChartItemViewModel : BaseViewModel
         vm.InflightItem.DeleteRetainedMessageRequested += OnInflightItemDeleteRetainedMessageRequested;
 
         Messages.Add(vm);
+        EnsureTopicInFilterOptions(vm.Topic);
+
+        var visibleInFilter = MatchesMessageTopicFilter(vm);
+        if (visibleInFilter)
+        {
+            FilteredMessages.Add(vm);
+        }
+
         EnforceMessageHistoryLimit(MaxSamplesPerSeries);
 
-        if (TrackLatestMessage)
+        if (TrackLatestMessage && visibleInFilter)
         {
             SelectedMessage = vm;
         }
-        else if (SelectedMessage is null && Messages.Count > 0)
+        else if (SelectedMessage is null && FilteredMessages.Count > 0)
         {
-            SelectedMessage = Messages[0];
+            SelectedMessage = FilteredMessages[0];
         }
     }
 
@@ -693,11 +807,100 @@ public sealed class PayloadChartItemViewModel : BaseViewModel
 
             DetachMessage(oldest);
             Messages.RemoveAt(0);
+            FilteredMessages.Remove(oldest);
         }
 
         if (selectedRemoved)
         {
-            SelectedMessage = Messages.Count > 0 ? Messages[0] : null;
+            SelectedMessage = FilteredMessages.Count > 0 ? FilteredMessages[0] : null;
+        }
+    }
+
+    bool MatchesMessageTopicFilter(PayloadChartMessageViewModel message) =>
+        string.Equals(SelectedMessageTopicFilter, AllTopicsFilter, StringComparison.Ordinal) ||
+        string.Equals(message.Topic, SelectedMessageTopicFilter, StringComparison.Ordinal);
+
+    void EnsureTopicInFilterOptions(string topic)
+    {
+        if (string.IsNullOrEmpty(topic) || MessageTopicFilterOptions.Contains(topic))
+        {
+            return;
+        }
+
+        MessageTopicFilterOptions.Add(topic);
+        this.RaisePropertyChanged(nameof(HasMultipleMessageTopics));
+    }
+
+    void RebuildMessageTopicFilterOptions()
+    {
+        var previousFilter = SelectedMessageTopicFilter;
+        MessageTopicFilterOptions.Clear();
+        MessageTopicFilterOptions.Add(AllTopicsFilter);
+
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var s in Series)
+        {
+            if (!string.IsNullOrEmpty(s.Topic) && seen.Add(s.Topic))
+            {
+                MessageTopicFilterOptions.Add(s.Topic);
+            }
+        }
+
+        foreach (var m in Messages)
+        {
+            if (!string.IsNullOrEmpty(m.Topic) && seen.Add(m.Topic))
+            {
+                MessageTopicFilterOptions.Add(m.Topic);
+            }
+        }
+
+        this.RaisePropertyChanged(nameof(HasMultipleMessageTopics));
+
+        if (!MessageTopicFilterOptions.Contains(previousFilter))
+        {
+            SelectedMessageTopicFilter = AllTopicsFilter;
+        }
+    }
+
+    void RebuildFilteredMessages()
+    {
+        _isClearingMessages = true;
+        try
+        {
+            FilteredMessages.Clear();
+            foreach (var msg in Messages)
+            {
+                if (MatchesMessageTopicFilter(msg))
+                {
+                    FilteredMessages.Add(msg);
+                }
+            }
+
+            if (SelectedMessage is null || !FilteredMessages.Contains(SelectedMessage))
+            {
+                SelectedMessage = FilteredMessages.Count > 0
+                    ? (TrackLatestMessage ? FilteredMessages[^1] : FilteredMessages[0])
+                    : null;
+            }
+        }
+        finally
+        {
+            _isClearingMessages = false;
+        }
+    }
+
+    void AutoAdjustWindowForSeededRange(long minTicks, long maxTicks)
+    {
+        if (minTicks > maxTicks || SelectedTimeWindow.Window is not { } window || window <= TimeSpan.Zero)
+        {
+            return;
+        }
+
+        var spanTicks = maxTicks - minTicks;
+        var isOlderThanWindow = DateTimeOffset.UtcNow.UtcTicks - maxTicks > window.Ticks;
+        if (spanTicks > window.Ticks || isOlderThanWindow)
+        {
+            SelectedTimeWindow = PayloadChartsPageViewModel.TimeWindowOptions[^1]; // "All"
         }
     }
 
@@ -730,6 +933,7 @@ public sealed class PayloadChartItemViewModel : BaseViewModel
 
     void NotifySeriesCollectionChanged()
     {
+        RebuildMessageTopicFilterOptions();
         this.RaisePropertyChanged(nameof(HasSeries));
         this.RaisePropertyChanged(nameof(SeriesCountSummaryText));
         this.RaisePropertyChanged(nameof(Subtitle));

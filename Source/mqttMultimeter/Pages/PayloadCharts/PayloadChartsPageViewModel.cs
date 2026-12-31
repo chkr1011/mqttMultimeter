@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Reactive.Disposables;
 using System.Reactive.Linq;
 using Microsoft.Extensions.Logging;
@@ -87,6 +88,81 @@ public sealed class PayloadChartsPageViewModel : BasePageViewModel
     }
 
     public PageItemsViewModel<PayloadChartItemViewModel> Items { get; } = new();
+
+    public Func<IReadOnlyList<string>>? KnownTopicsProvider { get; set; }
+
+    public Func<string, (byte[] SamplePayload, IReadOnlyList<(DateTime Timestamp, MqttApplicationMessage Message)> SeedMessages)?>? TopicPayloadSnapshotProvider { get; set; }
+
+    public IReadOnlyList<string> GetKnownTopics() => KnownTopicsProvider?.Invoke() ?? [];
+
+    public void OpenPlotDialogForChart(PayloadChartItemViewModel targetChart, string topic)
+    {
+        ArgumentNullException.ThrowIfNull(targetChart);
+        if (string.IsNullOrWhiteSpace(topic))
+        {
+            return;
+        }
+
+        var trimmedTopic = topic.Trim();
+        byte[] samplePayload = [];
+        IReadOnlyList<(DateTime Timestamp, MqttApplicationMessage Message)>? seedMessages = null;
+
+        // Prefer latest payload from the chart's own recorded messages, then fall back to Topic Explorer.
+        var latestChartMessage = targetChart.Messages.LastOrDefault(m =>
+            string.Equals(m.Topic, trimmedTopic, StringComparison.Ordinal));
+        if (latestChartMessage is not null)
+        {
+            samplePayload = latestChartMessage.InflightItem.Payload;
+            seedMessages = targetChart.Messages
+                .Where(m => string.Equals(m.Topic, trimmedTopic, StringComparison.Ordinal))
+                .Select(m => (m.Timestamp, m.InflightItem.Message))
+                .ToList();
+        }
+        else if (TopicPayloadSnapshotProvider?.Invoke(trimmedTopic) is { } snapshot)
+        {
+            samplePayload = snapshot.SamplePayload;
+            seedMessages = snapshot.SeedMessages;
+        }
+
+        var seedHistory = seedMessages is { Count: > 0 }
+            ? seedMessages.Select(m => (m.Timestamp, m.Message.Payload.Length > 0 ? m.Message.Payload.ToArray() : Array.Empty<byte>())).ToList()
+            : [];
+
+        var (charts, _) = GetTargetChartOptions();
+        OverlayContent = new PlotPayloadDialogViewModel(
+            trimmedTopic,
+            samplePayload,
+            seedHistory,
+            requests =>
+            {
+                OverlayContent = null;
+                foreach (var req in requests)
+                {
+                    PlotTopic(req);
+                }
+            },
+            () => OverlayContent = null,
+            charts,
+            targetChart.Id,
+            seedMessages);
+    }
+
+    public byte[]? GetLatestPayloadForTopic(PayloadChartItemViewModel chart, string topic)
+    {
+        if (string.IsNullOrWhiteSpace(topic))
+        {
+            return null;
+        }
+
+        var trimmed = topic.Trim();
+        var fromChart = chart.Messages.LastOrDefault(m => string.Equals(m.Topic, trimmed, StringComparison.Ordinal));
+        if (fromChart is not null)
+        {
+            return fromChart.InflightItem.Payload;
+        }
+
+        return TopicPayloadSnapshotProvider?.Invoke(trimmed)?.SamplePayload;
+    }
 
     public (IReadOnlyList<PlotTargetChartOption> Charts, Guid? SelectedChartId) GetTargetChartOptions()
     {
@@ -233,9 +309,26 @@ public sealed class PayloadChartsPageViewModel : BasePageViewModel
         }
 
         var now = timestampOverride ?? DateTimeOffset.UtcNow;
+        var timestamped = new List<(DateTimeOffset Timestamp, MqttApplicationMessage Message)>(batch.Count);
+        for (var i = 0; i < batch.Count; i++)
+        {
+            var ts = timestampOverride.HasValue ? now : new DateTimeOffset(now.Ticks + i, TimeSpan.Zero);
+            timestamped.Add((ts, batch[i]));
+        }
+
+        IngestBatch(timestamped);
+    }
+
+    public void IngestBatch(IList<(DateTimeOffset Timestamp, MqttApplicationMessage Message)> batch)
+    {
+        if (Items.Collection.Count == 0 || batch.Count == 0)
+        {
+            return;
+        }
+
         foreach (var chart in Items.Collection)
         {
-            chart.IngestBatch(batch, now);
+            chart.IngestBatch(batch);
         }
     }
 
@@ -259,9 +352,16 @@ public sealed class PayloadChartsPageViewModel : BasePageViewModel
         _streamCleanup.Dispose();
         _streamCleanup = new CompositeDisposable();
 
+        long lastTicks = 0;
         var subscription = ReactiveUI.Primitives.LinqExtensions.ObserveOn(
                 args.Stream
-                    .Select(e => e.ApplicationMessage)
+                    .Select(e =>
+                    {
+                        var nowTicks = DateTimeOffset.UtcNow.Ticks;
+                        var ticks = nowTicks > lastTicks ? nowTicks : lastTicks + 1;
+                        lastTicks = ticks;
+                        return (Timestamp: new DateTimeOffset(ticks, TimeSpan.Zero), Message: e.ApplicationMessage);
+                    })
                     .Buffer(TimeSpan.FromMilliseconds(Math.Max(50, args.BufferMs)))
                     .Where(batch => batch.Count > 0),
                 RxSchedulers.MainThreadScheduler)
