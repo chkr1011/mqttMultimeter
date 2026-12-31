@@ -18,6 +18,8 @@ const SOFTWARE_APP_JSON_LD = JSON.stringify({
   description: DEFAULT_DESCRIPTION,
   screenshot: [
     `${SITE_URL}/screenshots/readme/TopicExplorer.png`,
+    `${SITE_URL}/screenshots/readme/PayloadCharts.png`,
+    `${SITE_URL}/screenshots/readme/PayloadDiff.png`,
     `${SITE_URL}/screenshots/readme/BrokerDashboard.png`,
     `${SITE_URL}/screenshots/readme/TrafficProfiler.png`
   ],
@@ -99,6 +101,8 @@ export default defineConfig({
         text: 'Features',
         items: [
           { text: 'Topic Explorer', link: '/features/topic-explorer' },
+          { text: 'Live Payload Charts', link: '/features/payload-charts' },
+          { text: 'Payload Diff View', link: '/features/payload-diff' },
           { text: 'Payload Previews & Hex', link: '/features/payload-inspection' },
           { text: 'Broker Dashboard & Traffic Profiler', link: '/features/broker-dashboard' },
           { text: 'Inflight Messages', link: '/features/inflight' },
@@ -133,6 +137,8 @@ export default defineConfig({
         text: 'Features',
         items: [
           { text: 'Topic Explorer', link: '/features/topic-explorer' },
+          { text: 'Live Payload Charts', link: '/features/payload-charts' },
+          { text: 'Payload Diff View', link: '/features/payload-diff' },
           { text: 'Payload Previews & Hex', link: '/features/payload-inspection' },
           { text: 'Broker Dashboard & Traffic Profiler', link: '/features/broker-dashboard' },
           { text: 'Inflight Messages', link: '/features/inflight' },

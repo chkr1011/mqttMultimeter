@@ -58,8 +58,10 @@ When messages use MQTT 5.0 `CorrelationData` or `ResponseTopic`, mqttMultimeter 
 </div>
 </div>
 
-## Export, Import, and Repeat
+## Export, Import, Diff, Plot, and Repeat
 
+- **Payload Diff:** Click **Diff** in the message header (or right-click rows to pin a baseline) to compare payloads side by side or semantically in [Payload Diff View](/features/payload-diff).
+- **Live Plotting:** Click **Plot** on any message to chart scalar values, auto-detected JSON fields, or custom JSONPath expressions in [Live Payload Charts](/features/payload-charts).
 - **Export / Import (`.mqtt_inflight`):** Save captured messages to JSON and reload them later. Timestamps, direction, QoS, retain/dup flags, MQTT 5.0 properties, correlation data, user properties, and raw payload bytes are preserved.
 - **Repeat:** Click **Repeat** on any message to open a pre-filled item on the [Publish](/features/publish-subscribe) page.
 - **Delete Retained:** Send an empty retained payload to clear a retained message directly from the broker.

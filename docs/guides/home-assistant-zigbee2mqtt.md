@@ -40,8 +40,15 @@ Switch to **Topic Explorer** to inspect the broker as a tree instead of a scroll
 
 Select any device topic in Topic Explorer and click **Publish** (Quick Publish), or click **Repeat** on a previous message. Adjust the JSON payload in the syntax-highlighted editor (for example sending `{"state": "ON"}` to `zigbee2mqtt/<device>/set`) and watch the response arrive in real time.
 
+## 5. Compare telemetry changes & plot live power charts
+
+- **Spot real state changes:** Click **Diff** on a Zigbee2MQTT device topic in Topic Explorer and click **`+ Common volatile`** (or ignore `last_seen`) to hide repeating timestamps and highlight only real changes such as `power`, `current`, or `update.state`.
+- **Plot live sensors:** Click **Plot** on a smart plug or power meter topic (such as `zigbee2mqtt/office_socket_pc`), pick `$.power` and `$.current` or overlay multiple devices on `Y1` / `Y2` in [Live Payload Charts](/features/payload-charts), and click any spike on the chart to inspect its full JSON payload and MQTT 5.0 User Properties.
+
 ## Related Features
 
 - [Topic Explorer](/features/topic-explorer)
+- [Live Payload Charts](/features/payload-charts)
+- [Payload Diff View](/features/payload-diff)
 - [Inflight Messages & Filters](/features/inflight)
 - [Safely Deleting Retained MQTT Messages](/guides/clean-retained-messages)
