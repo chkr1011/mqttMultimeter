@@ -32,7 +32,7 @@ Right-click any folder to mute a noisy subtree. Muted prefixes stay listed above
 
 Select a topic to see its message history on the right, including millisecond timestamps, retained flags, and inter-message delays.
 
-Switch on **Track latest message** if you only care about the current value. From the topic header or context menu, you can jump straight to **Publish** (Quick Publish), **Repeat** an earlier message, copy the topic path, or clear the retained message.
+Switch on **Track latest message** if you only care about the current value. From the topic header or context menu, you can open [Payload Diff](/features/payload-diff) (including baseline pinning), send fields straight to [Live Payload Charts](/features/payload-charts) via **Plot**, jump to **Publish** (Quick Publish), **Repeat** an earlier message, copy the topic path, or clear the retained message.
 
 </div>
 

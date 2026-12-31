@@ -1,0 +1,62 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:charts="clr-namespace:mqttMultimeter.Pages.PayloadCharts"
+             xmlns:controls="clr-namespace:mqttMultimeter.Controls"
+             Design.Width="1050"
+             Design.Height="620"
+             x:Class="mqttMultimeter.Pages.PayloadCharts.PayloadChartsPageView"
+             x:DataType="charts:PayloadChartsPageViewModel">
+
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="/Pages/PayloadCharts/PayloadChartItemListItem.axaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <Grid ColumnDefinitions="*,Auto,4*">
+
+        <!-- Left sidebar: list of saved charts -->
+        <Grid Background="{DynamicResource AppSurfaceBrush}"
+              RowDefinitions="Auto,*">
+            <Border Grid.Row="0"
+                    Classes="tool_bar_container">
+                <StackPanel Orientation="Horizontal"
+                            Classes="tool_bar">
+                    <Button ToolTip.Tip="Add new chart"
+                            Classes="tool_bar_button"
+                            Command="{CompiledBinding AddItem, Mode=OneTime}">
+                        <PathIcon Data="{StaticResource add_square_regular}" />
+                    </Button>
+                    <Button ToolTip.Tip="Remove all charts"
+                            Classes="tool_bar_button"
+                            Command="{CompiledBinding Items.Clear, Mode=OneTime}">
+                        <PathIcon Data="{StaticResource delete_regular}" />
+                    </Button>
+                </StackPanel>
+            </Border>
+
+            <ListBox Grid.Row="1"
+                     Background="Transparent"
+                     ItemTemplate="{StaticResource PayloadChartItemViewModelListItem}"
+                     ItemsSource="{CompiledBinding Items.Collection, Mode=OneWay}"
+                     SelectedItem="{CompiledBinding Items.SelectedItem, Mode=TwoWay}"
+                     x:Name="PART_Items" />
+        </Grid>
+
+        <!-- Splitter -->
+        <GridSplitter Grid.Column="1" />
+
+        <!-- Right pane: selected chart detail view -->
+        <Grid Grid.Column="2"
+              Background="{DynamicResource AppBackgroundBrush}">
+            <controls:EmptyStateCard IconData="{StaticResource chart_line_regular}"
+                                     Title="No chart selected"
+                                     Description="Select a chart on the left, create a new chart with +, or click Plot on any topic in Topic Explorer or Inflight."
+                                     IsVisible="{CompiledBinding Items.SelectedItem, Converter={x:Static ObjectConverters.IsNull}, Mode=OneWay}" />
+
+            <ContentControl Content="{CompiledBinding Items.SelectedItem, Mode=OneWay}" />
+        </Grid>
+    </Grid>
+</UserControl>

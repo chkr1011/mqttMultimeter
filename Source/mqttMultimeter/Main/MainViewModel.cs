@@ -7,6 +7,7 @@ using mqttMultimeter.Pages.Inflight;
 using mqttMultimeter.Pages.Info;
 using mqttMultimeter.Pages.Log;
 using mqttMultimeter.Pages.PacketInspector;
+using mqttMultimeter.Pages.PayloadCharts;
 using mqttMultimeter.Pages.Publish;
 using mqttMultimeter.Pages.Scripts;
 using mqttMultimeter.Pages.Settings;
@@ -42,6 +43,7 @@ public sealed class MainViewModel : BaseViewModel
         ScriptsPageViewModel scriptsPage,
         InflightPageViewModel inflightPage,
         TopicExplorerPageViewModel topicExplorerPage,
+        PayloadChartsPageViewModel payloadChartsPage,
         BrokerDashboardPageViewModel brokerDashboardPage,
         TrafficProfilerPageViewModel trafficProfilerPage,
         PacketInspectorPageViewModel packetInspectorPage,
@@ -64,6 +66,7 @@ public sealed class MainViewModel : BaseViewModel
         ScriptsPage = AttachEvents(scriptsPage);
         InflightPage = AttachEvents(inflightPage);
         TopicExplorerPage = AttachEvents(topicExplorerPage);
+        PayloadChartsPage = AttachEvents(payloadChartsPage);
         BrokerDashboardPage = AttachEvents(brokerDashboardPage);
         TrafficProfilerPage = AttachEvents(trafficProfilerPage);
         PacketInspectorPage = AttachEvents(packetInspectorPage);
@@ -74,8 +77,15 @@ public sealed class MainViewModel : BaseViewModel
         SelectedPage = ConnectionPage;
 
         InflightPage.RepeatMessageRequested += item => PublishPage.RepeatMessage(item);
+        InflightPage.TargetChartOptionsProvider = PayloadChartsPage.GetTargetChartOptions;
+        InflightPage.PlotPayloadRequested += req => PayloadChartsPage.PlotTopic(req);
         topicExplorerPage.RepeatMessageRequested += item => PublishPage.RepeatMessage(item);
         topicExplorerPage.QuickPublishRequested += (topic, payload) => PublishPage.QuickPublish(topic, payload);
+        topicExplorerPage.TargetChartOptionsProvider = PayloadChartsPage.GetTargetChartOptions;
+        topicExplorerPage.PlotPayloadRequested += req => PayloadChartsPage.PlotTopic(req);
+        PayloadChartsPage.KnownTopicsProvider = topicExplorerPage.GetKnownTopics;
+        PayloadChartsPage.TopicPayloadSnapshotProvider = topicExplorerPage.TryGetTopicPayloadSnapshot;
+        PayloadChartsPage.RepeatMessageRequested += item => PublishPage.RepeatMessage(item);
         TrafficProfilerPage.NavigateToTopicExplorerRequested += topic => TopicExplorerPage.NavigateToTopic(topic);
         TrafficProfilerPage.NavigateToInflightRequested += topic => InflightPage.NavigateToTopic(topic);
 
@@ -88,6 +98,7 @@ public sealed class MainViewModel : BaseViewModel
         _themeService.ThemeChanged += OnThemeChanged;
         _appUpdateService.UpdateCheckCompleted += OnUpdateCheckCompleted;
         _overlayQueue.CurrentContentChanged += (_, _) => OverlayContent = _overlayQueue.CurrentContent;
+        ConnectionPage.PropertyChanged += OnConnectionPagePropertyChanged;
         InfoPage.ShowUpdateDialogRequested += OnShowUpdateDialogRequested;
         SettingsPage.ShowUpdateDialogRequested += OnShowUpdateDialogRequested;
 
@@ -140,6 +151,8 @@ public sealed class MainViewModel : BaseViewModel
 
     public bool IsTopicExplorerPageSelected => ReferenceEquals(SelectedPage, TopicExplorerPage);
 
+    public bool IsPayloadChartsPageSelected => ReferenceEquals(SelectedPage, PayloadChartsPage);
+
     public bool IsBrokerDashboardPageSelected => ReferenceEquals(SelectedPage, BrokerDashboardPage);
 
     public bool IsTrafficProfilerPageSelected => ReferenceEquals(SelectedPage, TrafficProfilerPage);
@@ -155,6 +168,10 @@ public sealed class MainViewModel : BaseViewModel
     public bool IsInfoPageSelected => ReferenceEquals(SelectedPage, InfoPage);
 
     public bool IsDarkTheme => _themeService.IsDarkTheme;
+
+    public string WindowTitle => string.IsNullOrWhiteSpace(ConnectionPage.ActiveConnectionName)
+        ? "mqttMultimeter"
+        : $"{ConnectionPage.ActiveConnectionName} - mqttMultimeter";
 
     public string ThemeToggleTooltip => IsDarkTheme ? "Switch to Light theme" : "Switch to Dark theme";
 
@@ -220,6 +237,8 @@ public sealed class MainViewModel : BaseViewModel
 
     public TopicExplorerPageViewModel TopicExplorerPage { get; }
 
+    public PayloadChartsPageViewModel PayloadChartsPage { get; }
+
     public BrokerDashboardPageViewModel BrokerDashboardPage { get; }
 
     public TrafficProfilerPageViewModel TrafficProfilerPage { get; }
@@ -247,6 +266,7 @@ public sealed class MainViewModel : BaseViewModel
         this.RaisePropertyChanged(nameof(IsSubscriptionsPageSelected));
         this.RaisePropertyChanged(nameof(IsInflightPageSelected));
         this.RaisePropertyChanged(nameof(IsTopicExplorerPageSelected));
+        this.RaisePropertyChanged(nameof(IsPayloadChartsPageSelected));
         this.RaisePropertyChanged(nameof(IsBrokerDashboardPageSelected));
         this.RaisePropertyChanged(nameof(IsTrafficProfilerPageSelected));
         this.RaisePropertyChanged(nameof(IsPacketInspectorPageSelected));
@@ -259,6 +279,16 @@ public sealed class MainViewModel : BaseViewModel
     void OnSidebarExpandedChanged(object? sender, EventArgs e)
     {
         this.RaisePropertyChanged(nameof(IsSidebarExpanded));
+    }
+
+    void OnConnectionPagePropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(ConnectionPageViewModel.ActiveConnectionName)
+            or nameof(ConnectionPageViewModel.IsConnected)
+            or null)
+        {
+            this.RaisePropertyChanged(nameof(WindowTitle));
+        }
     }
 
     void OnCounterStreamConnected(StreamConnectedEventArgs<MqttApplicationMessageReceivedEventArgs> args)

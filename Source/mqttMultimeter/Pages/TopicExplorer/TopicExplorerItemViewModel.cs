@@ -1,6 +1,11 @@
-﻿using System.Collections.Specialized;
+﻿using System.Buffers;
+using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using mqttMultimeter.Common;
+using mqttMultimeter.Controls.PayloadDiff;
 using mqttMultimeter.Pages.Inflight;
+using mqttMultimeter.Services.Charting;
+using mqttMultimeter.Services.Diff;
 using mqttMultimeter.Text;
 using MQTTnet;
 using MQTTnet.Protocol;
@@ -13,8 +18,11 @@ public sealed class TopicExplorerItemViewModel : BaseViewModel
     const int MaxSearchablePayloadBytes = 64 * 1024;
 
     readonly TopicExplorerPageViewModel _ownerPage;
+    PayloadDiffViewModel? _payloadDiff;
     string? _cachedLatestPayloadText;
     bool _isLatestPayloadDecoded;
+    bool _swapDiffDirection;
+    bool _isClearing;
 
     public TopicExplorerItemViewModel(TopicExplorerPageViewModel ownerPage, string topic = "")
     {
@@ -23,6 +31,8 @@ public sealed class TopicExplorerItemViewModel : BaseViewModel
 
         Messages.CollectionChanged += OnMessagesChanged;
     }
+
+    public PayloadDiffViewModel PayloadDiff => _payloadDiff ??= CreatePayloadDiff();
 
     public string Topic { get; }
 
@@ -97,7 +107,83 @@ public sealed class TopicExplorerItemViewModel : BaseViewModel
     public TopicExplorerItemMessageViewModel? SelectedMessage
     {
         get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
+        set
+        {
+            if (value is null && !_isClearing && Messages.Count > 0)
+            {
+                value = Messages[0];
+            }
+
+            if (ReferenceEquals(field, value))
+            {
+                return;
+            }
+
+            this.RaiseAndSetIfChanged(ref field, value);
+            _swapDiffDirection = false;
+            UpdateDiffComparison();
+        }
+    }
+
+    public void EnsureFirstMessageSelected()
+    {
+        if (SelectedMessage is null && Messages.Count > 0)
+        {
+            SelectedMessage = Messages[0];
+        }
+    }
+
+    public TopicExplorerItemMessageViewModel? PinnedBaselineMessage
+    {
+        get;
+        private set
+        {
+            if (ReferenceEquals(field, value))
+            {
+                return;
+            }
+
+            if (field is not null)
+            {
+                field.IsDiffBaseline = false;
+            }
+
+            this.RaiseAndSetIfChanged(ref field, value);
+
+            if (field is not null)
+            {
+                field.IsDiffBaseline = true;
+            }
+
+            this.RaisePropertyChanged(nameof(HasPinnedDiffBaseline));
+            this.RaisePropertyChanged(nameof(CanOpenDiff));
+            UpdateDiffComparison();
+        }
+    }
+
+    public bool HasPinnedDiffBaseline => PinnedBaselineMessage is not null;
+
+    public bool CanOpenDiff => Messages.Count >= 2 || HasPinnedDiffBaseline;
+
+    public bool IsDiffModeActive
+    {
+        get;
+        set
+        {
+            if (field == value)
+            {
+                return;
+            }
+
+            this.RaiseAndSetIfChanged(ref field, value);
+            if (value && PinnedBaselineMessage is null && Messages.Count >= 2 && ReferenceEquals(SelectedMessage, Messages[0]))
+            {
+                SelectedMessage = Messages[^1];
+                return;
+            }
+
+            UpdateDiffComparison();
+        }
     }
 
     public long TotalPayloadLength
@@ -158,7 +244,14 @@ public sealed class TopicExplorerItemViewModel : BaseViewModel
             return;
         }
 
-        SelectedMessage ??= Messages.Count > 0 ? Messages[0] : null;
+        if (SelectedMessage is null && Messages.Count > 0)
+        {
+            SelectedMessage = Messages[0];
+        }
+        else if (IsDiffModeActive)
+        {
+            UpdateDiffComparison();
+        }
     }
 
     public void EnforceHistoryLimit(int maxMessagesPerTopic)
@@ -210,6 +303,32 @@ public sealed class TopicExplorerItemViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Opens the Plot Payload overlay dialog so the user can choose a target chart (or create a new one)
+    /// and pick detected properties or enter a custom Json.NET JSONPath.
+    /// </summary>
+    public void Plot()
+    {
+        if (string.IsNullOrWhiteSpace(Topic))
+        {
+            return;
+        }
+
+        var sampleBytes = GetCurrentSamplePayloadBytes();
+        var seedHistory = Messages
+            .Select(m => (m.Timestamp, m.InflightItem.Payload))
+            .ToList();
+        var seedMessages = Messages
+            .Select(m => (m.Timestamp, m.InflightItem.Message))
+            .ToList();
+
+        _ownerPage.OpenPlotDialog(Topic, sampleBytes, seedHistory, seedMessages);
+    }
+
+    byte[] GetCurrentSamplePayloadBytes() =>
+        SelectedMessage?.InflightItem.Payload
+        ?? (LatestApplicationMessage is { } msg && msg.Payload.Length > 0 ? msg.Payload.ToArray() : []);
+
     public void DeleteRetained()
     {
         if (!string.IsNullOrEmpty(Topic))
@@ -221,14 +340,167 @@ public sealed class TopicExplorerItemViewModel : BaseViewModel
 
     public void Clear()
     {
-        foreach (var message in Messages)
+        _isClearing = true;
+        try
         {
-            DetachMessage(message);
+            PinnedBaselineMessage = null;
+            IsDiffModeActive = false;
+
+            foreach (var message in Messages)
+            {
+                DetachMessage(message);
+            }
+
+            Messages.Clear();
+            SelectedMessage = null;
+            _payloadDiff?.SetInputs(null, null, isBaselinePinned: false);
+        }
+        finally
+        {
+            _isClearing = false;
+        }
+    }
+
+    PayloadDiffViewModel CreatePayloadDiff()
+    {
+        var diff = new PayloadDiffViewModel();
+        diff.UnpinBaselineRequested += UnpinDiffBaseline;
+        diff.SwapRequested += SwapDiffSides;
+        return diff;
+    }
+
+    public void TogglePinDiffBaseline(TopicExplorerItemMessageViewModel? message)
+    {
+        if (message is null)
+        {
+            return;
         }
 
-        Messages.Clear();
-        SelectedMessage = null;
+        if (ReferenceEquals(PinnedBaselineMessage, message))
+        {
+            UnpinDiffBaseline();
+            return;
+        }
+
+        _swapDiffDirection = false;
+        PinnedBaselineMessage = message;
+        IsDiffModeActive = true;
     }
+
+    public void UnpinDiffBaseline()
+    {
+        _swapDiffDirection = false;
+        PinnedBaselineMessage = null;
+    }
+
+    public void CompareWithPrevious(TopicExplorerItemMessageViewModel? message)
+    {
+        if (message is null)
+        {
+            return;
+        }
+
+        _swapDiffDirection = false;
+        PinnedBaselineMessage = null;
+        SelectedMessage = message;
+        IsDiffModeActive = true;
+        UpdateDiffComparison();
+    }
+
+    public void CompareWithBaseline(TopicExplorerItemMessageViewModel? message)
+    {
+        if (message is null || PinnedBaselineMessage is null)
+        {
+            return;
+        }
+
+        _swapDiffDirection = false;
+        SelectedMessage = message;
+        IsDiffModeActive = true;
+        UpdateDiffComparison();
+    }
+
+    public void SwapDiffSides()
+    {
+        _swapDiffDirection = !_swapDiffDirection;
+        UpdateDiffComparison();
+    }
+
+    void UpdateDiffComparison()
+    {
+        if (!IsDiffModeActive)
+        {
+            return;
+        }
+
+        TopicExplorerItemMessageViewModel? leftMsg;
+        TopicExplorerItemMessageViewModel? rightMsg;
+        var isPinned = PinnedBaselineMessage is not null;
+
+        if (isPinned)
+        {
+            leftMsg = PinnedBaselineMessage;
+            rightMsg = SelectedMessage ?? (Messages.Count > 0 ? Messages[^1] : null);
+        }
+        else
+        {
+            rightMsg = SelectedMessage;
+            leftMsg = null;
+
+            if (rightMsg is not null)
+            {
+                var idx = Messages.IndexOf(rightMsg);
+                if (idx > 0)
+                {
+                    leftMsg = Messages[idx - 1];
+                }
+            }
+        }
+
+        if (leftMsg is null || rightMsg is null)
+        {
+            PayloadDiff.EmptyStateTitle = Messages.Count < 2
+                ? "Waiting for a second message"
+                : "Selected message has no predecessor";
+            PayloadDiff.EmptyStateDescription = Messages.Count < 2
+                ? "At least two messages are needed to compare payloads, or pin a baseline message and wait for updates."
+                : "Select a newer message to compare against its immediate predecessor, or right-click any row to pin it as Baseline (Left).";
+            PayloadDiff.SetInputs(null, null, isPinned);
+            return;
+        }
+
+        var leftLabel = isPinned
+            ? $"Pinned #{FormatMessagePosition(leftMsg)}"
+            : $"Previous #{FormatMessagePosition(leftMsg)}";
+        var rightLabel = $"Selected #{FormatMessagePosition(rightMsg)}";
+
+        var leftInput = CreateDiffInput(leftMsg, leftLabel);
+        var rightInput = CreateDiffInput(rightMsg, rightLabel);
+
+        if (_swapDiffDirection)
+        {
+            PayloadDiff.SetInputs(rightInput, leftInput, isPinned);
+        }
+        else
+        {
+            PayloadDiff.SetInputs(leftInput, rightInput, isPinned);
+        }
+    }
+
+    string FormatMessagePosition(TopicExplorerItemMessageViewModel message)
+    {
+        var idx = Messages.IndexOf(message);
+        return idx >= 0 ? (idx + 1).ToString() : "pinned";
+    }
+
+    PayloadDiffInput CreateDiffInput(TopicExplorerItemMessageViewModel message, string label) =>
+        new(
+            Topic: Topic,
+            Timestamp: message.Timestamp,
+            Payload: message.InflightItem.Payload,
+            Label: label,
+            Message: message.InflightItem.Message,
+            Retain: message.Retain);
 
     void DetachMessage(TopicExplorerItemMessageViewModel message)
     {
@@ -253,5 +525,6 @@ public sealed class TopicExplorerItemViewModel : BaseViewModel
         CurrentPayloadLength = lastMessage?.PayloadLength ?? 0;
         HasPayload = CurrentPayloadLength > 0;
         this.RaisePropertyChanged(nameof(HasMessages));
+        this.RaisePropertyChanged(nameof(CanOpenDiff));
     }
 }

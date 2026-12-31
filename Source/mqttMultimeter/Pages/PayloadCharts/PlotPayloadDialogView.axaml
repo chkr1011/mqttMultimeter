@@ -1,0 +1,425 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:charts="clr-namespace:mqttMultimeter.Pages.PayloadCharts"
+             xmlns:charting="clr-namespace:mqttMultimeter.Services.Charting"
+             Design.Width="720"
+             Design.Height="560"
+             Width="720"
+             MaxHeight="600"
+             x:Class="mqttMultimeter.Pages.PayloadCharts.PlotPayloadDialogView"
+             x:DataType="charts:PlotPayloadDialogViewModel">
+
+    <Border Classes="modal_card">
+        <Grid RowDefinitions="Auto,Auto,*,Auto">
+
+            <!-- Header -->
+            <Border Grid.Row="0"
+                    Classes="modal_header">
+                <Grid ColumnDefinitions="Auto,*">
+                    <Border Grid.Column="0"
+                            Width="38"
+                            Height="38"
+                            CornerRadius="8"
+                            Background="{DynamicResource AppInfoBadgeBackgroundBrush}"
+                            Margin="0,0,14,0"
+                            VerticalAlignment="Center">
+                        <PathIcon Data="{StaticResource chart_line_regular}"
+                                  Width="20"
+                                  Height="20"
+                                  Foreground="{DynamicResource AppInfoBadgeForegroundBrush}" />
+                    </Border>
+
+                    <StackPanel Grid.Column="1"
+                                VerticalAlignment="Center"
+                                Spacing="4">
+                        <TextBlock Text="Plot Payload Data"
+                                   FontSize="17"
+                                   FontWeight="SemiBold" />
+                        <WrapPanel Orientation="Horizontal"
+                                   ItemSpacing="6"
+                                   LineSpacing="4">
+                            <Border Classes="badge"
+                                    VerticalAlignment="Center">
+                                <TextBlock Text="{CompiledBinding Topic, Mode=OneWay}"
+                                           Classes="code_text" />
+                            </Border>
+                            <Border Classes="badge badge_info"
+                                    VerticalAlignment="Center">
+                                <TextBlock Text="{CompiledBinding BufferedHistoryBadgeText, Mode=OneWay}" />
+                            </Border>
+                        </WrapPanel>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Target Chart Selector -->
+            <Border Grid.Row="1"
+                    Background="{DynamicResource AppSurfaceBrush}"
+                    BorderBrush="{DynamicResource AppDividerBrush}"
+                    BorderThickness="0,0,0,1"
+                    Padding="16,10">
+                <Grid ColumnDefinitions="Auto,*,*"
+                      ColumnSpacing="10">
+                    <TextBlock Grid.Column="0"
+                               Text="Target chart:"
+                               FontSize="12"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                               VerticalAlignment="Center" />
+
+                    <ComboBox Grid.Column="1"
+                              MinWidth="190"
+                              Height="28"
+                              MinHeight="28"
+                              FontSize="12"
+                              HorizontalAlignment="Stretch"
+                              ItemsSource="{CompiledBinding TargetChartOptions, Mode=OneTime}"
+                              SelectedItem="{CompiledBinding SelectedTargetChart, Mode=TwoWay}"
+                              ToolTip.Tip="Choose an existing chart or create a new one">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="charting:PlotTargetChartOption">
+                                <TextBlock Text="{CompiledBinding DisplayName, Mode=OneWay}"
+                                           TextTrimming="CharacterEllipsis" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+
+                    <TextBox Grid.Column="2"
+                             Height="28"
+                             MinHeight="28"
+                             FontSize="12"
+                             HorizontalAlignment="Stretch"
+                             PlaceholderText="New chart name…"
+                             IsVisible="{CompiledBinding IsCreatingNewChart, Mode=OneWay}"
+                             Text="{CompiledBinding NewChartName, Mode=TwoWay}"
+                             KeyDown="OnCustomPathKeyDown" />
+                </Grid>
+            </Border>
+
+            <!-- 2-Tab Body -->
+            <TabControl Grid.Row="2"
+                        Margin="16,10,16,0"
+                        SelectedIndex="{CompiledBinding SelectedTabIndex, Mode=TwoWay}">
+
+                <!-- Tab 1: Detected Properties -->
+                <TabItem Header="{CompiledBinding DetectedTabHeader, Mode=OneWay}">
+                    <Grid RowDefinitions="Auto,Auto,*"
+                          Margin="0,8,0,0">
+
+                        <!-- Search + Selection actions -->
+                        <Grid Grid.Row="0"
+                              ColumnDefinitions="*,Auto,Auto"
+                              Margin="0,0,0,8">
+                            <TextBox Grid.Column="0"
+                                     MinHeight="28"
+                                     Height="28"
+                                     FontSize="12"
+                                     PlaceholderText="Filter detected properties by path or value…"
+                                     Text="{CompiledBinding PropertyFilterText, Mode=TwoWay}" />
+
+                            <Button Grid.Column="1"
+                                    Content="Select All"
+                                    Padding="10,4"
+                                    MinWidth="0"
+                                    MinHeight="28"
+                                    FontSize="11.5"
+                                    Margin="8,0,0,0"
+                                    IsEnabled="{CompiledBinding HasVisibleDetectedProperties, Mode=OneWay}"
+                                    Command="{CompiledBinding SelectAllVisible, Mode=OneTime}" />
+
+                            <Button Grid.Column="2"
+                                    Content="Clear"
+                                    Padding="10,4"
+                                    MinWidth="0"
+                                    MinHeight="28"
+                                    FontSize="11.5"
+                                    Margin="6,0,0,0"
+                                    IsEnabled="{CompiledBinding HasAnyDetectedProperties, Mode=OneWay}"
+                                    Command="{CompiledBinding ClearSelection, Mode=OneTime}" />
+                        </Grid>
+
+                        <!-- Column header -->
+                        <Border Grid.Row="1"
+                                Background="{DynamicResource AppSurfaceBrush}"
+                                BorderBrush="{DynamicResource AppDividerBrush}"
+                                BorderThickness="1,1,1,0"
+                                CornerRadius="6,6,0,0"
+                                Padding="10,6,24,6"
+                                IsVisible="{CompiledBinding HasVisibleDetectedProperties, Mode=OneWay}">
+                            <Grid ColumnDefinitions="28,*,130,54,68">
+                                <TextBlock Grid.Column="1"
+                                           Text="JSONPath"
+                                           FontSize="11"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+                                <TextBlock Grid.Column="2"
+                                           Text="Current Value"
+                                           FontSize="11"
+                                           FontWeight="SemiBold"
+                                           HorizontalAlignment="Right"
+                                           Margin="0,0,10,0"
+                                           Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+                                <TextBlock Grid.Column="3"
+                                           Text="Type"
+                                           FontSize="11"
+                                           FontWeight="SemiBold"
+                                           HorizontalAlignment="Center"
+                                           Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+                                <TextBlock Grid.Column="4"
+                                           Text="Y-Axis"
+                                           FontSize="11"
+                                           FontWeight="SemiBold"
+                                           HorizontalAlignment="Center"
+                                           Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+                            </Grid>
+                        </Border>
+
+                        <!-- Properties list -->
+                        <Border Grid.Row="2"
+                                BorderBrush="{DynamicResource AppDividerBrush}"
+                                BorderThickness="1"
+                                CornerRadius="0,0,6,6"
+                                Background="{DynamicResource AppBackgroundBrush}"
+                                MinHeight="240"
+                                MaxHeight="310">
+                            <Panel>
+                                <TextBlock Text="No numeric, boolean, or state properties were detected automatically. Switch to the 'Custom JSONPath' tab to enter a Json.NET expression manually."
+                                           FontSize="12"
+                                           TextWrapping="Wrap"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center"
+                                           Margin="24"
+                                           Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                                           IsVisible="{CompiledBinding !HasAnyDetectedProperties, Mode=OneWay}" />
+
+                                <TextBlock Text="No properties match your filter."
+                                           FontSize="12"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center"
+                                           Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                                           IsVisible="{CompiledBinding !HasVisibleDetectedProperties, Mode=OneWay}" />
+
+                                <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                              IsVisible="{CompiledBinding HasVisibleDetectedProperties, Mode=OneWay}">
+                                    <ItemsControl ItemsSource="{CompiledBinding FilteredChoices, Mode=OneTime}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="charting:PlottableFieldChoiceViewModel">
+                                                <Border BorderBrush="{DynamicResource AppDividerBrush}"
+                                                        BorderThickness="0,0,0,1"
+                                                        Padding="10,5,24,5">
+                                                    <Grid ColumnDefinitions="28,*,130,54,68">
+                                                        <CheckBox Grid.Column="0"
+                                                                  IsChecked="{CompiledBinding IsSelected, Mode=TwoWay}"
+                                                                  MinWidth="0"
+                                                                  VerticalAlignment="Center" />
+
+                                                        <TextBlock Grid.Column="1"
+                                                                   Text="{CompiledBinding DisplayName, Mode=OneWay}"
+                                                                   ToolTip.Tip="{CompiledBinding DisplayName, Mode=OneWay}"
+                                                                   Classes="code_text"
+                                                                   FontSize="12"
+                                                                   HorizontalAlignment="Left"
+                                                                   TextTrimming="CharacterEllipsis"
+                                                                   VerticalAlignment="Center" />
+
+                                                        <TextBlock Grid.Column="2"
+                                                                   Text="{CompiledBinding PreviewValue, Mode=OneWay}"
+                                                                   ToolTip.Tip="{CompiledBinding PreviewValue, Mode=OneWay}"
+                                                                   Classes="code_text"
+                                                                   FontSize="12"
+                                                                   HorizontalAlignment="Right"
+                                                                   TextTrimming="CharacterEllipsis"
+                                                                   Margin="8,0,10,0"
+                                                                   Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                                                                   VerticalAlignment="Center" />
+
+                                                        <Border Grid.Column="3"
+                                                                Classes="badge_compact badge_muted"
+                                                                HorizontalAlignment="Center"
+                                                                VerticalAlignment="Center">
+                                                            <TextBlock Text="{CompiledBinding KindLabel, Mode=OneWay}" />
+                                                        </Border>
+
+                                                        <Button Grid.Column="4"
+                                                                Content="{CompiledBinding AxisBadgeText, Mode=OneWay}"
+                                                                Command="{CompiledBinding ToggleAxis, Mode=OneTime}"
+                                                                Padding="8,2"
+                                                                MinWidth="54"
+                                                                MinHeight="22"
+                                                                FontSize="11"
+                                                                HorizontalAlignment="Center"
+                                                                VerticalAlignment="Center"
+                                                                ToolTip.Tip="Click to switch between Left (Y1) and Right (Y2) Y-axis" />
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                            </Panel>
+                        </Border>
+                    </Grid>
+                </TabItem>
+
+                <!-- Tab 2: Custom JSONPath (Json.NET) with Live Preview -->
+                <TabItem Header="Custom JSONPath">
+                    <Grid RowDefinitions="Auto,Auto,Auto,*"
+                          Margin="0,10,0,0">
+
+                        <!-- Wide JSONPath input -->
+                        <StackPanel Grid.Row="0"
+                                    Spacing="4">
+                            <TextBlock Text="Json.NET JSONPath Expression"
+                                       FontSize="12"
+                                       FontWeight="SemiBold" />
+                            <TextBox x:Name="PART_CustomPathTextBox"
+                                     MinHeight="32"
+                                     Height="32"
+                                     FontSize="12.5"
+                                     Classes="code_text"
+                                     HorizontalAlignment="Stretch"
+                                     PlaceholderText="e.g. $.UptimeSec  or  $.devices[?(@.id=='pump1')].power  or  $..HeapUsed"
+                                     Text="{CompiledBinding CustomJsonPath, Mode=TwoWay}"
+                                     KeyDown="OnCustomPathKeyDown" />
+                            <TextBlock Text="Syntax examples: $.Prop · $.Nested.Val · $.Arr[0].Val · $.Items[?(@.name=='a')].val · $..Key"
+                                       FontSize="11"
+                                       Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+                        </StackPanel>
+
+                        <!-- Label & Y-Axis options -->
+                        <Grid Grid.Row="1"
+                              ColumnDefinitions="*,Auto"
+                              Margin="0,10,0,0">
+                            <StackPanel Grid.Column="0"
+                                        Spacing="4"
+                                        Margin="0,0,12,0">
+                                <TextBlock Text="Series Label (optional)"
+                                           FontSize="11.5"
+                                           Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+                                <TextBox MinHeight="28"
+                                         Height="28"
+                                         FontSize="12"
+                                         PlaceholderText="Auto-generated from topic &amp; path"
+                                         Text="{CompiledBinding CustomSeriesLabel, Mode=TwoWay}"
+                                         KeyDown="OnCustomPathKeyDown" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1"
+                                        Spacing="4">
+                                <TextBlock Text="Y-Axis"
+                                           FontSize="11.5"
+                                           Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+                                <ComboBox MinWidth="120"
+                                          Height="28"
+                                          MinHeight="28"
+                                          FontSize="12"
+                                          SelectedIndex="{CompiledBinding CustomAxisIndex, Mode=TwoWay}">
+                                    <ComboBoxItem Content="Left (Y1)" />
+                                    <ComboBoxItem Content="Right (Y2)" />
+                                </ComboBox>
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- Live Evaluation Result Banner -->
+                        <Panel Grid.Row="2"
+                               Margin="0,10,0,0">
+                            <Border IsVisible="{CompiledBinding IsCustomPathMatched, Mode=OneWay}"
+                                    Padding="10,7"
+                                    CornerRadius="6"
+                                    Background="{DynamicResource StatusBarConnectedBackgroundBrush}"
+                                    BorderBrush="{DynamicResource StatusBarConnectedBorderBrush}"
+                                    BorderThickness="1">
+                                <StackPanel Orientation="Horizontal"
+                                            Spacing="8">
+                                    <PathIcon Data="{StaticResource checkmark_circle_regular}"
+                                              Width="15"
+                                              Height="15"
+                                              Foreground="{DynamicResource AppSuccessForegroundBrush}" />
+                                    <TextBlock Text="{CompiledBinding CustomPathPreviewText, Mode=OneWay}"
+                                               Classes="code_text"
+                                               FontSize="12"
+                                               FontWeight="SemiBold"
+                                               Foreground="{DynamicResource AppSuccessForegroundBrush}"
+                                               TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border IsVisible="{CompiledBinding !IsCustomPathMatched, Mode=OneWay}"
+                                    Padding="10,7"
+                                    CornerRadius="6"
+                                    Background="{DynamicResource AppSurfaceBrush}"
+                                    BorderBrush="{DynamicResource AppDividerBrush}"
+                                    BorderThickness="1">
+                                <TextBlock Text="{CompiledBinding CustomPathPreviewText, Mode=OneWay}"
+                                           FontSize="12"
+                                           Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                                           TextWrapping="Wrap" />
+                            </Border>
+                        </Panel>
+
+                        <!-- Current JSON Payload Reference Preview -->
+                        <Grid Grid.Row="3"
+                              RowDefinitions="Auto,*"
+                              Margin="0,10,0,0">
+                            <TextBlock Grid.Row="0"
+                                       Text="Current Payload Preview"
+                                       FontSize="11.5"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                                       Margin="0,0,0,4" />
+
+                            <Border Grid.Row="1"
+                                    CornerRadius="6"
+                                    BorderBrush="{DynamicResource AppDividerBrush}"
+                                    BorderThickness="1"
+                                    Background="{DynamicResource TextControlBackground}"
+                                    MinHeight="120"
+                                    MaxHeight="190">
+                                <ScrollViewer HorizontalScrollBarVisibility="Auto"
+                                              VerticalScrollBarVisibility="Auto"
+                                              Padding="10,8">
+                                    <SelectableTextBlock Text="{CompiledBinding PayloadPreviewText, Mode=OneWay}"
+                                                         FontFamily="{StaticResource MonospaceFontFamily}"
+                                                         FontSize="11.5" />
+                                </ScrollViewer>
+                            </Border>
+                        </Grid>
+                    </Grid>
+                </TabItem>
+            </TabControl>
+
+            <!-- Footer -->
+            <Border Grid.Row="3"
+                    Classes="modal_footer"
+                    Margin="0,14,0,0">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                    <Button Grid.Column="0"
+                            Content="Plot Raw Topic"
+                            Padding="10,5"
+                            Command="{CompiledBinding ConfirmRawTopic, Mode=OneTime}"
+                            ToolTip.Tip="Plot the raw topic payload without a JSONPath expression" />
+
+                    <StackPanel Grid.Column="2"
+                                Orientation="Horizontal"
+                                Spacing="10">
+                        <Button IsCancel="True"
+                                Content="Cancel"
+                                Command="{CompiledBinding Cancel, Mode=OneTime}" />
+                        <Button Classes="accent"
+                                IsEnabled="{CompiledBinding CanExecutePrimaryAction, Mode=OneWay}"
+                                Command="{CompiledBinding ConfirmPrimaryAction, Mode=OneTime}">
+                            <StackPanel Orientation="Horizontal"
+                                        Spacing="7"
+                                        VerticalAlignment="Center">
+                                <PathIcon Data="{StaticResource chart_line_regular}"
+                                          Width="14"
+                                          Height="14" />
+                                <TextBlock Text="{CompiledBinding PrimaryActionText, Mode=OneWay}" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+    </Border>
+</UserControl>

@@ -98,6 +98,22 @@
             <SolidColorBrush x:Key="AppTabItemSelectedBackgroundBrush">#FFFFFF</SolidColorBrush>
             <SolidColorBrush x:Key="AppTabItemSelectedBorderBrush">#D8DCE5</SolidColorBrush>
             <SolidColorBrush x:Key="AppTabItemSelectedForegroundBrush">#1B1F29</SolidColorBrush>
+
+            <SolidColorBrush x:Key="DiffAddedBackgroundBrush">#E6F9EC</SolidColorBrush>
+            <SolidColorBrush x:Key="DiffAddedInlineBackgroundBrush">#B5EDC7</SolidColorBrush>
+            <SolidColorBrush x:Key="DiffAddedGutterBrush">#D2F4DD</SolidColorBrush>
+            <SolidColorBrush x:Key="DiffAddedForegroundBrush">#15803D</SolidColorBrush>
+            <SolidColorBrush x:Key="DiffRemovedBackgroundBrush">#FEECEE</SolidColorBrush>
+            <SolidColorBrush x:Key="DiffRemovedInlineBackgroundBrush">#FAC2C8</SolidColorBrush>
+            <SolidColorBrush x:Key="DiffRemovedGutterBrush">#FBD8DC</SolidColorBrush>
+            <SolidColorBrush x:Key="DiffRemovedForegroundBrush">#B91C1C</SolidColorBrush>
+            <SolidColorBrush x:Key="DiffModifiedBackgroundBrush">#FEF7E0</SolidColorBrush>
+            <SolidColorBrush x:Key="DiffModifiedInlineBackgroundBrush">#FDE293</SolidColorBrush>
+            <SolidColorBrush x:Key="DiffModifiedForegroundBrush">#B45309</SolidColorBrush>
+            <SolidColorBrush x:Key="DiffEmptySlotBackgroundBrush">#F2F4F8</SolidColorBrush>
+            <SolidColorBrush x:Key="DiffCollapsedBackgroundBrush">#EDF2FC</SolidColorBrush>
+            <SolidColorBrush x:Key="DiffCollapsedForegroundBrush">#1D4ED8</SolidColorBrush>
+            <SolidColorBrush x:Key="DiffActiveHunkBorderBrush">#2563EB</SolidColorBrush>
         </ResourceDictionary>
 
         <ResourceDictionary x:Key="Dark">
@@ -197,6 +213,22 @@
             <SolidColorBrush x:Key="AppTabItemSelectedBackgroundBrush">#191B20</SolidColorBrush>
             <SolidColorBrush x:Key="AppTabItemSelectedBorderBrush">#2D3240</SolidColorBrush>
             <SolidColorBrush x:Key="AppTabItemSelectedForegroundBrush">#ECEFF5</SolidColorBrush>
+
+            <SolidColorBrush x:Key="DiffAddedBackgroundBrush">#152E21</SolidColorBrush>
+            <SolidColorBrush x:Key="DiffAddedInlineBackgroundBrush">#215E3D</SolidColorBrush>
+            <SolidColorBrush x:Key="DiffAddedGutterBrush">#1A3B2A</SolidColorBrush>
+            <SolidColorBrush x:Key="DiffAddedForegroundBrush">#4ADE80</SolidColorBrush>
+            <SolidColorBrush x:Key="DiffRemovedBackgroundBrush">#36191E</SolidColorBrush>
+            <SolidColorBrush x:Key="DiffRemovedInlineBackgroundBrush">#6E2933</SolidColorBrush>
+            <SolidColorBrush x:Key="DiffRemovedGutterBrush">#451F26</SolidColorBrush>
+            <SolidColorBrush x:Key="DiffRemovedForegroundBrush">#F87171</SolidColorBrush>
+            <SolidColorBrush x:Key="DiffModifiedBackgroundBrush">#332711</SolidColorBrush>
+            <SolidColorBrush x:Key="DiffModifiedInlineBackgroundBrush">#614815</SolidColorBrush>
+            <SolidColorBrush x:Key="DiffModifiedForegroundBrush">#FBBF24</SolidColorBrush>
+            <SolidColorBrush x:Key="DiffEmptySlotBackgroundBrush">#16181E</SolidColorBrush>
+            <SolidColorBrush x:Key="DiffCollapsedBackgroundBrush">#1C2436</SolidColorBrush>
+            <SolidColorBrush x:Key="DiffCollapsedForegroundBrush">#7AA8FF</SolidColorBrush>
+            <SolidColorBrush x:Key="DiffActiveHunkBorderBrush">#6EA0FF</SolidColorBrush>
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 </ResourceDictionary>

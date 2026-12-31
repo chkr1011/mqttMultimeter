@@ -35,6 +35,7 @@ public sealed partial class InflightPageView : UserControl
         DataContextChanged += OnViewDataContextChanged;
         Loaded += OnViewLoaded;
         PART_Items.TemplateApplied += OnDataGridTemplateApplied;
+        PART_Items.SelectionChanged += OnDataGridSelectionChanged;
         PART_Items.AddHandler(PointerPressedEvent, OnDataGridPointerPressed, RoutingStrategies.Tunnel);
         PART_Items.AddHandler(PointerWheelChangedEvent, OnDataGridPointerWheelChanged, RoutingStrategies.Tunnel);
         PART_Items.ContextMenu?.AddHandler(MenuItem.ClickEvent, OnBroaderPrefixMenuItemClick);
@@ -58,6 +59,25 @@ public sealed partial class InflightPageView : UserControl
     void OnViewLoaded(object? sender, RoutedEventArgs e)
     {
         AttachGridScrollViewer();
+
+        if (_boundViewModel?.SelectedItem is { } selected && !ReferenceEquals(PART_Items.SelectedItem, selected))
+        {
+            PART_Items.SelectedItem = selected;
+        }
+    }
+
+    void OnDataGridSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded || _boundViewModel is null)
+        {
+            return;
+        }
+
+        var selected = PART_Items.SelectedItem as InflightPageItemViewModel;
+        if (!ReferenceEquals(_boundViewModel.SelectedItem, selected))
+        {
+            _boundViewModel.SelectedItem = selected;
+        }
     }
 
     void OnDataGridTemplateApplied(object? sender, TemplateAppliedEventArgs e)
@@ -225,6 +245,38 @@ public sealed partial class InflightPageView : UserControl
         if (DataContext is InflightPageViewModel { SelectedItem: { } item } vm)
         {
             vm.JumpToCorrelated(item);
+        }
+    }
+
+    void OnContextCompareWithPreviousSameTopicClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is InflightPageViewModel { SelectedItem: { } item } vm)
+        {
+            vm.CompareWithPreviousSameTopic(item);
+        }
+    }
+
+    void OnContextToggleDiffBaselineClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is InflightPageViewModel { SelectedItem: { } item } vm)
+        {
+            vm.ToggleDiffBaseline(item);
+        }
+    }
+
+    void OnContextCompareWithBaselineClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is InflightPageViewModel { SelectedItem: { } item } vm)
+        {
+            vm.CompareWithBaseline(item);
+        }
+    }
+
+    void OnContextPlotPayloadClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is InflightPageViewModel { SelectedItem: { } item } vm)
+        {
+            vm.PlotMessage(item);
         }
     }
 

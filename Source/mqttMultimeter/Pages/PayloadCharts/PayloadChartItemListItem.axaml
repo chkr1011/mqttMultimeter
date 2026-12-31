@@ -1,0 +1,65 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:charts="clr-namespace:mqttMultimeter.Pages.PayloadCharts"
+                    xmlns:controls="clr-namespace:mqttMultimeter.Controls">
+
+    <DataTemplate x:Key="PayloadChartItemViewModelListItem"
+                  x:DataType="charts:PayloadChartItemViewModel">
+        <Grid ColumnDefinitions="*,Auto"
+              MinHeight="40"
+              Margin="10,8">
+            <StackPanel Grid.Column="0"
+                        VerticalAlignment="Center"
+                        Spacing="4">
+                <TextBlock Text="{CompiledBinding Name, Mode=OneWay}"
+                           FontWeight="SemiBold"
+                           TextTrimming="CharacterEllipsis" />
+
+                <StackPanel Orientation="Horizontal"
+                            Spacing="6"
+                            VerticalAlignment="Center">
+                    <!-- Red "On Air" LIVE recording badge -->
+                    <Border Classes="badge_compact badge_error"
+                            IsVisible="{CompiledBinding IsLiveRecording, Mode=OneWay}"
+                            ToolTip.Tip="Connected — recording live data"
+                            VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal"
+                                    Spacing="4"
+                                    VerticalAlignment="Center">
+                            <Ellipse Width="6"
+                                     Height="6"
+                                     Fill="{DynamicResource AppErrorBadgeForegroundBrush}"
+                                     VerticalAlignment="Center" />
+                            <TextBlock Text="LIVE" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Classes="badge_compact badge_warning"
+                            IsVisible="{CompiledBinding IsLivePaused, Mode=OneWay}"
+                            ToolTip.Tip="Chart updates paused (buffering incoming samples)"
+                            VerticalAlignment="Center">
+                        <TextBlock Text="PAUSED" />
+                    </Border>
+
+                    <Border Classes="badge_compact badge_muted"
+                            IsVisible="{CompiledBinding IsDisconnected, Mode=OneWay}"
+                            ToolTip.Tip="Not connected to a broker"
+                            VerticalAlignment="Center">
+                        <TextBlock Text="OFFLINE" />
+                    </Border>
+
+                    <TextBlock FontSize="11.5"
+                               TextTrimming="CharacterEllipsis"
+                               ToolTip.Tip="{CompiledBinding Subtitle, Mode=OneWay}"
+                               Classes="code_text list_item_subtitle"
+                               VerticalAlignment="Center"
+                               Text="{CompiledBinding Subtitle, Mode=OneWay}" />
+                </StackPanel>
+            </StackPanel>
+
+            <controls:PageListItemActionButtons Grid.Column="1"
+                                                ItemsList="{CompiledBinding OwnerPage.Items, Mode=OneTime}"
+                                                Item="{CompiledBinding ., Mode=OneWay}" />
+        </Grid>
+    </DataTemplate>
+</ResourceDictionary>

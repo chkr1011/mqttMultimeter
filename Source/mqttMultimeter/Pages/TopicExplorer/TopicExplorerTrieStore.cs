@@ -58,6 +58,32 @@ internal sealed class TopicExplorerTrieStore
         }
     }
 
+    public List<string> CollectTopicsWithMessages()
+    {
+        var results = new List<string>();
+
+        static void Walk(TopicExplorerTreeNodeViewModel node, List<string> list)
+        {
+            if (node.Item.HasMessages && !string.IsNullOrEmpty(node.FullPath))
+            {
+                list.Add(node.FullPath);
+            }
+
+            foreach (var child in node.NodesSource.Items)
+            {
+                Walk(child, list);
+            }
+        }
+
+        foreach (var root in _rootNodes.Items)
+        {
+            Walk(root, results);
+        }
+
+        results.Sort(StringComparer.OrdinalIgnoreCase);
+        return results;
+    }
+
     public void EnforceHistoryLimitOnAllNodes(int limit)
     {
         static void Walk(TopicExplorerTreeNodeViewModel node, int historyLimit)

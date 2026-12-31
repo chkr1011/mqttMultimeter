@@ -6,6 +6,7 @@ using mqttMultimeter.Common;
 using mqttMultimeter.Controls;
 using mqttMultimeter.Pages.Inflight.Filtering;
 using mqttMultimeter.Pages.Subscriptions;
+using mqttMultimeter.Services.Charting;
 using mqttMultimeter.Text;
 using MQTTnet;
 using MQTTnet.Packets;
@@ -33,11 +34,15 @@ public sealed class InflightPageItemViewModel : BaseViewModel
 
     public event EventHandler? DeleteRetainedMessageRequested;
 
+    public event EventHandler? DiffMessageRequested;
+
     public event EventHandler? ExcludeExactTopicRequested;
 
     public event EventHandler? ExcludeTopicPrefixRequested;
 
     public event EventHandler? JumpToCorrelatedRequested;
+
+    public event EventHandler? PlotMessageRequested;
 
     public event EventHandler? RepeatMessageRequested;
 
@@ -127,6 +132,24 @@ public sealed class InflightPageItemViewModel : BaseViewModel
         }
     }
 
+    public bool IsDiffBaseline
+    {
+        get;
+        set
+        {
+            if (field == value)
+            {
+                return;
+            }
+
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(DiffBaselineMenuHeader));
+        }
+    }
+
+    public string DiffBaselineMenuHeader =>
+        IsDiffBaseline ? "Clear Diff Baseline" : "Set as Diff Baseline (Left)";
+
     public bool IsPublished => Direction == InflightMessageDirection.Published;
 
     public bool IsReceived => Direction == InflightMessageDirection.Received;
@@ -165,6 +188,10 @@ public sealed class InflightPageItemViewModel : BaseViewModel
     public string ResponseTopicDisplay => string.IsNullOrEmpty(ResponseTopic) ? "—" : ResponseTopic;
 
     public bool Retain => Message.Retain;
+
+    public bool ShowDiffButton { get; set; }
+
+    public bool ShowPlotButton { get; set; }
 
     public string SizeBadgeText => $"{Length:N0} bytes";
 
@@ -221,6 +248,14 @@ public sealed class InflightPageItemViewModel : BaseViewModel
         field ??= InflightFilterMatcher.BuildBroaderPrefixPatterns(Topic);
 
     public bool HasBroaderExclusionPrefixes => BroaderExclusionPrefixes.Count > 0;
+
+    public IReadOnlyList<DiscoveredPlottableField> PlottableFields =>
+        field ??= PayloadValueExtractor.DiscoverPlottableFields(Payload);
+
+    public bool HasPlottableFields => PlottableFields.Count > 0;
+
+    public bool HasPlottableJsonFields =>
+        PlottableFields.Count > 0 && PlottableFields.Any(f => !string.IsNullOrEmpty(f.JsonPath));
 
     public string TopicPrefixForExclusion => InflightFilterMatcher.BuildPrefixPattern(Topic);
 
@@ -297,6 +332,16 @@ public sealed class InflightPageItemViewModel : BaseViewModel
     public void JumpToCorrelated()
     {
         JumpToCorrelatedRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void DiffMessage()
+    {
+        DiffMessageRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void PlotMessage()
+    {
+        PlotMessageRequested?.Invoke(this, EventArgs.Empty);
     }
 
     public void RepeatMessage()

@@ -1,4 +1,5 @@
-﻿using System.Collections.ObjectModel;
+﻿using System.Buffers;
+using System.Collections.ObjectModel;
 using System.Reactive.Disposables;
 using System.Reactive.Linq;
 using Avalonia.Controls;
@@ -9,6 +10,8 @@ using Microsoft.Extensions.Logging;
 using mqttMultimeter.Common;
 using mqttMultimeter.Controls;
 using mqttMultimeter.Pages.Inflight;
+using mqttMultimeter.Pages.PayloadCharts;
+using mqttMultimeter.Services.Charting;
 using mqttMultimeter.Services.Mqtt;
 using MQTTnet;
 using MQTTnet.Protocol;
@@ -71,6 +74,10 @@ public sealed partial class TopicExplorerPageViewModel : BasePageViewModel
     public event Action<InflightPageItemViewModel>? RepeatMessageRequested;
 
     public event Action<string, string?>? QuickPublishRequested;
+
+    public event Action<PlotPayloadRequest>? PlotPayloadRequested;
+
+    public Func<(IReadOnlyList<PlotTargetChartOption> Charts, Guid? SelectedChartId)>? TargetChartOptionsProvider { get; set; }
 
     public bool HasNodes => _trieStore.HasNodes;
 
@@ -278,6 +285,7 @@ public sealed partial class TopicExplorerPageViewModel : BasePageViewModel
         set
         {
             this.RaiseAndSetIfChanged(ref field, value);
+            field?.Item.EnsureFirstMessageSelected();
             SelectedItem = field?.Item;
             this.RaisePropertyChanged(nameof(HasSelectedNode));
             this.RaisePropertyChanged(nameof(CanDeleteRetainedForSelection));
@@ -423,6 +431,58 @@ public sealed partial class TopicExplorerPageViewModel : BasePageViewModel
         {
             QuickPublishRequested?.Invoke(topic, payload);
         }
+    }
+
+    public IReadOnlyList<string> GetKnownTopics() => _trieStore.CollectTopicsWithMessages();
+
+    public (byte[] SamplePayload, IReadOnlyList<(DateTime Timestamp, MqttApplicationMessage Message)> SeedMessages)? TryGetTopicPayloadSnapshot(string topic)
+    {
+        var node = _trieStore.FindNodeByTopic(topic);
+        if (node is null || !node.Item.HasMessages)
+        {
+            return null;
+        }
+
+        var messages = node.Item.Messages
+            .Select(m => (m.Timestamp, m.InflightItem.Message))
+            .ToList();
+        var latestPayload = node.Item.SelectedMessage?.InflightItem.Payload
+            ?? (messages.Count > 0 ? messages[^1].Message.Payload.ToArray() : []);
+
+        return (latestPayload, messages);
+    }
+
+    public void RequestPlot(PlotPayloadRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        PlotPayloadRequested?.Invoke(request);
+    }
+
+    public void OpenPlotDialog(
+        string topic,
+        byte[] samplePayload,
+        IReadOnlyList<(DateTime Timestamp, byte[] Payload)> seedHistory,
+        IReadOnlyList<(DateTime Timestamp, MqttApplicationMessage Message)>? seedMessages = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(topic);
+
+        var targetInfo = TargetChartOptionsProvider?.Invoke();
+        OverlayContent = new PlotPayloadDialogViewModel(
+            topic,
+            samplePayload,
+            seedHistory,
+            requests =>
+            {
+                OverlayContent = null;
+                foreach (var req in requests)
+                {
+                    PlotPayloadRequested?.Invoke(req);
+                }
+            },
+            () => OverlayContent = null,
+            targetInfo?.Charts,
+            targetInfo?.SelectedChartId,
+            seedMessages);
     }
 
     public void QuickPublishSelectedNode()

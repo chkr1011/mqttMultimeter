@@ -4,6 +4,7 @@ using mqttMultimeter.Common;
 using mqttMultimeter.Pages.Inflight;
 using mqttMultimeter.Text;
 using MQTTnet;
+using ReactiveUI;
 
 namespace mqttMultimeter.Pages.TopicExplorer;
 
@@ -24,6 +25,24 @@ public sealed class TopicExplorerItemMessageViewModel : BaseViewModel
     public TimeSpan Delay { get; }
 
     public InflightPageItemViewModel InflightItem { get; init; }
+
+    public bool IsDiffBaseline
+    {
+        get;
+        set
+        {
+            if (field == value)
+            {
+                return;
+            }
+
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(PinBaselineMenuHeader));
+        }
+    }
+
+    public string PinBaselineMenuHeader =>
+        IsDiffBaseline ? "Unpin Diff Baseline" : "Pin as Diff Baseline (Left)";
 
     public long PayloadLength { get; }
 

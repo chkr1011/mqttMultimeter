@@ -45,8 +45,8 @@
                 <ListBox Background="Transparent"
                          ItemTemplate="{StaticResource PublishItemViewModelListItem}"
                          Grid.Row="1"
-                         SelectedItem="{CompiledBinding Items.SelectedItem, Mode=TwoWay}"
                          ItemsSource="{CompiledBinding Items.Collection, Mode=OneWay}"
+                         SelectedItem="{CompiledBinding Items.SelectedItem, Mode=TwoWay}"
                          x:Name="PART_Items" />
             </Grid>
 

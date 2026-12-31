@@ -1,0 +1,795 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:diff="clr-namespace:mqttMultimeter.Controls.PayloadDiff"
+             xmlns:controls="clr-namespace:mqttMultimeter.Controls"
+             x:Class="mqttMultimeter.Controls.PayloadDiff.PayloadDiffView"
+             x:DataType="diff:PayloadDiffViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="ListBox.diff_list">
+            <Setter Property="Background" Value="{DynamicResource TextControlBackground}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+        </Style>
+
+        <Style Selector="ListBox.diff_list > ListBoxItem">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        </Style>
+
+        <Style Selector="ListBox.diff_list > ListBoxItem:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+
+        <Style Selector="ListBox.diff_list > ListBoxItem:selected /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+
+        <Style Selector="Border.diff_row_added">
+            <Setter Property="Background" Value="{DynamicResource DiffAddedBackgroundBrush}" />
+        </Style>
+
+        <Style Selector="Border.diff_row_removed">
+            <Setter Property="Background" Value="{DynamicResource DiffRemovedBackgroundBrush}" />
+        </Style>
+
+        <Style Selector="Border.diff_row_modified">
+            <Setter Property="Background" Value="{DynamicResource DiffModifiedBackgroundBrush}" />
+        </Style>
+
+        <Style Selector="Border.diff_row_empty">
+            <Setter Property="Background" Value="{DynamicResource DiffEmptySlotBackgroundBrush}" />
+        </Style>
+
+        <Style Selector="Border.diff_row_collapsed">
+            <Setter Property="Background" Value="{DynamicResource DiffCollapsedBackgroundBrush}" />
+        </Style>
+
+        <Style Selector="Border.diff_gutter_added">
+            <Setter Property="Background" Value="{DynamicResource DiffAddedGutterBrush}" />
+        </Style>
+
+        <Style Selector="Border.diff_gutter_removed">
+            <Setter Property="Background" Value="{DynamicResource DiffRemovedGutterBrush}" />
+        </Style>
+
+        <Style Selector="Border.diff_active_hunk">
+            <Setter Property="BorderBrush" Value="{DynamicResource DiffActiveHunkBorderBrush}" />
+            <Setter Property="BorderThickness" Value="3,0,0,0" />
+        </Style>
+
+        <Style Selector="TextBlock.diff_prefix_added">
+            <Setter Property="Foreground" Value="{DynamicResource DiffAddedForegroundBrush}" />
+            <Setter Property="FontWeight" Value="Bold" />
+        </Style>
+
+        <Style Selector="TextBlock.diff_prefix_removed">
+            <Setter Property="Foreground" Value="{DynamicResource DiffRemovedForegroundBrush}" />
+            <Setter Property="FontWeight" Value="Bold" />
+        </Style>
+
+        <Style Selector="TextBlock.diff_prefix_modified">
+            <Setter Property="Foreground" Value="{DynamicResource DiffModifiedForegroundBrush}" />
+            <Setter Property="FontWeight" Value="Bold" />
+        </Style>
+
+        <Style Selector="Button.diff_mode_btn">
+            <Setter Property="MinHeight" Value="24" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="Padding" Value="9,3" />
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AppDividerBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="4" />
+        </Style>
+
+        <Style Selector="Button.diff_mode_btn.active">
+            <Setter Property="Background" Value="{DynamicResource AppToolbarButtonCheckedBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource AppToolbarButtonCheckedForegroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AppToolbarButtonCheckedForegroundBrush}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+
+        <Style Selector="Button.diff_collapse_btn">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="8,3" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="Foreground" Value="{DynamicResource DiffCollapsedForegroundBrush}" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+
+        <Style Selector="Button.diff_collapse_btn:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid RowDefinitions="Auto,Auto,Auto,Auto,*"
+          Background="{DynamicResource AppBackgroundBrush}">
+
+        <!-- Row 0: Left vs Right comparison header -->
+        <Border Grid.Row="0"
+                Background="{DynamicResource AppHeaderSurfaceBrush}"
+                BorderBrush="{DynamicResource AppDividerBrush}"
+                BorderThickness="0,0,0,1"
+                Padding="10,6">
+            <Grid ColumnDefinitions="*,Auto,*,Auto">
+
+                <!-- Left (Baseline) -->
+                <StackPanel Grid.Column="0"
+                            Orientation="Horizontal"
+                            Spacing="6"
+                            VerticalAlignment="Center">
+                    <Border Classes="badge_compact badge_warning"
+                            IsVisible="{CompiledBinding IsBaselinePinned, Mode=OneWay}"
+                            ToolTip.Tip="Fixed baseline reference — newly selected or arriving messages update the right side">
+                        <TextBlock Text="PINNED BASELINE" />
+                    </Border>
+                    <Border Classes="badge_compact badge_muted"
+                            IsVisible="{CompiledBinding !IsBaselinePinned, Mode=OneWay}">
+                        <TextBlock Text="LEFT" />
+                    </Border>
+                    <TextBlock Text="{CompiledBinding LeftHeaderTitle, Mode=OneWay}"
+                               ToolTip.Tip="{CompiledBinding LeftHeaderTitle, Mode=OneWay}"
+                               Classes="code_text"
+                               FontSize="12"
+                               FontWeight="SemiBold"
+                               TextTrimming="CharacterEllipsis"
+                               VerticalAlignment="Center" />
+                    <TextBlock Text="{CompiledBinding LeftHeaderTimestamp, Mode=OneWay}"
+                               Classes="code_text"
+                               FontSize="11"
+                               Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+
+                <!-- Swap button -->
+                <Button Grid.Column="1"
+                        Classes="tool_bar_button"
+                        Margin="6,0"
+                        IsEnabled="{CompiledBinding HasBothInputs, Mode=OneWay}"
+                        Command="{CompiledBinding RequestSwap, Mode=OneTime}"
+                        ToolTip.Tip="Swap Left and Right messages">
+                    <PathIcon Data="{StaticResource arrow_swap_regular}"
+                              Width="13"
+                              Height="13" />
+                </Button>
+
+                <!-- Right (Target) -->
+                <StackPanel Grid.Column="2"
+                            Orientation="Horizontal"
+                            Spacing="6"
+                            VerticalAlignment="Center">
+                    <Border Classes="badge_compact badge_info">
+                        <TextBlock Text="RIGHT" />
+                    </Border>
+                    <TextBlock Text="{CompiledBinding RightHeaderTitle, Mode=OneWay}"
+                               ToolTip.Tip="{CompiledBinding RightHeaderTitle, Mode=OneWay}"
+                               Classes="code_text"
+                               FontSize="12"
+                               FontWeight="SemiBold"
+                               TextTrimming="CharacterEllipsis"
+                               VerticalAlignment="Center" />
+                    <TextBlock Text="{CompiledBinding RightHeaderTimestamp, Mode=OneWay}"
+                               Classes="code_text"
+                               FontSize="11"
+                               Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+
+                <!-- Unpin / Close actions -->
+                <StackPanel Grid.Column="3"
+                            Orientation="Horizontal"
+                            Spacing="4"
+                            Margin="8,0,0,0"
+                            VerticalAlignment="Center">
+                    <Button Classes="image_button"
+                            Padding="8,3"
+                            MinHeight="24"
+                            MinWidth="0"
+                            IsVisible="{CompiledBinding IsBaselinePinned, Mode=OneWay}"
+                            Command="{CompiledBinding RequestUnpinBaseline, Mode=OneTime}"
+                            ToolTip.Tip="Unpin baseline and return to comparing consecutive messages">
+                        <StackPanel>
+                            <PathIcon Data="{StaticResource pin_regular}"
+                                      Width="12"
+                                      Height="12" />
+                            <TextBlock Text="Unpin"
+                                       FontSize="11.5" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button Classes="image_button"
+                            Padding="8,3"
+                            MinHeight="24"
+                            MinWidth="0"
+                            IsVisible="{CompiledBinding ShowCloseButton, Mode=OneWay}"
+                            Command="{CompiledBinding RequestClose, Mode=OneTime}"
+                            ToolTip.Tip="Close Diff View and return to message details">
+                        <TextBlock Text="Close Diff"
+                                   FontSize="11.5" />
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Row 1: Diff Toolbar -->
+        <Border Grid.Row="1"
+                Background="{DynamicResource AppSurfaceBrush}"
+                BorderBrush="{DynamicResource AppDividerBrush}"
+                BorderThickness="0,0,0,1"
+                Padding="8,5">
+            <Grid ColumnDefinitions="*,Auto">
+                <WrapPanel Grid.Column="0"
+                           Orientation="Horizontal"
+                           ItemSpacing="6"
+                           LineSpacing="4"
+                           VerticalAlignment="Center">
+
+                    <!-- Mode switcher -->
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="3"
+                                VerticalAlignment="Center">
+                        <Button Classes="diff_mode_btn"
+                                Classes.active="{CompiledBinding IsSideBySideMode, Mode=OneWay}"
+                                IsVisible="{CompiledBinding !IsBinaryPayload, Mode=OneWay}"
+                                Command="{CompiledBinding SelectSideBySideMode, Mode=OneTime}"
+                                Content="Side-by-Side"
+                                ToolTip.Tip="Two-column side-by-side diff with intra-line highlights" />
+
+                        <Button Classes="diff_mode_btn"
+                                Classes.active="{CompiledBinding IsSemanticJsonMode, Mode=OneWay}"
+                                IsVisible="{CompiledBinding IsJsonAvailable, Mode=OneWay}"
+                                Command="{CompiledBinding SelectSemanticJsonMode, Mode=OneTime}"
+                                Content="JSON Changes"
+                                ToolTip.Tip="Show only added, removed, and modified JSON fields with numeric deltas" />
+
+                        <Button Classes="diff_mode_btn"
+                                Classes.active="{CompiledBinding IsUnifiedMode, Mode=OneWay}"
+                                IsVisible="{CompiledBinding !IsBinaryPayload, Mode=OneWay}"
+                                Command="{CompiledBinding SelectUnifiedMode, Mode=OneTime}"
+                                Content="Unified"
+                                ToolTip.Tip="Classic inline Git-style unified diff" />
+
+                        <Button Classes="diff_mode_btn"
+                                Classes.active="{CompiledBinding IsHexMode, Mode=OneWay}"
+                                Command="{CompiledBinding SelectHexMode, Mode=OneTime}"
+                                Content="HEX"
+                                ToolTip.Tip="Byte-level 16-byte offset HEX diff" />
+                    </StackPanel>
+
+                    <Separator Classes="tool_bar_separator"
+                               Height="18" />
+
+                    <!-- Format + Base64 -->
+                    <ComboBox MinWidth="92"
+                              Height="26"
+                              MinHeight="26"
+                              FontSize="11.5"
+                              VerticalAlignment="Center"
+                              ItemsSource="{CompiledBinding AvailableFormats, Mode=OneTime}"
+                              SelectedItem="{CompiledBinding SelectedFormatName, Mode=TwoWay}"
+                              ToolTip.Tip="Payload decoder format before diffing" />
+
+                    <CheckBox IsChecked="{CompiledBinding UseBase64PreDecoding, Mode=TwoWay}"
+                              Content="Base64"
+                              FontSize="11.5"
+                              VerticalAlignment="Center"
+                              ToolTip.Tip="Unwrap Base64-encoded payloads before diffing" />
+
+                    <CheckBox IsChecked="{CompiledBinding SemanticJsonEnabled, Mode=TwoWay}"
+                              IsVisible="{CompiledBinding IsJsonAvailable, Mode=OneWay}"
+                              Content="Semantic JSON"
+                              FontSize="11.5"
+                              VerticalAlignment="Center"
+                              ToolTip.Tip="Normalize key order and whitespace, and omit ignored JSON fields in text views" />
+
+                    <CheckBox IsChecked="{CompiledBinding CollapseUnchanged, Mode=TwoWay}"
+                              IsVisible="{CompiledBinding !IsBinaryPayload, Mode=OneWay}"
+                              Content="Collapse unchanged"
+                              FontSize="11.5"
+                              VerticalAlignment="Center"
+                              ToolTip.Tip="Fold long runs of unchanged lines around differences" />
+                </WrapPanel>
+
+                <!-- Right side: Summary badges + Prev/Next + Copy -->
+                <StackPanel Grid.Column="1"
+                            Orientation="Horizontal"
+                            Spacing="4"
+                            VerticalAlignment="Center"
+                            Margin="8,0,0,0">
+
+                    <Border Classes="badge badge_success"
+                            IsVisible="{CompiledBinding IsIdentical, Mode=OneWay}">
+                        <TextBlock Text="Identical" />
+                    </Border>
+
+                    <Border Classes="badge badge_info"
+                            IsVisible="{CompiledBinding HasDifferences, Mode=OneWay}">
+                        <TextBlock Text="{CompiledBinding SummaryPrimaryBadgeText, Mode=OneWay}" />
+                    </Border>
+
+                    <Border Classes="badge badge_warning"
+                            IsVisible="{CompiledBinding HasIgnoredMatches, Mode=OneWay}"
+                            ToolTip.Tip="Fields omitted by your ignored JSON fields list">
+                        <TextBlock Text="{CompiledBinding IgnoredCountBadgeText, Mode=OneWay}" />
+                    </Border>
+
+                    <Border Classes="badge"
+                            IsVisible="{CompiledBinding HasDetectedFormatBadge, Mode=OneWay}"
+                            ToolTip.Tip="Detected payload format">
+                        <TextBlock Text="{CompiledBinding DetectedFormatBadgeText, Mode=OneWay}" />
+                    </Border>
+
+                    <Separator Classes="tool_bar_separator"
+                               Height="18"
+                               Margin="2,0" />
+
+                    <Button Classes="tool_bar_button"
+                            IsEnabled="{CompiledBinding CanNavigateChanges, Mode=OneWay}"
+                            Command="{CompiledBinding NavigatePreviousChange, Mode=OneTime}"
+                            ToolTip.Tip="Previous change">
+                        <PathIcon Data="{StaticResource arrow_up_regular}"
+                                  Width="12"
+                                  Height="12" />
+                    </Button>
+
+                    <TextBlock Text="{CompiledBinding ChangeNavigationText, Mode=OneWay}"
+                               Classes="code_text"
+                               FontSize="11"
+                               Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                               VerticalAlignment="Center"
+                               MinWidth="34"
+                               TextAlignment="Center" />
+
+                    <Button Classes="tool_bar_button"
+                            IsEnabled="{CompiledBinding CanNavigateChanges, Mode=OneWay}"
+                            Command="{CompiledBinding NavigateNextChange, Mode=OneTime}"
+                            ToolTip.Tip="Next change">
+                        <PathIcon Data="{StaticResource arrow_down_regular}"
+                                  Width="12"
+                                  Height="12" />
+                    </Button>
+
+                    <Button Classes="tool_bar_button"
+                            IsEnabled="{CompiledBinding HasBothInputs, Mode=OneWay}"
+                            Click="OnCopyDiffClick"
+                            ToolTip.Tip="Copy diff to clipboard">
+                        <PathIcon Data="{StaticResource copy_regular}"
+                                  Width="13"
+                                  Height="13" />
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Row 2: Ignored JSON Fields bar -->
+        <Border Grid.Row="2"
+                IsVisible="{CompiledBinding ShowIgnoredFieldsBar, Mode=OneWay}"
+                Background="{DynamicResource AppSurfaceBrush}"
+                BorderBrush="{DynamicResource AppDividerBrush}"
+                BorderThickness="0,0,0,1"
+                Padding="8,4">
+            <WrapPanel Orientation="Horizontal"
+                       ItemSpacing="6"
+                       LineSpacing="4"
+                       VerticalAlignment="Center">
+                <TextBlock Text="Ignore JSON fields:"
+                           FontSize="11.5"
+                           Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                           VerticalAlignment="Center" />
+
+                <TextBox Width="210"
+                         Height="24"
+                         MinHeight="24"
+                         FontSize="11.5"
+                         Padding="6,2"
+                         PlaceholderText="timestamp, meta.seq, devices[*].ts"
+                         Text="{CompiledBinding NewIgnoredFieldText, Mode=TwoWay}"
+                         KeyDown="OnIgnoredFieldKeyDown" />
+
+                <Button Content="Add"
+                        Padding="8,2"
+                        MinHeight="24"
+                        MinWidth="0"
+                        FontSize="11.5"
+                        Command="{CompiledBinding AddIgnoredFieldFromInput, Mode=OneTime}" />
+
+                <Button Content="+ Common volatile"
+                        Padding="8,2"
+                        MinHeight="24"
+                        MinWidth="0"
+                        FontSize="11"
+                        IsVisible="{CompiledBinding !HasIgnoredFields, Mode=OneWay}"
+                        Command="{CompiledBinding AddCommonVolatileFields, Mode=OneTime}"
+                        ToolTip.Tip="Add timestamp, ts, uptime, seq, last_seen to ignored fields" />
+
+                <ItemsControl ItemsSource="{CompiledBinding IgnoredFields, Mode=OneTime}"
+                              IsVisible="{CompiledBinding HasIgnoredFields, Mode=OneWay}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel Orientation="Horizontal"
+                                       ItemSpacing="4"
+                                       LineSpacing="4" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="x:String">
+                            <Border Classes="badge badge_warning"
+                                    Padding="6,1">
+                                <StackPanel Orientation="Horizontal"
+                                            Spacing="4">
+                                    <TextBlock Text="{CompiledBinding Mode=OneWay}"
+                                               Classes="code_text"
+                                               FontSize="11"
+                                               VerticalAlignment="Center" />
+                                    <Button Content="×"
+                                            Padding="2,0"
+                                            MinWidth="0"
+                                            MinHeight="0"
+                                            Background="Transparent"
+                                            BorderThickness="0"
+                                            FontSize="12"
+                                            FontWeight="Bold"
+                                            Tag="{CompiledBinding Mode=OneWay}"
+                                            Click="OnRemoveIgnoredFieldClick"
+                                            ToolTip.Tip="Stop ignoring this field" />
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <Button Content="Clear"
+                        Padding="6,2"
+                        MinHeight="22"
+                        MinWidth="0"
+                        FontSize="11"
+                        IsVisible="{CompiledBinding HasIgnoredFields, Mode=OneWay}"
+                        Command="{CompiledBinding ClearIgnoredFields, Mode=OneTime}" />
+            </WrapPanel>
+        </Border>
+
+        <!-- Row 3: Decode warning banner if any -->
+        <Border Grid.Row="3"
+                IsVisible="{CompiledBinding HasDecodeWarning, Mode=OneWay}"
+                Background="{DynamicResource AppWarningBadgeBackgroundBrush}"
+                BorderBrush="{DynamicResource AppDividerBrush}"
+                BorderThickness="0,0,0,1"
+                Padding="10,4">
+            <TextBlock Text="{CompiledBinding DecodeWarning, Mode=OneWay}"
+                       Foreground="{DynamicResource AppWarningBadgeForegroundBrush}"
+                       FontSize="11.5"
+                       TextWrapping="Wrap" />
+        </Border>
+
+        <!-- Row 4: Main Diff Content Area -->
+        <Panel Grid.Row="4">
+
+            <!-- Empty state when < 2 messages -->
+            <controls:EmptyStateCard IconData="{StaticResource arrow_swap_regular}"
+                                     Title="{CompiledBinding EmptyStateTitle, Mode=OneWay}"
+                                     Description="{CompiledBinding EmptyStateDescription, Mode=OneWay}"
+                                     IsVisible="{CompiledBinding !HasBothInputs, Mode=OneWay}" />
+
+            <!-- 1. Semantic JSON Changes Table -->
+            <Grid RowDefinitions="Auto,*"
+                  IsVisible="{CompiledBinding ShowJsonChangesView, Mode=OneWay}">
+                <Border Grid.Row="0"
+                        Background="{DynamicResource AppSurfaceBrush}"
+                        BorderBrush="{DynamicResource AppDividerBrush}"
+                        BorderThickness="0,0,0,1"
+                        Padding="8,4">
+                    <Grid ColumnDefinitions="28,1.5*,1.4*,1.4*,Auto,Auto">
+                        <TextBlock Grid.Column="0" Text="" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+                        <TextBlock Grid.Column="1" Text="JSON Path" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+                        <TextBlock Grid.Column="2" Text="Baseline (Left)" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppSubtleForegroundBrush}" Margin="8,0,0,0" />
+                        <TextBlock Grid.Column="3" Text="Target (Right)" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppSubtleForegroundBrush}" Margin="8,0,0,0" />
+                        <TextBlock Grid.Column="4" Text="Delta" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppSubtleForegroundBrush}" Margin="8,0" MinWidth="80" />
+                        <TextBlock Grid.Column="5" Text="" MinWidth="54" />
+                    </Grid>
+                </Border>
+
+                <Panel Grid.Row="1">
+                    <controls:EmptyStateCard IconData="{StaticResource checkmark_circle_regular}"
+                                             Title="No semantic JSON differences"
+                                             Description="Both JSON payloads are semantically identical (ignoring key order, whitespace, and any configured ignored fields)."
+                                             IsVisible="{CompiledBinding IsIdentical, Mode=OneWay}" />
+
+                    <ListBox x:Name="PART_JsonChangesList"
+                             Classes="diff_list"
+                             IsVisible="{CompiledBinding HasDifferences, Mode=OneWay}"
+                             ItemsSource="{CompiledBinding JsonChanges, Mode=OneTime}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="diff:JsonDiffEntryViewModel">
+                                <Border BorderBrush="{DynamicResource AppDividerBrush}"
+                                        BorderThickness="0,0,0,1"
+                                        Classes.diff_row_added="{CompiledBinding IsAdded, Mode=OneWay}"
+                                        Classes.diff_row_removed="{CompiledBinding IsRemoved, Mode=OneWay}"
+                                        Classes.diff_row_modified="{CompiledBinding IsModified, Mode=OneWay}">
+                                    <Border Classes.diff_active_hunk="{CompiledBinding IsActiveHunk, Mode=OneWay}"
+                                            Padding="8,5">
+                                        <Grid ColumnDefinitions="28,1.5*,1.4*,1.4*,Auto,Auto">
+                                            <TextBlock Grid.Column="0"
+                                                       Text="{CompiledBinding KindSymbol, Mode=OneWay}"
+                                                       Classes="code_text"
+                                                       Classes.diff_prefix_added="{CompiledBinding IsAdded, Mode=OneWay}"
+                                                       Classes.diff_prefix_removed="{CompiledBinding IsRemoved, Mode=OneWay}"
+                                                       Classes.diff_prefix_modified="{CompiledBinding IsModified, Mode=OneWay}"
+                                                       HorizontalAlignment="Center"
+                                                       VerticalAlignment="Center" />
+
+                                            <SelectableTextBlock Grid.Column="1"
+                                                                 Text="{CompiledBinding Path, Mode=OneWay}"
+                                                                 ToolTip.Tip="{CompiledBinding Path, Mode=OneWay}"
+                                                                 Classes="code_text"
+                                                                 FontWeight="SemiBold"
+                                                                 VerticalAlignment="Center" />
+
+                                            <SelectableTextBlock Grid.Column="2"
+                                                                 Text="{CompiledBinding LeftDisplay, Mode=OneWay}"
+                                                                 ToolTip.Tip="{CompiledBinding LeftDisplay, Mode=OneWay}"
+                                                                 Classes="code_text"
+                                                                 Foreground="{DynamicResource DiffRemovedForegroundBrush}"
+                                                                 Margin="8,0,0,0"
+                                                                 VerticalAlignment="Center" />
+
+                                            <SelectableTextBlock Grid.Column="3"
+                                                                 Text="{CompiledBinding RightDisplay, Mode=OneWay}"
+                                                                 ToolTip.Tip="{CompiledBinding RightDisplay, Mode=OneWay}"
+                                                                 Classes="code_text"
+                                                                 Foreground="{DynamicResource DiffAddedForegroundBrush}"
+                                                                 Margin="8,0,0,0"
+                                                                 VerticalAlignment="Center" />
+
+                                            <Border Grid.Column="4"
+                                                    Classes="badge_compact badge_info"
+                                                    IsVisible="{CompiledBinding HasNumericDelta, Mode=OneWay}"
+                                                    VerticalAlignment="Center"
+                                                    Margin="8,0"
+                                                    MinWidth="74">
+                                                <TextBlock Text="{CompiledBinding NumericDeltaDisplay, Mode=OneWay}"
+                                                           Classes="code_text"
+                                                           FontSize="11"
+                                                           HorizontalAlignment="Center" />
+                                            </Border>
+
+                                            <Button Grid.Column="5"
+                                                    Content="Ignore"
+                                                    Padding="6,2"
+                                                    MinWidth="48"
+                                                    MinHeight="22"
+                                                    FontSize="11"
+                                                    VerticalAlignment="Center"
+                                                    Tag="{CompiledBinding IgnoreRuleTarget, Mode=OneWay}"
+                                                    Click="OnIgnoreJsonRowFieldClick"
+                                                    ToolTip.Tip="Ignore this field name in future JSON diffs" />
+                                        </Grid>
+                                    </Border>
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Panel>
+            </Grid>
+
+            <!-- 2. Side-by-Side Diff View -->
+            <ListBox x:Name="PART_SideBySideList"
+                     Classes="diff_list"
+                     IsVisible="{CompiledBinding ShowSideBySideView, Mode=OneWay}"
+                     ItemsSource="{CompiledBinding SideBySideRows, Mode=OneTime}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="diff:SideBySideDiffRowViewModel">
+                        <Border Classes.diff_active_hunk="{CompiledBinding IsActiveHunk, Mode=OneWay}">
+                            <Panel>
+                                <!-- Collapsed context row -->
+                                <Border Classes="diff_row_collapsed"
+                                        BorderBrush="{DynamicResource AppDividerBrush}"
+                                        BorderThickness="0,1"
+                                        IsVisible="{CompiledBinding IsCollapsed, Mode=OneWay}">
+                                    <Button Classes="diff_collapse_btn"
+                                            Tag="{CompiledBinding CollapsedGroupId, Mode=OneWay}"
+                                            Click="OnExpandCollapsedClick">
+                                        <TextBlock Text="{CompiledBinding LeftText, Mode=OneWay}"
+                                                   Classes="code_text"
+                                                   FontSize="11.5" />
+                                    </Button>
+                                </Border>
+
+                                <!-- Normal side-by-side line pair -->
+                                <Grid ColumnDefinitions="*,1,*"
+                                      IsVisible="{CompiledBinding !IsCollapsed, Mode=OneWay}">
+
+                                    <!-- Left cell -->
+                                    <Border Grid.Column="0"
+                                            Classes.diff_row_removed="{CompiledBinding IsLeftRemoved, Mode=OneWay}"
+                                            Classes.diff_row_empty="{CompiledBinding IsLeftEmpty, Mode=OneWay}">
+                                        <Grid ColumnDefinitions="44,*">
+                                            <Border Grid.Column="0"
+                                                    Classes.diff_gutter_removed="{CompiledBinding IsLeftRemoved, Mode=OneWay}"
+                                                    Padding="4,1,6,1">
+                                                <TextBlock Text="{CompiledBinding LeftLineNumberText, Mode=OneWay}"
+                                                           Classes="code_text"
+                                                           FontSize="11.5"
+                                                           HorizontalAlignment="Right"
+                                                           Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+                                            </Border>
+                                            <diff:DiffHighlightedTextBlock Grid.Column="1"
+                                                                           Segments="{CompiledBinding LeftSegments, Mode=OneWay}"
+                                                                           LineKind="{CompiledBinding LeftKind, Mode=OneWay}"
+                                                                           FontFamily="{StaticResource MonospaceFontFamily}"
+                                                                           FontSize="12"
+                                                                           Margin="6,1,6,1"
+                                                                           TextWrapping="Wrap" />
+                                        </Grid>
+                                    </Border>
+
+                                    <Border Grid.Column="1"
+                                            Background="{DynamicResource AppDividerBrush}" />
+
+                                    <!-- Right cell -->
+                                    <Border Grid.Column="2"
+                                            Classes.diff_row_added="{CompiledBinding IsRightAdded, Mode=OneWay}"
+                                            Classes.diff_row_empty="{CompiledBinding IsRightEmpty, Mode=OneWay}">
+                                        <Grid ColumnDefinitions="44,*">
+                                            <Border Grid.Column="0"
+                                                    Classes.diff_gutter_added="{CompiledBinding IsRightAdded, Mode=OneWay}"
+                                                    Padding="4,1,6,1">
+                                                <TextBlock Text="{CompiledBinding RightLineNumberText, Mode=OneWay}"
+                                                           Classes="code_text"
+                                                           FontSize="11.5"
+                                                           HorizontalAlignment="Right"
+                                                           Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+                                            </Border>
+                                            <diff:DiffHighlightedTextBlock Grid.Column="1"
+                                                                           Segments="{CompiledBinding RightSegments, Mode=OneWay}"
+                                                                           LineKind="{CompiledBinding RightKind, Mode=OneWay}"
+                                                                           FontFamily="{StaticResource MonospaceFontFamily}"
+                                                                           FontSize="12"
+                                                                           Margin="6,1,6,1"
+                                                                           TextWrapping="Wrap" />
+                                        </Grid>
+                                    </Border>
+                                </Grid>
+                            </Panel>
+                        </Border>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+
+            <!-- 3. Unified (Inline Git-style) Diff View -->
+            <ListBox x:Name="PART_UnifiedList"
+                     Classes="diff_list"
+                     IsVisible="{CompiledBinding ShowUnifiedView, Mode=OneWay}"
+                     ItemsSource="{CompiledBinding UnifiedLines, Mode=OneTime}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="diff:UnifiedDiffLineViewModel">
+                        <Border Classes.diff_active_hunk="{CompiledBinding IsActiveHunk, Mode=OneWay}">
+                            <Panel>
+                                <Border Classes="diff_row_collapsed"
+                                        BorderBrush="{DynamicResource AppDividerBrush}"
+                                        BorderThickness="0,1"
+                                        IsVisible="{CompiledBinding IsCollapsed, Mode=OneWay}">
+                                    <Button Classes="diff_collapse_btn"
+                                            Tag="{CompiledBinding CollapsedGroupId, Mode=OneWay}"
+                                            Click="OnExpandCollapsedClick">
+                                        <TextBlock Text="{CompiledBinding Text, Mode=OneWay}"
+                                                   Classes="code_text"
+                                                   FontSize="11.5" />
+                                    </Button>
+                                </Border>
+
+                                <Border Classes.diff_row_added="{CompiledBinding IsAdded, Mode=OneWay}"
+                                        Classes.diff_row_removed="{CompiledBinding IsRemoved, Mode=OneWay}"
+                                        IsVisible="{CompiledBinding !IsCollapsed, Mode=OneWay}">
+                                    <Grid ColumnDefinitions="42,42,20,*">
+                                        <Border Grid.Column="0"
+                                                Classes.diff_gutter_added="{CompiledBinding IsAdded, Mode=OneWay}"
+                                                Classes.diff_gutter_removed="{CompiledBinding IsRemoved, Mode=OneWay}"
+                                                Padding="4,1,6,1">
+                                            <TextBlock Text="{CompiledBinding LeftLineNumberText, Mode=OneWay}"
+                                                       Classes="code_text"
+                                                       FontSize="11.5"
+                                                       HorizontalAlignment="Right"
+                                                       Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+                                        </Border>
+
+                                        <Border Grid.Column="1"
+                                                Classes.diff_gutter_added="{CompiledBinding IsAdded, Mode=OneWay}"
+                                                Classes.diff_gutter_removed="{CompiledBinding IsRemoved, Mode=OneWay}"
+                                                Padding="4,1,6,1">
+                                            <TextBlock Text="{CompiledBinding RightLineNumberText, Mode=OneWay}"
+                                                       Classes="code_text"
+                                                       FontSize="11.5"
+                                                       HorizontalAlignment="Right"
+                                                       Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+                                        </Border>
+
+                                        <TextBlock Grid.Column="2"
+                                                   Text="{CompiledBinding Prefix, Mode=OneWay}"
+                                                   Classes="code_text"
+                                                   Classes.diff_prefix_added="{CompiledBinding IsAdded, Mode=OneWay}"
+                                                   Classes.diff_prefix_removed="{CompiledBinding IsRemoved, Mode=OneWay}"
+                                                   FontSize="12"
+                                                   HorizontalAlignment="Center"
+                                                   VerticalAlignment="Top"
+                                                   Margin="0,1" />
+
+                                        <diff:DiffHighlightedTextBlock Grid.Column="3"
+                                                                       Segments="{CompiledBinding Segments, Mode=OneWay}"
+                                                                       LineKind="{CompiledBinding Kind, Mode=OneWay}"
+                                                                       FontFamily="{StaticResource MonospaceFontFamily}"
+                                                                       FontSize="12"
+                                                                       Margin="4,1,8,1"
+                                                                       TextWrapping="Wrap" />
+                                    </Grid>
+                                </Border>
+                            </Panel>
+                        </Border>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+
+            <!-- 4. Binary / Byte-level HEX Diff View -->
+            <Grid RowDefinitions="Auto,*"
+                  IsVisible="{CompiledBinding ShowHexView, Mode=OneWay}">
+                <Border Grid.Row="0"
+                        Background="{DynamicResource AppSurfaceBrush}"
+                        BorderBrush="{DynamicResource AppDividerBrush}"
+                        BorderThickness="0,0,0,1"
+                        Padding="8,4">
+                    <Grid ColumnDefinitions="76,*,16,*">
+                        <TextBlock Grid.Column="0" Text="Offset" Classes="code_text" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+                        <TextBlock Grid.Column="1" Text="Baseline (Left) — HEX │ ASCII" Classes="code_text" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+                        <TextBlock Grid.Column="3" Text="Target (Right) — HEX │ ASCII" Classes="code_text" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+                    </Grid>
+                </Border>
+
+                <ScrollViewer Grid.Row="1"
+                              HorizontalScrollBarVisibility="Auto"
+                              VerticalScrollBarVisibility="Disabled">
+                    <ListBox x:Name="PART_HexDiffList"
+                             Classes="diff_list"
+                             ItemsSource="{CompiledBinding HexRows, Mode=OneTime}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="diff:HexDiffRowViewModel">
+                                <Border Classes.diff_row_modified="{CompiledBinding HasDifferences, Mode=OneWay}">
+                                    <Border Classes.diff_active_hunk="{CompiledBinding IsActiveHunk, Mode=OneWay}"
+                                            Padding="8,2">
+                                        <Grid ColumnDefinitions="76,Auto,18,Auto">
+                                            <TextBlock Grid.Column="0"
+                                                       Text="{CompiledBinding OffsetText, Mode=OneWay}"
+                                                       FontFamily="{StaticResource MonospaceFontFamily}"
+                                                       FontSize="12"
+                                                       Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+
+                                            <diff:HexDiffSideTextBlock Grid.Column="1"
+                                                                       Cells="{CompiledBinding LeftCells, Mode=OneWay}"
+                                                                       FontFamily="{StaticResource MonospaceFontFamily}"
+                                                                       FontSize="12" />
+
+                                            <Border Grid.Column="2"
+                                                    Width="1"
+                                                    HorizontalAlignment="Center"
+                                                    Background="{DynamicResource AppDividerBrush}" />
+
+                                            <diff:HexDiffSideTextBlock Grid.Column="3"
+                                                                       Cells="{CompiledBinding RightCells, Mode=OneWay}"
+                                                                       FontFamily="{StaticResource MonospaceFontFamily}"
+                                                                       FontSize="12" />
+                                        </Grid>
+                                    </Border>
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </ScrollViewer>
+            </Grid>
+        </Panel>
+    </Grid>
+</UserControl>

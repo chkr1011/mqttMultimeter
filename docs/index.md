@@ -42,6 +42,37 @@ Browse live broker traffic as a topic tree. Search by substring, MQTT wildcard, 
 <div class="rider-card">
 <div>
 
+### Live Payload Charts
+
+Plot numeric payloads, JSONPath fields, and discrete states on Dual-Y interactive charts. Save multi-chart workspaces, pick series colors, export CSV/PNG, and click any data point to inspect its message and User Properties.
+
+[See more →](/features/payload-charts)
+
+</div>
+
+![Live Payload Charts workspace](/screenshots/charts-main.png)
+
+</div>
+</div>
+
+<div class="rider-grid">
+<div class="rider-card">
+<div>
+
+### Payload Diff View
+
+Compare consecutive messages, pin a fixed baseline, or diff any two messages across Side-by-Side, Unified, Semantic JSON Delta (with persisted ignored volatile fields), and binary HEX modes.
+
+[See more →](/features/payload-diff)
+
+</div>
+
+![Payload Diff Side-by-Side view](/screenshots/diff-side-by-side.png)
+
+</div>
+<div class="rider-card">
+<div>
+
 ### Broker Dashboard & Traffic Profiler
 
 Track `$SYS` broker metrics with sparklines and zoomable detail charts. Switch to the Live Traffic Profiler to find your busiest topics and catch rate spikes.

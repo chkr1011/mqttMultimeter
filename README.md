@@ -23,7 +23,9 @@ Full documentation, feature guides, and practical walkthroughs (including [Home 
 
 ## Features
 
-- **Topic Explorer** — Browse live traffic in a topic tree with substring, wildcard, and regex search, payload filtering, muted subtrees, message history, and recursive retained cleanup with backup export. [See more...](https://chkr1011.github.io/mqttMultimeter/features/topic-explorer)
+- **Topic Explorer** — Browse live traffic in a topic tree with substring, wildcard, and regex search, payload filtering, muted subtrees, message history, inline Diff & Plot actions, and recursive retained cleanup with backup export. [See more...](https://chkr1011.github.io/mqttMultimeter/features/topic-explorer)
+- **Live Payload Charts** — Plot live numeric payloads, auto-detected JSON fields, custom Json.NET JSONPath expressions, and boolean/discrete states on interactive Dual-Y charts with zoom/pan, LTTB downsampling, saved multi-chart workspaces, series color picker, CSV/PNG export, and synchronized Message History with MQTT 5.0 User Properties inspection. [See more...](https://chkr1011.github.io/mqttMultimeter/features/payload-charts)
+- **Payload Diff View** — Compare consecutive messages, pin a fixed baseline, or diff any two messages in Topic Explorer and Inflight across Side-by-Side, Unified, Semantic JSON Delta (with persisted ignored volatile fields like `timestamp` or `last_seen`), and binary HEX modes. [See more...](https://chkr1011.github.io/mqttMultimeter/features/payload-diff)
 - **Payload Previews & Hex Inspector** — Auto-detect JSON, XML, images, or binary data. Includes 14 built-in viewers (JSON, XML, MessagePack, Sparkplug B, Base64 unwrapping, Picture, UTF-8/16/32) and a RAW Hex viewer with an 18-field Data Inspector. [See more...](https://chkr1011.github.io/mqttMultimeter/features/payload-inspection)
 - **Broker Dashboard (`$SYS`) & Traffic Profiler** — Watch `$SYS` broker metrics with sparklines and detachable detail charts, or profile live inbound/outbound rates, bandwidth, rate spikes, and top topics on any broker. [See more...](https://chkr1011.github.io/mqttMultimeter/features/broker-dashboard)
 - **Inflight Messages** — Follow incoming and outgoing traffic in one timeline. Filter by topic, payload, QoS, retain state, user properties, or time range, tag subscriptions by color, pin rows, link MQTT 5.0 request/response pairs, and export/import captures. [See more...](https://chkr1011.github.io/mqttMultimeter/features/inflight)
@@ -40,6 +42,18 @@ Full documentation, feature guides, and practical walkthroughs (including [Home 
 
 <p align="center">
   <img src="docs/public/screenshots/readme/TopicExplorer.png" alt="Topic Explorer showing live topic tree, message history, and JSON preview">
+</p>
+
+### Live Payload Charts
+
+<p align="center">
+  <img src="docs/public/screenshots/readme/PayloadCharts.png" alt="Live Payload Charts plotting house power and PC smart plug power on Dual Y-Axes">
+</p>
+
+### Payload Diff View
+
+<p align="center">
+  <img src="docs/public/screenshots/readme/PayloadDiff.png" alt="Side-by-Side Payload Diff comparing JSON messages with pinned baseline and ignored volatile fields">
 </p>
 
 ### Broker Dashboard (`$SYS`) & Live Traffic Profiler

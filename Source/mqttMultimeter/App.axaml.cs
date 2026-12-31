@@ -8,6 +8,7 @@ using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using mqttMultimeter.Controls;
+using mqttMultimeter.Controls.PayloadDiff;
 using mqttMultimeter.Logging;
 using mqttMultimeter.Main;
 using mqttMultimeter.Pages.BrokerDashboard;
@@ -18,6 +19,7 @@ using mqttMultimeter.Pages.Inflight.Export;
 using mqttMultimeter.Pages.Info;
 using mqttMultimeter.Pages.Log;
 using mqttMultimeter.Pages.PacketInspector;
+using mqttMultimeter.Pages.PayloadCharts;
 using mqttMultimeter.Pages.Publish;
 using mqttMultimeter.Pages.Scripts;
 using mqttMultimeter.Pages.Settings;
@@ -191,6 +193,15 @@ public sealed class App : Application
             .AddSingleton<ScriptsPageViewModel>()
             .AddSingleton<PacketInspectorPageViewModel>()
             .AddSingleton<TopicExplorerPageViewModel>()
+            .AddSingleton<PayloadChartsPageViewModel>(sp => new PayloadChartsPageViewModel(
+                sp.GetRequiredService<IMqttClientService>(),
+                sp.GetRequiredService<ILogger<PayloadChartsPageViewModel>>(),
+                sp.GetRequiredService<IStateService>(),
+                () =>
+                {
+                    var connPage = sp.GetRequiredService<ConnectionPageViewModel>();
+                    return connPage.ActiveConnectionName ?? connPage.Items.SelectedItem?.Name;
+                }))
             .AddSingleton<BrokerDashboardPageViewModel>()
             .AddSingleton<TrafficProfilerPageViewModel>()
             .AddSingleton<InflightPageViewModel>()
@@ -203,6 +214,7 @@ public sealed class App : Application
             .BuildServiceProvider();
 
         _stateService = _serviceProvider.GetRequiredService<IStateService>();
+        PayloadDiffPreferences.Initialize(_stateService);
         _themeService = _serviceProvider.GetRequiredService<ThemeService>();
         _ = _serviceProvider.GetRequiredService<ScriptAutoResponderService>();
         _mainViewModel = _serviceProvider.GetRequiredService<MainViewModel>();
