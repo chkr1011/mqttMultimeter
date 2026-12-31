@@ -34,6 +34,8 @@ public sealed class InflightPageItemViewModel : BaseViewModel
 
     public event EventHandler? DeleteRetainedMessageRequested;
 
+    public event EventHandler? DiffMessageRequested;
+
     public event EventHandler? ExcludeExactTopicRequested;
 
     public event EventHandler? ExcludeTopicPrefixRequested;
@@ -187,6 +189,8 @@ public sealed class InflightPageItemViewModel : BaseViewModel
 
     public bool Retain => Message.Retain;
 
+    public bool ShowDiffButton { get; set; }
+
     public bool ShowPlotButton { get; set; }
 
     public string SizeBadgeText => $"{Length:N0} bytes";
@@ -328,6 +332,11 @@ public sealed class InflightPageItemViewModel : BaseViewModel
     public void JumpToCorrelated()
     {
         JumpToCorrelatedRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void DiffMessage()
+    {
+        DiffMessageRequested?.Invoke(this, EventArgs.Empty);
     }
 
     public void PlotMessage()

@@ -71,6 +71,19 @@
                         Padding="10,4"
                         MinHeight="26"
                         MinWidth="0"
+                        IsVisible="{CompiledBinding ShowDiffButton, Mode=OneWay}"
+                        ToolTip.Tip="Compare payload with pinned baseline or previous message on the same topic"
+                        Command="{CompiledBinding DiffMessage, Mode=OneWay}">
+                    <StackPanel>
+                        <PathIcon Data="{StaticResource arrow_swap_regular}" />
+                        <TextBlock Text="Diff" />
+                    </StackPanel>
+                </Button>
+
+                <Button Classes="image_button"
+                        Padding="10,4"
+                        MinHeight="26"
+                        MinWidth="0"
                         IsVisible="{CompiledBinding ShowPlotButton, Mode=OneWay}"
                         ToolTip.Tip="Plot numeric, JSON, or boolean/state payload values on a live chart"
                         Command="{CompiledBinding PlotMessage, Mode=OneWay}">

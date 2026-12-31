@@ -176,6 +176,12 @@ public sealed class TopicExplorerItemViewModel : BaseViewModel
             }
 
             this.RaiseAndSetIfChanged(ref field, value);
+            if (value && PinnedBaselineMessage is null && Messages.Count >= 2 && ReferenceEquals(SelectedMessage, Messages[0]))
+            {
+                SelectedMessage = Messages[^1];
+                return;
+            }
+
             UpdateDiffComparison();
         }
     }

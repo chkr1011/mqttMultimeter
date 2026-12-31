@@ -407,7 +407,7 @@
                         FontSize="11"
                         IsVisible="{CompiledBinding !HasIgnoredFields, Mode=OneWay}"
                         Command="{CompiledBinding AddCommonVolatileFields, Mode=OneTime}"
-                        ToolTip.Tip="Add timestamp, ts, uptime, seq to ignored fields" />
+                        ToolTip.Tip="Add timestamp, ts, uptime, seq, last_seen to ignored fields" />
 
                 <ItemsControl ItemsSource="{CompiledBinding IgnoredFields, Mode=OneTime}"
                               IsVisible="{CompiledBinding HasIgnoredFields, Mode=OneWay}">

@@ -1,16 +1,73 @@
+using mqttMultimeter.Services.State;
+
 namespace mqttMultimeter.Controls.PayloadDiff;
+
+public sealed class PayloadDiffPreferencesState
+{
+    public const string Key = "PayloadDiffPreferences";
+
+    public List<string> IgnoredFields { get; set; } = [];
+}
 
 /// <summary>
 /// Shared session preferences for Payload Diff (e.g. ignored volatile JSON fields)
-/// using weak listeners so transient ViewModels are never retained in memory.
+/// persisted via <see cref="IStateService"/> and synchronized across views using weak listeners.
 /// </summary>
 public static class PayloadDiffPreferences
 {
-    public static readonly string[] CommonVolatileFields = ["timestamp", "ts", "uptime", "seq"];
+    public static readonly string[] CommonVolatileFields = ["timestamp", "ts", "uptime", "seq", "last_seen"];
 
     static readonly Lock Gate = new();
     static readonly List<string> SharedIgnoredFields = [];
     static readonly List<WeakReference<PayloadDiffViewModel>> Listeners = [];
+    static IStateService? _boundStateService;
+
+    public static void Initialize(IStateService stateService)
+    {
+        ArgumentNullException.ThrowIfNull(stateService);
+
+        lock (Gate)
+        {
+            if (_boundStateService is not null)
+            {
+                _boundStateService.Saving -= OnStateSaving;
+            }
+
+            _boundStateService = stateService;
+            _boundStateService.Saving += OnStateSaving;
+
+            SharedIgnoredFields.Clear();
+            if (stateService.TryGet(PayloadDiffPreferencesState.Key, out PayloadDiffPreferencesState? saved) &&
+                saved?.IgnoredFields is { Count: > 0 })
+            {
+                foreach (var field in saved.IgnoredFields)
+                {
+                    var trimmed = field?.Trim();
+                    if (!string.IsNullOrEmpty(trimmed) &&
+                        !SharedIgnoredFields.Any(f => string.Equals(f, trimmed, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        SharedIgnoredFields.Add(trimmed);
+                    }
+                }
+            }
+        }
+
+        NotifyListeners();
+    }
+
+    static void OnStateSaving(object? sender, SavingStateEventArgs e)
+    {
+        List<string> snapshot;
+        lock (Gate)
+        {
+            snapshot = [.. SharedIgnoredFields];
+        }
+
+        e.StateService.Set(PayloadDiffPreferencesState.Key, new PayloadDiffPreferencesState
+        {
+            IgnoredFields = snapshot
+        });
+    }
 
     public static void Subscribe(PayloadDiffViewModel listener)
     {

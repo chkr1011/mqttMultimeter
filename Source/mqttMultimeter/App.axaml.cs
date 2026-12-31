@@ -8,6 +8,7 @@ using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using mqttMultimeter.Controls;
+using mqttMultimeter.Controls.PayloadDiff;
 using mqttMultimeter.Logging;
 using mqttMultimeter.Main;
 using mqttMultimeter.Pages.BrokerDashboard;
@@ -213,6 +214,7 @@ public sealed class App : Application
             .BuildServiceProvider();
 
         _stateService = _serviceProvider.GetRequiredService<IStateService>();
+        PayloadDiffPreferences.Initialize(_stateService);
         _themeService = _serviceProvider.GetRequiredService<ThemeService>();
         _ = _serviceProvider.GetRequiredService<ScriptAutoResponderService>();
         _mainViewModel = _serviceProvider.GetRequiredService<MainViewModel>();

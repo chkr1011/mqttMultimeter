@@ -891,6 +891,23 @@ public sealed class InflightPageViewModel : StreamRecordingPageViewModelBase<Inf
         UpdateDiffView();
     }
 
+    public void OpenDiffForMessage(InflightPageItemViewModel? item)
+    {
+        if (item is null)
+        {
+            return;
+        }
+
+        if (HasDiffBaseline && !ReferenceEquals(DiffBaselineItem, item))
+        {
+            CompareWithBaseline(item);
+        }
+        else
+        {
+            CompareWithPreviousSameTopic(item);
+        }
+    }
+
     public void PlotMessage(InflightPageItemViewModel? item, DiscoveredPlottableField? specificField = null)
     {
         if (item is null || string.IsNullOrWhiteSpace(item.Topic))
@@ -1277,6 +1294,8 @@ public sealed class InflightPageViewModel : StreamRecordingPageViewModelBase<Inf
         var matchedRule = SubscriptionColorPalette.MatchColorTag(itemViewModel.Topic, Volatile.Read(ref _subscriptionTagRules));
         itemViewModel.ApplySubscriptionTag(matchedRule);
 
+        itemViewModel.ShowDiffButton = true;
+        itemViewModel.DiffMessageRequested += (_, _) => OpenDiffForMessage(itemViewModel);
         itemViewModel.ShowPlotButton = true;
         itemViewModel.PlotMessageRequested += (_, _) => PlotMessage(itemViewModel);
         itemViewModel.RepeatMessageRequested += (_, _) => RepeatMessageRequested?.Invoke(itemViewModel);
