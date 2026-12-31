@@ -452,27 +452,30 @@
                                                 <StackPanel Grid.Column="2"
                                                             Spacing="1"
                                                             VerticalAlignment="Center">
-                                                    <StackPanel Orientation="Horizontal"
-                                                                Spacing="6">
-                                                        <TextBlock Text="{CompiledBinding Label, Mode=OneWay}"
+                                                    <Grid ColumnDefinitions="Auto,*,Auto"
+                                                          ColumnSpacing="6">
+                                                        <TextBlock Grid.Column="0"
+                                                                   Text="{CompiledBinding Label, Mode=OneWay}"
                                                                    ToolTip.Tip="{CompiledBinding SourceSubtitle, Mode=OneWay}"
                                                                    FontSize="12"
                                                                    FontWeight="SemiBold"
                                                                    TextTrimming="CharacterEllipsis" />
-                                                        <TextBlock Text="{CompiledBinding SourceSubtitle, Mode=OneWay}"
+                                                        <TextBlock Grid.Column="1"
+                                                                   Text="{CompiledBinding SourceSubtitle, Mode=OneWay}"
                                                                    ToolTip.Tip="{CompiledBinding SourceSubtitle, Mode=OneWay}"
                                                                    Classes="code_text"
                                                                    FontSize="10.5"
                                                                    TextTrimming="CharacterEllipsis"
                                                                    Foreground="{DynamicResource AppSubtleForegroundBrush}"
                                                                    VerticalAlignment="Center" />
-                                                        <Border Classes="badge_compact badge_warning"
+                                                        <Border Grid.Column="2"
+                                                                Classes="badge_compact badge_warning"
                                                                 IsVisible="{CompiledBinding HasUnmatchedMessages, Mode=OneWay}"
                                                                 ToolTip.Tip="{CompiledBinding UnmatchedTooltip, Mode=OneWay}"
                                                                 VerticalAlignment="Center">
                                                             <TextBlock Text="{CompiledBinding UnmatchedBadgeText, Mode=OneWay}" />
                                                         </Border>
-                                                    </StackPanel>
+                                                    </Grid>
                                                     <TextBlock Text="{CompiledBinding StatsSummaryText, Mode=OneWay}"
                                                                FontSize="10.5"
                                                                TextTrimming="CharacterEllipsis"
